@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount, settled } from '@abide/harness/abide'
 
+import { pressOn } from '../../../../tests/driveExamples.ts'
 import PickAFruit from './PickAFruit.abide'
 
 const input = () => document.querySelector('input') as HTMLInputElement
@@ -14,16 +15,7 @@ const shut = () => document.querySelector('[role=listbox]') === null
 const active = () =>
     document.querySelector('[role=option][data-active]')?.textContent
 
-function key(name: string, alt = false) {
-    input().dispatchEvent(
-        new KeyboardEvent('keydown', {
-            key: name,
-            altKey: alt,
-            cancelable: true,
-        }),
-    )
-    flushSync()
-}
+const key = pressOn(input)
 
 // 51.92 — A PRESS ASKS FOR THE LIST, FOCUS DOES NOT: Tab reaching the field opens nothing, a click
 // lists every option, and a second click shuts it, as a press on a menu's trigger does. THE REVERT:
@@ -49,14 +41,14 @@ test('a press lists every option and a second shuts it, and focus opens nothing 
 // Alt+ArrowUp steps rather than shutting.
 test('Alt+ArrowDown opens the list without stepping, and Alt+ArrowUp shuts it — 51.93', async () => {
     using _picker = await mount(PickAFruit({}))
-    key('ArrowDown', true)
+    key('ArrowDown', { altKey: true })
     await settled()
     expect(shut()).toBe(false)
     expect(active()).toBe('Apple')
-    key('ArrowDown', true)
+    key('ArrowDown', { altKey: true })
     expect(active()).toBe('Apple')
-    key('ArrowUp', true)
+    key('ArrowUp', { altKey: true })
     expect(shut()).toBe(true)
-    key('ArrowUp', true)
+    key('ArrowUp', { altKey: true })
     expect(shut()).toBe(true)
 })

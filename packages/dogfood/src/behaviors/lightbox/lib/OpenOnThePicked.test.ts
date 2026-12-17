@@ -3,15 +3,13 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { pressOn } from '../../../../tests/driveExamples.ts'
 import OpenOnThePicked from './OpenOnThePicked.abide'
 
 const dialog = () => document.querySelector('dialog') as HTMLDialogElement
 const showing = () =>
     dialog().querySelector('[data-current]')?.textContent?.trim()
-const press = (key: string) => {
-    dialog().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
-    flushSync()
-}
+const press = pressOn(dialog)
 
 // 50.65-50.67 — `show` OPENS THE DIALOG ON THE ITEM PICKED, AND ITS ARROW KEYS STEP THE CAROUSEL.
 // THE REVERT: drop the `hotkeys` the lightbox spreads on its dialog, and ArrowRight leaves Canyon

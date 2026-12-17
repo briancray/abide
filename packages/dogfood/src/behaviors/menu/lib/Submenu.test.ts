@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import Submenu from './Submenu.abide'
 
 const menus = () => [...document.querySelectorAll('[role=menu]')]
@@ -16,19 +17,9 @@ const named = (text: string) =>
         (each) => each.textContent === text,
     ) as HTMLButtonElement
 const focused = () => document.activeElement?.textContent
-function key(name: string) {
-    ;(document.activeElement as HTMLElement).dispatchEvent(
-        new KeyboardEvent('keydown', {
-            key: name,
-            bubbles: true,
-            cancelable: true,
-        }),
-    )
-    flushSync()
-}
 function openMenu() {
     named('Menu').focus()
-    key('ArrowDown')
+    press('ArrowDown')
     expect(focused()).toBe('Submenu ▸')
 }
 
@@ -38,15 +29,15 @@ function openMenu() {
 test('ArrowRight opens a submenu, and ArrowDown walks past it', async () => {
     using _menu = await mount(Submenu({}))
     openMenu()
-    key('ArrowDown')
+    press('ArrowDown')
     expect(focused()).toBe('Item 2')
     expect(isOpen(inner())).toBe(false)
-    key('ArrowUp')
-    key('ArrowRight')
+    press('ArrowUp')
+    press('ArrowRight')
     expect(isOpen(inner())).toBe(true)
     expect(named('Submenu ▸').getAttribute('aria-expanded')).toBe('true')
     expect(focused()).toBe('Sub item 1')
-    key('ArrowDown')
+    press('ArrowDown')
     expect(focused()).toBe('Sub item 2')
 })
 
@@ -56,13 +47,13 @@ test('ArrowRight opens a submenu, and ArrowDown walks past it', async () => {
 test('ArrowLeft or Escape closes the submenu alone', async () => {
     using _menu = await mount(Submenu({}))
     openMenu()
-    key('ArrowRight')
-    key('ArrowLeft')
+    press('ArrowRight')
+    press('ArrowLeft')
     expect(isOpen(inner())).toBe(false)
     expect(isOpen(outer())).toBe(true)
     expect(focused()).toBe('Submenu ▸')
-    key('ArrowRight')
-    key('Escape')
+    press('ArrowRight')
+    press('Escape')
     expect(isOpen(inner())).toBe(false)
     expect(isOpen(outer())).toBe(true)
     expect(focused()).toBe('Submenu ▸')
@@ -93,7 +84,7 @@ test('the outer menu closing closes its submenu', async () => {
     named('Submenu ▸').click()
     flushSync()
     named('Submenu ▸').focus()
-    key('Escape')
+    press('Escape')
     await new Promise((resolve) => setTimeout(resolve, 0))
     flushSync()
     expect(isOpen(outer())).toBe(false)

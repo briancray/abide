@@ -1,18 +1,11 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import StackTheTabs from './StackTheTabs.abide'
 
 const panel = () => document.querySelector('[role=tabpanel]') as HTMLElement
-
-function press(key: string) {
-    document.activeElement?.dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-    )
-    flushSync()
-}
 
 // 51.36, 51.220 — TABS THAT RUN DOWN move on ↓ and ↑, and the list says which way it runs. THE
 // REVERT: drop `orientation: 'vertical'`, and ArrowDown leaves focus on Tab 1 and the panel on Panel 1.

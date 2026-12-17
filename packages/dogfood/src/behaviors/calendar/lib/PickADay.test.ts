@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount, settled } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import PageTheMonth from './PageTheMonth.abide'
 import PickADay from './PickADay.abide'
 
@@ -13,12 +14,6 @@ const heading = () =>
     document.querySelector('[data-calendar-heading]')?.textContent
 const selected = () =>
     [...document.querySelectorAll('p')].at(-1)?.textContent?.trim()
-function press(key: string) {
-    ;(document.activeElement as HTMLElement).dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true }),
-    )
-    flushSync()
-}
 
 // 52.82, 52.87 — A MONTH OF WHOLE WEEKS under a header row of weekdays. December 2026 starts on a
 // Tuesday, so its grid opens on November's last two days.

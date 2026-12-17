@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import PickOne from './PickOne.abide'
 import PickSeveral from './PickSeveral.abide'
 
@@ -11,12 +12,6 @@ const button = (label: string) =>
         (each) => each.textContent === label,
     ) as HTMLButtonElement
 const value = () => document.querySelector('p')?.textContent
-const press = (key: string) => {
-    document.activeElement?.dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-    )
-    flushSync()
-}
 
 // THE REVERT: drop `multiple: true`, and pressing Italic lets go of Bold — Value reads Italic alone.
 test('each item is pressed on its own, and the value keeps every item pressed', async () => {

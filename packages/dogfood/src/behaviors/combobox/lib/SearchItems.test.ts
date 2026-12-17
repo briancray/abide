@@ -3,6 +3,7 @@ import { afterEach, expect, jest, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount, settled } from '@abide/harness/abide'
 
+import { pressOn } from '../../../../tests/driveExamples.ts'
 import SearchItems from './SearchItems.abide'
 
 // The example holds a search back 200 ms after the last keystroke (51.18).
@@ -38,12 +39,7 @@ async function type(text: string) {
 
 afterEach(() => jest.useRealTimers())
 
-function press(key: string) {
-    input().dispatchEvent(
-        new KeyboardEvent('keydown', { key, cancelable: true }),
-    )
-    flushSync()
-}
+const press = pressOn(input)
 
 // THE REVERT: drop `data-active` from the option part — every option reads `active: false`, and Enter
 // still picks the first, so only the attribute tells the reader which.
@@ -96,14 +92,7 @@ test('a press on an empty search field opens nothing, and with text lists what i
     expect(open()).toBe(false)
     await type('ch')
     // Alt+ArrowUp shuts the list and keeps the text, where Escape would drop it (51.27, 51.93).
-    input().dispatchEvent(
-        new KeyboardEvent('keydown', {
-            key: 'ArrowUp',
-            altKey: true,
-            cancelable: true,
-        }),
-    )
-    flushSync()
+    press('ArrowUp', { altKey: true })
     expect(open()).toBe(false)
     input().click()
     await settled()

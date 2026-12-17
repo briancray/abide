@@ -1,18 +1,13 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { pressOn } from '../../../../tests/driveExamples.ts'
 import OneValue from './OneValue.abide'
 
 const thumb = () => document.querySelector('[role=slider]') as HTMLElement
 const readout = () => document.querySelector('p')?.textContent
-function press(key: string) {
-    thumb().dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-    )
-    flushSync()
-}
+const press = pressOn(thumb)
 
 // 51.184 — ONE THUMB, named by `label` and bounded by `min` and `max`, with no group around it.
 // THE REVERT: name the lone thumb from `labels`, and it reads `Minimum`.

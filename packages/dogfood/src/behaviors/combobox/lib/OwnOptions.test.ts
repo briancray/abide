@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import OwnOptions from './OwnOptions.abide'
 
 const input = () => document.querySelector('input') as HTMLInputElement
@@ -18,16 +19,7 @@ function type(text: string) {
     flushSync()
 }
 
-function escape() {
-    const event = new KeyboardEvent('keydown', {
-        key: 'Escape',
-        cancelable: true,
-        bubbles: true,
-    })
-    input().dispatchEvent(event)
-    flushSync()
-    return event.defaultPrevented
-}
+const escape = () => press('Escape', { on: input() })
 
 // 51.16 — the list narrows to the fruits whose `label` holds what was typed, whatever its case.
 // THE REVERT: match the text as typed — `AN` lists nothing.
@@ -46,10 +38,7 @@ test('typing narrows the options, ignoring case — 51.16', async () => {
 test('Escape shuts, then clears, then is left to the page — 51.27, 51.28', async () => {
     using _picker = await mount(OwnOptions({}))
     type('ch')
-    input().dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }),
-    )
-    flushSync()
+    press('Enter', { on: input() })
     expect([input().value, value()]).toEqual(['Cherry', 'Value: cherry'])
     type('che')
     expect(escape()).toBe(true)

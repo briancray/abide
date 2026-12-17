@@ -3,16 +3,12 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { pressOn } from '../../../../tests/driveExamples.ts'
 import KeepWithinBounds from './KeepWithinBounds.abide'
 
 const handle = () => document.querySelector('[role=separator]') as HTMLElement
 const panel = () => document.querySelector('aside') as HTMLElement
-const key = (name: string) => {
-    handle().dispatchEvent(
-        new KeyboardEvent('keydown', { key: name, cancelable: true }),
-    )
-    flushSync()
-}
+const key = pressOn(handle)
 
 // THE REVERT: drop `max: 320` and End runs the panel to the whole row — `inline-size:640px`.
 test('the panel sizes from its handle, within its bounds', async () => {

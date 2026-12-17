@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { pressOn } from '../../../../tests/driveExamples.ts'
 import GroupOptions from './GroupOptions.abide'
 
 const input = () => document.querySelector('input') as HTMLInputElement
@@ -18,13 +19,7 @@ const active = () =>
     document.getElementById(input().getAttribute('aria-activedescendant')!)
         ?.textContent
 
-function press(key: string) {
-    input().dispatchEvent(
-        new KeyboardEvent('keydown', { key, cancelable: true }),
-    )
-    flushSync()
-}
-
+const press = pressOn(input)
 async function opened() {
     const picker = await mount(GroupOptions({}))
     input().click()

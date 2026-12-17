@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import PickAValue from './PickAValue.abide'
 
 // A row's pointer, read back from the id the parts write on its item.
@@ -13,12 +14,6 @@ const shown = () => items().map(pointerOf)
 const at = (pointer: string) =>
     items().find((item) => pointerOf(item) === pointer) as HTMLElement
 const picked = () => document.querySelector('.status')?.textContent?.trim()
-function press(key: string) {
-    ;(document.activeElement as HTMLElement).dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true }),
-    )
-    flushSync()
-}
 
 const ROOT_OPEN = ['', '/name', '/count', '/done', '/note', '/tags', '/section']
 

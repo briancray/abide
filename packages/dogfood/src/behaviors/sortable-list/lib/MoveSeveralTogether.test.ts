@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import MoveBetweenLists from './MoveBetweenLists.abide'
 import MoveSeveralTogether from './MoveSeveralTogether.abide'
 
@@ -10,12 +10,8 @@ const list = (label: string) =>
     document.querySelector(`[aria-label="${label}"]`) as HTMLElement
 const statuses = () =>
     [...document.querySelectorAll('.status')].map((line) => line.textContent)
-const key = (label: string, name: string, held: KeyboardEventInit = {}) => {
-    list(label).dispatchEvent(
-        new KeyboardEvent('keydown', { key: name, cancelable: true, ...held }),
-    )
-    flushSync()
-}
+const key = (label: string, name: string, held: KeyboardEventInit = {}) =>
+    press(name, { ...held, on: list(label) })
 
 // THE REVERT: drop MoveSeveralTogether's `multiple: true`, and Shift with ↓ selects one item where
 // two are due.

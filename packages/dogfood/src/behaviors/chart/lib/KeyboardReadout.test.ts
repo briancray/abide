@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { pressOn } from '../../../../tests/driveExamples.ts'
 import KeyboardReadout from './KeyboardReadout.abide'
 
 const chart = () => document.querySelector('svg') as SVGSVGElement
@@ -10,13 +11,7 @@ const tip = () => document.querySelector('[role=tooltip]') as HTMLElement
 const value = () =>
     document.querySelector('[data-chart-readout-value]')?.textContent
 
-/** A key pressed on the chart, bubbling to the document as a browser's does. */
-function press(key: string) {
-    chart().dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-    )
-    flushSync()
-}
+const press = pressOn(chart)
 
 // 52.69, 50.46 — THE CHART READS FROM THE KEYBOARD: it takes focus, the arrows step the crosshair one
 // month at a time and stop at the ends, Home and End go to the first and the last, the readout

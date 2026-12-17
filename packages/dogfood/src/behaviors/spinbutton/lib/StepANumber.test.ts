@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { pressOn } from '../../../../tests/driveExamples.ts'
 import KeepToARange from './KeepToARange.abide'
 import StepANumber from './StepANumber.abide'
 import StepByFive from './StepByFive.abide'
@@ -12,12 +13,7 @@ const field = () =>
 const readout = () => document.querySelector('p')?.textContent
 const button = (part: 'increment' | 'decrement') =>
     document.querySelector(`[data-spinbutton-${part}]`) as HTMLButtonElement
-const key = (name: string) => {
-    field().dispatchEvent(
-        new KeyboardEvent('keydown', { key: name, cancelable: true }),
-    )
-    flushSync()
-}
+const key = pressOn(field)
 
 // THE REVERT: drop the field's keydown map and ArrowUp leaves Value at 0.
 test('the number steps with the keys and the buttons, kept to its range', async () => {

@@ -4,18 +4,12 @@ import { flushSync } from '@abide/abide'
 import { measure, mount } from '@abide/harness/abide'
 import { atMost } from '@abide/harness/gate'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import SelectFromCode from './SelectFromCode.abide'
 import SwitchPanels from './SwitchPanels.abide'
 
 const tabs = () => [...document.querySelectorAll<HTMLElement>('[role=tab]')]
 const panel = () => document.querySelector('[role=tabpanel]') as HTMLElement
-
-function press(key: string) {
-    document.activeElement?.dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-    )
-    flushSync()
-}
 
 // THE REVERT: drop the list's keydown handler, and focus stays on Tab 1 with the panel on Panel 1.
 test('the arrow keys move between tabs, and the panel follows', async () => {

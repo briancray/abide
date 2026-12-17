@@ -3,18 +3,13 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import SubmitBothEnds from './SubmitBothEnds.abide'
 import TwoThumbs from './TwoThumbs.abide'
 
 const thumbs = () =>
     [...document.querySelectorAll('[role=slider]')] as HTMLElement[]
 const readout = () => document.querySelector('p')?.textContent
-function press(thumb: HTMLElement, key: string) {
-    thumb.dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-    )
-    flushSync()
-}
 // Laid out 500 wide, five pixels a step: a DOM with no layout measures every box as empty.
 function pointer(type: string, clientX: number) {
     const track = document.querySelector('[data-slider-track]') as HTMLElement
@@ -41,7 +36,7 @@ test('the range is a group holding the track, the span and two thumbs the keys m
         ),
     ).toEqual(['track', 'fill', 'thumb', 'thumb'])
     const low = thumbs()[0] as HTMLElement
-    press(low, 'PageUp')
+    press('PageUp', { on: low })
     expect(low.getAttribute('aria-valuenow')).toBe('30')
     expect(low.getAttribute('style')).toBe('left: 30%')
     expect(readout()).toBe('Value: 30 to 80')
@@ -52,7 +47,7 @@ test('the range is a group holding the track, the span and two thumbs the keys m
 test('each thumb is a slider bounded by the other', async () => {
     using _range = await mount(TwoThumbs({}))
     const [low, high] = thumbs() as [HTMLElement, HTMLElement]
-    press(high, 'PageDown')
+    press('PageDown', { on: high })
     expect(high.getAttribute('aria-valuenow')).toBe('70')
     expect(low.getAttribute('aria-valuemax')).toBe('70')
     expect(high.getAttribute('aria-valuemin')).toBe('20')
@@ -64,16 +59,16 @@ test('each thumb is a slider bounded by the other', async () => {
 test('the keys step a thumb, and the low one stops at the high', async () => {
     using _range = await mount(TwoThumbs({}))
     const [low, high] = thumbs() as [HTMLElement, HTMLElement]
-    press(low, 'ArrowRight')
+    press('ArrowRight', { on: low })
     expect(low.getAttribute('aria-valuenow')).toBe('21')
-    press(low, 'PageUp')
+    press('PageUp', { on: low })
     expect(low.getAttribute('aria-valuenow')).toBe('31')
-    press(high, 'Home')
+    press('Home', { on: high })
     expect(high.getAttribute('aria-valuenow')).toBe('31')
-    press(low, 'End')
+    press('End', { on: low })
     expect(low.getAttribute('aria-valuenow')).toBe('31')
     expect(readout()).toBe('Value: 31 to 31')
-    press(high, 'End')
+    press('End', { on: high })
     expect(readout()).toBe('Value: 31 to 100')
 })
 
@@ -101,7 +96,7 @@ test('a press takes the nearer thumb, and dragging moves it', async () => {
 // `control.end(…).input`s, and the form submits no amount.
 test('a form holding the range submits both ends under its name', async () => {
     using _range = await mount(SubmitBothEnds({}))
-    press(thumbs()[0] as HTMLElement, 'PageUp')
+    press('PageUp', { on: thumbs()[0] as HTMLElement })
     ;(document.querySelector('button') as HTMLButtonElement).click()
     flushSync()
     expect(document.querySelector('p')?.textContent).toBe(

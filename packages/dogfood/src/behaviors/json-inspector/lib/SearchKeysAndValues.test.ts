@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import SearchKeysAndValues from './SearchKeysAndValues.abide'
 
 // A row's pointer, read back from the id the parts write on its item.
@@ -19,12 +20,6 @@ function search(text: string) {
     ) as HTMLInputElement
     input.value = text
     input.dispatchEvent(new Event('input', { bubbles: true }))
-    flushSync()
-}
-function press(key: string) {
-    ;(document.activeElement as HTMLElement).dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true }),
-    )
     flushSync()
 }
 

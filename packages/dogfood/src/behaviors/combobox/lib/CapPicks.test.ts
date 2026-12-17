@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import CapPicks from './CapPicks.abide'
 
 const input = () => document.querySelector('input') as HTMLInputElement
@@ -21,12 +22,7 @@ function type(text: string) {
     flushSync()
 }
 
-function enter() {
-    input().dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }),
-    )
-    flushSync()
-}
+const enter = () => press('Enter', { on: input() })
 
 // THE REVERT: clear the typed text before `value.set` rather than after it settles, and the
 // refused "Cherry" is wiped from the field.

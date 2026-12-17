@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
 import { flushSync, tooltip, watch } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import HintOnHover from './HintOnHover.abide'
 import MarkdownHint from './MarkdownHint.abide'
 
@@ -57,8 +58,7 @@ test('focus opens the hint at once and Escape closes it', async () => {
     expect(tip().matches(':popover-open')).toBe(true)
     expect(tip().hasAttribute('data-open')).toBe(true)
     expect(tip().textContent).toBe('Hint')
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-    flushSync()
+    press('Escape', { on: document })
     expect(tip().matches(':popover-open')).toBe(false)
 })
 

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import SelectMany from './SelectMany.abide'
 
 // A platform whose `mod` is Ctrl, so the presses below hold the key the parts read as `mod`.
@@ -31,17 +32,6 @@ const selected = () => document.querySelector('p')?.textContent
 function click(name: string, init: MouseEventInit = {}) {
     named(name).dispatchEvent(
         new MouseEvent('click', { bubbles: true, ...init }),
-    )
-    flushSync()
-}
-function press(key: string, init: KeyboardEventInit = {}) {
-    ;(document.activeElement as HTMLElement).dispatchEvent(
-        new KeyboardEvent('keydown', {
-            key,
-            bubbles: true,
-            cancelable: true,
-            ...init,
-        }),
     )
     flushSync()
 }

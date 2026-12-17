@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { pressOn } from '../../../../tests/driveExamples.ts'
 import PickAFruit from './PickAFruit.abide'
 import PickSeveral from './PickSeveral.abide'
 import SubmitWithAForm from './SubmitWithAForm.abide'
@@ -17,16 +18,7 @@ const options = () =>
 const active = () => options().find((option) => option.active)?.fruit
 const isOpen = () => document.querySelector('[role=listbox]') !== null
 
-function press(key: string): boolean {
-    const event = new KeyboardEvent('keydown', {
-        key,
-        cancelable: true,
-        bubbles: true,
-    })
-    trigger().dispatchEvent(event)
-    flushSync()
-    return event.defaultPrevented
-}
+const press = pressOn(trigger)
 
 test('ArrowDown opens the list on the first fruit, and Enter picks the active one — 51.194, 51.195, 51.197, 51.203', async () => {
     using _select = await mount(PickAFruit({}))

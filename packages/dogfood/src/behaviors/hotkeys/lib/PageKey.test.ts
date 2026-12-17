@@ -1,23 +1,11 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
 import { measure, mount } from '@abide/harness/abide'
 import { atMost } from '@abide/harness/gate'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import PageKey from './PageKey.abide'
 
-// A key pressed where focus is, and whether a binding took it.
-function press(key: string, init: KeyboardEventInit = {}): boolean {
-    const event = new KeyboardEvent('keydown', {
-        key,
-        bubbles: true,
-        cancelable: true,
-        ...init,
-    })
-    ;(document.activeElement ?? document.body).dispatchEvent(event)
-    flushSync()
-    return event.defaultPrevented
-}
 const count = () => document.querySelector('p')?.textContent
 
 // 53.2, 53.7, 53.8 — A KEY ON THE PAGE IS TAKEN, A KEY TYPED IN A FIELD IS A LETTER: the binding runs

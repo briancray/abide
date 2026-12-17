@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { mount, settled } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import RefuseAnEmptySave from './RefuseAnEmptySave.abide'
 
 const view = () =>
@@ -11,9 +12,7 @@ const input = () =>
 const error = () => document.querySelector('p')?.textContent
 const enter = async (text: string) => {
     input().value = text
-    input().dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }),
-    )
+    press('Enter', { on: input() })
     await settled()
 }
 

@@ -4,6 +4,7 @@ import { flushSync } from '@abide/abide'
 import { measure, mount } from '@abide/harness/abide'
 import { atMost } from '@abide/harness/gate'
 
+import { pressOn } from '../../../../tests/driveExamples.ts'
 import GroupFlyouts from './GroupFlyouts.abide'
 
 const input = () => document.querySelector('input') as HTMLInputElement
@@ -16,13 +17,7 @@ const activeGroup = () =>
             group.querySelector('[data-combobox-group-heading]')?.textContent,
     )
 
-function press(key: string) {
-    input().dispatchEvent(
-        new KeyboardEvent('keydown', { key, cancelable: true }),
-    )
-    flushSync()
-}
-
+const press = pressOn(input)
 async function opened() {
     const picker = await mount(GroupFlyouts({}))
     input().click()

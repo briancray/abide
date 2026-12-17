@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import PanelUnderItsButton from './PanelUnderItsButton.abide'
 
 const opener = () => document.querySelector('button') as HTMLButtonElement
@@ -40,14 +41,7 @@ test('Escape, a press outside and a second press on the trigger each shut the pa
     using _panel = await mount(PanelUnderItsButton({}))
     opener().click()
     flushSync()
-    const escape = new KeyboardEvent('keydown', {
-        key: 'Escape',
-        bubbles: true,
-        cancelable: true,
-    })
-    document.body.dispatchEvent(escape)
-    flushSync()
-    expect(escape.defaultPrevented).toBe(true)
+    expect(press('Escape', { on: document.body })).toBe(true)
     expect(shown()).toBe(false)
 
     opener().click()

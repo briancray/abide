@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import SheetSettles from './SheetSettles.abide'
 import SizeFromTheHandle from './SizeFromTheHandle.abide'
 
@@ -23,15 +24,12 @@ test('the drawer opens from the edge and sizes from its handle', async () => {
     // The emulator lays nothing out: the drawer stands 300px wide.
     drawer().getBoundingClientRect = () => ({ width: 300 }) as DOMRect
     // Its handle is on its right edge: moving right grows it.
-    handle().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
-    flushSync()
+    press('ArrowRight', { on: handle() })
     expect(drawer().getAttribute('style')).toBe('inline-size:310px')
     expect(drawer().querySelector('p')?.textContent).toBe('Size: 310')
-    handle().dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }))
-    flushSync()
+    press('End', { on: handle() })
     expect(handle().getAttribute('aria-valuenow')).toBe('480')
-    handle().dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }))
-    flushSync()
+    press('Home', { on: handle() })
     expect(handle().getAttribute('aria-valuenow')).toBe('280')
 })
 

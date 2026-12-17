@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test'
 
-import { announce, flushSync } from '@abide/abide'
+import { announce } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { pressOn } from '../../../../tests/driveExamples.ts'
 import HtmlColumns from './HtmlColumns.abide'
 
 // The live regions a layout spreads; what they hold is what a screen reader is read.
@@ -23,12 +24,7 @@ function columns() {
         }
     })
 }
-function press(key: string) {
-    chart().dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-    )
-    flushSync()
-}
+const press = pressOn(chart)
 
 // 52.81, 52.116 — A CHART DRAWN IN HTML: nothing in the parts asks for SVG, so a `div` is the chart and
 // each column a `span` placed by percentages of it, as tall as its value and standing on one floor.

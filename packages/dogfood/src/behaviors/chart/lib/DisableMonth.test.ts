@@ -3,16 +3,13 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { pressOn } from '../../../../tests/driveExamples.ts'
 import DisableMonth from './DisableMonth.abide'
 
 const chart = () => document.querySelector('svg') as SVGSVGElement
 const picked = () => document.querySelector('p')?.textContent
-function press(key: string) {
-    chart().dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-    )
-    flushSync()
-}
+const press = pressOn(chart)
+
 // Laid out 600 wide, a slot of 150 a month: a DOM with no layout measures every box as empty.
 function click(clientX: number) {
     chart().getBoundingClientRect = () => new DOMRect(0, 0, 600, 240)

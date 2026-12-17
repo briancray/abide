@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
 import { mount, settled } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import Menubar from './Menubar.abide'
 import VerticalMenubar from './VerticalMenubar.abide'
 
@@ -16,16 +16,6 @@ const open = () =>
         each.matches(':popover-open'),
     )
 const focused = () => document.activeElement?.textContent
-function key(name: string) {
-    ;(document.activeElement as HTMLElement).dispatchEvent(
-        new KeyboardEvent('keydown', {
-            key: name,
-            bubbles: true,
-            cancelable: true,
-        }),
-    )
-    flushSync()
-}
 
 // 51.189 — A MENUBAR'S ITEMS ARE MENU ITEMS, each opening its menu, and the bar is one tab stop.
 // THE REVERT: give a menubar's item no role, and its triggers read as buttons.
@@ -48,13 +38,13 @@ test('an open menu switches to the next on ArrowRight, and Escape returns to the
     using _bar = await mount(Menubar({}))
     await settled()
     trigger('File').focus()
-    key('ArrowDown')
+    press('ArrowDown')
     expect(focused()).toBe('New')
-    key('ArrowRight')
+    press('ArrowRight')
     expect(open().length).toBe(1)
     expect(trigger('View').getAttribute('aria-expanded')).toBe('true')
     expect(focused()).toBe('Zoom in')
-    key('Escape')
+    press('Escape')
     expect(open().length).toBe(0)
     expect(document.activeElement).toBe(trigger('View'))
     expect(triggers().map((each) => each.getAttribute('tabindex'))).toEqual([
@@ -70,10 +60,10 @@ test('ArrowDown walks a vertical menubar, and ArrowRight opens a menu', async ()
     using _bar = await mount(VerticalMenubar({}))
     await settled()
     trigger('File').focus()
-    key('ArrowDown')
+    press('ArrowDown')
     expect(focused()).toBe('View')
     expect(open().length).toBe(0)
-    key('ArrowRight')
+    press('ArrowRight')
     expect(trigger('View').getAttribute('aria-expanded')).toBe('true')
     expect(focused()).toBe('Zoom in')
 })
@@ -84,8 +74,8 @@ test('ArrowLeft closes a menu opening to the right, back to the bar', async () =
     using _bar = await mount(VerticalMenubar({}))
     await settled()
     trigger('View').focus()
-    key('ArrowRight')
-    key('ArrowLeft')
+    press('ArrowRight')
+    press('ArrowLeft')
     expect(open().length).toBe(0)
     expect(document.activeElement).toBe(trigger('View'))
 })

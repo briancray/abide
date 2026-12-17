@@ -3,17 +3,13 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { pressOn } from '../../../../tests/driveExamples.ts'
 import FrameARegion from './FrameARegion.abide'
 
 const surface = () =>
     document.querySelector('[data-pan-zoom-surface]') as HTMLElement
 const moved = () => document.querySelector('svg')?.getAttribute('style')
-const key = (name: string) => {
-    surface().dispatchEvent(
-        new KeyboardEvent('keydown', { key: name, cancelable: true }),
-    )
-    flushSync()
-}
+const key = pressOn(surface)
 
 // 53.92, 53.96, 53.97 — THE KEYS PAN AND ZOOM THE MAP, AND `fit` FRAMES A BOX IN IT.
 // THE REVERT: drop the margin from `fit`, and the scale reads 1.28 where 1.12 is.

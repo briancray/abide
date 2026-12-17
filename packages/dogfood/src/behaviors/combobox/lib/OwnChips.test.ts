@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import OwnChips from './OwnChips.abide'
 
 const input = () => document.querySelector('input') as HTMLInputElement
@@ -50,10 +51,7 @@ test('Backspace in an empty input takes out the last pick, and a chip takes out 
     pick('Apple')
     pick('Banana')
     pick('Cherry')
-    input().dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Backspace', cancelable: true }),
-    )
-    flushSync()
+    press('Backspace', { on: input() })
     expect(chips()).toEqual(['Apple', 'Banana'])
     ;(
         document.querySelector(

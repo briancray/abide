@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount, settled } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import KeepAFieldsKeys from './KeepAFieldsKeys.abide'
 import NoteFormatting from './NoteFormatting.abide'
 
@@ -18,16 +19,6 @@ const stops = () =>
     items()
         .filter((item) => item.getAttribute('tabindex') === '0')
         .map((item) => item.textContent || item.getAttribute('aria-label'))
-function key(target: HTMLElement, name: string) {
-    const event = new KeyboardEvent('keydown', {
-        key: name,
-        bubbles: true,
-        cancelable: true,
-    })
-    target.dispatchEvent(event)
-    flushSync()
-    return event.defaultPrevented
-}
 // Items register as they bind, and settle the tab stop a microtask after.
 
 // 51.185, 51.186 — A TOOLBAR NAMED BY `label` IS ONE TAB STOP: its first item, every other out of
@@ -52,16 +43,16 @@ test('the arrow keys move focus along the items, round the ends', async () => {
     using _toolbar = await mount(NoteFormatting({}))
     await settled()
     named('Bold').focus()
-    key(named('Bold'), 'ArrowRight')
+    press('ArrowRight', { on: named('Bold') })
     expect(document.activeElement?.textContent).toBe('Italic')
     expect(stops()).toEqual(['Italic'])
-    key(named('Italic'), 'End')
+    press('End', { on: named('Italic') })
     expect(document.activeElement?.textContent).toBe('Link')
-    key(named('Link'), 'ArrowRight')
+    press('ArrowRight', { on: named('Link') })
     expect(document.activeElement?.textContent).toBe('Bold')
-    key(named('Bold'), 'ArrowLeft')
+    press('ArrowLeft', { on: named('Bold') })
     expect(document.activeElement?.textContent).toBe('Link')
-    key(named('Link'), 'Home')
+    press('Home', { on: named('Link') })
     expect(document.activeElement?.textContent).toBe('Bold')
 })
 
@@ -82,8 +73,8 @@ test('a field keeps its arrow keys', async () => {
     await settled()
     const link = named('Link')
     link.focus()
-    expect(key(link, 'ArrowLeft')).toBe(false)
+    expect(press('ArrowLeft', { on: link })).toBe(false)
     expect(document.activeElement).toBe(link)
-    key(named('Bold'), 'ArrowRight')
+    press('ArrowRight', { on: named('Bold') })
     expect(document.activeElement).toBe(link)
 })

@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import MarkWords from './MarkWords.abide'
 import MatchKeywords from './MatchKeywords.abide'
 import OpenOnItsKey from './OpenOnItsKey.abide'
@@ -25,18 +26,6 @@ const ran = () =>
     [...document.querySelectorAll('p')]
         .find((line) => line.textContent?.startsWith('Ran:'))
         ?.textContent?.trim()
-
-function press(key: string, init: KeyboardEventInit = {}) {
-    ;(document.activeElement ?? document.body).dispatchEvent(
-        new KeyboardEvent('keydown', {
-            key,
-            bubbles: true,
-            cancelable: true,
-            ...init,
-        }),
-    )
-    flushSync()
-}
 
 function type(text: string) {
     input().value = text
@@ -128,13 +117,7 @@ test('an arrow and Enter run the command, and the palette shuts', async () => {
 test('Escape is left to the dialog', async () => {
     using _palette = await mount(RunByName({}))
     await open()
-    const escape = new KeyboardEvent('keydown', {
-        key: 'Escape',
-        bubbles: true,
-        cancelable: true,
-    })
-    input().dispatchEvent(escape)
-    expect(escape.defaultPrevented).toBe(false)
+    expect(press('Escape', { on: input() })).toBe(false)
 })
 
 // 51.107 — THE WORDS TYPED ARE MARKED where the label holds them. THE REVERT: mark the query whole

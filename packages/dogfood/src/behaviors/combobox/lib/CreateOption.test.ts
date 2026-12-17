@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import CreateOption from './CreateOption.abide'
 
 const input = () => document.querySelector('input') as HTMLInputElement
@@ -28,10 +29,7 @@ test('an option nobody has written yet is listed last, and Enter adds it — 51.
     expect(options()).toEqual(['Cherry', 'Add “ch”'])
     type('Date')
     expect(options()).toEqual(['Add “Date”'])
-    input().dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }),
-    )
-    flushSync()
+    press('Enter', { on: input() })
     expect(chips()).toEqual(['Date'])
     expect(input().value).toBe('')
     // An option the picker holds already is never offered again.

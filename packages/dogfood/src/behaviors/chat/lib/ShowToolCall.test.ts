@@ -3,19 +3,14 @@ import { expect, test } from 'bun:test'
 import { createApp } from '@abide/abide/server'
 import { mount, settled } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import ShowToolCall from './ShowToolCall.abide'
 
 function ask(question: string) {
     const field = document.querySelector('textarea') as HTMLTextAreaElement
     field.value = question
     field.dispatchEvent(new Event('input', { bubbles: true }))
-    field.dispatchEvent(
-        new KeyboardEvent('keydown', {
-            key: 'Enter',
-            bubbles: true,
-            cancelable: true,
-        }),
-    )
+    press('Enter', { on: field })
 }
 
 // A CALL IS A BLOCK OF THE ANSWER, shown through its `tool` part between the question and

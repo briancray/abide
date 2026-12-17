@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { press } from '../../../../tests/driveExamples.ts'
 import BrowseATree from './BrowseATree.abide'
 
 const items = () =>
@@ -22,12 +23,6 @@ const shown = () =>
         .map(nameOf)
 const focused = () => nameOf(document.activeElement)
 const selected = () => document.querySelector('p')?.textContent
-function press(key: string) {
-    ;(document.activeElement as HTMLElement).dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true }),
-    )
-    flushSync()
-}
 
 // 51.77, 51.78, 51.84 — EACH ITEM SAYS WHERE IT STANDS: its depth, its siblings and its place among
 // them, and a branch whether it is open; a shut branch's children are hidden. THE REVERT: write no
