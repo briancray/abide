@@ -52,8 +52,10 @@ import {
 } from './nativeNotifications.ts'
 import type { Checked, Staged } from './NativeUpdater.ts'
 import { nativeUserAgent } from './nativeUserAgent.ts'
+import { NOTIFICATION_PERMISSION_KEY } from './NOTIFICATION_PERMISSION_KEY.ts'
 import { pageBridge } from './pageBridge.ts'
 import { updateChecker } from './updateChecker.ts'
+import { WEB_SCHEMES } from './WEB_SCHEMES.ts'
 import { WINDOW_STYLE } from './WINDOW_STYLE.ts'
 import { windowBridge } from './windowBridge.ts'
 
@@ -516,7 +518,7 @@ export function openNativeWindow(
     // process is no `.app`, which has no notifications.
     const center = notificationCenter()
     const defaults = send(objcClass('NSUserDefaults'), 'standardUserDefaults')
-    const permissionKey = nsString('AbideNotificationPermission')
+    const permissionKey = nsString(NOTIFICATION_PERMISSION_KEY)
     let permission: NotificationPermission =
         center === null
             ? 'denied'
@@ -971,9 +973,6 @@ function uiDelegateClass(): Id {
     })
     return uiDelegate
 }
-
-// What the web view loads itself; any other scheme is the system's to open.
-const WEB_SCHEMES = new Set(['http', 'https', 'about', 'blob', 'data', 'file'])
 
 /**
  * A new instance of a `WKScriptMessageHandler` class named `className`, handing `hear` each message's

@@ -31,8 +31,10 @@ import {
     usageEntries,
 } from './infoPlist.ts'
 import { mergedPlist, plistValue } from './mergedPlist.ts'
+import { NOTIFICATION_PERMISSION_KEY } from './NOTIFICATION_PERMISSION_KEY.ts'
 import { pageBridge } from './pageBridge.ts'
 import { ran, ranAnyway } from './ran.ts'
+import { WEB_SCHEMES } from './WEB_SCHEMES.ts'
 
 /** A platform abide makes a shell app for. */
 export type ShellPlatform = 'visionos' | 'ios'
@@ -454,7 +456,7 @@ import UserNotifications
 import WebKit
 
 // What the web view loads itself; any other scheme is the system's to open.
-let webSchemes: Set<String> = ["http", "https", "about", "blob", "data", "file"]
+let webSchemes: Set<String> = ${JSON.stringify([...WEB_SCHEMES])}
 
 func infoValue(_ key: String) -> Any? { Bundle.main.object(forInfoDictionaryKey: key) }
 
@@ -497,7 +499,7 @@ final class Shell: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavigationD
         }
     }
 
-    let permissionKey = "AbideNotificationPermission"
+    let permissionKey = ${JSON.stringify(NOTIFICATION_PERMISSION_KEY)}
 
     // What the person chose: kept, installed for every page the view loads next, and told the page
     // it shows.
