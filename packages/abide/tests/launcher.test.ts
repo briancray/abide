@@ -8,6 +8,7 @@ import { afterAll, expect, test } from 'bun:test'
 import { chmod, readlink, rm, symlink } from 'node:fs/promises' // bun exposes no directory removal, mode change or symlink of its own
 import { tmpdir } from 'node:os' // bun exposes no temporary directory of its own
 
+import { compileApp } from '#compiler/compileApp.ts'
 import { servedBuild } from '#server/appBuild.ts'
 import { buildDirectory } from '#server/buildDirectory.ts'
 import { isSplit } from '#server/buildsOf.ts'
@@ -409,6 +410,32 @@ onLauncher(() => ({ width: 1200 }))
         width: 1200,
         height: 760,
     })
+}, 30_000)
+
+// 38.82 — A LAUNCHER WITH MARKUP PAINTS, ONE OF SCRIPT BLOCKS ALONE DOES NOT: `abide build` and
+// `abide dev` both read the compile's `launcherPaints` to choose the app's page over the built-in one.
+// THE REVERT: answer `launcherPaints: false` in `compileApp`; the launcher with markup reads `false`.
+test('the compile records whether launcher.abide paints — 38.82', async () => {
+    const compiledWith = (launcher: string) =>
+        compileApp(
+            appFixture({
+                'index.abide': '<main>home</main>',
+                'macos/launcher.abide': launcher,
+            }),
+            undefined,
+            'macos',
+        )
+    const painting = await compiledWith('<main id="launch">launch</main>')
+    const scripted = await compiledWith(`<script server>
+import { onLauncher } from '@abide/abide/server'
+
+onLauncher(() => ({ width: 1200 }))
+</script>
+`)
+    expect([painting.launcherPaints, scripted.launcherPaints]).toEqual([
+        true,
+        false,
+    ])
 }, 30_000)
 
 // 38.107 — A CALL THE LAUNCH NEVER READS IS REFUSED, naming the file. THE REVERT: drop the
