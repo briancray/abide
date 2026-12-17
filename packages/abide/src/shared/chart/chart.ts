@@ -964,10 +964,10 @@ export function chart(options: ChartOptions): ChartParts {
                 return size.get() === undefined ? undefined : ''
             },
             get 'data-hovering'() {
-                return readout.get() === undefined ? undefined : ''
+                return standing.get() ? '' : undefined
             },
             get 'aria-describedby'() {
-                return readout.get() === undefined ? undefined : tipId
+                return standing.get() ? tipId : undefined
             },
             tabindex: '0',
             'bind:element': bindRoot,

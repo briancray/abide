@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import { chart } from '../src/shared/chart/chart.ts'
 import { pie } from '../src/shared/chart/pie.ts'
 import { sparkline } from '../src/shared/chart/sparkline.ts'
-import { flushSync, reactive } from '../src/shared/reactive/index.ts'
+import { flushSync, reactive, watch } from '../src/shared/reactive/index.ts'
 import { bindPart } from './bindPart.ts'
 
 const press = (svg: Record<string, unknown>, key: string) =>
@@ -52,6 +52,31 @@ test('the crosshair carries one binding at every x, and the chart is described b
     expect(plot.crosshair?.line['bind:element']).toBe(first)
     expect(plot.root['aria-describedby']).toBe(plot.tip.id)
     expect(plot.tip.role).toBe('tooltip')
+})
+
+// THE ROOT HEARS THE CROSSHAIR COME AND GO, NOT EVERY x IT CROSSES: the root's spread is one watch,
+// so a getter reading the readout — a new record at every x — reran all of it at every step.
+// Counted as wakes, since the values read the same either way. THE REVERT: read `readout` in the
+// root's `data-hovering` and `aria-describedby` again — 5 runs where 2 are due.
+test('the root reruns once as the crosshair stands, not at each x it is moved to', () => {
+    const plot = chart({
+        label: 'Won',
+        series: () => [{ label: 'Won', values: [10, 20, 30, 40, 50] }],
+    })
+    let runs = 0
+    const stop = watch(() => {
+        runs += 1
+        void plot.root['data-hovering']
+        void plot.root['aria-describedby']
+    })
+    flushSync()
+    for (let step = 0; step < 4; step += 1) {
+        press(plot.root, 'ArrowRight')
+        flushSync()
+    }
+    stop()
+    expect(plot.crosshair?.index).toBe(3)
+    expect(runs).toBe(2)
 })
 
 // 52.69, 50.25 — AN ESCAPE PUTS THE CROSSHAIR AWAY on a chart with no tip spread: the dismissal stands on
