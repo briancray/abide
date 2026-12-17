@@ -89,9 +89,15 @@ function runDisposer(dispose: Disposer): void {
  * included, whose markup is deferred (41.19). The setup's code is the author's and calls `watch`
  * with no scope in hand, which is why this is ambient rather than an argument.
  */
-const OWNING: { stops: Disposer[] | undefined; free: boolean } = {
+const OWNING: {
+    stops: Disposer[] | undefined
+    free: boolean
+    // `ownedInto`'s collector: what is built free of every owner hands its stops here alone.
+    part: Disposer[] | undefined
+} = {
     stops: undefined,
     free: false,
+    part: undefined,
 }
 
 /**
@@ -170,6 +176,11 @@ export function collectWatches(
  * which a browser never has.
  */
 export function owned(dispose: Disposer): Disposer {
+    const part = OWNING.part
+    if (part !== undefined) {
+        part.push(dispose)
+        return dispose
+    }
     if (OWNING.free) return dispose
     const stops = OWNING.stops
     if (stops !== undefined) stops.push(dispose)
@@ -192,8 +203,9 @@ export function settingUp(): boolean {
  */
 export function owning(): boolean {
     return (
-        !OWNING.free &&
-        (OWNING.stops !== undefined || serverStops() !== undefined)
+        OWNING.part !== undefined ||
+        (!OWNING.free &&
+            (OWNING.stops !== undefined || serverStops() !== undefined))
     )
 }
 
@@ -205,32 +217,29 @@ export function owning(): boolean {
  * one ends.
  */
 export function unowned<Result>(open: () => Result): Result {
-    const previous = OWNING.free
+    return ownedInto(undefined, open)
+}
+
+/**
+ * Runs `open` as `unowned` does — enclosed by no effect, owned by no setup, scope or request — but
+ * with every stop what it builds would hand an owner collected into `stops`, for a holder that
+ * decides alone when it ends (51.192). `undefined` collects nothing, which is `unowned`.
+ */
+export function ownedInto<Result>(
+    stops: Disposer[] | undefined,
+    open: () => Result,
+): Result {
+    const previousFree = OWNING.free
+    const previousPart = OWNING.part
     OWNING.free = true
+    OWNING.part = stops
     try {
         // 12.18 — NOR IS IT ENCLOSED by the effect it happened to open in: it outlives that one,
         // and linked, it would hold that effect's whole scope reachable and wait on its every update.
         return openedUnder(null, open)
     } finally {
-        OWNING.free = previous
-    }
-}
-
-/**
- * Runs `open` as `unowned` does — enclosed by no effect, owned by no setup or scope — but with every
- * stop what it builds would hand its owner collected into `stops`, for a holder that decides alone
- * when it ends (51.192).
- */
-export function ownedBy<Result>(stops: Disposer[], open: () => Result): Result {
-    const previous = OWNING.stops
-    const previousFree = OWNING.free
-    OWNING.stops = stops
-    OWNING.free = false
-    try {
-        return openedUnder(null, open)
-    } finally {
-        OWNING.stops = previous
         OWNING.free = previousFree
+        OWNING.part = previousPart
     }
 }
 

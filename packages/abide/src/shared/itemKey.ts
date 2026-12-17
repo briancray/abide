@@ -8,7 +8,7 @@
 
 import { type Live, live } from './live.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
-import { type Disposer, owned, ownedBy } from './reactive/watch.ts'
+import { type Disposer, owned, ownedInto } from './reactive/watch.ts'
 
 /** What tells one item from another: a string or a number, compared as it is and written as text only into an id. */
 export type ItemKey = string | number
@@ -93,14 +93,14 @@ const PART_STOPS = new WeakMap<object, Disposer[]>()
  */
 export function ownedPart<Made extends object>(make: () => Made): Made {
     const stops: Disposer[] = []
-    const made = ownedBy(stops, make)
+    const made = ownedInto(stops, make)
     if (stops.length > 0) PART_STOPS.set(made, stops)
     return made
 }
 
 /** 51.192, 12.14 — what `part` derived stops reading, now where nothing reads it, else after. */
 function letPartGo(part: unknown): void {
-    if (typeof part !== 'object' && typeof part !== 'function') return
+    // A primitive is no key of a `WeakMap`, and `get` answers it `undefined`.
     const stops = PART_STOPS.get(part as object)
     if (stops === undefined) return
     PART_STOPS.delete(part as object)

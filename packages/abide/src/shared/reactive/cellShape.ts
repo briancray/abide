@@ -77,8 +77,8 @@ export type Cap = {
     /**
      * Whether the window is holding back a refresh, started when it closes.
      *
-     * 5.23 — a refresh made inside the window. Started there rather than owed like a run, because 7.11 reloads whether or not anything reads
-     * and an owed run waits for a read to pull it.
+     * 5.23 — a refresh made inside the window. Started there rather than owed like a run, because
+     * 7.11 reloads whether or not anything reads and an owed run waits for a read to pull it.
      */
     reloading: boolean
 }

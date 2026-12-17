@@ -176,7 +176,7 @@ const PART_BUILDERS = [
     },
 ]
 
-// 51.192 — THE SAME FOR A LISTBOX'S ROW AND A TREE'S NODE: each is built unowned, and its values
+// 51.192 — THE SAME FOR A LISTBOX'S ROW AND A TREE'S NODE: each is an `ownedPart`, and its values
 // read the selection held by the app. 200 read and their watches stopped, then 10 others listed.
 //
 // THE REVERT: build their parts with `unowned` in place of `ownedPart`; [210, 210] readers of
