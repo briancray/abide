@@ -35,11 +35,6 @@ export type RpcRequest = {
  */
 const LONGEST_URL = 2_048
 
-/**
- * Whether a method carries its args in the URL.
- *
- * The half of 16.18 both ends read.
- */
 /** 16.42 — `asked`'s init with `init` laid over it, a header `init` names replacing `asked`'s. */
 export function rawInit(asked: RpcRequest, init?: RequestInit): RequestInit {
     // `Headers`, not a spread — the caller's may be a `Headers` itself, which spreads empty.
@@ -49,6 +44,11 @@ export function rawInit(asked: RpcRequest, init?: RequestInit): RequestInit {
     return { ...asked.init, ...init, headers }
 }
 
+/**
+ * Whether a method carries its args in the URL.
+ *
+ * The half of 16.18 both ends read.
+ */
 export function argsInURL(method: Method): boolean {
     return method === 'GET' || method === 'DELETE'
 }

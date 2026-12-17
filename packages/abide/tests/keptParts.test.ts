@@ -1,9 +1,9 @@
 // 51.192 — a `combobox`'s and a `select`'s options each read whether they are picked from a cell of
-// their own, and the parts `tabs`, `accordion`, `toggleGroup` and `pagination` keep per key are the
-// same records at every call and let go of keys no longer listed. Each option is read as a spread
+// their own, a tab's parts are the same record at every call, and an accordion lets go of the parts of
+// keys no longer listed. Each option is read as a spread
 // reads it, inside a watch that asks for its part again on every run.
 
-import { expect, test } from 'bun:test'
+import { afterEach, expect, test } from 'bun:test'
 
 import {
     accordion,
@@ -17,17 +17,24 @@ import {
 
 const ITEMS = Array.from({ length: 40 }, (_, at) => `item${at}`)
 
+const WATCHES: (() => void)[] = []
+afterEach(() => {
+    for (const stop of WATCHES.splice(0)) stop()
+})
+
 /** One watch per item spreading `option(item)`, and a count of how many reran after `change`. */
 function optionWakes(
     option: (item: string) => Record<string, unknown>,
 ): (change: () => void) => number {
     let wakes = 0
     for (const item of ITEMS)
-        watch(() => {
-            wakes += 1
-            const spread = option(item)
-            for (const name in spread) void spread[name]
-        })
+        WATCHES.push(
+            watch(() => {
+                wakes += 1
+                const spread = option(item)
+                for (const name in spread) void spread[name]
+            }),
+        )
     flushSync()
     return (change) => {
         wakes = 0

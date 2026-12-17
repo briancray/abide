@@ -60,17 +60,16 @@ export type Cap = {
     /**
      * The last production minted, which the identity gate compares against.
      *
-     * WHAT THE IDENTITY GATE COMPARES AGAINST. On every uncapped value that is `cell.value`
-     * and the two are one thing; a window moves the last production MINTED apart from the
-     * last one RELEASED, and comparing against the released one would collapse a production
-     * 5.9 forbids dropping — A, B, A inside one window is three productions, and only the
-     * third's own predecessor makes it a repeat.
+     * On every uncapped value that is `cell.value` and the two are one thing; a window moves the
+     * last production MINTED apart from the last one RELEASED, and comparing against the released
+     * one would collapse a production 5.9 forbids dropping — A, B, A inside one window is three
+     * productions, and only the third's own predecessor makes it a repeat.
      */
     minted: unknown
     /**
      * Whether the window is holding back a body run.
      *
-     * A BODY RUN THE WINDOW IS HOLDING BACK (5.11), against `holding`'s production. The two
+     * 5.11 — against `holding`'s production. The two
      * are separate flags because they can stand together: a stream has a body AND tells its
      * chunks through the window (5.16), so one close can owe a run and a telling at once.
      */
@@ -106,8 +105,7 @@ export type Persisted = {
     /**
      * The newest value handed to the store and not yet confirmed.
      *
-     * THE NEWEST VALUE THE APP HAS HANDED THE STORE, standing until the store confirms it. It is
-     * what `pending` sends next, and what 8.18 serves a re-read in place of calling `get`.
+     * It is what `pending` sends next, and what 8.18 serves a re-read in place of calling `get`.
      */
     unconfirmed: unknown
     /** What stops the store's `watch`, where it has one (8.21). */
@@ -117,8 +115,7 @@ export type Persisted = {
 /**
  * A streaming producer's own state; `null` on every value whose body is not an async generator.
  *
- * A STREAMING PRODUCER'S OWN STATE (9.1, 9.2, 9.6), and `null` on every value whose body is
- * not an async generator — the shape `cap` and `adoption` already use.
+ * 9.1, 9.2, 9.6 — the shape `cap` and `adoption` already use.
  *
  * THE ACCUMULATION IS PUSHED INTO AND MATERIALIZED ON THE READ. A chunk is one push and one
  * cascade; the copy a reader is handed is taken by the read that follows, so a hundred
@@ -231,7 +228,7 @@ export const EMPTY_RING = Object.freeze([]) as unknown as unknown[]
 /**
  * What an `invalidate` leaves behind: nothing owed, a look above, or a reload.
  *
- * WHAT AN INVALIDATE LEAVES BEHIND, and it is a debt rather than a mark. The mark walk's states
+ * A debt rather than a mark. The mark walk's states
  * are the wrong tool: a node marked `CHECK` or `DIRTY` without its effects queued is one a later
  * write's walk stops at — `state >= wanted` — and the effects below it are never woken for a
  * change that really happened. So nothing in the graph's state moves; the invalidated value OWES
@@ -245,7 +242,7 @@ export const OWES_RELOAD: number = 2
 /**
  * A value's internal state record, apart from the `Reactive` an app holds.
  *
- * THE INTERNAL FACE, AND A SECOND OBJECT. With the fields on the value itself — a FUNCTION then —
+ * A SECOND OBJECT. With the fields on the value itself — a FUNCTION then —
  * every one was a property added to it at construction, and that was most of what a
  * value cost to make: moving them here took `construct a value` from 123 ns to 87 under
  * JSC and from 101 to 83 under V8, and a derived value's construction, a chain and a
@@ -405,8 +402,8 @@ export class Cell {
     /**
      * The value this one adopted, or `null`.
      *
-     * WHAT THIS VALUE'S BODY HANDED BACK, where it handed back another `Reactive`
-     * (11.12). `null` on every value that is not adopting, which is nearly all of them —
+     * 11.12 — what its body handed back, where that was another `Reactive`. Nearly every value
+     * adopts none —
      * one field rather than two, and the record is allocated only where there is one.
      */
     declare adoption: Adoption | null
@@ -459,9 +456,9 @@ export class Cell {
     /**
      * Whether a settled write goes straight to `produce`, past no gate.
      *
-     * NOTHING STANDS BETWEEN A SETTLED WRITE AND `produce`: no `schema`, no `transform`, and no
-     * stream whose writes stand apart from its chunks (9.11, 9.12). One field where the write and
-     * the recompute each tested two, maintained where a forwarded stream comes and goes.
+     * No `schema`, no `transform`, and no stream whose writes stand apart from its chunks (9.11,
+     * 9.12). One field where the write and the recompute each tested two, maintained where a
+     * forwarded stream comes and goes.
      */
     declare bareWrite: boolean
     /**

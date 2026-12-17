@@ -153,7 +153,7 @@ export function pagination(options: PaginationOptions): Pagination {
     }
     // Each page's link built once and kept, as long as the run listed holds it.
     const links = new Map<number, ReturnType<Pagination['link']>>()
-    const madeLink = (at: number): ReturnType<Pagination['link']> =>
+    const makeLink = (at: number): ReturnType<Pagination['link']> =>
         withPart(
             go(() => at, 'page'),
             {
@@ -172,7 +172,7 @@ export function pagination(options: PaginationOptions): Pagination {
     const listedNow = () =>
         untracked(items, undefined, undefined) as readonly number[]
     const link = (at: number): ReturnType<Pagination['link']> =>
-        keptFor(links, at, () => listedNow().length, listedNow, madeLink)
+        keptFor(links, at, () => listedNow().length, listedNow, makeLink)
 
     return {
         // 51.129
