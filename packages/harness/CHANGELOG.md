@@ -1,5 +1,48 @@
 # @abide/harness
 
+## 0.10.1
+
+### Patch Changes
+
+- 5b961e9: drop a flag nothing passes and machinery a single caller kept ([`dfeccd5`](https://github.com/briancray/abide/commit/dfeccd5ef60aa4cb20a374390e9ee7130ca840e5))
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+- Updated dependencies [5b961e9]
+  - @abide/abide@0.172.0
+
 ## 0.10.0
 
 ### Minor Changes

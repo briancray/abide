@@ -1,5 +1,51 @@
 # @abide/abide
 
+## 0.172.0
+
+### Minor Changes
+
+- 5b961e9: a thread a server started from its sources imports a .swift or .rs file as the module its build wrote (55.18) ([`2923bb9`](https://github.com/briancray/abide/commit/2923bb927c82624ea3151705e4b4f559012b6d5f))
+- 5b961e9: a page in the iOS and visionOS app reaches the camera, microphone and location (38.339) ([`c3e0762`](https://github.com/briancray/abide/commit/c3e07627a489ae48a8f8e7f1842a5508fcb477e4))
+
+### Patch Changes
+
+- 5b961e9: what round 1 left behind it ([`02b06f0`](https://github.com/briancray/abide/commit/02b06f0dfe208511ed954607f6bbd40abd44cd62))
+- 5b961e9: one spelling each for a finding's identity, the matcher anchor and the checked record ([`0c89a3a`](https://github.com/briancray/abide/commit/0c89a3a88a1a1be16b1fa810bcb87293d7eac282))
+- 5b961e9: one httpBaseOf for handler.at and principal.at, one servedForSuite for the e2e specs, and fake timers for four hover tests ([`0d82d69`](https://github.com/briancray/abide/commit/0d82d69da4629993c79fb5a20f68a13f5434d19d))
+- 5b961e9: windowScope hands the window's asker and a scope over it, so neither caller casts the app ([`1c2ceb5`](https://github.com/briancray/abide/commit/1c2ceb57b5759be744e47a52d475720c8963e78b))
+- 5b961e9: servedFixture answers the package name it wrote, and cellShape's trimmed comments read whole ([`1f9bdd9`](https://github.com/briancray/abide/commit/1f9bdd9e0d64f6f238e971212126323f8f244e44))
+- 5b961e9: a kept part owns what it derives, let go when pruned or when its widget's owner ends (51.192) ([`208aa01`](https://github.com/briancray/abide/commit/208aa01aaec595a57bd9431343aaf2004aad2d01))
+- 5b961e9: a cell field's comment states its summary once ([`29fce77`](https://github.com/briancray/abide/commit/29fce777e1280fec6d7bfa3954efd8c9ed741f11))
+- 5b961e9: bun fmt over the shellQuoted imports ([`43f7e8c`](https://github.com/briancray/abide/commit/43f7e8ca81eb7d346f6018c6a53e1642edaaecbc))
+- 5b961e9: a delete whose match names only undefined puts no condition on a row, and is refused (47.30) ([`4ea56ec`](https://github.com/briancray/abide/commit/4ea56ecdbf13d434ecb0055a8eb8332b1aa76182))
+- 5b961e9: readOnly hands a QUERY to next, as the GET whose args outgrew its URL (54.5, 16.114) ([`51e5623`](https://github.com/briancray/abide/commit/51e5623e5c44aaca491f6d09515676fc421d9668))
+- 5b961e9: presumePrincipal and principal.set share one presumed ([`5dccef9`](https://github.com/briancray/abide/commit/5dccef9a9d069771b2e52d76ed058809c8e1264d))
+- 5b961e9: a part let go of for a key no longer listed stops reading what it read (51.192) ([`6313488`](https://github.com/briancray/abide/commit/6313488b152e83614859d1cc32e18b8e338a2934))
+- 5b961e9: one leaf each for the schemes a web view loads and the notification permission key ([`696560b`](https://github.com/briancray/abide/commit/696560b155f2198ed320ba9e108c43d1f885ce02))
+- 5b961e9: the compile records whether the launcher paints, and paintingLauncher goes ([`6ae212e`](https://github.com/briancray/abide/commit/6ae212ec026e07e7a3ae3af4625a8ae79add7d95))
+- 5b961e9: a keyed stale asked before a key is reached wakes when that key is invalidated (3.18) ([`74c8b68`](https://github.com/briancray/abide/commit/74c8b68ee66ba48afa61046766a560509e14ed43))
+- 5b961e9: matchersOf takes Picks of the shapes it reads, and a mount is pushed as itself ([`7622e11`](https://github.com/briancray/abide/commit/7622e119e2b95841f47c0505dd132b0db83edf3a))
+- 5b961e9: one documentMeta reads a <meta>'s content once per document ([`7c26fd4`](https://github.com/briancray/abide/commit/7c26fd4e897c0a999d193fa52d0e0ddc03c30838))
+- 5b961e9: one keptFor keeps a part per key and lets go of keys no longer listed ([`7f778e9`](https://github.com/briancray/abide/commit/7f778e976ecb2481810f9024b74af300753e583c))
+- 5b961e9: bun fmt over documentMeta ([`88408ca`](https://github.com/briancray/abide/commit/88408ca3a6d1786226e181c47ba009308981667f))
+- 5b961e9: an image block's media_type is IMAGE_TYPES' own ImageType, not a second union beside it ([`8a5ad28`](https://github.com/briancray/abide/commit/8a5ad284443f51b6cabb949d39c84c8ee88f4e76))
+- 5b961e9: what round 1 left behind it ([`94744a0`](https://github.com/briancray/abide/commit/94744a004e978c5ab72130c27b9006d9f3309fc6))
+- 5b961e9: a pick wakes only the combobox and select options it changes ([`94bd8df`](https://github.com/briancray/abide/commit/94bd8df56863574ced27659e8bc42de673993819))
+- 5b961e9: a GET loaded offline is asked again once when the browser is online, however many loads went unanswered (16.81) ([`a1154d5`](https://github.com/briancray/abide/commit/a1154d580b0792117a9a7e2c24205e385af08b60))
+- 5b961e9: the window's half of runNative is windowThread, so abide dev's window loads no built-app launcher ([`a25bd7d`](https://github.com/briancray/abide/commit/a25bd7d536fc7a80d78bb9f918a4ec34929f979c))
+- 5b961e9: one owner each for pointer tokens, a message, the log page and a 404's phrase ([`a314f49`](https://github.com/briancray/abide/commit/a314f49efb4375ae3803f42e7c7539eb46501665))
+- 5b961e9: a stopped job's clock halts and leaves the process's clocks (54.20) ([`a725375`](https://github.com/briancray/abide/commit/a725375599f9736df1d9e8e524ed839362b5597c))
+- 5b961e9: the Mac window grants a page's camera, microphone and location request to the platform (38.194) ([`aade4a7`](https://github.com/briancray/abide/commit/aade4a75b0bf86e6b3add43df7ecb74e9766aa26))
+- 5b961e9: one owner each for a connection's tables, a raw call's init and the dev window's addresses ([`c2a09ce`](https://github.com/briancray/abide/commit/c2a09ce5c761136d2e74a963812845ac6dd2d71f))
+- 5b961e9: a part's stops have a collector of their own, and 51.192 states the owner's end ([`c793120`](https://github.com/briancray/abide/commit/c793120b9872f7dde6d593ce2d6c1cc280d3a077))
+- 5b961e9: the root reruns as the crosshair stands and goes, not at every x it crosses ([`df67496`](https://github.com/briancray/abide/commit/df674969d504de737a2819637f2b0608b41ddeb7))
+- 5b961e9: drop a flag nothing passes and machinery a single caller kept ([`dfeccd5`](https://github.com/briancray/abide/commit/dfeccd5ef60aa4cb20a374390e9ee7130ca840e5))
+- 5b961e9: one shellQuoted for the install script and the pairing command ([`e396217`](https://github.com/briancray/abide/commit/e396217c378b735f869232a89bd47a0179f98d0a))
+- 5b961e9: a close tag closes its element whatever its case, as the parser reads it (38.127) ([`eeaa6ff`](https://github.com/briancray/abide/commit/eeaa6ff31ee997f5c4254c054dbc2ac284240c16))
+- 5b961e9: a follow holds its mux, and one followKey spells the follow's key ([`f4bd3f3`](https://github.com/briancray/abide/commit/f4bd3f395c0f9d325225ec82ae931363d767ae6d))
+- Updated dependencies [5b961e9]
+  - @abide/bridge@0.10.6
+
 ## 0.171.0
 
 ### Minor Changes
