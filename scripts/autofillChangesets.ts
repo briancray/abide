@@ -28,7 +28,6 @@ type Bump = 'minor' | 'patch'
 
 type Package = {
     name: string
-    manifest: string // its package.json path, the release anchor scans these
     // Path prefixes whose changes actually ship in this package's npm tarball
     // (its package.json `files`), so a commit touching only tests/docs/CHANGELOG
     // is not release-noteworthy. CHANGELOG is excluded — it's written by the
@@ -59,7 +58,6 @@ async function publishedPackages(): Promise<Package[]> {
         const changelog = Bun.file(`${dir}/CHANGELOG.md`)
         packages.push({
             name: json.name,
-            manifest,
             prefixes: files.map((entry) => `${dir}/${entry}`),
             changelog: (await changelog.exists()) ? await changelog.text() : '',
         })
@@ -73,18 +71,12 @@ the fixed subject the release workflow gives every `changeset version` merge (se
 release.yml). Matching the subject is package-count-independent and, unlike a
 `"version"` pickaxe over the package.json files, never mistakes a commit that
 *adds* a new package (its package.json brings a fresh version line) for a release.
-Falls back to the version pickaxe for pre-workflow history that lacks the subject,
-and is empty when nothing has ever been versioned (range = whole history).
+Empty when nothing has ever been versioned (range = whole history).
 */
-async function lastReleaseCommit(manifests: string[]): Promise<string> {
+async function lastReleaseCommit(): Promise<string> {
     const bySubject =
         await $`git log -1 --format=%H --grep ${'^chore: version packages'} --extended-regexp`.text()
-    if (bySubject.trim()) {
-        return bySubject.trim()
-    }
-    const byPickaxe =
-        await $`git log -1 --format=%H -G ${'"version"'} -- ${manifests}`.text()
-    return byPickaxe.trim()
+    return bySubject.trim()
 }
 
 /*
@@ -140,7 +132,7 @@ async function commitsIn(
 }
 
 const packages = await publishedPackages()
-const anchor = await lastReleaseCommit(packages.map((pkg) => pkg.manifest))
+const anchor = await lastReleaseCommit()
 const range = anchor ? `${anchor}..HEAD` : 'HEAD'
 for (const { hash, subject, body, entries } of await commitsIn(range)) {
     // --name-status is tab-separated (`M\tpath`, `R100\told\tnew`). The last field is

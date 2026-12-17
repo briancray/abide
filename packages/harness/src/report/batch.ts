@@ -12,7 +12,7 @@
 // by construction.
 
 import { clockResolution, nanoseconds } from './clock.ts'
-import { underBun } from './environment.ts'
+import { parallelWorker, underBun } from './environment.ts'
 import type { Sample } from './Sample.ts'
 import { substrate } from './substrate.ts'
 import { THRESHOLDS } from './THRESHOLDS.ts'
@@ -66,12 +66,7 @@ const BUN_GC = (
     globalThis as { Bun?: { gc?(sync: boolean): void } | undefined }
 ).Bun?.gc
 
-// `bun run test` is `--parallel`, and bun marks a worker process with this.
-const WORKER_ID = (
-    globalThis as {
-        process?: { env: Record<string, string | undefined> } | undefined
-    }
-).process?.env?.BUN_TEST_WORKER_ID
+const WORKER_ID = parallelWorker()
 
 /** What `batch()` returns: one `Sample` per arm, and the A/A floor they were measured against. */
 export type Batched = {

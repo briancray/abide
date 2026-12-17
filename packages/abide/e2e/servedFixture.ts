@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs' // bun has no sync exists/mkdir/rm of its own
-import { dirname, join } from 'node:path' // bun has no path helpers of its own
+import { existsSync, rmSync } from 'node:fs' // bun has no sync exists/rm of its own
+import { join } from 'node:path' // bun has no path helpers of its own
 
 import type { Subprocess } from 'bun'
 
@@ -40,7 +40,7 @@ export async function servedFixture(
 ): Promise<{ app: string; base: string; server: Subprocess }> {
     const app = join(repo, `.test-modules/${directory}`)
     rmSync(app, { recursive: true, force: true })
-    writeFixture(app, {
+    await writeFixture(app, {
         'package.json': JSON.stringify({
             name: `${directory}-fixture`,
             type: 'module',
@@ -52,12 +52,13 @@ export async function servedFixture(
     return { app, ...(await startedFixture(app, env, 0, repo)) }
 }
 
-/** Writes `files` below `app`, over what is there. */
-export function writeFixture(app: string, files: Record<string, string>): void {
-    for (const [path, text] of Object.entries(files)) {
-        mkdirSync(dirname(`${app}/${path}`), { recursive: true })
-        writeFileSync(`${app}/${path}`, text)
-    }
+/** Writes `files` below `app`, over what is there; `Bun.write` makes the directories. */
+export async function writeFixture(
+    app: string,
+    files: Record<string, string>,
+): Promise<void> {
+    for (const [path, text] of Object.entries(files))
+        await Bun.write(`${app}/${path}`, text)
 }
 
 /** The unbundled build of `app`, which the served build serves. */

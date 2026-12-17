@@ -58,7 +58,7 @@ let server: Server<undefined> | null = null
 test.beforeAll(async ({}, testInfo) => {
     APP = join(REPO, `.test-modules/e2e-routeapp-${testInfo.project.name}`)
     rmSync(APP, { recursive: true, force: true })
-    writeFixture(APP, {
+    await writeFixture(APP, {
         'plain/index.abide': '<main id="plain"><h1>Plain</h1></main>',
         'index.abide': `<script>\nimport { navigate, reactive } from '@abide/abide'\n\nlet count = reactive(0)\n</script>\n${HOME}`,
         'about/index.abide': `<script>\nimport { navigate, route } from '@abide/abide'\n</script>\n<head><title>About</title><meta name="description" content="the about page"></head>\n<main id="about"><h1>About</h1><a id="back" href="/">home</a><p id="at">{route.index}</p><button id="step-back" onclick={() => navigate(-1).then(() => Object.assign(window, { __LANDED__: document.querySelector('#home') !== null }))}>back</button></main>`,

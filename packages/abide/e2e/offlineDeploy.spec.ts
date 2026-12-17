@@ -69,7 +69,7 @@ async function served(
 async function deployed(app: string, base: string, color: string) {
     server?.kill()
     await server?.exited
-    writeFixture(app, { 'app.css': `body { color: ${color} }` })
+    await writeFixture(app, { 'app.css': `body { color: ${color} }` })
     await buildFixture(app)
     ;({ server } = await startedFixture(
         app,

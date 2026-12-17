@@ -31,14 +31,10 @@ const UNBUILT: unique symbol = Symbol('abide.unbuilt')
  * entered, once it has (11.82). Building a value starts its body (1.7) and reads its store (8.14),
  * and at import that ran a handler for a request nobody had made, and a store reading `cookies()`
  * where there is no request.
- *
- * A `global` handler (11.34) is filed only to be built late: every request reaches the home, built
- * outside each of them, so it is the one value its option says it is.
  */
 class Filed {
     home: unknown
     make: () => unknown
-    global: boolean
     /**
      * 12.17 — whether the declaration had an owner. A home declared with none — a module's, which is
      * every handler's — is the process's, and is built as one wherever it is first reached.
@@ -52,13 +48,12 @@ class Filed {
      */
     building: object | undefined
 
-    constructor(make: () => unknown, lazy: boolean, global: boolean) {
+    constructor(make: () => unknown, lazy: boolean) {
         this.make = make
         this.building = undefined
         // OUTSIDE EVERY SCOPE even where an `ambient` is first built inside a request (`principal`'s
         // members): built there, the home read that request's instances for the life of the process.
         this.home = lazy ? UNBUILT : runInScope(undefined, make, undefined)
-        this.global = global
         this.declaredOwned = owning()
     }
 }
@@ -73,7 +68,7 @@ type Forwarder = { [FILED]: Filed }
  * Built INSIDE the scope, so every cell it makes records that scope as its own (`Cell.scope`).
  */
 function instanceOf(filed: Filed): Record<PropertyKey, unknown> {
-    const scope = filed.global ? undefined : currentScope()
+    const scope = currentScope()
     if (scope === undefined) {
         if (filed.home === UNBUILT) {
             filed.home = built(filed, filed, () =>
@@ -132,14 +127,10 @@ export function outsideScope(global: boolean): boolean {
  *
  * `lazy` leaves the home unbuilt until something outside every request reaches it. Only an unkeyed
  * value can be: a keyed face carries its home's gate and defaults, and building one runs no body
- * (11.4). `global` resolves every scope to the home, and only a lazy value is filed with it.
+ * (11.4).
  */
-export function scoped(
-    make: () => unknown,
-    lazy = false,
-    global = false,
-): unknown {
-    const filed = new Filed(make, lazy, global)
+export function scoped(make: () => unknown, lazy = false): unknown {
+    const filed = new Filed(make, lazy)
     // A keyed value, carrying both, or any other value, carrying neither.
     const home = filed.home as { [KEYED_BRAND]?: true | undefined } & Partial<
         Gated<unknown>
@@ -221,16 +212,15 @@ export function buildHere(value: unknown): void {
 export function builtHere(value: unknown): boolean {
     const filed = (value as Partial<Forwarder> | null)?.[FILED]
     if (filed === undefined) return true
-    const scope = filed.global ? undefined : currentScope()
+    const scope = currentScope()
     return scope === undefined
         ? filed.home !== UNBUILT
         : scope.instances.has(filed)
 }
 
 /**
- * Whether `value` is request-local on this server — built without `global`, outside every request.
+ * Whether `value` is request-local on this server — built outside every request.
  */
 export function isForwarder(value: unknown): boolean {
-    const filed = (value as Partial<Forwarder> | null)?.[FILED]
-    return filed !== undefined && !filed.global
+    return (value as Partial<Forwarder> | null)?.[FILED] !== undefined
 }

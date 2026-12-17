@@ -7,6 +7,19 @@ const UNDER_BUN =
     typeof (globalThis as { Bun?: { nanoseconds?: unknown } | undefined }).Bun
         ?.nanoseconds === 'function'
 
+// `bun run test` is `--parallel`, and bun marks a worker process with this. Read by the member, so a
+// browser — which has no `process` — answers `undefined`.
+const PARALLEL_WORKER = (
+    globalThis as {
+        process?: { env: Record<string, string | undefined> } | undefined
+    }
+).process?.env?.BUN_TEST_WORKER_ID
+
+/** The `--parallel` worker this runs in, or `undefined` outside one. */
+export function parallelWorker(): string | undefined {
+    return PARALLEL_WORKER
+}
+
 /** Whether this is bun, rather than a browser. */
 export function underBun(): boolean {
     return UNDER_BUN

@@ -181,11 +181,11 @@ export function wire(
     // last chunk. A refusal is thrown, which is how a stream refuses (9.6).
     const streamed = async function* (
         args: Record<string, unknown> | undefined,
+        request: ReturnType<typeof requestOf>,
     ): AsyncGenerator<unknown> {
         // 16.49 — read on the first line: the core's pump takes the first step inside the reach, so
         // this runs while the call that started the load still has its signal set.
         const { signal, onprogress } = startingLoadCall()
-        const request = requestOf(args)
         const restart = (): void => entryOf(args).refresh()
         // 16.93 — A `GET` IS READ OVER THE MUX, holding no http connection while it streams, save
         // one the page's early-call script already started (41.20, 16.97) and one the mux sends back.
@@ -244,7 +244,7 @@ export function wire(
     const paintedOrStreamed = (args: Record<string, unknown> | undefined) => {
         const request = requestOf(args)
         const early = takeLandedCall(request.key)
-        if (early === undefined) return streamed(args)
+        if (early === undefined) return streamed(args, request)
         const answer = answerFrom(
             early.response as Response,
             early.bytes,

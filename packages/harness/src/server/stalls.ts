@@ -8,13 +8,13 @@
 // The stretch between the last probe and the op settling is closed at the settle, or a body
 // that never yields would report no stall at all.
 
+import { parallelWorker } from '../report/environment.ts'
 import { THRESHOLDS } from '../report/THRESHOLDS.ts'
 
 const PROBE_MILLISECONDS = 1
 const FRAME_MILLISECONDS = THRESHOLDS.frame / 1e6
 
-// `bun run test` is `--parallel`, and bun marks a worker process with this.
-const WORKER_ID = process.env.BUN_TEST_WORKER_ID
+const WORKER_ID = parallelWorker()
 
 /** One stretch of a frame or more in which the event loop ran no other task. */
 type Stall = {
