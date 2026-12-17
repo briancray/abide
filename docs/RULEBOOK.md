@@ -4791,9 +4791,9 @@ launcher serves on a network listener as well, on every interface, beside the on
 the port that listener served at the last launch, and where another process holds that port MUST
 refuse to start, naming it.
 
-38.341 The network listener (38.340) MUST serve https with the certificate and key held by the
-files `APP_TLS_CERT` and `APP_TLS_KEY` name, read again whenever either file changes, and MUST
-serve plain http where either is unset.
+38.341 A served build, and the network listener (38.340), MUST serve https with the certificate
+and key held by the files `APP_TLS_CERT` and `APP_TLS_KEY` name, read again whenever either file
+changes, and MUST serve plain http where either is unset.
 
 38.342 Where `onLauncher` answers `network: true`, the network listener (38.340) MUST refuse 403,
 naming this clause, a request carrying a seal while it serves plain http (38.341).

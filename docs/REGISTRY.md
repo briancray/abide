@@ -126,7 +126,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `PORT` | `number` | The listen port. | 36.1, 38.63, 38.64 |
 | `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 19.17, 38.279, 38.285, 38.292, 38.294, 38.318, 38.330 |
 | `APP_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24, 38.344 |
-| `APP_TLS_CERT` | `string \| null` | The path of the certificate the native app's network listener serves https with. | 38.341 |
+| `APP_TLS_CERT` | `string \| null` | The path of the certificate a served build and the native app's network listener serve https with. | 38.341 |
 | `APP_TLS_KEY` | `string \| null` | The path of that certificate's private key. | 38.341 |
 | `APP_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.30, 36.26 |
 | `APP_RELEASE_KEY` | `string \| null` | The public key a release sent to `/__abide/releases` is signed by. | 38.322 |
@@ -1085,7 +1085,7 @@ type Reached = { readonly [REACHED]: true }
 | `abide call <address> [args] [--url [<origin>]]` | One call to one handler. | 38.8, 38.61, 38.110, 38.209, 38.277, 38.278, 38.279 |
 | `abide login [--url [<origin>]]` | Logs in to the app in the browser, and keeps the login for the command line's calls to it. | 25.7, 38.287, 38.288 |
 | `abide watch <address> [args] [--url [<origin>]]` | A live subscription to one of the app's followed `GET`s. | 38.69, 38.277 |
-| `abide [--macos] [--web] [--url [<origin>]] [--port <n>] [--hostname <host>]` | The interactive shell — on the build it serves, or on the running app it reaches. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.53, 38.54, 38.55, 38.58, 38.326, 38.59, 38.60, 38.62, 38.95, 38.97, 38.100, 38.110, 38.123, 38.136, 38.139, 38.267, 38.277, 38.278, 38.279 |
+| `abide [--macos] [--web] [--url [<origin>]] [--port <n>] [--hostname <host>]` | The interactive shell — on the build it serves, or on the running app it reaches. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.53, 38.54, 38.55, 38.58, 38.326, 38.59, 38.60, 38.62, 38.95, 38.97, 38.100, 38.110, 38.123, 38.136, 38.341, 38.139, 38.267, 38.277, 38.278, 38.279 |
 
 # Request
 
