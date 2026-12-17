@@ -5,6 +5,7 @@
 import { checkParts } from './checkParts.ts'
 import {
     type ItemKey,
+    keptFor,
     keyerOf,
     type KeyOf,
     type KeyOption,
@@ -131,8 +132,8 @@ export function tabs<Item, Key extends ItemKey = KeyOf<Item>>(
         },
     }
 
-    const tab = (item: Item): TabParts => {
-        const key = keyOf(item)
+    // Each key's parts built once and kept, so a selection reruns a tab's spread with the same click.
+    const made = (key: Key): TabParts => {
         return {
             button: {
                 type: 'button',
@@ -169,6 +170,11 @@ export function tabs<Item, Key extends ItemKey = KeyOf<Item>>(
             },
         }
     }
+
+    const built = new Map<Key, TabParts>()
+    const listedNow = () => keysOf.peek() ?? []
+    const tab = (item: Item): TabParts =>
+        keptFor(built, keyOf(item), () => listedNow().length, listedNow, made)
 
     // 51.40 — the shared panel takes the selected tab's id, so that tab's `aria-controls` names it.
     const panel: Tabs<Item, Key>['panel'] = {

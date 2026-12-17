@@ -5,6 +5,7 @@
 
 import {
     type ItemKey,
+    keptFor,
     keyerOf,
     type KeyOf,
     type KeyOption,
@@ -146,17 +147,18 @@ export function toggleGroup<
 
     // Each key's part is built once and kept, so a render asking for it again builds nothing.
     const parts = new Map<Key, ToggledItem | RadioItem>()
+    const make: (key: Key) => ToggledItem | RadioItem = many ? toggled : radio
+    const listedNow = () => keysOf.peek() ?? []
     // `many` is `Multiple` read at run time, which a conditional type cannot follow.
     type ItemPart = ReturnType<ToggleGroup<Item, Multiple, Key>['item']>
-    const item = (entry: Item): ItemPart => {
-        const key = keyOf(entry)
-        let part = parts.get(key)
-        if (part === undefined) {
-            part = many ? toggled(key) : radio(key)
-            parts.set(key, part)
-        }
-        return part as ItemPart
-    }
+    const item = (entry: Item): ItemPart =>
+        keptFor(
+            parts,
+            keyOf(entry),
+            () => listedNow().length,
+            listedNow,
+            make,
+        ) as ItemPart
 
     // 51.115
     const group: ToggleGroup<Item, Multiple, Key>['group'] = {

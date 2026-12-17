@@ -97,6 +97,26 @@ export function keepListed<Key>(
     for (const stale of made.keys()) if (!kept.has(stale)) made.delete(stale)
 }
 
+/**
+ * What `made` holds for `key`, else what `make` builds for it, kept — pruned by `keepListed` before
+ * a new one is kept, and `shown` asked only once past 64, so a part asked for again costs one lookup.
+ */
+export function keptFor<Key, Made>(
+    made: Map<Key, Made>,
+    key: Key,
+    shown: () => number,
+    listed: () => Iterable<Key>,
+    make: (key: Key) => Made,
+): Made {
+    let held = made.get(key)
+    if (held === undefined) {
+        if (made.size > 64) keepListed(made, shown(), listed)
+        held = make(key)
+        made.set(key, held)
+    }
+    return held
+}
+
 /** The keys of `items` in order, as `keyOf` tells each apart: one computed every part reads (49.16). */
 export function listedKeys<Item, Key extends ItemKey>(
     items: Live<readonly Item[]>,

@@ -6,6 +6,7 @@
 import { type Disclosure, disclosure } from './disclosure.ts'
 import {
     type ItemKey,
+    keptFor,
     keyerOf,
     type KeyOf,
     type KeyOption,
@@ -103,34 +104,31 @@ export function accordion<
     // 51.120 — each item's parts built once and kept, so a render asking again builds nothing.
     type Parts = ReturnType<Accordion<Item, Multiple, Key>['item']>
     const built = new Map<Key, Parts>()
-    const item = (listed: Item): Parts => {
-        const key = keyOf(listed)
-        let made = built.get(key)
-        if (made === undefined) {
-            const shown = disclosure({
-                id: `${base}-${encodeURIComponent(key)}`,
-                open: reactiveOver(
-                    () => isOpen(key),
-                    (on: boolean) => write(key, on),
-                ),
-            })
-            // 49.3 — a disclosure's parts, named for the accordion beside the disclosure: the same
-            // parts, written into.
-            made = {
-                ...shown,
-                button: withPart(shown.button, {
-                    'data-accordion-button': '',
-                    id: buttonId(key),
-                    onkeydown: (event: KeyboardEvent) => move(key, event),
-                }),
-                region: withPart(shown.region, {
-                    'data-accordion-region': '',
-                }),
-            }
-            built.set(key, made)
+    const make = (key: Key): Parts => {
+        const shown = disclosure({
+            id: `${base}-${encodeURIComponent(key)}`,
+            open: reactiveOver(
+                () => isOpen(key),
+                (on: boolean) => write(key, on),
+            ),
+        })
+        // 49.3 — a disclosure's parts, named for the accordion beside the disclosure: the same
+        // parts, written into.
+        return {
+            ...shown,
+            button: withPart(shown.button, {
+                'data-accordion-button': '',
+                id: buttonId(key),
+                onkeydown: (event: KeyboardEvent) => move(key, event),
+            }),
+            region: withPart(shown.region, {
+                'data-accordion-region': '',
+            }),
         }
-        return made
     }
+    const listedNow = () => keysOf.peek() ?? []
+    const item = (listed: Item): Parts =>
+        keptFor(built, keyOf(listed), () => listedNow().length, listedNow, make)
     return {
         id: base,
         item,

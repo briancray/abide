@@ -8,6 +8,7 @@
 
 import {
     type ItemKey,
+    keepListed,
     keyerOf,
     type KeyOption,
     type LabelOption,
@@ -270,6 +271,8 @@ export function combobox<Item, Multiple extends boolean = false>(
                 heading: parts.heading,
             })
         }
+        // A long-lived list that has narrowed through many groups keeps the parts of those found.
+        keepListed(partsByName, byName.size, () => byName.keys())
         return made
     })
     // The group each listed item is in, by its key.
@@ -312,10 +315,11 @@ export function combobox<Item, Multiple extends boolean = false>(
         string,
         Pick<ComboboxGroup<Item>, 'group' | 'heading'>
     >()
+    let namesSeen = 0
     function groupParts(name: string) {
         let parts = partsByName.get(name)
         if (parts !== undefined) return parts
-        const headingId = `${id}-group-${partsByName.size}`
+        const headingId = `${id}-group-${namesSeen++}`
         parts = {
             group: {
                 role: 'group',
