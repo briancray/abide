@@ -249,7 +249,15 @@ export function presumePrincipal(
         throw new Error(
             `abide: ${name} takes an object of claims, as principal.set does. RULEBOOK 26.11.`,
         )
-    const expires = Date.now() + ttl()
+    return presumed(scope, claims, Date.now() + ttl())
+}
+
+/** `claims`, until `expires`, made `scope`'s principal: the document they resolve to. */
+function presumed(
+    scope: RequestScope,
+    claims: Record<string, unknown>,
+    expires: number,
+): Promise<Principal> {
     const resolved = documentOf(claims, expires)
     scope.principal = resolved
     scope.opened = { claims: asSealed(claims), expires }
@@ -368,13 +376,11 @@ async function set(claims: Record<string, unknown>): Promise<void> {
     const expires = Date.now() + ttl()
     writeSeal(claims, expires)
     scope.response.headers.set(PRINCIPAL_HEADER, 'set')
-    const resolved = documentOf(claims, expires)
-    scope.principal = resolved
-    scope.opened = { claims: asSealed(claims), expires }
+    const resolved = presumed(scope, claims, expires)
     // 44.34 — a status stream opened before this sign-in follows it.
     const caller = callerOf()
     if (caller !== undefined)
-        signInChanged(caller, caller, identityOf(scope.opened))
+        signInChanged(caller, caller, identityOf(scope.opened ?? null))
     principalMembers().document.set(await resolved)
     PRINCIPAL_LOG.debug('set')
 }
