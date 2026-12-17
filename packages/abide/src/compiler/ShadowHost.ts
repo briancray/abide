@@ -122,16 +122,6 @@ export class ShadowHost {
     readonly root: string
 
     /**
-     * `path` below the app's root, where it lies under it.
-     *
-     * 23.14 — what a page's route is read off: the directories below the root are it, and the
-     * machine's directories above the root are not.
-     */
-    belowRoot(path: string): string {
-        return belowRoot(this.root, path)
-    }
-
-    /**
      * The shadow registered at `name`, or at the same file through its directory's real path.
      *
      * 34.25 — A LINKED PACKAGE IS ASKED FOR THROUGH ITS LINK: the checker resolves `kit/x.abide` to
@@ -534,7 +524,7 @@ export * from '${checked}'
      * The app's own is a root already: telling the config it moved reloads the project.
      */
     openOutside(source: string, path: string, edit: ShadowEdit): void {
-        if (placeOf(this.belowRoot(source)) !== 'dependency') return
+        if (placeOf(belowRoot(this.root, source)) !== 'dependency') return
         if (this.outside.has(path)) return
         this.outside.add(path)
         if (!edit.changed.includes(this.opened)) edit.changed.push(this.opened)

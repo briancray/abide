@@ -11,7 +11,12 @@ import {
     configFields,
     configProbe,
 } from './configDeclaration.ts'
-import { byPlace, type Diagnosis, diagnosisAt } from './Diagnostics.ts'
+import {
+    byPlace,
+    type Diagnosis,
+    diagnosisAt,
+    uniqueDiagnoses,
+} from './Diagnostics.ts'
 import { lineOf } from './lineOf.ts'
 import { LoweredFile } from './LoweredFile.ts'
 import { CHECKED_RECORD } from './Lowering.ts'
@@ -201,14 +206,7 @@ export async function diagnoseSources(
             // A component's props type is checked twice — in its `props` call and in what a tag is
             // held to (`checkedShadow`) — and both copies place a finding in it at the one place
             // written.
-            const diagnoses: Diagnosis[] = []
-            const placed = new Set<string>()
-            for (const diagnosis of reported) {
-                const key = `${diagnosis.path}:${diagnosis.line}:${diagnosis.column}:${diagnosis.code}:${diagnosis.message}`
-                if (placed.has(key)) continue
-                placed.add(key)
-                diagnoses.push(diagnosis)
-            }
+            const diagnoses = uniqueDiagnoses(reported)
             const fields = scripts
                 ? await configFields(project, configShadows)
                 : []

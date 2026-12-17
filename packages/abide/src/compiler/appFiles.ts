@@ -94,9 +94,6 @@ export function appFiles(
     return files
 }
 
-// `reserved` is the nearest reserved directory above `relative` — its path and its name — or
-// `undefined` where none is: what 23.16 refuses is the nesting of two, which is a directory's shape
-// rather than a file's place.
 /**
  * Where `path` stands for placing: below its platform's directory where the tree has builds, and as
  * it is where it has none — a mounted package's own `macos/` is a directory like any other.
@@ -108,6 +105,8 @@ function placedAt(path: string, build: Build | undefined): string {
 function walk(
     directory: string,
     relative: string,
+    // The nearest reserved directory above `relative` — its path and its name — or `undefined` where
+    // none is: what 23.16 refuses is the nesting of two, a directory's shape rather than a file's place.
     reserved: { path: string; name: string } | undefined,
     files: AppFiles,
     refusals: Diagnostics,

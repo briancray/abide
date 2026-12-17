@@ -165,6 +165,22 @@ export function placedFindings(
     return placed
 }
 
+/**
+ * `found` with each finding said once — one found twice at one place, with one code and message, is
+ * one finding.
+ */
+export function uniqueDiagnoses(found: Iterable<Diagnosis>): Diagnosis[] {
+    const unique: Diagnosis[] = []
+    const seen = new Set<string>()
+    for (const each of found) {
+        const key = `${each.path}:${each.line}:${each.column}:${each.code}:${each.message}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        unique.push(each)
+    }
+    return unique
+}
+
 /** Orders findings by file, then line, then column. */
 export function byPlace(one: Diagnosis, two: Diagnosis): number {
     return (

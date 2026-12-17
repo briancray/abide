@@ -12,7 +12,7 @@ import {
     openChecker,
 } from './compileApp.ts'
 import { abideImportsOf } from './componentGraph.ts'
-import { type Diagnosis, Diagnostics } from './Diagnostics.ts'
+import { type Diagnosis, Diagnostics, uniqueDiagnoses } from './Diagnostics.ts'
 import { hooksIn } from './hookCalls.ts'
 import { parseAbide, scriptBodies } from './parseAbide.ts'
 import { type ParsedSource, parseSources, readSources } from './readSources.ts'
@@ -39,22 +39,16 @@ export async function checkApp(
     // ONE CHECKER FOR EVERY BUILD: opening one spawns the checker and loads the project, and its
     // layouts are kept per build, so the second build pays only for its own typing.
     const checker = kept ?? (await openChecker(appRoot))
-    const findings: Diagnosis[] = []
-    const seen = new Set<string>()
+    const everyBuild: Diagnosis[] = []
     try {
         for (const build of buildsOf(checker.root))
-            for (const finding of (
-                await compiled(appRoot, checker, true, build)
-            ).findings) {
-                const key = `${finding.path}:${finding.line}:${finding.column}:${finding.code}:${finding.message}`
-                if (seen.has(key)) continue
-                seen.add(key)
-                findings.push(finding)
-            }
+            everyBuild.push(
+                ...(await compiled(appRoot, checker, true, build)).findings,
+            )
     } finally {
         if (kept === undefined) await checker.close()
     }
-    return findings
+    return uniqueDiagnoses(everyBuild)
 }
 
 /**

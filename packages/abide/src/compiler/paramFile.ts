@@ -58,7 +58,18 @@ export function matcherOf(relative: string, text: string): string | Error {
         return new Error(
             `abide: ${relative} carries ${runaway}, which can take time exponential in a part's length on an address made to. RULEBOOK 23.25.`,
         )
-    return `^(?!\\.\\.?$)(?:${body})$`
+    return `${MATCHER_OPEN}${body}${MATCHER_CLOSE}`
+}
+
+/** 30.36 — the anchor `matcherOf` wraps a body in: a whole part, and never `.` or `..`. */
+const MATCHER_OPEN = '^(?!\\.\\.?$)(?:'
+const MATCHER_CLOSE = ')$'
+
+/** The body `matcherOf` anchored `source` around, or `undefined` where it is not one it wrote. */
+export function matcherBody(source: string): string | undefined {
+    return source.startsWith(MATCHER_OPEN) && source.endsWith(MATCHER_CLOSE)
+        ? source.slice(MATCHER_OPEN.length, -MATCHER_CLOSE.length)
+        : undefined
 }
 
 /**

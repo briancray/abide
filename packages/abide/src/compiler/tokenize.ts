@@ -3,8 +3,8 @@ import { createScanner, type Scanner } from 'typescript/unstable/ast/scanner'
 
 import { IDENTIFIER_PART } from './isNamedAlone.ts'
 
-// ONE TOKENIZER, read by `splitImports`, `forBlock`, `projectShadow` and `Lowering`, and by
-// `parseAbide` through `slotEnd`, which is the same scan. A template literal's re-scan, the
+// ONE TOKENIZER, read by every reader of a script or a slot — `parseAbide` through `slotEnd`, which
+// is the same scan. A template literal's re-scan, the
 // regex-or-division question and where a slot ends are each answered once, so every reader agrees
 // by construction rather than case by case.
 //
@@ -181,7 +181,7 @@ const BODY_AFTER = new Set<SyntaxKind | undefined>([
 const SCANNER = createScanner(true)
 
 /**
- * THE SCAN BOTH READERS SHARE, from `from`, handing each token to `visit` until it answers false.
+ * THE SCAN EVERY READER SHARES, from `from`, handing each token to `visit` until it answers false.
  */
 function scan(
     source: string,

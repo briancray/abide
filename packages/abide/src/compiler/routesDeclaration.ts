@@ -1,6 +1,7 @@
 import { parseRoutePattern } from '#shared/routePattern.ts'
 
 import type { AppRoute } from './appLayout.ts'
+import { matcherBody } from './paramFile.ts'
 
 const URL_SOURCE = Bun.fileURLToPath(new URL('../shared/url', import.meta.url))
 
@@ -36,7 +37,7 @@ export function routesDeclaration(
 
 /** The union of the literals an anchored matcher source alternates between, or `undefined`. */
 function literalsOf(source: string | undefined): string | undefined {
-    const body = source?.match(/^\^\(\?!\\\.\\\.\?\$\)\(\?:(.*)\)\$$/)?.[1]
+    const body = source === undefined ? undefined : matcherBody(source)
     if (body === undefined || !/^[\w~-]+(?:\|[\w~-]+)*$/.test(body))
         return undefined
     return body

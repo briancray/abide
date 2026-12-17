@@ -1097,7 +1097,7 @@ function sourceOf(read: Read): ValueSource {
 export const CHECKED_VALUES = '__values'
 
 /** A read through any record a checked lowering declares — the page's, or a setup's — and its dot. */
-export const CHECKED_RECORD = /__values\d*\./g
+export const CHECKED_RECORD = new RegExp(`${CHECKED_VALUES}\\d*\\.`, 'g')
 
 /**
  * 27.13 — what a checked lowering binds an `onConfig(…)` statement to, suffixed by where the call
