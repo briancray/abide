@@ -137,17 +137,10 @@ function openingFile(
 // the file writes. A reader working the frame watches the markup and the selectors move. In
 // an example given `counts` a readout along the stage's bottom counts what the reader's last interaction woke, read off
 // the counters the runtime publishes for the harness (43.21), so a value that does less work shows it.
-import {
-    copy,
-    props,
-    raw,
-    reactive,
-    route,
-    scrollEdges,
-    tabs,
-} from '@abide/abide'
+import { props, raw, reactive, route, scrollEdges, tabs } from '@abide/abide'
 
 import Code from './Code.abide'
+import CopyCorner from './CopyCorner.abide'
 import Exchange from './Exchange.abide'
 import { highlight, languageOf } from './highlight.ts'
 import { hooksOf, markupOf } from './markupOf.ts'
@@ -291,16 +284,13 @@ const css = reactive(() => {
         ? `/* the selectors its parts and states carry */\n${selectors}`
         : `/* the selectors its parts and states carry */\n${selectors}\n\n/* examples.css · the rules for the classes it writes */\n${rules.join('\n\n')}`
 })
-const copier = copy({
-    value: () =>
-        inspecting === 'html'
-            ? markup
-            : inspecting === 'css'
-              ? css
-              : (drawer?.querySelector(
-                    `[data-exchange-part="${inspecting}"] pre`,
-                )?.textContent ?? ''),
-})
+const copiedTab = () =>
+    inspecting === 'html'
+        ? markup
+        : inspecting === 'css'
+          ? css
+          : (drawer?.querySelector(`[data-exchange-part="${inspecting}"] pre`)
+                ?.textContent ?? '')
 // The drawer's own element, so a copy of a request reads this example's and no other's.
 let drawer: Element | undefined
 function holdDrawer(element: Element): () => void {
@@ -310,9 +300,8 @@ function holdDrawer(element: Element): () => void {
     }
 }
 
-const sourceCopier = copy({
-    value: () => imported.find((file) => file.name === reading)?.code ?? code,
-})
+const copiedSource = () =>
+    imported.find((file) => file.name === reading)?.code ?? code
 
 function counted(count: number, one: string, many: string): string {
     return `${count} ${count === 1 ? one : many}`
@@ -335,7 +324,7 @@ function counted(count: number, one: string, many: string): string {
             </header>
         {/if}
         <!-- The file showing, copied from the code's own corner: two sheets, a tick once copied. -->
-        <button class="group code-copy" aria-label="Copy the file" {...sourceCopier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
+        <CopyCorner label="Copy the file" value={copiedSource} />
         <div class="file-panel" {...(imported.length > 0 ? files.tab('abide').panel : {})}>
             <div class="scroll" {...scrollEdges()}>
                 <Code language="abide" caption="abide" code={code} />
@@ -381,7 +370,7 @@ function counted(count: number, one: string, many: string): string {
             <button type="button" class="inspect-toggle" aria-expanded={open} onclick={() => (open = !open)}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3 flex-none fill-none stroke-current"><path d="M4 10l4-4 4 4" /></svg>Inspect</button>
         </header>
         <!-- The tab showing, copied from the code's own corner, as the file above is. -->
-        <button class="group code-copy" aria-label="Copy what the tab shows" {...copier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
+        <CopyCorner label="Copy what the tab shows" value={copiedTab} />
         {#if exchange}
             <div class="file-panel" data-exchange-part="request" {...inspector.tab('request').panel}>
                 <div class="scroll" {...scrollEdges()}>

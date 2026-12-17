@@ -3,8 +3,9 @@
 // ground, Copy at its corner, and its lines numbered where it is a file's code — a block with a
 // caption. The caption is not drawn: it is the side the code runs on, or the file it is, which the
 // page's markdown twin carries on the fence (`data-caption`) and the docs' checks read.
-import { copy, props, raw, reactive, route, url } from '@abide/abide'
+import { props, raw, reactive, route, url } from '@abide/abide'
 
+import CopyCorner from './CopyCorner.abide'
 import { dedent } from './dedent.ts'
 import { highlight } from './highlight.ts'
 import { pagesImported } from './pagesImported.ts'
@@ -55,10 +56,6 @@ const flush = reactive(() =>
             .split('\n'),
     ),
 )
-
-// The block as written, copied by `copy` from the button at its corner — outside the `pre`, so the
-// twin, which reads a figure's `pre`, carries no button text.
-const copier = copy({ value: () => flush })
 
 // A TAG THE HIGHLIGHTER OR THE FOLD OPENS OR CLOSES. A comment or a string can run over several lines,
 // so a line that starts inside one reopens it and closes it at its end, each line whole on its own.
@@ -130,6 +127,7 @@ function unfold(event: Event): void {
 </script>
 
 <figure class="snippet" data-caption={caption || undefined} data-twin={twin}>
-    <button class="group code-copy" aria-label="Copy the code" {...copier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
+    <!-- Outside the `pre`, so the twin, which reads a figure's `pre`, carries no button text. -->
+    <CopyCorner label="Copy the code" value={() => flush} />
     <pre onclick={unfold}><code class="language-{language}" class:numbered={caption !== ''}>{raw(shownCode)}</code></pre>
 </figure>

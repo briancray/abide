@@ -11,7 +11,6 @@ export const starter = starterFiles
 // `scripts/front.ts`), so a press in it runs the starter's own handlers.
 import {
     cookies,
-    copy,
     props,
     raw,
     reactive,
@@ -23,6 +22,7 @@ import {
 } from '@abide/abide'
 
 import Code from './Code.abide'
+import CopyCorner from './CopyCorner.abide'
 import { hearFetches } from './hearFetches.ts'
 import { languageOf } from './highlight.ts'
 import { inline } from './inline.ts'
@@ -139,17 +139,14 @@ const panes = tabs({
     selected: showing,
 })
 const chosenFile = reactive(() => files.find((file) => file.name === chosen))
-const fileCopier = copy({ value: () => chosenFile?.text ?? '' })
-const answerCopier = copy({
-    value: () =>
-        showing === 'html'
-            ? markup
-            : showing === 'request'
-              ? writing === undefined
-                  ? (picked?.requested ?? '')
-                  : body
-              : (picked?.answered ?? ''),
-})
+const copiedAnswer = () =>
+    showing === 'html'
+        ? markup
+        : showing === 'request'
+          ? writing === undefined
+              ? (picked?.requested ?? '')
+              : body
+          : (picked?.answered ?? '')
 
 // Each directory the files stand in, in order, and the files directly in it.
 const directoryOf = (name: string) => name.slice(0, name.lastIndexOf('/') + 1)
@@ -629,7 +626,7 @@ function watchFrame(element: Element): () => void {
                     <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} foldClasses={true} />
                 </div>
                 <!-- The file as written, copied from the code's own corner: two sheets, a tick once copied. -->
-                <button class="group code-copy" aria-label="Copy the file" {...fileCopier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
+                <CopyCorner label="Copy the file" value={() => chosenFile?.text ?? ''} />
             </div>
             {#if chosenFile && chosenFile.learn.length > 0}
                 <p class="editor-learn">Learn more:
@@ -679,7 +676,7 @@ function watchFrame(element: Element): () => void {
             </header>
             <div class="editor-inspect-body">
                 <!-- The tab showing, copied from the code's own corner, as the file's code is. -->
-                <button class="group code-copy" aria-label="Copy what the tab shows" {...answerCopier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
+                <CopyCorner label="Copy what the tab shows" value={copiedAnswer} />
                 <!-- The calls heard, newest first: a press shows one's request and response. -->
                 {#if showing !== 'html'}
                     <ol class="editor-calls">
