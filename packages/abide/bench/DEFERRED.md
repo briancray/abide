@@ -151,9 +151,6 @@ Whole op: not yet measured — time a save of a page to the window's reload, on 
   hand the worker the answer its own walk already reached · ≤ one `buildsOf` walk and one `holds`
   walk per build per save · share unmeasured · ~+5 LOC and a field on the worker's start message ·
   c1711503a · the compile itself
-- `paintingLauncher` reads and parses `macos/launcher.abide` after the compile has already parsed
-  it; the layout could keep whether it paints · ≤ one `parseAbide` of the launcher per save · share
-  unmeasured · ~+5 LOC, a field on the compilation · c1711503a · as above
 
 ## A served app's requests
 

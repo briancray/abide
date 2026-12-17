@@ -22,7 +22,6 @@ import {
     printDiagnoses,
 } from '#compiler/Diagnostics.ts'
 import { formatAbide } from '#compiler/formatAbide.ts'
-import { paintingLauncher } from '#compiler/paintingLauncher.ts'
 import { scaffold } from '#compiler/scaffold.ts'
 import { serveLanguage } from '#compiler/serveLanguage.ts'
 import { writeBuild } from '#compiler/writeBuild.ts'
@@ -447,7 +446,9 @@ async function nativeApp(
             return {
                 name,
                 // 38.82 — the page, where it paints.
-                launch: await paintingLauncher(root, app.files),
+                launch: app.launcherPaints
+                    ? `${root}/${LAUNCHER_PAGE}`
+                    : undefined,
                 document: launchDocument(app.files[LAUNCHER_PAGE]),
                 icon: art?.icon,
                 accent: art?.accent,

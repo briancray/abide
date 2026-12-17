@@ -24,7 +24,6 @@ import { dirname, resolve } from 'node:path' // bun exposes no path helpers of i
 import { compilationOf, compileApp } from '#compiler/compileApp.ts'
 import { printDiagnoses } from '#compiler/Diagnostics.ts'
 import { KeptChecker } from '#compiler/KeptChecker.ts'
-import { paintingLauncher } from '#compiler/paintingLauncher.ts'
 import {
     DEV_ADDRESS,
     DEV_DEVELOP_ADDRESS,
@@ -33,7 +32,7 @@ import {
 } from '#shared/ADDRESSES.ts'
 import { type Build, BUILDS, windowed as isWindowed } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
-import { MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
+import { LAUNCHER_PAGE, MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
 import { ABIDE_DIRECTORY } from './ABIDE_DIRECTORY.ts'
@@ -261,9 +260,10 @@ export async function serveDev(
                 compilation: compilationOf(compiled),
                 published: compiled.published,
                 failure: '',
-                launcher: windowed
-                    ? await paintingLauncher(options.root, compiled.files)
-                    : undefined,
+                launcher:
+                    windowed && compiled.launcherPaints
+                        ? `${options.root}/${LAUNCHER_PAGE}`
+                        : undefined,
             }
         } catch (thrown) {
             const failure = messageOf(thrown)

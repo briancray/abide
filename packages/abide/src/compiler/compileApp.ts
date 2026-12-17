@@ -15,6 +15,7 @@ import { ROUTES_TABLE, SERVER_TABLE } from '#server/TABLES.ts'
 import { VIRTUAL_DIRECTORY } from '#server/VIRTUAL_DIRECTORY.ts'
 import { CLIENT_ADDRESS } from '#shared/ADDRESSES.ts'
 import type { Build } from '#shared/BUILDS.ts'
+import { LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
 import { ROUTING_SPECIFIER, WIRE_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
 import {
@@ -60,6 +61,12 @@ export type CompiledApp = Compilation & {
     warnings: Diagnosis[]
     /** Every public file's source path to its address, as `appFiles` read them. 36.10. */
     published: Map<string, string>
+    /**
+     * 38.82 — whether the build carries a `src/macos/launcher.abide` that paints: one of its script
+     * blocks alone keeps the built-in page, and what its `onLauncher` answers is filed by the boot
+     * (37.1).
+     */
+    launcherPaints: boolean
 }
 
 /**
@@ -223,6 +230,9 @@ export async function compiled(
         sources: layout.own,
         warnings: diagnostics.warnings,
         published: layout.published,
+        launcherPaints: layout.sources.some(
+            (source) => source.relative === LAUNCHER_PAGE && source.paints,
+        ),
     }
     // 16.2 — an app of rpc files alone is still an app; one of neither has nothing to build, and
     // a check still has its `.ts` to check.
