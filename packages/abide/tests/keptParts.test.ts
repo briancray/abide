@@ -1,7 +1,7 @@
-// 51.192 — a `combobox`'s and a `select`'s options each read whether they are picked from a cell of
-// their own, a tab's parts are the same record at every call, and an accordion lets go of the parts of
-// keys no longer listed. Each option is read as a spread
-// reads it, inside a watch that asks for its part again on every run.
+// 51.192 — a `combobox`'s and a `select`'s options each read whether they are picked from a cell
+// of their own, a tab's parts are the same record at every call, and an accordion lets go of the
+// parts of keys no longer listed. Each option is read as a spread reads it, inside a watch that
+// asks for its part again on every run.
 
 import { afterEach, expect, test } from 'bun:test'
 
@@ -44,8 +44,8 @@ function optionWakes(
     }
 }
 
-// THE REVERT (expected, not yet run): read `data-selected` and `aria-selected` off the one set of
-// picked keys, rebuilt each pick, and every pick wakes all 40 options.
+// THE REVERT: read `data-selected` and `aria-selected` off the one set of picked keys, rebuilt each
+// pick, and every pick wakes all 40 options — [40, 40, 40] where [1, 1, 1] is due.
 test('a pick wakes only the select options whose pick it changes — 51.192', () => {
     const value = reactive<readonly string[]>([])
     const choose = select({ items: ITEMS, multiple: true, value })
@@ -57,8 +57,8 @@ test('a pick wakes only the select options whose pick it changes — 51.192', ()
     ]).toEqual([1, 1, 1])
 })
 
-// THE REVERT (expected, not yet run): read `data-selected` off the one set of picked keys, and each
-// pick wakes all 40 options.
+// THE REVERT: read `data-selected` off the one set of picked keys, and each pick wakes all 40
+// options where [1, 2] is due.
 test('a pick wakes only the combobox options whose pick it changes — 51.192', () => {
     const value = reactive<string | undefined>(undefined)
     const box = combobox({ items: ITEMS, value })
@@ -69,8 +69,8 @@ test('a pick wakes only the combobox options whose pick it changes — 51.192', 
     ]).toEqual([1, 2])
 })
 
-// THE REVERT (expected, not yet run): build a tab's parts afresh at each call, and the tab asked for
-// again hands back a new click listener.
+// THE REVERT: build a tab's parts afresh at each call, and the tab asked for again hands back a
+// new click listener.
 test("a tab's parts are the same record at every call — 51.192", () => {
     const strip = tabs({ items: ['one', 'two'] })
     const first = strip.tab('one')
@@ -79,8 +79,8 @@ test("a tab's parts are the same record at every call — 51.192", () => {
     expect(strip.tab('one').button.onclick).toBe(first.button.onclick)
 })
 
-// THE REVERT (expected, not yet run): keep every key's parts for the life of the accordion, and
-// the parts of the 100 keys listed first are still held — the first key's record comes back as it was.
+// THE REVERT: keep every key's parts for the life of the accordion, and the parts of the 100 keys
+// listed first are still held — the first key's record comes back as it was.
 test('an accordion lets go of the parts of keys no longer listed', () => {
     const items = reactive<readonly number[]>(
         Array.from({ length: 100 }, (_, at) => at),

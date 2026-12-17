@@ -413,8 +413,9 @@ onLauncher(() => ({ width: 1200 }))
 }, 30_000)
 
 // 38.82 — A LAUNCHER WITH MARKUP PAINTS, ONE OF SCRIPT BLOCKS ALONE DOES NOT: `abide build` and
-// `abide dev` both read the compile's `launcherPaints` to choose the app's page over the built-in one.
-// THE REVERT: answer `launcherPaints: false` in `compileApp`; the launcher with markup reads `false`.
+// `abide dev` both read the compile's `launcherPaints` to choose the app's page over the built-in
+// one. THE REVERT: answer `launcherPaints: false` in `compileApp`; [false, false] where
+// [true, false] is due.
 test('the compile records whether launcher.abide paints — 38.82', async () => {
     const compiledWith = (launcher: string) =>
         compileApp(
