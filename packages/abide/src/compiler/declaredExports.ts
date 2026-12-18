@@ -3,8 +3,8 @@ import type {
     Node,
     ObjectLiteralExpression,
     SourceFile,
-} from 'typescript/unstable/ast'
-import { SyntaxKind } from 'typescript/unstable/ast'
+} from 'typescript/ast'
+import { SyntaxKind } from 'typescript/ast'
 import {
     isArrayLiteralExpression,
     isCallExpression,
@@ -19,7 +19,7 @@ import {
     isSpreadElement,
     isStringLiteral,
     isVariableDeclaration,
-} from 'typescript/unstable/ast/is'
+} from 'typescript/ast/is'
 import {
     type Checker,
     ObjectFlags,
@@ -31,7 +31,7 @@ import {
     type Type,
     TypeFlags,
     type TypeReference,
-} from 'typescript/unstable/async'
+} from 'typescript/async'
 
 import type { Mount } from '#server/mountHandlers.ts'
 import { RENAMED } from '#server/RENAMED.ts'

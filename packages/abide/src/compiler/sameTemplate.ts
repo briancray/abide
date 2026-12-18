@@ -1,4 +1,4 @@
-import { SyntaxKind } from 'typescript/unstable/ast'
+import { SyntaxKind } from 'typescript/ast'
 
 import { type AbideFile, scriptBodies } from './parseAbide.ts'
 import { importStatements } from './splitImports.ts'

@@ -15,7 +15,7 @@ afterAll(() => rmSync(directory, { recursive: true, force: true }))
 
 type Opened = {
     api: {
-        updateSnapshot(params: unknown): Promise<{
+        createSnapshot(params: unknown): Promise<{
             getProjects(): {
                 program: { getSourceFile(path: string): Promise<unknown> }
             }[]
@@ -29,7 +29,7 @@ test('reads nobody awaits any more land before the checker closes under them', a
     writeFileSync(`${directory}/a.ts`, 'export const a = 1\n')
     const host = await ShadowHost.open(tsconfig)
     const { api } = host as unknown as Opened
-    const snapshot = await api.updateSnapshot({ openProjects: [tsconfig] })
+    const snapshot = await api.createSnapshot({ openProjects: [tsconfig] })
     const program = snapshot.getProjects()[0]?.program
     const unhandled: unknown[] = []
     const hear = (reason: unknown) => unhandled.push(reason)

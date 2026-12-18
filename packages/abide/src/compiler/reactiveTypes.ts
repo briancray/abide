@@ -1,8 +1,8 @@
-import type { Expression, Node } from 'typescript/unstable/ast'
+import type { Expression, Node } from 'typescript/ast'
 import {
     isTypeAliasDeclaration,
     isVariableDeclaration,
-} from 'typescript/unstable/ast/is'
+} from 'typescript/ast/is'
 import {
     type Checker,
     ObjectFlags,
@@ -15,7 +15,7 @@ import {
     type TypeParameter,
     type TypeReference,
     type UnionOrIntersectionType,
-} from 'typescript/unstable/async'
+} from 'typescript/async'
 
 import { aliasedSymbol } from './aliasedSymbol.ts'
 import { FRAMEWORK_SOURCES } from './FRAMEWORK_SOURCES.ts'

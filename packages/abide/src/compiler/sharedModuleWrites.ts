@@ -1,12 +1,9 @@
-import { type Node, NodeFlags } from 'typescript/unstable/ast'
+import { type Node, NodeFlags } from 'typescript/ast'
 import {
     isVariableDeclaration,
     isVariableDeclarationList,
-} from 'typescript/unstable/ast/is'
-import type {
-    Checker,
-    Symbol as CheckedSymbol,
-} from 'typescript/unstable/async'
+} from 'typescript/ast/is'
+import type { Checker, Symbol as CheckedSymbol } from 'typescript/async'
 
 import { classifyRead, enclosingFunction } from './classifyRead.ts'
 import type { Finding } from './Diagnostics.ts'

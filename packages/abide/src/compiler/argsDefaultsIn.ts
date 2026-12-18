@@ -3,7 +3,7 @@ import type {
     Node,
     ObjectBindingPattern,
     ObjectLiteralExpression,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
     isArrowFunction,
     isCallExpression,
@@ -14,8 +14,8 @@ import {
     isObjectLiteralExpression,
     isPropertyAssignment,
     isStringLiteral,
-} from 'typescript/unstable/ast/is'
-import { type Checker, SymbolFlags, type Type } from 'typescript/unstable/async'
+} from 'typescript/ast/is'
+import { type Checker, SymbolFlags, type Type } from 'typescript/async'
 
 import { calleeNameOf, namesAbide } from './aliasedSymbol.ts'
 import type { Finding } from './Diagnostics.ts'

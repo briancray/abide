@@ -4805,6 +4805,9 @@ seal's cookie in any answer while it serves plain http (38.341).
 names no address of this machine's interfaces, not this machine's local host name, and no origin
 `APP_ORIGINS` lists.
 
+38.345 `abide lsp` MUST answer a completion at an identifier in a script or an expression with the
+names the text it last checked holds in scope there, save every name abide's lowering declares.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

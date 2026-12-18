@@ -7,9 +7,9 @@
 // PLACE has no name to find it by, so every type literal with a documented member is kept by its
 // members, and `memberDocsOf` finds the blocks holding the members a table lists.
 
-import type { Node, SourceFile } from 'typescript/unstable/ast'
-import { getTextOfJSDocComment, SyntaxKind } from 'typescript/unstable/ast'
-import { API, type NodeHandle } from 'typescript/unstable/async'
+import type { Node, SourceFile } from 'typescript/ast'
+import { getTextOfJSDocComment, SyntaxKind } from 'typescript/ast'
+import { API, type NodeHandle } from 'typescript/async'
 
 import { MEMBER_DOCS } from '../src/lib/MEMBER_DOCS.ts'
 import type { Indexed } from '../src/lib/memberDocsOf.server.ts'
@@ -58,7 +58,7 @@ async function index(source: (typeof SOURCES)[number]): Promise<Indexed> {
     const tsconfig = `${WORKSPACE}packages/${source}/tsconfig.json`
     const api = new API({ cwd: `${WORKSPACE}packages/${source}` })
     try {
-        const snapshot = await api.updateSnapshot({ openProjects: [tsconfig] })
+        const snapshot = await api.createSnapshot({ openProjects: [tsconfig] })
         const project = snapshot.getProjects()[0]
         if (project === undefined)
             throw new Error(`docs: no project at ${tsconfig}`)

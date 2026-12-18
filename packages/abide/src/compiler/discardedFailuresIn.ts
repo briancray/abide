@@ -1,15 +1,15 @@
-import type { Node } from 'typescript/unstable/ast'
+import type { Node } from 'typescript/ast'
 import {
     isAwaitExpression,
     isCallExpression,
     isExpressionStatement,
     isParenthesizedExpression,
-} from 'typescript/unstable/ast/is'
+} from 'typescript/ast/is'
 import type {
     Checker,
     Project,
     Symbol as CheckedSymbol,
-} from 'typescript/unstable/async'
+} from 'typescript/async'
 
 import type { Finding } from './Diagnostics.ts'
 import { FRAMEWORK_SOURCES } from './FRAMEWORK_SOURCES.ts'

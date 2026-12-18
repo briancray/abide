@@ -7,8 +7,14 @@ import {
 } from 'node:fs' // Bun exposes no sync directory listing, realpath or file read of its own
 import { basename, dirname, join, resolve } from 'node:path' // Bun exposes no path helpers of its own
 
-import type { SourceFile } from 'typescript/unstable/ast'
-import { API, type Project, type Snapshot } from 'typescript/unstable/async'
+import type { SourceFile } from 'typescript/ast'
+import {
+    API,
+    type Printer,
+    type Project,
+    type Snapshot,
+} from 'typescript/async'
+import { serverFS } from 'typescript/fs'
 
 import { belowRoot } from '#server/belowRoot.ts'
 import { BRIDGED_FILE, bridgedFileOf } from '#server/bridgedFileOf.ts'
@@ -28,7 +34,7 @@ import { SOURCE_SUFFIX } from './splitImports.ts'
 // This holds those files, the snapshots the checker takes of them, and the lowerings an editor's
 // questions map their offsets through — and `ask` is the one way a question reaches a project.
 //
-// The API is the ASYNC one on purpose. `typescript/unstable/sync` reads `child.stdout._handle.fd`
+// The API is the ASYNC one on purpose. `typescript/sync` reads `child.stdout._handle.fd`
 // and bun exposes no fd on a child pipe, so the sync channel cannot connect. The async channel is
 // a stream and needs nothing.
 
@@ -206,33 +212,39 @@ export * from '${checked}'
         const api = new API({
             cwd: dirname(tsconfig),
             fs: {
+                // what this host does not answer for is the disk's — `undefined` would say it is not there
                 readFile: (name) =>
                     name === host.opened
                         ? host.sessionConfig()
-                        : (host.shadowAt(name)?.text ?? host.standIn(name)),
+                        : (host.shadowAt(name)?.text ??
+                          host.standIn(name) ??
+                          serverFS.useOS),
                 fileExists: (name) =>
                     name === host.opened ||
                     host.shadowAt(name) !== undefined ||
                     host.standIn(name) !== undefined
                         ? true
-                        : undefined,
-                getAccessibleEntries: (directory) => host.entriesIn(directory),
+                        : serverFS.useOS,
+                getAccessibleEntries: (directory) =>
+                    host.entriesIn(directory) ?? serverFS.useOS,
+                directoryExists: serverFS.useOS,
+                realpath: serverFS.useOS,
+                stat: serverFS.useOS,
+                writeFile: serverFS.useOS,
+                removeFile: serverFS.useOS,
             },
         })
-        // Whether the host folds case is the checker process's answer to `initialize`, and the API
-        // keeps it only inside the private `toPath` its own `getSourceFile` keys by — so that is
-        // what is read, rather than a second guess at the disk that could disagree with it.
-        const internals = api as unknown as {
-            ensureInitialized(): Promise<void>
-            toPath?: ((path: string) => string) | undefined
-        }
-        await internals.ensureInitialized()
-        const toPath = internals.toPath
-        if (typeof toPath !== 'function')
-            throw new Error(
-                'abide: the TypeScript API no longer keeps `toPath` where the type session reads it, so a path cannot be keyed as the checker keys it.',
-            )
-        const host = new ShadowHost(api, tsconfig, toPath, root)
+        // Whether the host folds case is the checker process's answer to `initialize`, which the
+        // first request waits on — so the key is the checker's own rather than a second guess at the
+        // disk that could disagree with it.
+        await api.getDefaultFormatCodeSettings()
+        const cwd = dirname(tsconfig)
+        const host = new ShadowHost(
+            api,
+            tsconfig,
+            (path) => api.getCanonicalFileName(resolve(cwd, path)),
+            root,
+        )
         host.trackRequests()
         // 27.13 — WHAT A CHECK WROTE LAST IS NEVER READ: an app's tsconfig includes it, and a field
         // it still declares at a type the defaults no longer return is a second declaration of one
@@ -256,7 +268,7 @@ export * from '${checked}'
     /**
      * Snapshots a later one replaced, released once no call is in flight (`hold`).
      *
-     * THE CHECKER PROCESS KEEPS EVERY SNAPSHOT UNTIL IT IS RELEASED — `updateSnapshot` releases
+     * THE CHECKER PROCESS KEEPS EVERY SNAPSHOT UNTIL IT IS RELEASED — `snapshot.update` releases
      * nothing — and each holds a whole program and checker. Dropped unreleased, a kept session grew
      * without bound: an `abide lsp` checker reached 59 GB in two hours of watcher-driven snapshots.
      * Released the moment it is replaced, a question still being answered over it throws, so the
@@ -362,7 +374,9 @@ export * from '${checked}'
      */
     private entriesIn(
         directory: string,
-    ): { files: string[]; directories: string[] } | undefined {
+    ):
+        | { files: string[]; directories: string[]; symlinks: undefined }
+        | undefined {
         // TWO PATHS TO ONE DIRECTORY ARE ONE DIRECTORY. A raw string compare said otherwise on a
         // doubled separator, a trailing slash or a relative path, and the shadow then appeared in
         // nobody's listing — so the checker never read it and the refusal below blamed the app's
@@ -389,7 +403,7 @@ export * from '${checked}'
             entries = readdirSync(directory, { withFileTypes: true })
         } catch (thrown) {
             if ((thrown as { code?: unknown }).code !== 'ENOENT') throw thrown
-            return { files: mine, directories: [] }
+            return { files: mine, directories: [], symlinks: undefined }
         }
         // THE LISTING ALREADY KNOWS. A `statSync` per entry was N syscalls for an answer
         // `readdirSync` hands back with the name, and it THREW on a dangling symlink — an Emacs
@@ -414,7 +428,7 @@ export * from '${checked}'
             else files.push(entry.name)
         }
         for (const name of mine) if (!files.includes(name)) files.push(name)
-        return { files, directories }
+        return { files, directories, symlinks: undefined }
     }
 
     /**
@@ -478,24 +492,31 @@ export * from '${checked}'
         // AN EDIT NOBODY COULD NAME DROPS THE CACHE, and the files created with it are still named
         // after it: a dropped cache re-reads what the project already listed, and a shadow written
         // for a page in a directory it never listed is not among them.
-        if (everything)
-            this.retire(
-                await this.api.updateSnapshot({
-                    openProjects: [this.opened],
-                    fileChanges: { invalidateAll: true },
-                }),
-            )
-        const snapshot = await this.api.updateSnapshot({
-            openProjects: [this.opened],
-            fileChanges: {
-                created: [...created, ...edits.present],
-                changed: [...changed, ...edits.present],
-                deleted: edits.deleted,
-            },
-        })
+        let base = this.latestSnapshot
+        if (everything && base !== undefined) {
+            const dropped = await base.update({
+                openProjects: [this.opened],
+                fileNotifications: { invalidateAll: true },
+            })
+            this.retire(base)
+            this.latestSnapshot = base = dropped
+        }
+        const fileNotifications = {
+            created: [...created, ...edits.present],
+            changed: [...changed, ...edits.present],
+            deleted: edits.deleted,
+        }
+        // THE PROJECT IS OPENED AGAIN AT EVERY UPDATE: a project's roots are read as it opens, and
+        // an update that only notifies leaves a shadow written since out of them, however it is told.
+        const params = { openProjects: [this.opened], fileNotifications }
+        const snapshot =
+            base === undefined
+                ? await this.api.createSnapshot(params)
+                : await base.update(params)
         if (this.latestSnapshot !== undefined) this.retire(this.latestSnapshot)
         this.latestSnapshot = snapshot
-        this.latest = snapshot.getProjects()[0]
+        // BY NAME: a snapshot holds every project it opened, the session's among them, in no set order
+        this.latest = snapshot.getConfiguredProject(this.opened)
         return this.latest
     }
 
@@ -615,10 +636,11 @@ export * from '${checked}'
     rootsUnder(project: Project, within: string): string[] {
         const root = `${this.canonical(within)}/`
         const roots: string[] = []
-        for (const path of project.rootFiles) {
+        for (const path of project.program.getRootFileNames()) {
             const canonical = this.canonical(path)
             if (
                 canonical.startsWith(root) &&
+                !(isStandIn(path) && !this.holds(path)) &&
                 !path.includes('/node_modules/') &&
                 !path.endsWith('.d.ts')
             )
@@ -646,10 +668,11 @@ export * from '${checked}'
         const roots: string[] = []
         // A directory's nearest package, asked once per directory.
         const owners = new Map<string, string | undefined>()
-        for (const path of project.rootFiles) {
+        for (const path of project.program.getRootFileNames()) {
             const canonical = this.canonical(path)
             if (
                 !canonical.startsWith(`${own}/`) ||
+                (isStandIn(path) && !this.holds(path)) ||
                 path.includes('/node_modules/') ||
                 (!declarations && path.endsWith('.d.ts'))
             )
@@ -681,6 +704,11 @@ export * from '${checked}'
      */
     projectionOf(abidePath: string): string {
         return `${this.canonical(abidePath)}${SHADOW_SUFFIX}`
+    }
+
+    /** What prints a node the checker built — a signature declaration, for one. */
+    get printer(): Printer {
+        return this.api.printer
     }
 
     /** Whether the checker reads `path` out of this host rather than off the disk. */
@@ -782,6 +810,22 @@ const DECLARATION_SUFFIX = '.abide.d.ts'
 // Beside the app's tsconfig, so `extends` and every path in it resolve as they would from there.
 const SESSION_CONFIG = 'tsconfig.abide-session.json'
 const EXPORTED_DECLARATION_SUFFIX = '.d.abide.ts'
+
+/**
+ * Whether the checker reads `path` from what this host stands in for a `.abide`, never off the disk —
+ * a root of the program under 7.1, which lists a declaration it resolved an import to beside the
+ * files the config includes.
+ */
+function isStandIn(path: string): boolean {
+    return (
+        path.endsWith(DECLARATION_SUFFIX) ||
+        path.endsWith(EXPORTED_DECLARATION_SUFFIX) ||
+        path.endsWith(`${SOURCE_SUFFIX}.d.ts`) ||
+        path.endsWith(`.abide${SHADOW_SUFFIX}`) ||
+        path.endsWith(`.abide${CHECKED_SUFFIX}`) ||
+        (path.endsWith('.d.ts') && BRIDGED_FILE.test(path.slice(0, -5)))
+    )
+}
 
 function isFile(path: string): boolean {
     try {

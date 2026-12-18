@@ -4,8 +4,8 @@
 // key — makes the whole value unreadable, since a document missing a member it was written with would
 // check less than its author wrote.
 
-import type { Node } from 'typescript/unstable/ast'
-import { SyntaxKind } from 'typescript/unstable/ast'
+import type { Node } from 'typescript/ast'
+import { SyntaxKind } from 'typescript/ast'
 import {
     isArrayLiteralExpression,
     isAsExpression,
@@ -18,7 +18,7 @@ import {
     isPropertyAssignment,
     isSatisfiesExpression,
     isStringLiteral,
-} from 'typescript/unstable/ast/is'
+} from 'typescript/ast/is'
 
 import type { JsonValue } from '#shared/JsonValue.ts'
 import { putOwn } from '#shared/putOwn.ts'

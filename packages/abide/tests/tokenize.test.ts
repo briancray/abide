@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { SyntaxKind } from 'typescript/unstable/ast'
+import { SyntaxKind } from 'typescript/ast'
 
 import { parseAbide } from '#compiler/parseAbide.ts'
 import { slotEnd, tokenize } from '#compiler/tokenize.ts'

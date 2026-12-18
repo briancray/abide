@@ -490,9 +490,9 @@ test('an on name an element or a component takes is lowercase — 49.13', async 
 // since a type's end is no line's. THE REVERT: write `concurrency?: number` in `PipeOptions` and it
 // is named.
 test('an optional property accepts undefined — 59.2', async () => {
-    const { SyntaxKind } = await import('typescript/unstable/ast')
-    const { API } = await import('typescript/unstable/async')
-    type Node = import('typescript/unstable/ast').Node
+    const { SyntaxKind } = await import('typescript/ast')
+    const { API } = await import('typescript/async')
+    type Node = import('typescript/ast').Node
     type Typed = Node & {
         postfixToken?: Node
         type?: Node
@@ -519,7 +519,7 @@ test('an optional property accepts undefined — 59.2', async () => {
         const root = Bun.fileURLToPath(new URL(name, PACKAGES))
         const api = new API({ cwd: root })
         try {
-            const snapshot = await api.updateSnapshot({
+            const snapshot = await api.createSnapshot({
                 openProjects: [`${root}/tsconfig.json`],
             })
             const program = snapshot.getProjects()[0]?.program

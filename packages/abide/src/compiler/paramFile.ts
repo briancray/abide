@@ -8,7 +8,7 @@
 // holds one test per part whatever the segment names: a matcher can lift the period default (30.34)
 // and still never admit `.` or `..`, which the URL parser collapses into another route.
 
-import { SyntaxKind } from 'typescript/unstable/ast'
+import { SyntaxKind } from 'typescript/ast'
 
 import { tokenize } from './tokenize.ts'
 

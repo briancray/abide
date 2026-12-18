@@ -10,11 +10,7 @@
 // own (`CONFIG_PROBE`), and a field whose type that module cannot resolve is declared `unknown`: what
 // the field read before, rather than a declaration file that does not check.
 
-import {
-    NodeBuilderFlags,
-    type Project,
-    SymbolFlags,
-} from 'typescript/unstable/async'
+import { type Project, SymbolFlags, TypeFormatFlags } from 'typescript/async'
 
 import { SERVER_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
@@ -65,7 +61,7 @@ export async function configFields(
                 const printed = await checker.typeToString(
                     type,
                     undefined,
-                    NodeBuilderFlags.NoTruncation,
+                    TypeFormatFlags.NoTruncation,
                 )
                 fields.set(property.name, {
                     name: `${JSON.stringify(property.name)}${optional}`,

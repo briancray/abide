@@ -1,5 +1,5 @@
-import type { Node, SourceFile, TypeNode } from 'typescript/unstable/ast'
-import { SyntaxKind } from 'typescript/unstable/ast'
+import type { Node, SourceFile, TypeNode } from 'typescript/ast'
+import { SyntaxKind } from 'typescript/ast'
 import {
     isArrayBindingPattern,
     isArrayLiteralExpression,
@@ -31,7 +31,7 @@ import {
     isVariableDeclaration,
     isVariableDeclarationList,
     isVariableStatement,
-} from 'typescript/unstable/ast/is'
+} from 'typescript/ast/is'
 import {
     type Checker,
     SignatureKind,
@@ -40,7 +40,7 @@ import {
     type Type,
     TypeFlags,
     type TypeReference,
-} from 'typescript/unstable/async'
+} from 'typescript/async'
 
 import { RESHAPING } from '#shared/reactive/RESHAPING.ts'
 
@@ -669,7 +669,7 @@ async function steppedMember(
     access: Node & { name: Node & { text: string } },
 ): Promise<CheckedSymbol | undefined> {
     const receiver = unwrapped(receiverOf(access))
-    let type = await checker.getTypeAtLocation(receiver)
+    let type: Type | undefined = await checker.getTypeAtLocation(receiver)
     if (
         type !== undefined &&
         (type.flags & TypeFlags.Any) !== 0 &&

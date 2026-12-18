@@ -1,4 +1,4 @@
-import { SyntaxKind } from 'typescript/unstable/ast'
+import { SyntaxKind } from 'typescript/ast'
 
 import { COMPONENT_QUERY, TEXT_SUFFIX } from '#server/MODULE_QUERIES.ts'
 import { SHARED_SPECIFIER } from '#shared/SPECIFIERS.ts'

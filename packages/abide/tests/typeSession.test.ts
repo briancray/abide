@@ -154,8 +154,8 @@ const held: import('@abide/abide').Reactive<number> = a
     expect(out).toContain('<p>1|1|hello|1</p>')
 })
 
-// Two files through one session, at the same shadow path. THE REVERT: drop `fileChanges` from
-// the `updateSnapshot` call in `ShadowHost`; the second query then answers about the FIRST
+// Two files through one session, at the same shadow path. THE REVERT: drop `fileNotifications` from
+// the snapshot `ShadowHost` takes; the second query then answers about the FIRST
 // file's text at the second file's offsets and reports `['b']` where `['a']` is due — the names
 // are real names and the types are real types, so nothing about the answer looks wrong.
 test('a second file in the same session is not answered from the first', async () => {
@@ -211,9 +211,19 @@ test('a whole build takes ONE snapshot, not one per file', async () => {
 // is due.
 test('a kept session holds one snapshot however many it has taken', async () => {
     const kept = await TypeSession.open(TSCONFIG)
-    const held = (): number =>
-        (kept.host as unknown as { api: { activeSnapshots: Set<unknown> } }).api
-            .activeSnapshots.size
+    // released as the release is sent; the API forgets one only once the process has answered it
+    const held = (): number => {
+        let open = 0
+        for (const snapshot of (
+            kept.host as unknown as {
+                api: {
+                    activeSnapshots: Map<number, { isDisposed(): boolean }>
+                }
+            }
+        ).api.activeSnapshots.values())
+            if (!snapshot.isDisposed()) open += 1
+        return open
+    }
     try {
         const ask = (at: number) =>
             kept.reads(

@@ -1,5 +1,5 @@
-import { SyntaxKind } from 'typescript/unstable/ast'
-import { createScanner, type Scanner } from 'typescript/unstable/ast/scanner'
+import { SyntaxKind } from 'typescript/ast'
+import { createScanner, type Scanner } from 'typescript/ast/scanner'
 
 import { IDENTIFIER_PART } from './isNamedAlone.ts'
 

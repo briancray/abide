@@ -3,19 +3,21 @@ import {
     type Node,
     NodeFlags,
     SyntaxKind,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
     type Checker,
     type CompletionEntry,
     type CompletionInfo,
     CompletionItemKind,
     NodeBuilderFlags,
+    type Printer,
     type Project,
     SignatureKind,
     type Symbol as CheckedSymbol,
     SymbolFlags,
     type Type,
-} from 'typescript/unstable/async'
+    TypeFormatFlags,
+} from 'typescript/async'
 
 import { aliasedSymbol } from './aliasedSymbol.ts'
 import { COMPONENT_STAND_IN } from './checkedShadow.ts'
@@ -23,6 +25,7 @@ import { lineOf } from './lineOf.ts'
 import { CHECKED_RECORD } from './Lowering.ts'
 import type { Span } from './projectShadow.ts'
 import { firstParameterType } from './reactiveTypes.ts'
+import { SCAFFOLDING_PREFIX } from './SCAFFOLDING_PREFIX.ts'
 import type { ShadowHost } from './ShadowHost.ts'
 import { CHECKED_SUFFIX, ShadowMap } from './ShadowMap.ts'
 import { templateContext } from './templateContext.ts'
@@ -73,15 +76,21 @@ export class LoweredFile {
     ): Promise<CompletionInfo | undefined> {
         const asked = this.askedAt(text, offset)
         if (asked === undefined) return undefined
-        return this.host.ask(
+        const found = await this.host.ask(
             (project) =>
-                project.checker.getCompletionsAtPosition(
+                project.languageService.getCompletionsAtPosition(
                     asked.path,
                     asked.position,
                     { triggerCharacter },
                 ),
             { latest: true },
         )
+        if (found === undefined) return undefined
+        // 38.345 — what the lowering declares is under a `__` name no author writes
+        const entries: CompletionEntry[] = []
+        for (const entry of found.entries)
+            if (!entry.name.startsWith(SCAFFOLDING_PREFIX)) entries.push(entry)
+        return { ...found, entries }
     }
 
     /**
@@ -125,7 +134,7 @@ export class LoweredFile {
                                     : await checker.typeToString(
                                           type,
                                           undefined,
-                                          NodeBuilderFlags.NoTruncation,
+                                          TypeFormatFlags.NoTruncation,
                                       ),
                         }
                     }),
@@ -178,7 +187,12 @@ export class LoweredFile {
                           '',
                       ]
                     : await Promise.all([
-                          describe(project, symbol, declarations[0]),
+                          describe(
+                              project,
+                              this.host.printer,
+                              symbol,
+                              declarations[0],
+                          ),
                           symbol.getDocumentationComment(checker),
                       ])
                 const definitions: Place[] = []
@@ -260,10 +274,11 @@ export class LoweredFile {
                 name = copied === undefined ? undefined : placeOfSpan(copied)
                 spelled = written
             }
-            const entries = await project.checker.getReferencedSymbolsForNode(
-                node,
-                position,
-            )
+            const entries =
+                await project.languageService.getReferencedSymbolsForNode(
+                    node,
+                    position,
+                )
             for (const entry of entries) {
                 const definition = await entry.definition.resolve(project)
                 if (definition === undefined) continue
@@ -420,9 +435,7 @@ export class LoweredFile {
  * lowering, where it has one — or `undefined` where none can be written.
  *
  * 38.98 — ASKED WHERE A HOVER IS, so `config.` offers the fields 27.13 declared and a name read by
- * name offers its value's members (31.1). MEMBERS ALONE in a script or an expression: at an
- * identifier the API rejects ("completion list needs auto imports"), which the language server
- * answers as nothing offered. 38.117 — MARKUP offers a block keyword, a component in scope, or a
+ * name offers its value's members (31.1), and 38.345 — an identifier the names in scope. 38.117 — MARKUP offers a block keyword, a component in scope, or a
  * component's props, the last of which is the one a lowering is needed for.
  */
 export async function completionAt(
@@ -527,7 +540,7 @@ async function propsTypeOf(
     const record = await propsRecordOf(checker, component)
     return record === undefined
         ? 'any'
-        : checker.typeToString(record, undefined, NodeBuilderFlags.NoTruncation)
+        : checker.typeToString(record, undefined, TypeFormatFlags.NoTruncation)
 }
 
 /** The record a component is called with — the props its tag is held to (33.4). */
@@ -545,6 +558,7 @@ async function propsRecordOf(
  */
 async function describe(
     project: Project,
+    printer: Printer,
     symbol: CheckedSymbol,
     declaration: Node | undefined,
 ): Promise<string> {
@@ -557,7 +571,7 @@ async function describe(
         return `type ${name} = ${await checker.typeToString(
             await checker.getDeclaredTypeOfSymbol(symbol),
             undefined,
-            NodeBuilderFlags.NoTruncation,
+            TypeFormatFlags.NoTruncation,
         )}`
     const type = await checker.getTypeOfSymbol(symbol)
     if (type === undefined) return name
@@ -577,7 +591,7 @@ async function describe(
                       NodeBuilderFlags.NoTruncation,
                   )
         if (declared !== undefined) {
-            const printed = (await project.emitter.printNode(declared))
+            const printed = (await printer.printNode(declared))
                 .trim()
                 .replace(/;$/, '')
             const more = signatures.length - 1
@@ -589,7 +603,7 @@ async function describe(
     const spelled = await checker.typeToString(
         type,
         undefined,
-        NodeBuilderFlags.NoTruncation,
+        TypeFormatFlags.NoTruncation,
     )
     let keyword = '(property)'
     if (flags & SymbolFlags.Function) keyword = 'function'

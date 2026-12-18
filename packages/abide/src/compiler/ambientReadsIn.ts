@@ -1,16 +1,12 @@
-import {
-    type CallExpression,
-    type Node,
-    SyntaxKind,
-} from 'typescript/unstable/ast'
+import { type CallExpression, type Node, SyntaxKind } from 'typescript/ast'
 import {
     isCallExpression,
     isIdentifier,
     isPropertyAccessExpression,
     isPropertyAssignment,
     isShorthandPropertyAssignment,
-} from 'typescript/unstable/ast/is'
-import type { Checker, Project } from 'typescript/unstable/async'
+} from 'typescript/ast/is'
+import type { Checker, Project } from 'typescript/async'
 
 import { aliasedSymbol } from './aliasedSymbol.ts'
 import { FRAMEWORK_SOURCES } from './FRAMEWORK_SOURCES.ts'

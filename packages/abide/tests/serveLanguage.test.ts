@@ -519,19 +519,40 @@ test('a completion offers the fields onConfig declared — 38.98', async () => {
     const labels = answered.result.items.map((item) => item.label)
     expect(labels).toContain('RETRIES')
     expect(labels).toContain('APP_NAME')
+}, 60_000)
 
-    // An identifier is a position the checker's API offers nothing at, and it is answered.
+// 38.345 — AN IDENTIFIER OFFERS THE NAMES IN SCOPE, and none of the lowering's own. THE REVERT: drop
+// the `SCAFFOLDING_PREFIX` filter from `LoweredFile.complete`; `__values` is offered.
+test('a completion at an identifier offers the names in scope and none abide declares — 38.345', async () => {
+    const uri = Bun.pathToFileURL(`${app}/reading/index.abide`).href
+    send({
+        method: 'textDocument/didOpen',
+        params: {
+            textDocument: {
+                uri,
+                languageId: 'abide',
+                version: 1,
+                text: READING,
+            },
+        },
+    })
+    const lines = READING.split('\n')
+    const line = lines.findIndex((text) => text.startsWith('void '))
     send({
         id: 21,
         method: 'textDocument/completion',
         params: {
             textDocument: { uri },
-            position: { line: line + 1, character: 'void '.length },
+            position: { line, character: 'void '.length },
         },
     })
-    expect(await next((message) => message.id === 21)).toMatchObject({
-        result: null,
-    })
+    const answered = (await next((message) => message.id === 21)) as {
+        result: { items: { label: string }[] }
+    }
+    const labels = answered.result.items.map((item) => item.label)
+    expect(labels).toContain('retries')
+    expect(labels).toContain('config')
+    expect(labels.filter((label) => label.startsWith('__'))).toEqual([])
 }, 60_000)
 
 type Range = {

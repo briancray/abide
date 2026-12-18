@@ -1,8 +1,4 @@
-import {
-    type CallExpression,
-    type Node,
-    SyntaxKind,
-} from 'typescript/unstable/ast'
+import { type CallExpression, type Node, SyntaxKind } from 'typescript/ast'
 import {
     isArrowFunction,
     isBinaryExpression,
@@ -10,8 +6,8 @@ import {
     isConditionalExpression,
     isFunctionExpression,
     isReturnStatement,
-} from 'typescript/unstable/ast/is'
-import type { Checker, Type } from 'typescript/unstable/async'
+} from 'typescript/ast/is'
+import type { Checker, Type } from 'typescript/async'
 
 import {
     enclosingFunction,

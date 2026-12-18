@@ -1,4 +1,4 @@
-import { type Node, SyntaxKind } from 'typescript/unstable/ast'
+import { type Node, SyntaxKind } from 'typescript/ast'
 import {
     isArrowFunction,
     isAwaitExpression,
@@ -12,7 +12,7 @@ import {
     isIdentifier,
     isIfStatement,
     isWhileStatement,
-} from 'typescript/unstable/ast/is'
+} from 'typescript/ast/is'
 
 import { calleeNameOf } from './aliasedSymbol.ts'
 import { FUNCTIONS, LOGICAL, TRANSPARENT } from './classifyRead.ts'

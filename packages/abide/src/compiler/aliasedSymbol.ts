@@ -1,10 +1,10 @@
-import type { Node } from 'typescript/unstable/ast'
-import { isPropertyAccessExpression } from 'typescript/unstable/ast/is'
+import type { Node } from 'typescript/ast'
+import { isPropertyAccessExpression } from 'typescript/ast/is'
 import {
     type Checker,
     type Symbol as CheckedSymbol,
     SymbolFlags,
-} from 'typescript/unstable/async'
+} from 'typescript/async'
 
 /** The node naming what `call` calls or builds: `f` in `f(…)` and in `ns.f(…)`, for the checker to name. */
 export function calleeNameOf(call: { readonly expression: Node }): Node {

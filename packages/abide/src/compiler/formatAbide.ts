@@ -1,6 +1,6 @@
 import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
-import { SyntaxKind } from 'typescript/unstable/ast'
+import { SyntaxKind } from 'typescript/ast'
 
 import { foldedTag } from './classifyTemplate.ts'
 import { type Diagnosis, diagnosisAt } from './Diagnostics.ts'

@@ -1,5 +1,5 @@
-import { SyntaxKind } from 'typescript/unstable/ast'
-import { tokenIsIdentifierOrKeyword } from 'typescript/unstable/ast/scanner'
+import { SyntaxKind } from 'typescript/ast'
+import { tokenIsIdentifierOrKeyword } from 'typescript/ast/scanner'
 
 import { CHILDREN } from '#shared/CHILDREN.ts'
 import { isEventName } from '#shared/isEventName.ts'

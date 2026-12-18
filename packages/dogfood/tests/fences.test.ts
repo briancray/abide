@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { Glob } from 'bun'
-import { SyntaxKind } from 'typescript/unstable/ast'
+import { SyntaxKind } from 'typescript/ast'
 
 import { tokenize } from '../../abide/src/compiler/tokenize.ts'
 import { docsPages, DOGFOOD as APP, fencesOf } from './docsPages.ts'

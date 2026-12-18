@@ -5,7 +5,7 @@ import {
     type PostfixUnaryExpression,
     type PrefixUnaryExpression,
     SyntaxKind,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
     isBinaryExpression,
     isCallExpression,
@@ -16,7 +16,7 @@ import {
     isPrefixUnaryExpression,
     isPropertyAccessExpression,
     isShorthandPropertyAssignment,
-} from 'typescript/unstable/ast/is'
+} from 'typescript/ast/is'
 
 import type { Span } from './projectShadow.ts'
 import { REACTIVE_MEMBERS } from './REACTIVE_MEMBERS.ts'

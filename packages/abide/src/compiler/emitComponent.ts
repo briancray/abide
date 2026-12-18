@@ -1,4 +1,4 @@
-import { SyntaxKind } from 'typescript/unstable/ast'
+import { SyntaxKind } from 'typescript/ast'
 
 import { MODULE_EXPORT } from '#server/MODULE_EXPORT.ts'
 import type { Platform } from '#shared/BUILDS.ts'

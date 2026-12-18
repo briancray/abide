@@ -2,7 +2,7 @@ import type {
     CallExpression,
     Node,
     ObjectLiteralExpression,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
     isArrowFunction,
     isCallExpression,
@@ -11,7 +11,7 @@ import {
     isObjectLiteralExpression,
     isPropertyAccessExpression,
     isPropertyAssignment,
-} from 'typescript/unstable/ast/is'
+} from 'typescript/ast/is'
 
 import { METHODS } from '#shared/METHODS.ts'
 

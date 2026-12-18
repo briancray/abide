@@ -1,8 +1,5 @@
-import type { Node } from 'typescript/unstable/ast'
-import type {
-    Checker,
-    Symbol as CheckedSymbol,
-} from 'typescript/unstable/async'
+import type { Node } from 'typescript/ast'
+import type { Checker, Symbol as CheckedSymbol } from 'typescript/async'
 
 /** Every node that references `symbol` in the file at `path`, resolved — `undefined` where one cannot be. */
 export async function referencesIn(

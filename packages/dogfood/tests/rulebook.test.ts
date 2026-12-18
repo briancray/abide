@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { SyntaxKind } from 'typescript/unstable/ast'
+import { SyntaxKind } from 'typescript/ast'
 
 import { tokenize } from '../../abide/src/compiler/tokenize.ts'
 import { registryRows } from '../src/lib/registryRows.ts'

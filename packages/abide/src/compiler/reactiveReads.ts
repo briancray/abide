@@ -2,13 +2,13 @@ import {
     getTouchingPropertyName,
     type Node,
     type SourceFile,
-} from 'typescript/unstable/ast'
+} from 'typescript/ast'
 import {
     isCallExpression,
     isElementAccessExpression,
     isPropertyAccessExpression,
-} from 'typescript/unstable/ast/is'
-import { type Project, TypeFlags } from 'typescript/unstable/async'
+} from 'typescript/ast/is'
+import { type Project, TypeFlags } from 'typescript/async'
 
 import { checkedShadow } from './checkedShadow.ts'
 import { type CheckerAnswer, UNCHECKED } from './CheckerAnswer.ts'

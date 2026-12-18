@@ -17,7 +17,7 @@ import {
     TypeFlags,
     type TypeReference,
     type UnionOrIntersectionType,
-} from 'typescript/unstable/async'
+} from 'typescript/async'
 
 import type { JsonValue } from '#shared/JsonValue.ts'
 import { deepEqual } from '#shared/reactive/deepEqual.ts'

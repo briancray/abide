@@ -1,5 +1,5 @@
-import type { Node } from 'typescript/unstable/ast'
-import type { Checker } from 'typescript/unstable/async'
+import type { Node } from 'typescript/ast'
+import type { Checker } from 'typescript/async'
 
 import type { Finding } from './Diagnostics.ts'
 import type { PositionKind, PositionTable } from './PositionTable.ts'
