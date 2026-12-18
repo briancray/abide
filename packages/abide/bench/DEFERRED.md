@@ -19,16 +19,13 @@ Whole op: median 5.27 s over 7 runs, spread 4.97–6.60 s (`bun run --cwd packag
   43.8 ms; the second site, 39 calls, 0.1–0.3 ms) · ≈ 0.8%, and only if the TS7 client pipelines
   requests · ~0 LOC · fbd515951 · `reactiveMembers` itself: 4.3–5.7 s summed per run (the calls
   overlap, so its wall-clock share is less) — the layer to measure next
-- `ShadowHost.entriesIn` walks every shadow and runs `dirname` on each per directory listed; a
-  directory → shadow names map makes it one lookup · ≤ 115 ms (the walk alone: 107.9 / 119.9 /
-  114.4 ms; 1188 calls × 1573 shadows ≈ 1.87M `dirname`) · ≈ 2.2% · ~+10 LOC · fbd515951 · grows
-  as directories × shadows, so near a second at 10× the shadows
 - `appLints` awaits `abideIn`, `ambientPathsIn` and `failedAliasIn` one after another, and
   `readsIn`'s `byValue` and `nodes` likewise; a `Promise.all` each, with the line above, measured
   as one change · inside the noise: 9.61–9.83 s before and 9.47–9.63 s after, interleaved, the same
   machine (8.3 s once warm) · < 2% · ~0 LOC · c2a09ce5c · none taken alone
 
-Running total: ≈ 3% (≤ 160 ms), plus the `Promise.all` batch's under 2%.
+Running total: ≈ 0.8% (≤ 45 ms), plus the `Promise.all` batch's under 2%. (`ShadowHost.entriesIn`'s
+shadow walk left with the function: the shadows reach the checker as a filesystem layer.)
 
 ## A keyed list's reconcile (Chromium, click → frame)
 

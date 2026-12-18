@@ -413,3 +413,45 @@ let beta = reactive(2)
         'alpha',
     ])
 })
+
+// 38.4 — A `.abide` THAT IS GONE TAKES WITH IT EVERY FILE THE CHECKER READ FOR IT. An import of it
+// resolves to the declaration a stand-in answered, and its `<script module>` to the checked module a
+// stand-in answered, and the checker caches both as files the disk never had. THE REVERT: drop the
+// stand-ins from `ShadowHost.edited`'s deleted, and `count` is still read as the `Reactive` it
+// exported — 1 name where 0 are due — and its checked module is still in the program.
+test('a deleted .abide is no longer a module another reads — 38.4', async () => {
+    const gone = `${ROOT}src/GoneSoon.abide`
+    const exporter = `<script module>
+import { reactive } from '@abide/abide'
+export const count = reactive(0)
+</script>
+<p>{count}</p>`
+    await Bun.write(gone, exporter)
+    try {
+        await session.reads(gone, parseAbide(exporter))
+        const reader = parseAbide(`<script>
+import { count } from './GoneSoon.abide'
+</script>
+<p>{count}</p>`)
+        expect(namesRead(reader, await session.reads(PAGE, reader))).toEqual([
+            'count',
+        ])
+
+        rmSync(gone)
+        session.edited([gone])
+        expect(namesRead(reader, await session.reads(PAGE, reader))).toEqual([])
+        const held = await session.host.ask(async (project) => {
+            const found: string[] = []
+            for (const root of project.program.getRootFileNames())
+                if (
+                    root.includes('GoneSoon') &&
+                    (await project.program.getSourceFile(root)) !== undefined
+                )
+                    found.push(root)
+            return found
+        })
+        expect(held).toEqual([])
+    } finally {
+        rmSync(gone, { force: true })
+    }
+})

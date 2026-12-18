@@ -1,11 +1,5 @@
-import {
-    type Dirent,
-    readdirSync,
-    readFileSync,
-    realpathSync,
-    statSync,
-} from 'node:fs' // Bun exposes no sync directory listing, realpath or file read of its own
-import { basename, dirname, join, resolve } from 'node:path' // Bun exposes no path helpers of its own
+import { readFileSync, realpathSync, statSync } from 'node:fs' // Bun exposes no sync realpath, stat or file read of its own
+import { basename, dirname, resolve } from 'node:path' // Bun exposes no path helpers of its own
 
 import type { SourceFile } from 'typescript/ast'
 import {
@@ -14,7 +8,7 @@ import {
     type Project,
     type Snapshot,
 } from 'typescript/async'
-import { serverFS } from 'typescript/fs'
+import { createFileSystemLayer, serverFS } from 'typescript/fs'
 
 import { belowRoot } from '#server/belowRoot.ts'
 import { BRIDGED_FILE, bridgedFileOf } from '#server/bridgedFileOf.ts'
@@ -225,8 +219,10 @@ export * from '${checked}'
                     host.standIn(name) !== undefined
                         ? true
                         : serverFS.useOS,
-                getAccessibleEntries: (directory) =>
-                    host.entriesIn(directory) ?? serverFS.useOS,
+                getAccessibleEntries: (directory) => {
+                    host.listed.add(host.keyOf(directory))
+                    return serverFS.useOS
+                },
                 directoryExists: serverFS.useOS,
                 realpath: serverFS.useOS,
                 stat: serverFS.useOS,
@@ -367,71 +363,6 @@ export * from '${checked}'
     snapshots = 0
 
     /**
-     * A directory's listing as the checker sees it, with this host's shadows added.
-     *
-     * The shadow has to appear in its directory's listing or it is not a root of the project and
-     * the checker never reads it.
-     */
-    private entriesIn(
-        directory: string,
-    ):
-        | { files: string[]; directories: string[]; symlinks: undefined }
-        | undefined {
-        // TWO PATHS TO ONE DIRECTORY ARE ONE DIRECTORY. A raw string compare said otherwise on a
-        // doubled separator, a trailing slash or a relative path, and the shadow then appeared in
-        // nobody's listing — so the checker never read it and the refusal below blamed the app's
-        // tsconfig for a path this class had mangled.
-        const here = this.keyOf(directory)
-        this.listed.add(here)
-        const mine: string[] = []
-        // The key is the checker's where it is registered, so only the incoming directory needs
-        // keying — one `toPath` a call rather than one a shadow.
-        for (const [key, shadow] of this.shadows)
-            if (dirname(key) === here) mine.push(basename(shadow.path))
-        if (mine.length === 0) return undefined
-
-        const files: string[] = []
-        const directories: string[] = []
-        // A DIRECTORY THAT IS NOT THERE IS A LISTING OF THE SHADOWS ALONE, not a throw. The
-        // checker calls this over the api and a throw crosses back as a remote error, which
-        // PANICS the checker process — so a directory deleted between the glob and the ask took
-        // the whole command down with it. `abide dev` is where that happens as a matter of
-        // course: a generator that rewrites a tree of pages deletes every one of them first, and
-        // the watcher fires while it is doing it.
-        let entries: Dirent[]
-        try {
-            entries = readdirSync(directory, { withFileTypes: true })
-        } catch (thrown) {
-            if ((thrown as { code?: unknown }).code !== 'ENOENT') throw thrown
-            return { files: mine, directories: [], symlinks: undefined }
-        }
-        // THE LISTING ALREADY KNOWS. A `statSync` per entry was N syscalls for an answer
-        // `readdirSync` hands back with the name, and it THREW on a dangling symlink — an Emacs
-        // `.#page.abide` lock beside a page took the whole build down with it.
-        for (const entry of entries) {
-            // A symlink is the one entry the listing cannot answer for, and a dangling one has no
-            // answer at all — which is a file as far as this is concerned.
-            if (entry.isSymbolicLink()) {
-                let followed = false
-                try {
-                    followed = statSync(
-                        join(directory, entry.name),
-                    ).isDirectory()
-                } catch {
-                    // Dangling: a file, as `followed` already says.
-                }
-                if (followed) directories.push(entry.name)
-                else files.push(entry.name)
-                continue
-            }
-            if (entry.isDirectory()) directories.push(entry.name)
-            else files.push(entry.name)
-        }
-        for (const name of mine) if (!files.includes(name)) files.push(name)
-        return { files, directories, symlinks: undefined }
-    }
-
-    /**
      * Records the paths a watcher saw move, for the next snapshot to invalidate.
      *
      * THE PATHS A WATCHER SAW MOVE, or `undefined` where it saw a move and could not say where.
@@ -451,6 +382,15 @@ export * from '${checked}'
                 directory = statSync(path).isDirectory()
             } catch {
                 this.edits.deleted.push(path)
+                // AND EVERY FILE A STAND-IN ANSWERED FOR IT, which the checker cached as files: an
+                // import of it kept resolving to what its module exported.
+                if (path.endsWith('.abide'))
+                    this.edits.deleted.push(
+                        `${path}.d.ts`,
+                        `${path.slice(0, -'.abide'.length)}${EXPORTED_DECLARATION_SUFFIX}`,
+                        `${path}${CHECKED_SUFFIX}`,
+                        `${path}${SHADOW_SUFFIX}`,
+                    )
                 // A `.abide` that is gone takes its shadows with it, or the checker keeps a page
                 // nobody has as a root of the project for the rest of the session — and a page
                 // importing it goes on reading the props its checked module declared.
@@ -461,6 +401,8 @@ export * from '${checked}'
                         key.startsWith(`${gone}/`)
                     ) {
                         this.shadows.delete(key)
+                        this.unsent.delete(key)
+                        this.removed.push(shadow.path)
                         this.edits.deleted.push(shadow.path)
                     }
                 continue
@@ -474,8 +416,19 @@ export * from '${checked}'
         }
     }
 
-    /** Every directory the checker has asked this host to list (`entriesIn`). */
+    /** Every directory the checker has listed, as the checker keys it. */
     private listed = new Set<string>()
+
+    /**
+     * Per checker key, a shadow written since the last snapshot, and the shadows deleted since —
+     * sent with it as a layer over the disk.
+     *
+     * A LAYER IS KEPT BY EVERY SNAPSHOT AFTER IT, so only what moved is sent, and only a layer's
+     * `removedPaths` takes a file out of it: neither `invalidateAll` nor a deleted notification does.
+     * Its files join their directory's listing, which makes a shadow a root of the project.
+     */
+    private unsent = new Map<string, { path: string; text: string }>()
+    private removed: string[] = []
 
     /**
      * ONE SNAPSHOT TAKES EVERY EDIT WITH IT: the shadows written for it and whatever moved on disk.
@@ -508,7 +461,21 @@ export * from '${checked}'
         }
         // THE PROJECT IS OPENED AGAIN AT EVERY UPDATE: a project's roots are read as it opens, and
         // an update that only notifies leaves a shadow written since out of them, however it is told.
-        const params = { openProjects: [this.opened], fileNotifications }
+        const params = {
+            openProjects: [this.opened],
+            fileNotifications,
+            fileSystem:
+                this.unsent.size === 0 && this.removed.length === 0
+                    ? undefined
+                    : createFileSystemLayer(
+                          [...this.unsent.values()].map(
+                              (shadow) => [shadow.path, shadow.text] as const,
+                          ),
+                          { removedPaths: this.removed },
+                      ),
+        }
+        this.unsent = new Map()
+        this.removed = []
         const snapshot =
             base === undefined
                 ? await this.api.createSnapshot(params)
@@ -737,7 +704,13 @@ export * from '${checked}'
         )
             edit.changed.push(path)
         if (asked !== undefined && asked !== path) edit.changed.push(asked)
-        this.shadows.set(key, { path, text })
+        const shadow = { path, text }
+        this.shadows.set(key, shadow)
+        if (previous?.text !== text || asked !== undefined) {
+            this.unsent.set(key, shadow)
+            // deleted and written again before a snapshot is a file the layer adds, not one it removes
+            this.removed = this.removed.filter((removed) => removed !== path)
+        }
     }
 
     /** The lowering a diagnosis last registered for the `.abide` at `path`, whatever its text. */
