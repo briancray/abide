@@ -1,3 +1,5 @@
+import { flattenDiagnosticMessage } from 'typescript/async'
+
 import { buildDirectory } from '#server/buildDirectory.ts'
 import { platformOf } from '#server/placement.ts'
 import { isBuild } from '#shared/BUILDS.ts'
@@ -149,10 +151,10 @@ export async function diagnoseSources(
                         code: diagnostic.code,
                         category: CATEGORIES[diagnostic.category] ?? 'error',
                         // A checked module's own names are the lowering's, and read as the author's.
-                        message: flatten(diagnostic).replaceAll(
-                            CHECKED_RECORD,
-                            '',
-                        ),
+                        message: flattenDiagnosticMessage(
+                            diagnostic,
+                            '\n',
+                        ).replaceAll(CHECKED_RECORD, ''),
                     })
                 return said
             }
@@ -271,18 +273,6 @@ const CONFIG_SUFFIX = '.config-shadow.ts'
 
 /** Indexed by the API's `DiagnosticCategory`. */
 const CATEGORIES = ['warning', 'error', 'suggestion', 'message'] as const
-
-function flatten(diagnostic: {
-    text: string
-    messageChain?:
-        readonly { text: string; messageChain?: unknown }[] | undefined
-}): string {
-    let message = diagnostic.text
-    const chain = diagnostic.messageChain ?? []
-    for (const link of chain)
-        message += `\n  ${flatten(link as Parameters<typeof flatten>[0]).replaceAll('\n', '\n  ')}`
-    return message
-}
 
 const DECLARED_MODULE = /^declare module ['"](@abide\/[^'"]+)['"]/gm
 const MODULE_SYNTAX = /^(import|export)\b/m

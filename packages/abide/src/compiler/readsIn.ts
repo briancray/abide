@@ -1,5 +1,9 @@
 import type { Node, SourceFile, TypeNode } from 'typescript/ast'
-import { SyntaxKind } from 'typescript/ast'
+import {
+    getCombinedModifierFlags,
+    ModifierFlags,
+    SyntaxKind,
+} from 'typescript/ast'
 import {
     isArrayBindingPattern,
     isArrayLiteralExpression,
@@ -2110,17 +2114,23 @@ function moduleBindings(
             continue
         }
         if (isVariableStatement(statement)) {
-            if (isAmbient(statement)) continue
             for (const declaration of statement.declarationList.declarations)
-                patternNames(declaration.name, (name) =>
-                    declared.push(name.text),
+                if (
+                    !(
+                        getCombinedModifierFlags(declaration) &
+                        ModifierFlags.Ambient
+                    )
                 )
+                    patternNames(declaration.name, (name) =>
+                        declared.push(name.text),
+                    )
         } else if (
             isFunctionDeclaration(statement) ||
             isClassDeclaration(statement) ||
             isEnumDeclaration(statement)
         ) {
-            if (isAmbient(statement)) continue
+            if (getCombinedModifierFlags(statement) & ModifierFlags.Ambient)
+                continue
             if (statement.name === undefined) return []
             declared.push(statement.name.text)
         } else if (
@@ -2154,13 +2164,4 @@ function moduleBindings(
     }
     for (const statement of outside) walk(statement)
     return written ? [] : declared
-}
-
-function isAmbient(statement: Node): boolean {
-    const modifiers = (statement as { modifiers?: readonly Node[] | undefined })
-        .modifiers
-    if (modifiers === undefined) return false
-    for (const modifier of modifiers)
-        if (modifier.kind === SyntaxKind.DeclareKeyword) return true
-    return false
 }
