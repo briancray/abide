@@ -28,9 +28,10 @@ import { SOURCE_SUFFIX } from './splitImports.ts'
 // This holds those files, the snapshots the checker takes of them, and the lowerings an editor's
 // questions map their offsets through — and `ask` is the one way a question reaches a project.
 //
-// The API is the ASYNC one on purpose. `typescript/sync` reads `child.stdout._handle.fd`
-// and bun exposes no fd on a child pipe, so the sync channel cannot connect. The async channel is
-// a stream and needs nothing.
+// The API is the ASYNC one on purpose. `typescript/sync` reads `child.stdout._handle.fd`, which a bun
+// child pipe has none of — a FIFO pair stands in and connects. But one `abide check` of the docs app
+// sends ~77k requests in ~6.4 s, and a sync call costs what an async one does (~0.15 ms against the
+// same file), so answering them one after another is ~11 s of round trips the async channel overlaps.
 
 /** The files a write registered and moved, for the next snapshot to be told. */
 export type ShadowEdit = { created: string[]; changed: string[] }
