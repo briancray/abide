@@ -36,6 +36,14 @@ await Bun.write(
     JSON.stringify({ args, prompt, pid: process.pid, configPath, config }),
 )
 
+// WAITS TO BE KILLED, held open by a timer: a promise alone holds nothing, and bun ends a process whose
+// event loop is empty with it unsettled — so a run meant to hang ended at once, and a test that it was
+// killed passed on a run nobody had to kill.
+const killed = (): Promise<never> =>
+    new Promise(() => {
+        setInterval(() => {}, 2 ** 30)
+    })
+
 const print = (line: unknown): void => {
     process.stdout.write(`${JSON.stringify(line)}\n`)
 }
@@ -72,7 +80,7 @@ if (told !== null) {
         },
     })
     stream(said('the meetings are', 1, 1).slice(0, 3))
-    await new Promise(() => {})
+    await killed()
 }
 // A prompt holding `cite` is answered as `fakeCitingApi.ts` answers, event for event.
 if (words.includes('cite')) {
@@ -83,11 +91,11 @@ if (words.includes('cite')) {
 }
 if (words.includes('hang')) {
     stream(calling(WHOAMI).slice(0, 7))
-    await new Promise(() => {})
+    await killed()
 }
 if (words.includes('writing')) {
     stream(writing(WHOAMI))
-    await new Promise(() => {})
+    await killed()
 }
 
 /** One JSON-RPC request to the MCP server `server` of the config, answered. */
