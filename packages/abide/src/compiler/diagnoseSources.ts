@@ -245,15 +245,10 @@ async function refusedFields(
     if (fields.length === 0) return refused
     const path = `${host.canonical(within)}/${CONFIG_PROBE}`
     const text = configProbe(fields)
-    const edit: ShadowEdit = { created: [], changed: [] }
-    host.write(path, text, edit)
-    const found = await host.ask(
-        async (project) => [
-            ...(await project.program.getSyntacticDiagnostics(path)),
-            ...(await project.program.getSemanticDiagnostics(path)),
-        ],
-        { edit },
-    )
+    const found = await host.askWith(path, text, async (project) => [
+        ...(await project.program.getSyntacticDiagnostics(path)),
+        ...(await project.program.getSemanticDiagnostics(path)),
+    ])
     for (const diagnostic of found ?? [])
         refused.add(lineOf(text, diagnostic.pos).line - 2)
     return refused

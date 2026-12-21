@@ -419,6 +419,45 @@ let beta = reactive(2)
 // stand-in answered, and the checker caches both as files the disk never had. THE REVERT: drop the
 // stand-ins from `ShadowHost.edited`'s deleted, and `count` is still read as the `Reactive` it
 // exported — 1 name where 0 are due — and its checked module is still in the program.
+test('an ambient declaration in a <script module> is no binding its browser module takes — 34.33', async () => {
+    const file = parseAbide(`<script module>
+declare const fromTheHost: number
+declare function measured(): number
+export const count = 1
+</script>
+<p>{count}</p>`)
+    expect((await session.reads(PAGE, file)).moduleNames).toEqual(['count'])
+})
+
+test('a deleted file imported as text is no longer a string another reads — 34.21', async () => {
+    const gone = `${ROOT}src/GoneText.md`
+    await Bun.write(gone, '# gone')
+    try {
+        const reader = parseAbide(`<script>
+import gone from './GoneText.md' with { type: 'text' }
+const shown = gone
+</script>
+<p>{shown}</p>`)
+        await session.reads(PAGE, reader)
+        // what the projection names a text import, and the declaration the checker asks of it
+        const standIn = `${gone}.source.d.ts`
+        const declared = () =>
+            session.host.ask(
+                async (project) =>
+                    (await project.program.getSourceFile(standIn)) !==
+                    undefined,
+            )
+        expect(await declared()).toBe(true)
+
+        rmSync(gone)
+        session.edited([gone])
+        await session.reads(PAGE, reader)
+        expect(await declared()).toBe(false)
+    } finally {
+        rmSync(gone, { force: true })
+    }
+})
+
 test('a deleted .abide is no longer a module another reads — 38.4', async () => {
     const gone = `${ROOT}src/GoneSoon.abide`
     const exporter = `<script module>
@@ -451,6 +490,20 @@ import { count } from './GoneSoon.abide'
             return found
         })
         expect(held).toEqual([])
+        // NOR A FILE THE CHECKER READS AT ALL: a shadow went to it in a layer, which outlives a
+        // deleted notification and every update after it
+        const left = await session.host.ask(async (project) => {
+            const found: string[] = []
+            for (const suffix of ['.shadow.ts', '.check.ts'])
+                if (
+                    (await project.program.getSourceFile(
+                        `${gone}${suffix}`,
+                    )) !== undefined
+                )
+                    found.push(suffix)
+            return found
+        })
+        expect(left).toEqual([])
     } finally {
         rmSync(gone, { force: true })
     }

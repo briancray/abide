@@ -92,6 +92,9 @@ export class ShadowHost {
     /** The shadows of the files outside the app's own, as `opened` names them. */
     private outside = new Set<string>()
 
+    /** Whether the checker has yet to be sent the session config as it stands. */
+    private configUnsent = true
+
     private sessionConfig(): string {
         const config: {
             extends: string
@@ -152,51 +155,13 @@ export class ShadowHost {
     }
 
     private standIn(name: string): string | undefined {
-        // 38.251, 38.312 — a `.swift` or `.rs` import is typed by the declaration its package's last
-        // build wrote.
-        if (name.endsWith('.d.ts') && BRIDGED_FILE.test(name.slice(0, -5))) {
-            const file = bridgedFileOf(name.slice(0, -5))
-            return file instanceof Error ? undefined : file.declaration
-        }
-        // 34.21 — a file imported as text is its text, which the projection names apart.
-        if (name.endsWith(`${SOURCE_SUFFIX}.d.ts`))
-            return isFile(name.slice(0, -`${SOURCE_SUFFIX}.d.ts`.length))
-                ? 'declare const text: string\nexport default text\n'
-                : undefined
-        // 34.33 — WHAT A `.abide` EXPORTS, to anything importing it: the component its checked
-        // module declares, as a direct call takes it (38.202), and what its `<script module>`
-        // exports by name. The checker resolves `./x.abide` by trying `./x.abide.d.ts`. A STAR
-        // rather than the names, so this text is the path's alone and never stale beside an edit —
-        // which also carries the scaffolding's own exports (`DIRECT_CALL`, 16.70's), each under a
-        // `__` name no author writes.
-        //
-        // 34.25 — AND THROUGH A PACKAGE'S `exports`, which the checker follows to the exact file and
-        // so asks for the arbitrary extension's declaration, `./x.d.abide.ts`, instead.
-        const abide = name.endsWith(DECLARATION_SUFFIX)
-            ? name.slice(0, -'.d.ts'.length)
-            : name.endsWith(EXPORTED_DECLARATION_SUFFIX)
-              ? `${name.slice(0, -EXPORTED_DECLARATION_SUFFIX.length)}.abide`
-              : undefined
-        if (abide !== undefined) {
-            if (!isFile(abide)) return undefined
-            const checked = `./${basename(abide)}${CHECKED_SUFFIX.slice(0, -'.ts'.length)}`
-            return `export { ${DIRECT_CALL} as default } from '${checked}'
-export * from '${checked}'
-`
-        }
-        // A projection not registered — a file with nothing to read, or one this host has not
-        // projected yet — exports nothing, so the declaration above always resolves.
-        if (name.endsWith(`.abide${SHADOW_SUFFIX}`))
-            return isFile(name.slice(0, -SHADOW_SUFFIX.length))
-                ? 'export {}\n'
-                : undefined
-        if (!name.endsWith(`.abide${CHECKED_SUFFIX}`)) return undefined
-        const source = name.slice(0, -CHECKED_SUFFIX.length)
-        if (!isFile(source)) return undefined
+        const found = standInOf(name)
+        if (found === undefined || !isFile(found.source)) return undefined
         // 34.25 — KEYED BY WHERE IT WILL BE WRITTEN, a linked package's real directory, and holding
         // the name the checker asked by, which is the one its cache is told moved.
-        this.stoodIn.set(this.keyOf(this.throughLink(name)), name)
-        return `${moduleBlocksOf(source)}${COMPONENT_MODULE}`
+        if (found.kind === CHECKED_STAND_IN)
+            this.stoodIn.set(this.keyOf(this.throughLink(name)), name)
+        return found.kind.text(found.source)
     }
 
     /**
@@ -208,14 +173,14 @@ export * from '${checked}'
             cwd: dirname(tsconfig),
             fs: {
                 // what this host does not answer for is the disk's — `undefined` would say it is not there
+                // WHAT IS COMPUTED WHEN ASKED: a stand-in, and a shadow asked for through a link to its
+                // package, which the layer holds under the real directory alone. Everything known
+                // before it is asked for — a shadow, the session config — goes in the layer.
                 readFile: (name) =>
-                    name === host.opened
-                        ? host.sessionConfig()
-                        : (host.shadowAt(name)?.text ??
-                          host.standIn(name) ??
-                          serverFS.useOS),
+                    host.shadowAt(name)?.text ??
+                    host.standIn(name) ??
+                    serverFS.useOS,
                 fileExists: (name) =>
-                    name === host.opened ||
                     host.shadowAt(name) !== undefined ||
                     host.standIn(name) !== undefined
                         ? true
@@ -384,14 +349,11 @@ export * from '${checked}'
             } catch {
                 this.edits.deleted.push(path)
                 // AND EVERY FILE A STAND-IN ANSWERED FOR IT, which the checker cached as files: an
-                // import of it kept resolving to what its module exported.
-                if (path.endsWith('.abide'))
-                    this.edits.deleted.push(
-                        `${path}.d.ts`,
-                        `${path.slice(0, -'.abide'.length)}${EXPORTED_DECLARATION_SUFFIX}`,
-                        `${path}${CHECKED_SUFFIX}`,
-                        `${path}${SHADOW_SUFFIX}`,
-                    )
+                // import of it kept resolving to what it stood in as.
+                for (const kind of STAND_INS) {
+                    const standIn = kind.nameOf(path)
+                    if (standIn !== undefined) this.edits.deleted.push(standIn)
+                }
                 // A `.abide` that is gone takes its shadows with it, or the checker keeps a page
                 // nobody has as a root of the project for the rest of the session — and a page
                 // importing it goes on reading the props its checked module declared.
@@ -462,20 +424,22 @@ export * from '${checked}'
         }
         // THE PROJECT IS OPENED AGAIN AT EVERY UPDATE: a project's roots are read as it opens, and
         // an update that only notifies leaves a shadow written since out of them, however it is told.
+        const entries: (readonly [string, string])[] = []
+        for (const shadow of this.unsent.values())
+            entries.push([shadow.path, shadow.text])
+        if (this.configUnsent) entries.push([this.opened, this.sessionConfig()])
         const params = {
             openProjects: [this.opened],
             fileNotifications,
             fileSystem:
-                this.unsent.size === 0 && this.removed.length === 0
+                entries.length === 0 && this.removed.length === 0
                     ? undefined
-                    : createFileSystemLayer(
-                          [...this.unsent.values()].map(
-                              (shadow) => [shadow.path, shadow.text] as const,
-                          ),
-                          { removedPaths: this.removed },
-                      ),
+                    : createFileSystemLayer(entries, {
+                          removedPaths: this.removed,
+                      }),
         }
         this.unsent = new Map()
+        this.configUnsent = false
         this.removed = []
         const snapshot =
             base === undefined
@@ -516,6 +480,7 @@ export * from '${checked}'
         if (placeOf(belowRoot(this.root, source)) !== 'dependency') return
         if (this.outside.has(path)) return
         this.outside.add(path)
+        this.configUnsent = true
         if (!edit.changed.includes(this.opened)) edit.changed.push(this.opened)
     }
 
@@ -548,6 +513,33 @@ export * from '${checked}'
                   asking.edit ?? { created: [], changed: [] },
               )
         return project === undefined ? undefined : await question(project)
+    }
+
+    /**
+     * What `question` answers of the project as it stands with `path` reading `text` — a file asked
+     * about once and kept by nothing: the checker branches a snapshot for it and drops the branch,
+     * so no later snapshot holds it as a root.
+     */
+    async askWith<Answer>(
+        path: string,
+        text: string,
+        question: (project: Project) => Promise<Answer>,
+    ): Promise<Answer | undefined> {
+        using _held = this.hold()
+        if ((await this.currentProject([], [])) === undefined) return undefined
+        const base = this.latestSnapshot
+        if (base === undefined) return undefined
+        let answer: Answer | undefined
+        await this.api.runWithTemporaryFileUpdate(
+            base,
+            path,
+            text,
+            async (branch) => {
+                const project = branch.getConfiguredProject(this.opened)
+                if (project !== undefined) answer = await question(project)
+            },
+        )
+        return answer
     }
 
     private async projectWith(
@@ -779,26 +771,120 @@ function moduleBlocksOf(path: string): string {
     }
 }
 
-// What the checker asks for when it resolves an import of `x.abide` (`standIn`).
-const DECLARATION_SUFFIX = '.abide.d.ts'
 // Beside the app's tsconfig, so `extends` and every path in it resolve as they would from there.
 const SESSION_CONFIG = 'tsconfig.abide-session.json'
-const EXPORTED_DECLARATION_SUFFIX = '.d.abide.ts'
 
 /**
- * Whether the checker reads `path` from what this host stands in for a `.abide`, never off the disk —
- * a root of the program under 7.1, which lists a declaration it resolved an import to beside the
- * files the config includes.
+ * A NAME THIS HOST STANDS IN FOR, which the checker reads as a file and the disk never holds: what
+ * it is named for the file it stands in for, and what the checker reads there. One table answers the
+ * checker (`standIn`), tells a stand-in among the program's roots (`isStandIn`) and names what a
+ * deleted file takes with it (`edited`), so no kind is answered and then left out of the other two.
+ */
+type StandIn = {
+    /** The file `name` stands in for, where `name` is this kind's. */
+    sourceOf(name: string): string | undefined
+    /** This kind's name for `source`, where `source` has one. */
+    nameOf(source: string): string | undefined
+    /** What the checker reads in place of `source`. */
+    text(source: string): string | undefined
+}
+
+/** A kind named by a suffix on the file it stands in for, that `accepts` alone has one. */
+function suffixed(
+    suffix: string,
+    accepts: (source: string) => boolean,
+    text: (source: string) => string | undefined,
+): StandIn {
+    return {
+        sourceOf: (name) => {
+            if (!name.endsWith(suffix)) return undefined
+            const source = name.slice(0, -suffix.length)
+            return accepts(source) ? source : undefined
+        },
+        nameOf: (source) =>
+            accepts(source) ? `${source}${suffix}` : undefined,
+        text,
+    }
+}
+
+const isAbide = (source: string) => source.endsWith('.abide')
+
+/**
+ * 34.33 — WHAT A `.abide` EXPORTS, to anything importing it: the component its checked module
+ * declares, as a direct call takes it (38.202), and what its `<script module>` exports by name. A
+ * STAR rather than the names, so this text is the path's alone and never stale beside an edit —
+ * which also carries the scaffolding's own exports (`DIRECT_CALL`, 16.70's), each under a `__` name
+ * no author writes.
+ */
+function abideExports(source: string): string {
+    const checked = `./${basename(source)}${CHECKED_SUFFIX.slice(0, -'.ts'.length)}`
+    return `export { ${DIRECT_CALL} as default } from '${checked}'
+export * from '${checked}'
+`
+}
+
+const CHECKED_STAND_IN = suffixed(
+    CHECKED_SUFFIX,
+    isAbide,
+    (source) => `${moduleBlocksOf(source)}${COMPONENT_MODULE}`,
+)
+
+const STAND_INS: readonly StandIn[] = [
+    // 38.251, 38.312 — a `.swift` or `.rs` import is typed by the declaration its package's last
+    // build wrote.
+    suffixed(
+        '.d.ts',
+        (source) => BRIDGED_FILE.test(source),
+        (source) => {
+            const file = bridgedFileOf(source)
+            return file instanceof Error ? undefined : file.declaration
+        },
+    ),
+    // 34.21 — a file imported as text is its text, which the projection names apart.
+    suffixed(
+        `${SOURCE_SUFFIX}.d.ts`,
+        () => true,
+        () => 'declare const text: string\nexport default text\n',
+    ),
+    // The checker resolves `./x.abide` by trying `./x.abide.d.ts`.
+    suffixed('.d.ts', isAbide, abideExports),
+    // 34.25 — AND THROUGH A PACKAGE'S `exports`, which the checker follows to the exact file and so
+    // asks for the arbitrary extension's declaration, `./x.d.abide.ts`, instead.
+    {
+        sourceOf: (name) =>
+            name.endsWith('.d.abide.ts')
+                ? `${name.slice(0, -'.d.abide.ts'.length)}.abide`
+                : undefined,
+        nameOf: (source) =>
+            isAbide(source)
+                ? `${source.slice(0, -'.abide'.length)}.d.abide.ts`
+                : undefined,
+        text: abideExports,
+    },
+    // A projection not registered — a file with nothing to read, or one this host has not projected
+    // yet — exports nothing, so the declaration above always resolves.
+    suffixed(SHADOW_SUFFIX, isAbide, () => 'export {}\n'),
+    CHECKED_STAND_IN,
+]
+
+/** The kind `name` is a stand-in of, and the file it stands in for. */
+function standInOf(
+    name: string,
+): { kind: StandIn; source: string } | undefined {
+    for (const kind of STAND_INS) {
+        const source = kind.sourceOf(name)
+        if (source !== undefined) return { kind, source }
+    }
+    return undefined
+}
+
+/**
+ * Whether the checker reads `path` from what this host stands in for, never off the disk — a root of
+ * the program under 7.1, which lists a declaration it resolved an import to beside the files the
+ * config includes.
  */
 function isStandIn(path: string): boolean {
-    return (
-        path.endsWith(DECLARATION_SUFFIX) ||
-        path.endsWith(EXPORTED_DECLARATION_SUFFIX) ||
-        path.endsWith(`${SOURCE_SUFFIX}.d.ts`) ||
-        path.endsWith(`.abide${SHADOW_SUFFIX}`) ||
-        path.endsWith(`.abide${CHECKED_SUFFIX}`) ||
-        (path.endsWith('.d.ts') && BRIDGED_FILE.test(path.slice(0, -5)))
-    )
+    return standInOf(path) !== undefined
 }
 
 function isFile(path: string): boolean {
