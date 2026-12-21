@@ -4813,14 +4813,15 @@ for `.abide`, which MUST type each `.abide` from its own text alone as the progr
 name as 31.1, 31.3 and 31.4 read, hold and write it, a member as 31.5 and 31.15 reach it, a page's
 `route.params` as 23.9 types them and a text import as 34.21 does — save that a held `Reactive` whose
 value may be `undefined` is held as its value without the `undefined`, and that a write narrows the
-reads after it in its flow to what it wrote.
+reads after it in its flow to what it wrote. A component MUST be exported under its file's name where
+that name is `TitleCase` and no binding of the file takes it.
 
 38.347 `abide check`, `abide lsp`, `abide dev` and `abide build` MUST NOT run a content mapper the app's
 tsconfig names.
 
-38.348 The project `abide scaffold` writes MUST carry a `tsconfig.tsc.json` extending its `tsconfig.json`
-and naming abide's content mapper (38.346), and a `typecheck` script that runs `tsc` over it with
-`--runExternalCode`.
+38.348 The project `abide scaffold` writes MUST name abide's content mapper (38.346) in its
+`tsconfig.json`, MUST depend on the `typescript` abide is checked by, and MUST carry a `typecheck` script
+that runs `tsc` with `--runExternalCode`.
 
 # 39. Head and view transitions
 

@@ -5,5 +5,6 @@
             "#src/*": ["./src/*", "./src/*.ts"]
         }
     },
-    "include": ["src", "e2e", "tests", "scripts", ".abide/types"]
+    "include": ["src", "e2e", "tests", "scripts", ".abide/types"],
+    "contentMappers": [{ "package": "@abide/abide" }]
 }

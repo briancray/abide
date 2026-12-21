@@ -71,7 +71,7 @@ function filesFor(name: string): Record<string, string> {
                     check: 'abide check',
                     // 38.348 — stock TypeScript over the same files, `.abide` through abide's
                     // content mapper (38.346).
-                    typecheck: 'tsc -p tsconfig.tsc.json --runExternalCode',
+                    typecheck: 'tsc --runExternalCode',
                     // 38.125 — every `.abide`, then every other file `bun fmt` reads.
                     format: 'abide format && bun fmt',
                     dev: 'abide dev',
@@ -116,6 +116,8 @@ function filesFor(name: string): Record<string, string> {
             // 34.21 — the alias as a path too: the checker resolves a text import's declaration
             // beside the file a path names, and takes an `imports` target as the exact file.
             // 27.13 — and what `abide check` writes of `Config`, for an editor's own checker.
+            // 38.348 — abide's content mapper, which an editor's TypeScript 7 runs; a `tsc` or
+            // `bun check` run without `--runExternalCode` refuses the whole config, naming the flag.
             {
                 compilerOptions: {
                     ...COMPILER_OPTIONS,
@@ -123,15 +125,6 @@ function filesFor(name: string): Record<string, string> {
                     paths: SOURCE_ALIAS,
                 },
                 include: ['src', '.abide/types'],
-            },
-            null,
-            4,
-        )}\n`,
-        // 38.348 — a config of its own: a `tsconfig.json` naming a content mapper is refused by every
-        // `tsc` and editor not run with `--runExternalCode`.
-        'tsconfig.tsc.json': `${JSON.stringify(
-            {
-                extends: './tsconfig.json',
                 contentMappers: [{ package: '@abide/abide' }],
             },
             null,

@@ -91,7 +91,6 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
         'src/lib/app.css',
         'package.json',
         'tsconfig.json',
-        'tsconfig.tsc.json',
         'AGENTS.md',
         'CLAUDE.md',
         // Written rather than copied: a packer drops both from the tarball.
@@ -218,8 +217,8 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
 
     // 38.348 — and stock TypeScript over the starter, its pages through abide's content mapper:
     // clean, with every page among the files it read. THE REVERT: drop `contentMappers` from
-    // `tsconfig.tsc.json`, and `tsc` reads no `.abide` at all — clean all the same, which is why
-    // the files it read are asked for.
+    // `tsconfig.json`, and `tsc` reads no `.abide` at all — clean all the same, which is why the
+    // files it read are asked for.
     const typed = await spawned(['bun', 'run', 'typecheck', '--listFiles'], {
         cwd: app,
     })
@@ -273,8 +272,8 @@ test('scaffold writes a layout, a page and its test by default, builds and passe
 
     // 38.348 — and stock TypeScript over the starter, its pages through abide's content mapper:
     // clean, with every page among the files it read. THE REVERT: drop `contentMappers` from
-    // `tsconfig.tsc.json`, and `tsc` reads no `.abide` at all — clean all the same, which is why
-    // the files it read are asked for.
+    // `tsconfig.json`, and `tsc` reads no `.abide` at all — clean all the same, which is why the
+    // files it read are asked for.
     const typed = await spawned(['bun', 'run', 'typecheck', '--listFiles'], {
         cwd: app,
     })

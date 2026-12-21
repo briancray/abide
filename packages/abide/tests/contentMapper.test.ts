@@ -3,13 +3,17 @@ import { afterAll, expect, test } from 'bun:test'
 import { spawned } from '@abide/harness/gate'
 
 import { checkApp } from '#compiler/checkApp.ts'
+import { framed, framedMessages } from '#compiler/framedMessages.ts'
 
 import { appFixture } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 afterAll(removeTemporaryModules)
 
-const TSC = `${import.meta.dir}/../../../node_modules/.bin/tsc`
+const REPOSITORY = Bun.fileURLToPath(
+    new URL('../../..', import.meta.url),
+).replace(/\/$/, '')
+const TSC = `${REPOSITORY}/node_modules/.bin/tsc`
 
 const TSCONFIG = JSON.stringify({
     compilerOptions: {
@@ -142,3 +146,125 @@ export const made = Counter()
     })
     expect(await checkApp(`${app}/src`)).toEqual([])
 })
+
+/**
+ * What TypeScript's language server answers for `file` in `app` — every error, as `line:message`,
+ * and the hover at `position` — started with `runExternalCode`, as an editor runs it to have the
+ * mapper the app's tsconfig names (38.348) run.
+ */
+async function served(
+    app: string,
+    file: string,
+    position: { line: number; character: number },
+): Promise<{ errors: string[]; hover: string }> {
+    const server = Bun.spawn([TSC, '--lsp', '--stdio'], {
+        cwd: app,
+        stdin: 'pipe',
+        stdout: 'pipe',
+        stderr: 'ignore',
+    })
+    const answers = new Map<number, (result: unknown) => void>()
+    const send = (message: object): void => {
+        for (const part of framed(message)) server.stdin.write(part)
+        server.stdin.flush()
+    }
+    let next = 0
+    const ask = (method: string, params: object): Promise<unknown> =>
+        new Promise((resolve) => {
+            const id = ++next
+            answers.set(id, resolve)
+            send({ id, method, params })
+        })
+    void (async () => {
+        for await (const message of framedMessages(server.stdout)) {
+            const { id, method, result, params } = message as {
+                id?: number
+                method?: string
+                result?: unknown
+                params?: { items?: unknown[] }
+            }
+            // A request of the server's own — `workspace/configuration` is answered with no settings.
+            if (id !== undefined && method !== undefined)
+                send({
+                    id,
+                    result:
+                        method === 'workspace/configuration'
+                            ? (params?.items ?? []).map(() => null)
+                            : null,
+                })
+            else if (id !== undefined) answers.get(id)?.(result)
+        }
+    })()
+    try {
+        const uri = `file://${app}/${file}`
+        await ask('initialize', {
+            processId: process.pid,
+            // The repository, as an editor opens it: TypeScript loads no mapper from a package
+            // outside the folder it was opened on (TS18124), and the fixture's `@abide/abide` is
+            // the one the repository's root installs.
+            rootUri: `file://${REPOSITORY}`,
+            capabilities: {
+                textDocument: {
+                    diagnostic: {},
+                    hover: { contentFormat: ['plaintext'] },
+                },
+                workspace: { configuration: true },
+            },
+            initializationOptions: { runExternalCode: true },
+        })
+        send({ method: 'initialized', params: {} })
+        send({
+            method: 'textDocument/didOpen',
+            params: {
+                textDocument: {
+                    uri,
+                    languageId: 'typescript',
+                    version: 1,
+                    text: await Bun.file(`${app}/${file}`).text(),
+                },
+            },
+        })
+        const report = (await ask('textDocument/diagnostic', {
+            textDocument: { uri },
+        })) as {
+            items: { range: { start: { line: number } }; message: string }[]
+        }
+        const errors: string[] = []
+        for (const item of report.items)
+            errors.push(`${item.range.start.line + 1}:${item.message}`)
+        const hovered = (await ask('textDocument/hover', {
+            textDocument: { uri },
+            position,
+        })) as {
+            contents: { value: string }
+        }
+        return { errors, hover: hovered.contents.value }
+    } finally {
+        server.kill()
+    }
+}
+
+// THE REVERT: export the component as `__component` whatever its file is called, and the hover on
+// the name that imports it reads `const __component` — the error is TypeScript's own and stays.
+test('TypeScript’s language server types a .ts by the .abide it imports, the component named for its file — 38.346, 38.348', async () => {
+    const app = appFixture({
+        'tsconfig.json': TSCONFIG,
+        'src/Counter.abide': `<script>
+import { props, reactive } from '@abide/abide'
+const { start } = props<{ start: number }>()
+let count = reactive(start)
+</script>
+<button onclick={() => (count += 1)}>{count}</button>`,
+        'src/made.ts': `import Counter from './Counter.abide'
+export const made = Counter({ start: 'one' })
+`,
+    })
+    const { errors, hover } = await served(app, 'src/made.ts', {
+        line: 0,
+        character: 8,
+    })
+    expect(errors).toEqual([
+        "2:Type 'string' is not assignable to type 'number | __Reactive<number>'.",
+    ])
+    expect(hover).toStartWith('(alias) const Counter: (record: ')
+}, 60_000)

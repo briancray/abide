@@ -142,7 +142,7 @@ export function lowerForTypeScript(
             ? NO_PROPS
             : `ReturnType<typeof ${text.slice(propsCall.from, propsCall.to)}>`
     return {
-        text: `${lowered.replace(TRAILING_EXPORT, '')}${declarationsFor(top, routed, props)}`,
+        text: `${lowered.replace(TRAILING_EXPORT, '')}${declarationsFor(top, routed, props, componentName(parsed.fileName, top.names))}`,
         mappings,
     }
 }
@@ -520,6 +520,7 @@ function declarationsFor(
     top: { names: ReadonlySet<string>; route: string | undefined },
     routed: Routed | undefined,
     props: string,
+    component: string,
 ): string {
     let declared = `
 ${HELPERS}declare const __value: {
@@ -537,9 +538,21 @@ ${HELPERS}declare const __value: {
     // 32.25 — a template's bare `raw(…)` is the framework's
     if (!top.names.has('raw'))
         declared += `declare const raw: typeof import('${SHARED_SPECIFIER}').raw\n`
-    return `${declared}declare const __component: (...record: {} extends ${props} ? [record?: __bindable<${props}>] : [record: __bindable<${props}>]) => import('${SERVER_SPECIFIER}').Component
-export default __component
+    return `${declared}declare const ${component}: (...record: {} extends ${props} ? [record?: __bindable<${props}>] : [record: __bindable<${props}>]) => import('${SERVER_SPECIFIER}').Component
+export default ${component}
 `
+}
+
+/**
+ * What the exported component is called, which is what an editor shows on the name that imports
+ * it: the file's own `TitleCase` name, or `__component` for a page, a layout, or a file whose name
+ * a binding of its own already takes.
+ */
+function componentName(fileName: string, names: ReadonlySet<string>): string {
+    const base = fileName
+        .slice(fileName.lastIndexOf('/') + 1)
+        .replace(/\.abide\.ts$/, '')
+    return /^[A-Z][\w$]*$/.test(base) && !names.has(base) ? base : '__component'
 }
 
 const HELPERS = `type __Reactive<Value> = import(${JSON.stringify(FRAMEWORK_SOURCES.reactive)}).Reactive<Value, any, any, any>

@@ -26,18 +26,14 @@ test('abide check finds no error anywhere in the docs app', async () => {
 }, 150_000)
 
 // 38.346 — AND THE SAME APP UNDER STOCK TYPESCRIPT, its `.abide` files typed through abide's content
-// mapper (`tsconfig.tsc.json`), so a checker that is not abide's reads every page as abide does.
+// mapper (its `tsconfig.json` names it), so a checker that is not abide's reads every page as abide
+// does.
 //
 // THE REVERT: drop `__hold` from `lowerForTypeScript` (hold as `__value` does) and every `bind:`
 // operand and every `Reactive` handed to a behavior is reported as its value.
 test('stock tsc with abide’s content mapper finds no error anywhere in the docs app — 38.346', async () => {
     const { exitCode, stdout } = await spawned(
-        [
-            `${APP}/../../node_modules/.bin/tsc`,
-            '-p',
-            'tsconfig.tsc.json',
-            '--runExternalCode',
-        ],
+        [`${APP}/../../node_modules/.bin/tsc`, '--runExternalCode'],
         { cwd: APP, deadline: 60_000 },
     )
     expect(stdout).toBe('')
