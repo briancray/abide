@@ -9,7 +9,7 @@
         "typecheck": "bun check -p packages/abide && bun check -p packages/harness && bun run --cwd packages/dogfood check && bun check -p packages/bridge && bun check -p tsconfig.scripts.json",
         "test": "bun run build && bun test packages/abide/tests packages/harness/tests packages/bridge/tests packages/dogfood/tests --parallel --timings=test-timings.json",
         "test:timings": "bun run build && bun test packages/abide/tests packages/harness/tests packages/bridge/tests packages/dogfood/tests --parallel --timings=test-timings.json --update-timings",
-        "test:serial": "bun run build && bun test packages/abide/tests packages/harness/tests packages/bridge/tests packages/dogfood/tests",
+        "test:serial": "bun run build && bun test packages/abide/tests packages/harness/tests packages/bridge/tests packages/dogfood/tests --isolate",
         "test:changed": "bun test --changed",
         "build": "bun run --filter abide-docs build",
         "dev": "bun run --filter abide-docs dev",
@@ -21,7 +21,7 @@
         "e2e:failed": "bunx --bun playwright test --last-failed",
         "verify": "bun run typecheck && bun run format:check && bun run test",
         "bench": "bun packages/abide/bench/bench.ts",
-        "test:gates": "bun run build && HARNESS_VERIFY_GATES=1 bun test packages/abide/tests packages/harness/tests packages/bridge/tests packages/dogfood/tests",
+        "test:gates": "bun run build && HARNESS_VERIFY_GATES=1 bun test packages/abide/tests packages/harness/tests packages/bridge/tests packages/dogfood/tests --isolate",
         "bench:reactive": "bun packages/abide/bench/benchReactive.ts",
         "bench:family": "bun packages/abide/bench/familyShare.ts",
         "bench:component": "bun packages/abide/bench/benchComponent.ts",
@@ -53,7 +53,7 @@
     "devDependencies": {
         "@changesets/cli": "^3.1.0",
         "@playwright/test": "^1.65.2",
-        "@types/bun": "^1.4.5",
+        "@types/bun": "^1.5.0",
         "typescript": "^7.1.2"
     }
 }

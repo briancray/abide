@@ -366,6 +366,9 @@ test('a log is asked again once an app boots, read or not — 47.10, 18.45', asy
     appBoots()
     await Bun.sleep(1_200)
     expect(asked.since - stopped).toBeGreaterThan(0)
+    // The memo is an app's module export, alive for as long as the app is: held here to the end, or
+    // the engine lets the local go after its last use and the chain heard weakly goes with it.
+    expect(keyedOf(shelf)).toBeDefined()
 }, 10_000)
 
 // 47.11 — THE REVERT: arm a retry for each look that fails; one more stands each second, 14 tries where 5 is

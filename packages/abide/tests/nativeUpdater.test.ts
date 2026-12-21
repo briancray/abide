@@ -239,7 +239,7 @@ test.skipIf(!ON_MAC)(
         const { app, updater } = await installed('1.0.0', host.update, key)
         await updater.check()
         await rm(`${app}.update`, { recursive: true })
-        expect(updater.install()).rejects.toThrow()
+        await expect(updater.install()).rejects.toThrow()
         await updater.install().catch(() => undefined)
         expect(await versionAt(app)).toBe('1.0.0')
     },
