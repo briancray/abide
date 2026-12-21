@@ -16,15 +16,26 @@ Whole op: median 5.27 s over 7 runs, spread 4.97–6.60 s (`bun run --cwd packag
 
 - `readsIn` awaits `reactiveMembers` and `liftedMutators` one after the other; a `Promise.all`
   could hide the second · ≤ 45 ms (wall-clock union of 782 `liftedMutators` calls: 39.7 / 44.5 /
-  43.8 ms; the second site, 39 calls, 0.1–0.3 ms) · ≈ 0.8%, and only if the TS7 client pipelines
-  requests · ~0 LOC · fbd515951 · `reactiveMembers` itself: 4.3–5.7 s summed per run (the calls
+  43.8 ms; the second site, 39 calls, 0.1–0.3 ms) · ≈ 0.8% — the TS 7.1 client does batch requests sent in one tick (1,392 messages carry a
+  check's requests) · ~0 LOC · fbd515951 · `reactiveMembers` itself: 4.3–5.7 s summed per run (the calls
   overlap, so its wall-clock share is less) — the layer to measure next
 - `appLints` awaits `abideIn`, `ambientPathsIn` and `failedAliasIn` one after another, and
   `readsIn`'s `byValue` and `nodes` likewise; a `Promise.all` each, with the line above, measured
   as one change · inside the noise: 9.61–9.83 s before and 9.47–9.63 s after, interleaved, the same
   machine (8.3 s once warm) · < 2% · ~0 LOC · c2a09ce5c · none taken alone
 
-Running total: ≈ 0.8% (≤ 45 ms), plus the `Promise.all` batch's under 2%. (`ShadowHost.entriesIn`'s
+- fetch less of each source tree: `getSourceFile` is how every walk gets its AST, 1,208 files and
+  57 MB of the ~100 MB a check receives — narrowing it means walking fewer files or asking the
+  checker positional questions instead of walking · ≤ 3.1 s of 28.8 s with any request in flight
+  (wall-clock union of its requests, which overlap the rest, so an upper bound), on a machine at load
+  average 21–34 where the whole op read 25–27 s against 5.3 s quiet · ≤ 11% · a restructure of the
+  walks, unpriced · cd423f343 · the checker's own diagnostics: `getSemanticDiagnostics` and
+  `getSyntacticDiagnostics` each in flight for 11.1–11.6 s, ~40% — the work being asked for, not a
+  layer abide adds
+
+Running total: ≈ 0.8% (≤ 45 ms), plus the `Promise.all` batch's under 2%, plus the source-tree
+fetch's ≤ 11% bound — which is an upper bound on a loaded machine and must be measured quiet before
+it counts toward the 5%. (`ShadowHost.entriesIn`'s
 shadow walk left with the function: the shadows reach the checker as a filesystem layer.)
 
 ## A keyed list's reconcile (Chromium, click → frame)
