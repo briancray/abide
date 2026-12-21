@@ -596,6 +596,39 @@ test('a file attach answers as words is attached apart from what is typed — 53
     await ended(talk)
 })
 
+// 53.38 — A PROMPT WHOSE ANSWER WAS NOT HEARD IS WAITING AGAIN. THE REVERT: leave the answer in
+// place where `permit` rejects; the buttons stay disabled on a prompt nobody heard answered —
+// `denied, true, true` where `waiting, false, false` is due.
+test('a permission answer permit refuses leaves the prompt waiting to be answered again — 53.38', async () => {
+    const stream = fed()
+    const { talk, type, press } = composed({
+        ask: stream.ask,
+        permit: async () => {
+            throw new Error('the server is down')
+        },
+    })
+    type('Run the tool.')
+    press()
+    stream.push({
+        type: 'permission',
+        id: 'p1',
+        name: 'Bash',
+        input: { command: 'ls' },
+    })
+    await Bun.sleep(0)
+    const parts = () => talk.permission(talk.permissions[0] as ChatPermission)
+    // `onclick` is typed as a handler, and answers the promise `permit` settles.
+    const refused = await (
+        parts().deny.onclick() as unknown as Promise<void>
+    ).catch((thrown: Error) => thrown.message)
+    const now = parts()
+    expect(
+        `${refused}: ${now.answer}, ${now.allow.disabled}, ${now.deny.disabled}`,
+    ).toBe('the server is down: waiting, false, false')
+    stream.end()
+    await ended(talk)
+})
+
 // A FILE TURNED AWAY, AND ONE `attach` THREW ON, ARE NAMED and never sent. THE REVERT: swallow what
 // `attach` throws in `chat`'s `take`, and only the archive is named — `["archive.zip"]`.
 test('a file turned away, or one attach throws on, is rejected and never attached — 53.37', async () => {

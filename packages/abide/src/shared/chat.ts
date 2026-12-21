@@ -543,12 +543,21 @@ export function chat(options: ChatOptions): ChatParts {
         }
     }
 
+    // 53.38 — shown answered as it is pressed, and waiting again where `permit` refuses: an answer
+    // nobody heard leaves the turn waiting on one, which only the prompt can give.
     async function answer(id: string, allow: boolean) {
-        permissions.patch((all) => {
-            for (const prompt of all)
-                if (prompt.id === id) prompt.allowed = allow
-        })
-        await options.permit?.({ id, allow })
+        const answered = (to: boolean | undefined) =>
+            permissions.patch((all) => {
+                for (const prompt of all)
+                    if (prompt.id === id) prompt.allowed = to
+            })
+        answered(allow)
+        try {
+            await options.permit?.({ id, allow })
+        } catch (thrown) {
+            answered(undefined)
+            throw thrown
+        }
     }
 
     // The block answering the call `id`: an app's tool answers in the user message after it, a server

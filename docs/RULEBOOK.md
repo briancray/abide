@@ -8081,7 +8081,7 @@ away (53.45) and each file `attach` throws on, adding no block for it.
 
 53.38 `chat` MUST answer a permission prompt through `permit` with the prompt's id and the
 visitor's answer, and MUST disable the prompt's buttons where `permit` is absent or the prompt is
-answered.
+answered. A prompt whose answer `permit` rejects MUST be waiting again.
 
 53.39 `chat`'s `autoscroll` MUST be an `autoscroll`'s parts, and its `dropzone` a `dropzone`'s given
 `accept`, `ATTACHABLE` where none is given, and a `paste` of `true`; `ATTACHABLE` MUST name every file
