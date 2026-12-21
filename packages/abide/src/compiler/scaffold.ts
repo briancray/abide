@@ -67,8 +67,11 @@ function filesFor(name: string): Record<string, string> {
                 private: true,
                 type: 'module',
                 scripts: {
-                    // 38.103 — the checker over `.abide`, which `tsc` does not read.
+                    // 38.103 — the checker over `.abide`, and abide's own rules beside the types.
                     check: 'abide check',
+                    // 38.348 — stock TypeScript over the same files, `.abide` through abide's
+                    // content mapper (38.346).
+                    typecheck: 'tsc -p tsconfig.tsc.json --runExternalCode',
                     // 38.125 — every `.abide`, then every other file `bun fmt` reads.
                     format: 'abide format && bun fmt',
                     dev: 'abide dev',
@@ -100,6 +103,9 @@ function filesFor(name: string): Record<string, string> {
                     '@types/bun': 'latest',
                     'bun-plugin-tailwind': '^0.1.2',
                     tailwindcss: '^4.3.5',
+                    // 38.348 — the `tsc` the `typecheck` script runs, in the range abide itself
+                    // is checked by: a dependency's own bin is not on a script's path
+                    typescript: abidePackage.dependencies.typescript,
                 },
             },
             null,
@@ -117,6 +123,16 @@ function filesFor(name: string): Record<string, string> {
                     paths: SOURCE_ALIAS,
                 },
                 include: ['src', '.abide/types'],
+            },
+            null,
+            4,
+        )}\n`,
+        // 38.348 — a config of its own: a `tsconfig.json` naming a content mapper is refused by every
+        // `tsc` and editor not run with `--runExternalCode`.
+        'tsconfig.tsc.json': `${JSON.stringify(
+            {
+                extends: './tsconfig.json',
+                contentMappers: [{ package: '@abide/abide' }],
             },
             null,
             4,

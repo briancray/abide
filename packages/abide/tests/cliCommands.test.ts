@@ -64,7 +64,7 @@ afterAll(() => {
 // 38.1 — THE LAYOUT, WRITTEN, and a step already done is skipped rather than overwritten. The
 // scaffolded app then builds, which is what "a starter project" has to mean. `--todo` writes the
 // fullest starter, the one 38.112 holds to its handlers and their tests.
-test('scaffold --todo writes a starter project, skips what is there, builds and passes its tests — 38.1, 38.42, 38.103, 38.104, 38.112, 38.119, 38.122, 38.131, 38.132', async () => {
+test('scaffold --todo writes a starter project, skips what is there, builds and passes its tests — 38.1, 38.42, 38.103, 38.104, 38.112, 38.119, 38.122, 38.131, 38.132, 38.348', async () => {
     const into = temporaryModule({ 'readme.md': 'here\n' })
     const first = await spawned(['bun', BIN, 'scaffold', 'ledger', '--todo'], {
         cwd: into,
@@ -91,6 +91,7 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
         'src/lib/app.css',
         'package.json',
         'tsconfig.json',
+        'tsconfig.tsc.json',
         'AGENTS.md',
         'CLAUDE.md',
         // Written rather than copied: a packer drops both from the tarball.
@@ -115,6 +116,7 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
         '@types/bun',
         'bun-plugin-tailwind',
         'tailwindcss',
+        'typescript',
     ])
     // 38.119 — the harness the starter's mounted test measures with, from this checkout too.
     expect(manifest.devDependencies['@abide/harness']).toBe(
@@ -213,13 +215,25 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
         `${tested.exitCode} ${tested.stderr.includes(' 0 fail')}`,
         tested.stderr,
     ).toBe('0 true')
-}, 60_000)
+
+    // 38.348 — and stock TypeScript over the starter, its pages through abide's content mapper:
+    // clean, with every page among the files it read. THE REVERT: drop `contentMappers` from
+    // `tsconfig.tsc.json`, and `tsc` reads no `.abide` at all — clean all the same, which is why
+    // the files it read are asked for.
+    const typed = await spawned(['bun', 'run', 'typecheck', '--listFiles'], {
+        cwd: app,
+    })
+    expect(typed.stdout).not.toContain('error TS')
+    expect(typed.exitCode).toBe(0)
+    for (const page of ['src/index.abide', 'src/todos/[id].abide'])
+        expect(typed.stdout).toContain(`${app}/${page}`)
+}, 90_000)
 
 // 38.220 — THE LEAST AN APP IS, by default: a root layout, a page, its stylesheet and the test that
 // mounts it, in the project 38.1's writes — and no handler. THE REVERT: write `scaffold-todo/` whatever
 // `--todo` says, and the todo app's rpc files are in the project. 27.16 — and a tsconfig that includes
 // what `abide check` writes of `Config`; THE REVERT: drop `.abide/types` from its `include`.
-test('scaffold writes a layout, a page and its test by default, builds and passes them — 38.220, 27.16', async () => {
+test('scaffold writes a layout, a page and its test by default, builds and passes them — 38.220, 27.16, 38.348', async () => {
     const into = temporaryModule({ 'readme.md': 'here\n' })
     const written = await spawned(['bun', BIN, 'scaffold', 'hello'], {
         cwd: into,
@@ -256,7 +270,19 @@ test('scaffold writes a layout, a page and its test by default, builds and passe
         `${tested.exitCode} ${tested.stderr.includes(' 0 fail')}`,
         tested.stderr,
     ).toBe('0 true')
-}, 60_000)
+
+    // 38.348 — and stock TypeScript over the starter, its pages through abide's content mapper:
+    // clean, with every page among the files it read. THE REVERT: drop `contentMappers` from
+    // `tsconfig.tsc.json`, and `tsc` reads no `.abide` at all — clean all the same, which is why
+    // the files it read are asked for.
+    const typed = await spawned(['bun', 'run', 'typecheck', '--listFiles'], {
+        cwd: app,
+    })
+    expect(typed.stdout).not.toContain('error TS')
+    expect(typed.exitCode).toBe(0)
+    for (const page of ['src/index.abide', 'src/layout.abide'])
+        expect(typed.stdout).toContain(`${app}/${page}`)
+}, 90_000)
 
 // 38.104, 38.105, 38.106 — WHAT AN INSTALL CARRIES BESIDE THE CODE: the instructions a scaffolded
 // CLAUDE.md imports, and the docs they name, written by `prepack` into a directory `files` ships.

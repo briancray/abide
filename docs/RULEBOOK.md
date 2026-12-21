@@ -4818,6 +4818,10 @@ reads after it in its flow to what it wrote.
 38.347 `abide check`, `abide lsp`, `abide dev` and `abide build` MUST NOT run a content mapper the app's
 tsconfig names.
 
+38.348 The project `abide scaffold` writes MUST carry a `tsconfig.tsc.json` extending its `tsconfig.json`
+and naming abide's content mapper (38.346), and a `typecheck` script that runs `tsc` over it with
+`--runExternalCode`.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
