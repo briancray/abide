@@ -31,7 +31,7 @@ opened at its root checks every app in it.
 A `.ts` that imports a `.abide` is typed by what the component takes when TypeScript runs abide's
 content mapper, which the project's `tsconfig.json` names (`abide scaffold` writes it). Zed's own
 TypeScript servers do not run it, so the extension carries a second server, `abide-typescript`: the
-project's TypeScript 7 language server (`node_modules/.bin/tsc --lsp --stdio`, run with `bun`),
+project's TypeScript 7 language server (`node_modules/typescript/bin/tsc --lsp --stdio`, run with `bun`),
 started with `runExternalCode`, which is what lets it run a mapper. Use it in place of Zed's own:
 
 ```json
@@ -43,6 +43,6 @@ started with `runExternalCode`, which is what lets it run a mapper. Use it in pl
 }
 ```
 
-It needs `typescript` 7.1 or later in the project, and it loads the mapper only from inside the
+It runs the TypeScript abide depends on, and it loads the mapper only from inside the
 folder Zed opened — open the app, or the repository whose `node_modules` holds `@abide/abide`.
 `lsp.abide-typescript.binary` runs another TypeScript, the way `lsp.abide.binary` does for `abide`.

@@ -16,7 +16,7 @@
         "dev": "bun scripts/starter.ts && bun scripts/memberDocs.ts && bun scripts/front.ts --dev",
         "check": "abide check",
         "test": "bun test --isolate --parallel",
-        "typecheck": "tsc --runExternalCode",
+        "typecheck": "bun check --no-script --runExternalCode",
         "bundle": "bun scripts/memberDocs.ts && abide build --macos"
     },
     "dependencies": {

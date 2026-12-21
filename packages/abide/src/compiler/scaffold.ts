@@ -69,9 +69,9 @@ function filesFor(name: string): Record<string, string> {
                 scripts: {
                     // 38.103 — the checker over `.abide`, and abide's own rules beside the types.
                     check: 'abide check',
-                    // 38.348 — stock TypeScript over the same files, `.abide` through abide's
-                    // content mapper (38.346).
-                    typecheck: 'tsc --runExternalCode',
+                    // 38.348 — TypeScript over the same files, `.abide` through abide's content
+                    // mapper (38.346): bun's checker, past the `check` script that shares its name.
+                    typecheck: 'bun check --no-script --runExternalCode',
                     // 38.125 — every `.abide`, then every other file `bun fmt` reads.
                     format: 'abide format && bun fmt',
                     dev: 'abide dev',
@@ -103,9 +103,6 @@ function filesFor(name: string): Record<string, string> {
                     '@types/bun': 'latest',
                     'bun-plugin-tailwind': '^0.1.2',
                     tailwindcss: '^4.3.5',
-                    // 38.348 — the `tsc` the `typecheck` script runs, in the range abide itself
-                    // is checked by: a dependency's own bin is not on a script's path
-                    typescript: abidePackage.dependencies.typescript,
                 },
             },
             null,
@@ -116,8 +113,8 @@ function filesFor(name: string): Record<string, string> {
             // 34.21 — the alias as a path too: the checker resolves a text import's declaration
             // beside the file a path names, and takes an `imports` target as the exact file.
             // 27.13 — and what `abide check` writes of `Config`, for an editor's own checker.
-            // 38.348 — abide's content mapper, which an editor's TypeScript 7 runs; a `tsc` or
-            // `bun check` run without `--runExternalCode` refuses the whole config, naming the flag.
+            // 38.348 — abide's content mapper, which an editor's TypeScript 7 runs; a checker run
+            // without `--runExternalCode` refuses the whole config, naming the flag.
             {
                 compilerOptions: {
                     ...COMPILER_OPTIONS,

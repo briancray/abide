@@ -115,7 +115,6 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
         '@types/bun',
         'bun-plugin-tailwind',
         'tailwindcss',
-        'typescript',
     ])
     // 38.119 — the harness the starter's mounted test measures with, from this checkout too.
     expect(manifest.devDependencies['@abide/harness']).toBe(

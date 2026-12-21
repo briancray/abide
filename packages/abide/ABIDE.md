@@ -25,12 +25,13 @@ affected code saying what it did, and tell the user.
   Where the read is meant, `// abide-ignore` and the clause the warning cites, on the line above
   (`// abide-ignore 14.15`), silences that one (RULEBOOK 14.19); a read hoisted out of its place
   only to quiet a warning is the bug it named.
-- `bun run typecheck` — runs stock `tsc --runExternalCode`, which reads every `.abide` through the
-  content mapper `tsconfig.json` names (RULEBOOK 38.346), for CI or a tool that runs TypeScript
-  itself. It checks types alone: `bun run check` is still the check, with abide's own rules and
+- `bun run typecheck` — runs bun's own TypeScript checker (`bun check --runExternalCode`), which
+  reads every `.abide` through the content mapper `tsconfig.json` names (RULEBOOK 38.346), as stock
+  `tsc --runExternalCode` does too. It checks types alone: `bun run check` is still the check, with abide's own rules and
   warnings, and a `Reactive` that may hold `undefined`, handed on unnarrowed, is reported by `check`
-  alone. A `tsc` or `bun check` run without `--runExternalCode` refuses the config (TS18068) rather
-  than skip the mapper. In an editor, TypeScript 7's language server runs the mapper too, and types a
+  alone. A checker run without `--runExternalCode` refuses the config (TS18068) rather than skip the
+  mapper, and a bare `bun check` in an app runs its `check` script instead — `--no-script` reaches
+  bun's. In an editor, TypeScript 7's language server runs the mapper too, and types a
   `.ts` by the `.abide` it imports: VS Code's TypeScript 7 extension does by default
   (`js/ts.contentMappers.enabled`), and Zed through abide's extension (`editors/zed`). It loads the
   mapper only from inside the folder the editor opened (TS18124), so open the app, or the repository

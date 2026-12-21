@@ -16,8 +16,9 @@ const ABIDE_SERVER: &str = "abide";
 // Where a project that depends on abide has its command. It is a Bun script, so Bun runs it.
 const INSTALLED_ABIDE: &str = "node_modules/.bin/abide";
 
-// Where a project has its TypeScript. A Node script, which Bun runs as well.
-const INSTALLED_TSC: &str = "node_modules/.bin/tsc";
+// Where a project has its TypeScript: hoisted from abide's own dependency, or linked as a bin where
+// the project names it. A Node script, which Bun runs as well.
+const INSTALLED_TSC: [&str; 2] = ["node_modules/typescript/bin/tsc", "node_modules/.bin/tsc"];
 
 impl AbideExtension {
     fn abide_command(
@@ -56,22 +57,24 @@ impl AbideExtension {
         env: Vec<(String, String)>,
         worktree: &zed::Worktree,
     ) -> Result<zed::Command> {
-        if worktree.read_text_file(INSTALLED_TSC).is_ok() {
-            if let Some(bun) = worktree.which("bun") {
-                return Ok(zed::Command {
-                    command: bun,
-                    args: vec![
-                        format!("{}/{}", worktree.root_path(), INSTALLED_TSC),
-                        "--lsp".into(),
-                        "--stdio".into(),
-                    ],
-                    env,
-                });
+        if let Some(bun) = worktree.which("bun") {
+            for tsc in INSTALLED_TSC {
+                if worktree.read_text_file(tsc).is_ok() {
+                    return Ok(zed::Command {
+                        command: bun,
+                        args: vec![
+                            format!("{}/{}", worktree.root_path(), tsc),
+                            "--lsp".into(),
+                            "--stdio".into(),
+                        ],
+                        env,
+                    });
+                }
             }
         }
 
-        Err(format!(
-            "abide-typescript: no TypeScript to run. Add typescript 7.1 or later to this project ({INSTALLED_TSC}, with bun on the PATH), or set lsp.abide-typescript.binary.path in Zed's settings."
+        Err(String::from(
+            "abide-typescript: no TypeScript to run. Install abide in this project (node_modules/typescript comes with it, with bun on the PATH), or set lsp.abide-typescript.binary.path in Zed's settings."
         ))
     }
 }

@@ -4820,8 +4820,8 @@ that name is `TitleCase` and no binding of the file takes it.
 tsconfig names.
 
 38.348 The project `abide scaffold` writes MUST name abide's content mapper (38.346) in its
-`tsconfig.json`, MUST depend on the `typescript` abide is checked by, and MUST carry a `typecheck` script
-that runs `tsc` with `--runExternalCode`.
+`tsconfig.json`, and MUST carry a `typecheck` script that runs `bun check` over it with
+`--runExternalCode`.
 
 # 39. Head and view transitions
 
