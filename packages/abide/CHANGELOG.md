@@ -1,5 +1,27 @@
 # @abide/abide
 
+## 0.173.0
+
+### Minor Changes
+
+- TypeScript 7.1 — its stable entry points, snapshots, language service and printer; an identifier completion offers the names in scope (38.345) ([`ecf4fea`](https://github.com/briancray/abide/commit/ecf4feaccda5b278bd139614ed3ae2dbef09804f))
+- the executable carries none of bun's own command line (38.349) ([`fa67306`](https://github.com/briancray/abide/commit/fa67306c9f0d840924b868ad062768f05ffd6726))
+- 9d0c7ab: abide needs Bun 1.5 (`engines.bun` is `>=1.5.0`), and refuses to start on an older bun (38.123) — run `bun upgrade` before upgrading abide.
+  
+  Stock TypeScript types `.abide` files: `@abide/abide` is TypeScript's content mapper for `.abide` (38.346), named in an app's `tsconfig.json` as `"contentMappers": [{ "package": "@abide/abide" }]`. With it, `bun check --no-script --runExternalCode` (a scaffolded app's `bun run typecheck`, 38.348), `tsc --runExternalCode`, and an editor's TypeScript 7 language server type every `.abide` and the `.ts` that imports one. A checker run without `--runExternalCode` refuses that tsconfig (TS18068), and `abide check` runs no mapper (38.347). An existing app adds the tsconfig entry and the script itself.
+- 0d7b5c0: The native app can serve its network as well as its window: `onLauncher`'s `network` opens a second listener on every interface, guarded so the window's credential never crosses it, a host this machine does not answer to is refused, and under `network: true` no login travels plain http. `App.listen` takes `tls` (certificate and key files, renewed without a restart) and binds a listener per call, and a served build reads `APP_TLS_CERT` and `APP_TLS_KEY` — 38.340-38.344, 42.26, 42.27, 44.127
+- a635433: abide runs on TypeScript 7.1 (`^7.1.2`), whose stable entry points replace `typescript/unstable/*` — a fresh install resolving 7.1 no longer fails to load the compiler. `abide check` is about a quarter faster on it, `abide lsp` completes the names in scope at an identifier (38.345), the shadows reach the checker as one filesystem layer per snapshot, and a deleted `.abide` stops answering for the imports of it in a kept checker (38.4).
+
+### Patch Changes
+
+- one table of the files the checker is stood in for — a deleted file imported as text no longer reads as a string (34.21) ([`3bd00b9`](https://github.com/briancray/abide/commit/3bd00b95b250e2ec19ae604989bfa0e1c84da028))
+- a deleted page stays out of the checker after an edit nobody named — the layer's removedPaths, gated ([`614b5d3`](https://github.com/briancray/abide/commit/614b5d38acc9edc1a47c3cef5265fe6a1f454cbd))
+- a run whose end throws is cleared from in flight ([`7f9cca2`](https://github.com/briancray/abide/commit/7f9cca2b1fe51e4c5741a656f6154b65c51a02f9))
+- a permission answer permit rejects leaves the prompt waiting again (53.38) ([`90cd7dc`](https://github.com/briancray/abide/commit/90cd7dcb99579e6485fa074ff3417841e92f1c0f))
+- framing, a document's app root and a pattern's names each a module of its own ([`9d97631`](https://github.com/briancray/abide/commit/9d97631769453b979dde18d938a191427c1c54d6))
+- shadows reach the checker as a filesystem layer; a deleted .abide takes its stand-ins with it (38.4) ([`ae661f5`](https://github.com/briancray/abide/commit/ae661f569379c05ac4be82ad90b9e8c348293d2e))
+- TypeScript 7.1's diagnostic flattener and modifier flags in place of abide's ([`c4cac86`](https://github.com/briancray/abide/commit/c4cac86677964059c55c12dda126539ddb8b1ce1))
+
 ## 0.172.0
 
 ### Minor Changes
