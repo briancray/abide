@@ -191,3 +191,15 @@ Whole op: one change written to a table and read off its `readable` — measured
   table · ≤ one `describe` map hit, one `Set` or array of the columns and one `join` per call ·
   share unmeasured · ~+5 LOC, a signature kept per database and table and dropped where 47.40 logs
   more or a migration moves the columns · 5271fe428 · the SQLite read itself
+
+## An executable's start, to its first answer
+
+Whole op: median 18.4 ms over 7 runs, spread 18–21 ms (the scaffolded starter, `hello start`, first
+`GET /` answered), Bun 1.5.0, bytecode as `abide build` compiles it.
+
+- compile with `aot: true` in place of `bytecode` · at most the 18 ms the op is, and bun's own
+  figure for a server is 78 → 22 ms, which bytecode has already taken most of · ≤ 18 ms of an op
+  far under any frame a person waits on · the compiled program must type-check strictly: the
+  emitted entry and each lowered `.abide` do not yet (`__built` implicitly `any`, `children` and
+  `#src/…` indexed on `{}`, `private` outside `AppPackage`), and the checker would refuse an app's
+  own type error at build time · 78dc21469 · none: the op is all start-up
