@@ -65,6 +65,7 @@ import {
 } from './classifyRead.ts'
 import type { Finding } from './Diagnostics.ts'
 import type { AbideFile } from './parseAbide.ts'
+import { patternNames } from './patternNames.ts'
 import {
     holdsReactive,
     type Position,
@@ -1415,18 +1416,6 @@ function innerDeclarations(root: Node, visit: (name: Node) => void): void {
         for (const declaration of root.declarationList.declarations)
             declaration.forEachChild(walk)
     else walk(root)
-}
-
-/** Each identifier `name` binds: itself, or every name an object or array pattern destructures. */
-function patternNames(
-    name: Node | undefined,
-    visit: (identifier: Node & { text: string }) => void,
-): void {
-    if (name === undefined) return
-    if (isIdentifier(name)) visit(name)
-    else if (isObjectBindingPattern(name) || isArrayBindingPattern(name))
-        for (const element of name.elements)
-            patternNames((element as { name?: Node | undefined }).name, visit)
 }
 
 /**

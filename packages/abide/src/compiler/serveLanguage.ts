@@ -1,14 +1,15 @@
-import { existsSync } from 'node:fs' // bun exposes no sync existence check of its own
 import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
 import { realOrAsGiven } from '#server/realOrAsGiven.ts'
 import { messageOf } from '#shared/messageOf.ts'
 
+import { appRootOf } from './appRootOf.ts'
 import { checkSource, lowerApp } from './checkApp.ts'
 import { citedClauses } from './citedClauses.ts'
 import { type Diagnosis, diagnosisAt, formatDiagnosis } from './Diagnostics.ts'
 import { DOCS_SITE } from './DOCS_SITE.ts'
 import { formatAbide } from './formatAbide.ts'
+import { framed, framedMessages } from './framedMessages.ts'
 import { IDENTIFIER_PART, isNamedAlone } from './isNamedAlone.ts'
 import { KeptChecker } from './KeptChecker.ts'
 import { lineOf, offsetOf } from './lineOf.ts'
@@ -18,7 +19,6 @@ import {
     type LoweredFile,
     type Place,
 } from './LoweredFile.ts'
-import { nearest } from './nearest.ts'
 
 // 38.11 — `abide lsp`: THE `.abide` LANGUAGE SERVER, OVER STDIO. It is `abide check` (38.3) asked
 // about one open document at a time, so the squiggle an editor draws and the line CI fails on are
@@ -51,8 +51,6 @@ type Message = {
 type Document = { uri: string; text: string; version: number }
 
 const SETTLE_MS = 150
-const HEADER_END = '\r\n\r\n'
-const ENCODER = new TextEncoder()
 
 /** The protocol's `DiagnosticSeverity`. */
 const SEVERITY: Record<Diagnosis['category'], number> = {
@@ -102,11 +100,7 @@ export async function serveLanguage(
     }
 
     const send = (message: object): void => {
-        const body = ENCODER.encode(
-            JSON.stringify({ jsonrpc: '2.0', ...message }),
-        )
-        write(ENCODER.encode(`Content-Length: ${body.length}${HEADER_END}`))
-        write(body)
+        for (const part of framed(message)) write(part)
     }
 
     const publish = (uri: string, found: Diagnosis[], text: string): void => {
@@ -506,79 +500,16 @@ export async function serveLanguage(
         return true
     }
 
-    // CHUNKS ARE COLLECTED, AND JOINED ONCE A MESSAGE IS WHOLE: joining each chunk onto what is
-    // pending copies a message once per chunk it arrives in, which is quadratic in its size.
-    let buffer: Uint8Array = new Uint8Array(0)
-    const pending: Uint8Array[] = []
-    let pendingLength = 0
-    // What `buffer` must hold before a join is worth making: the message's whole length once its
-    // header has been read, and anything at all until then.
-    let wanted = 0
-    const decoder = new TextDecoder()
-    for await (const chunk of input) {
-        pending.push(chunk)
-        pendingLength += chunk.length
-        if (buffer.length + pendingLength < wanted) continue
-        buffer = joined(buffer, pending, pendingLength)
-        pending.length = 0
-        pendingLength = 0
-        for (;;) {
-            const header = decoder.decode(buffer.subarray(0, 256))
-            const end = header.indexOf(HEADER_END)
-            if (end === -1) {
-                wanted = 0
-                break
-            }
-            const length = Number(/Content-Length: (\d+)/i.exec(header)?.[1])
-            const start = end + HEADER_END.length
-            wanted = start + length
-            if (buffer.length < wanted) break
-            const message = JSON.parse(
-                decoder.decode(buffer.subarray(start, wanted)),
-            ) as Message
-            buffer = buffer.subarray(wanted)
-            wanted = 0
-            if (!(await handle(message))) {
-                await closeAll(checkers)
-                return
-            }
+    for await (const message of framedMessages(input))
+        if (!(await handle(message as Message))) {
+            await closeAll(checkers)
+            return
         }
-    }
     await closeAll(checkers)
-}
-
-/** `head` with every chunk of `rest` after it, copied once — `head` itself where nothing follows. */
-function joined(
-    head: Uint8Array,
-    rest: Uint8Array[],
-    restLength: number,
-): Uint8Array {
-    if (rest.length === 1 && head.length === 0) return rest[0] as Uint8Array
-    const out = new Uint8Array(head.length + restLength)
-    out.set(head)
-    let at = head.length
-    for (const chunk of rest) {
-        out.set(chunk, at)
-        at += chunk.length
-    }
-    return out
 }
 
 async function closeAll(checkers: Map<string, KeptChecker>): Promise<void> {
     await Promise.all([...checkers.values()].map((checker) => checker.close()))
-}
-
-/**
- * The app a file at `path` belongs to: the root 38.25 finds from the nearest package above it.
- *
- * That package's `src` where it has one, and the package itself where it does not — the same root
- * `abide dev` run in that package would find. `undefined` where no package lies above the file.
- */
-function appRootOf(path: string): string | undefined {
-    const manifest = nearest(dirname(path), 'package.json')
-    if (manifest === undefined) return undefined
-    const at = dirname(manifest)
-    return existsSync(`${at}/src`) ? `${at}/src` : at
 }
 
 const WORD = new RegExp(`^${IDENTIFIER_PART.source}+`, 'u')
