@@ -4823,6 +4823,8 @@ tsconfig names.
 `tsconfig.json`, and MUST carry a `typecheck` script that runs `bun check` over it with
 `--runExternalCode`.
 
+38.349 The executable `abide build` writes MUST NOT carry bun's own command line.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

@@ -708,8 +708,13 @@ async function compileExecutable(
             outfile,
             // 38.45 — THE EXECUTABLE IS THE BUILD'S, not the machine's: a `bunfig.toml`
             // wherever it is started must not change what it runs. `.env` is still read, as
-            // `abide` reads it — configuration is the environment's (27.8).
+            // `abide` reads it — configuration is the environment's (27.8) — named, because
+            // bun's default for it is not the same in every compile mode.
             autoloadBunfig: false,
+            autoloadDotenv: true,
+            // 38.349 — bun's own command-line tools left out: nothing the executable runs is bun
+            // the program, and they were 68 MB of a 148 MB starter.
+            trim: true,
             // 38.181 — bun's fetch trusts only its own roots unless started with this, and an app
             // opened from the Finder has no `NODE_EXTRA_CA_CERTS` to stand in for it.
             execArgv: ['--use-system-ca'],

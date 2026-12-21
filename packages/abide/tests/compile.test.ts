@@ -325,6 +325,18 @@ test('a command that needs the source is refused, naming abide — 38.51', async
 // reads the input and the process is `still serving` when the bound runs out. 38.326 — ITS BANNER
 // NAMES IT AS IT WAS RUN, with no command. THE REVERT: announce `served` as `'start'` again; the
 // banner reads `ledger start`.
+// 38.349 — THE REVERT: drop `trim` from the build, and the executable answers as bun when asked to,
+// printing `bun build`'s usage.
+test('the executable carries none of bun’s own command line — 38.349', async () => {
+    const asked = await spawned([`${where}/ledger`, 'build', '--help'], {
+        cwd: where,
+        env: { ...Bun.env, BUN_BE_BUN: '1' },
+    })
+    expect(`${asked.stdout}${asked.stderr}`).toContain(
+        "doesn't include the Bun command line",
+    )
+})
+
 test('the executable alone opens a shell on the app it serves, and exit stops it — 38.53, 38.54, 38.326', async () => {
     const started = Bun.spawn([`${where}/ledger`, '--port', '0'], {
         cwd: where,
