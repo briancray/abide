@@ -824,3 +824,29 @@ test('a run is handed its signal in its options, the one abortSignal answers —
     await digest.stop()
     expect(`same: ${same}`).toBe('same: true')
 })
+
+// A run is cleared from in flight however it ends. THE REVERT: clear it only where the run settles,
+// `started.then(cleared)`; an `every` that throws as the run ends rejects that run with nothing
+// listening, and every run after it is the same rejected one — `again` is the first failure.
+test('a run whose end throws is not the run every later one joins', async () => {
+    let refusing = true
+    const digest = job(() => {}, {
+        name: 'refusing-every',
+        every: () => {
+            if (refusing) throw new Error('no interval yet')
+            return 3_600_000
+        },
+    })
+    try {
+        const first = await digest
+            .run()
+            .catch((thrown: Error) => thrown.message)
+        refusing = false
+        const again = await digest
+            .run()
+            .catch((thrown: Error) => thrown.message)
+        expect(`${first} / ${typeof again}`).toBe('no interval yet / object')
+    } finally {
+        await digest.stop()
+    }
+})

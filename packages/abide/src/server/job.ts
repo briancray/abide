@@ -260,9 +260,12 @@ export function job<Input = undefined>(
             return Promise.resolve({ status: current, failure: undefined })
         const started = runOnce(input)
         running = started
-        started.then(() => {
+        // However it ends: a run whose end throws (an `every` that does) left filed is the rejected
+        // run every later one would join, and this branch its one unheard rejection.
+        const cleared = (): void => {
             if (running === started) running = undefined
-        })
+        }
+        started.then(cleared, cleared)
         return started
     }
     // 54.36 — `Job.run` rejects with what the run threw or refused, as a handler's call does (16.3);
