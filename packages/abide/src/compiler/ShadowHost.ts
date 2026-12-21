@@ -387,8 +387,9 @@ export class ShadowHost {
      * sent with it as a layer over the disk.
      *
      * A LAYER IS KEPT BY EVERY SNAPSHOT AFTER IT, so only what moved is sent, and only a layer's
-     * `removedPaths` takes a file out of it: neither `invalidateAll` nor a deleted notification does.
-     * Its files join their directory's listing, which makes a shadow a root of the project.
+     * `removedPaths` takes a file out of it. A deleted notification HIDES one until the next notice
+     * to reach its path — an `invalidateAll` is one — and it is back as a root, since a layer's files
+     * join their directory's listing: a deleted page was checked again after an edit nobody named.
      */
     private unsent = new Map<string, { path: string; text: string }>()
     private removed: string[] = []

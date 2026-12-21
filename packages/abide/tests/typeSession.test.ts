@@ -504,6 +504,17 @@ import { count } from './GoneSoon.abide'
             return found
         })
         expect(left).toEqual([])
+        // AND NOT LATER: a deleted notification only hides what a layer holds, and the next notice to
+        // reach the path — an edit nobody could name drops every cache — brings it back
+        session.edited(undefined)
+        expect(namesRead(reader, await session.reads(PAGE, reader))).toEqual([])
+        expect(
+            await session.host.ask(async (project) =>
+                project.program
+                    .getRootFileNames()
+                    .filter((root) => root.includes('GoneSoon')),
+            ),
+        ).toEqual([])
     } finally {
         rmSync(gone, { force: true })
     }
