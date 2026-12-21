@@ -13,6 +13,17 @@ languages = ["abide"]
 [language_servers.abide.language_ids]
 "abide" = "abide"
 
+# The project's own TypeScript 7 language server, run with abide's content mapper, so a `.ts` that
+# imports a `.abide` is typed by what the component takes.
+[language_servers.abide-typescript]
+name = "TypeScript (abide)"
+languages = ["TypeScript", "TSX", "JavaScript"]
+
+[language_servers.abide-typescript.language_ids]
+"TypeScript" = "typescript"
+"TSX" = "typescriptreact"
+"JavaScript" = "javascript"
+
 # The grammar is `editors/tree-sitter-abide` in this repository, fetched by Zed at `commit`. Zed
 # builds a grammar from what is committed, so a change to it lands in the editor once it is
 # committed and this pins the commit. `bun run grammar:pin` moves it; `grammarPin.test.ts` gates it.
