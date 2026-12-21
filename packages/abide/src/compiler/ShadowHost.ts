@@ -99,12 +99,16 @@ export class ShadowHost {
         const config: {
             extends: string
             compilerOptions: Record<string, unknown>
+            contentMappers: []
             files?: string[] | undefined
         } = {
             extends: `./${basename(this.tsconfig)}`,
             // A package's `exports` names `./x.abide` exactly, so the checker asks for its
             // declaration as `./x.d.abide.ts` (`standIn`) — and takes the answer only with this.
             compilerOptions: { allowArbitraryExtensions: true },
+            // 38.346 — the app's own content mapper is for a checker that is not this one: named
+            // here, `.abide` would be a source the checker maps, and never the lowering it asks for
+            contentMappers: [],
         }
         // An empty `files` is a config error, and the base's `include` alone is the app.
         if (this.outside.size > 0) config.files = [...this.outside]

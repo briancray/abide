@@ -4808,6 +4808,16 @@ names no address of this machine's interfaces, not this machine's local host nam
 38.345 `abide lsp` MUST answer a completion at an identifier in a script or an expression with the
 names the text it last checked holds in scope there, save every name abide's lowering declares.
 
+38.346 `@abide/abide`'s `package.json` MUST name `abide content-mapper` as TypeScript's content mapper
+for `.abide`, which MUST type each `.abide` from its own text alone as the program its lowering is: a
+name as 31.1, 31.3 and 31.4 read, hold and write it, a member as 31.5 and 31.15 reach it, a page's
+`route.params` as 23.9 types them and a text import as 34.21 does — save that a held `Reactive` whose
+value may be `undefined` is held as its value without the `undefined`, and that a write narrows the
+reads after it in its flow to what it wrote.
+
+38.347 `abide check`, `abide lsp`, `abide dev` and `abide build` MUST NOT run a content mapper the app's
+tsconfig names.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

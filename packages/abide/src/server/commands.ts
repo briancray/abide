@@ -39,7 +39,14 @@ type Command = (given: Given) => Promise<number | undefined>
 
 /** The commands that need the app's source and the compiler, which only `abide` holds. */
 type SourceCommands = Record<
-    'scaffold' | 'dev' | 'build' | 'check' | 'format' | 'routes' | 'lsp',
+    | 'scaffold'
+    | 'dev'
+    | 'build'
+    | 'check'
+    | 'format'
+    | 'routes'
+    | 'lsp'
+    | 'content-mapper',
     Command
 >
 
@@ -245,6 +252,11 @@ function commandsOf(host: Host): Row[] {
             'routes',
         ),
         fromSource('lsp', 'the .abide language server, over stdio', 'lsp'),
+        fromSource(
+            'content-mapper',
+            "TypeScript's content mapper for .abide, over stdio — run by tsc --runExternalCode",
+            'content-mapper',
+        ),
         [
             'data clear | data pull [--from [<origin>]]',
             "empty the data folder abide dev runs the build with, or replace it with the installed app's, or a server's snapshot",

@@ -1775,6 +1775,8 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | `abide openapi [--url [<origin>]]` | The OpenAPI document printed rather than served. | 38.9, 38.25, 38.110, 38.111, 38.123, 38.267, 38.277 |
 | `abide mcp [--url [<origin>]]` | The app's MCP server over stdio. | 38.9, 38.13, 38.25, 38.110, 38.123, 38.277, 44.126 |
 | `abide lsp` | The `.abide` language server, over stdio. | 38.11, 38.34, 38.39, 38.98, 38.116, 38.117, 38.118, 38.130, 38.345 |
+| `abide content-mapper` | TypeScript's content mapper for `.abide`, over stdio, which TypeScript itself starts. | 38.346 |
+| `"contentMappers": [{ "package": "@abide/abide" }]` | The tsconfig entry that has TypeScript run under `--runExternalCode` type each `.abide` through abide's content mapper. | 38.346, 38.347 |
 | `--help` · `-h` · `abide help` | Usage, generated from the command list. | 38.12, 38.113, 38.114 |
 | `--version` · `-v` | The version of abide, or of the app a compiled executable holds. | 38.115 |
 

@@ -23,6 +23,7 @@ import {
 } from '#compiler/Diagnostics.ts'
 import { formatAbide } from '#compiler/formatAbide.ts'
 import { scaffold } from '#compiler/scaffold.ts'
+import { serveContentMapper } from '#compiler/serveContentMapper.ts'
 import { serveLanguage } from '#compiler/serveLanguage.ts'
 import { writeBuild } from '#compiler/writeBuild.ts'
 import {
@@ -146,6 +147,7 @@ const DISK: Host = {
                 : inApp(({ root }) => format([root], given))(given),
         routes: inApp(routes),
         lsp,
+        'content-mapper': contentMapper,
     },
 }
 
@@ -1153,6 +1155,19 @@ async function format(within: string[], { values }: Given): Promise<number> {
 async function lsp({ values }: Given): Promise<number> {
     const root = values.root === undefined ? undefined : resolve(values.root)
     await serveLanguage(root, Bun.stdin.stream(), (bytes) => {
+        process.stdout.write(bytes)
+    })
+    return 0
+}
+
+/**
+ * `abide content-mapper`: TypeScript's content mapper for `.abide`, over stdio.
+ *
+ * 38.346 — run by TypeScript itself, which `@abide/abide`'s own `package.json` tells how to start it.
+ * Nothing is printed: stdout is the protocol.
+ */
+async function contentMapper(): Promise<number> {
+    await serveContentMapper(Bun.stdin.stream(), (bytes) => {
         process.stdout.write(bytes)
     })
     return 0
