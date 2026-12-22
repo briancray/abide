@@ -1883,7 +1883,11 @@ function mirror(cell: Cell, inner: Cell): void {
     if (!inner.servable) {
         // 11.16: the newly adopted has nothing to serve, so neither has this.
         if (dropHeld(cell)) probesMoved(cell)
-        unserve(cell)
+        // 11.89 — where this had nothing to serve already, `unserve` has nothing to lose and wakes
+        // no one, and a body this aborted waits on the failure the adopted value reached (2.13):
+        // so it is answered here, as `refused` answers the readers of a value failing on its own.
+        if (cell.servable) unserve(cell)
+        else if (failureOf(inner) !== undefined) cascade(cell)
         return
     }
     const value = heldValue(inner)
