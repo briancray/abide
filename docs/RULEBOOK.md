@@ -4784,8 +4784,8 @@ anywhere else to the system.
 
 38.340 Where `onLauncher` answers `network` true or `'http'`, the native app MUST serve the app its
 launcher serves on a network listener as well, on every interface, beside the one 38.75 names, on
-the port that listener served at the last launch, and where another process holds that port MUST
-refuse to start, naming it.
+the port `onLauncher` answers as `networkPort`, else the port that listener served at the last
+launch, and where another process holds that port MUST refuse to start, naming it.
 
 38.341 A served build, and the network listener (38.340), MUST listen with the files
 `APP_TLS_CERT` and `APP_TLS_KEY` name as `App.listen`'s `tls` (42.26), and with none where either

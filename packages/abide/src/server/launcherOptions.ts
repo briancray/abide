@@ -48,6 +48,8 @@ export type LauncherOptions = {
     panelHeight?: number | undefined
     /** 38.340 — a network listener beside the window's, and 38.342, 38.343 — `'http'` lets a login cross it in the clear. */
     network?: boolean | 'http' | undefined
+    /** 38.340 — the port the network listener serves on, in place of the one it served last. */
+    networkPort?: number | undefined
 } & (
     | {
           start?: true | 'immediately' | undefined
@@ -85,6 +87,8 @@ export type Launcher = {
     connect: boolean
     update: string | undefined
     network: boolean | 'http'
+    /** 0 where `onLauncher` names none. */
+    networkPort: number
 }
 
 const SIZES = [
@@ -149,6 +153,7 @@ export function launcherOf(answered: unknown): Launcher | string {
         connect: true,
         update: undefined,
         network: false,
+        networkPort: 0,
     }
     if (answered === undefined) return launcher
     if (!isRecord(answered))
@@ -171,6 +176,13 @@ export function launcherOf(answered: unknown): Launcher | string {
         else if (
             Object.hasOwn(CHOICES, key) &&
             (CHOICES[key] as readonly unknown[]).includes(value)
+        )
+            set[key] = value
+        else if (
+            key === 'networkPort' &&
+            Number.isInteger(value) &&
+            (value as number) > 0 &&
+            (value as number) < 65536
         )
             set[key] = value
         else if (

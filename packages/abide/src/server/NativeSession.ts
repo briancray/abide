@@ -52,6 +52,8 @@ export class NativeSession {
     private readonly split: boolean
     /** 38.340 — whether a start opens a network listener too, and on what terms. */
     private readonly network: boolean | 'http'
+    /** 38.340 — the port `onLauncher` names for that listener, 0 where it names none. */
+    private readonly networkPort: number
     readonly remembered: Remembered
     /** What the window shows: the app served here, one elsewhere, or neither. */
     private current: { url: string; app: App | undefined } | undefined
@@ -63,6 +65,7 @@ export class NativeSession {
         boot: () => Promise<App>,
         split: boolean,
         network: boolean | 'http',
+        networkPort: number,
         remembered: Remembered,
     ) {
         this.stateFile = stateFileOf(directory)
@@ -70,6 +73,7 @@ export class NativeSession {
         this.boot = boot
         this.split = split
         this.network = network
+        this.networkPort = networkPort
         this.remembered = remembered
         this.current = undefined
         this.failure = undefined
@@ -77,14 +81,15 @@ export class NativeSession {
 
     /**
      * The session `directory`'s `native.json` remembers, or a fresh one where there is none. `split`
-     * is whether the app's two builds answer differently (38.278), and `network` what `onLauncher`
-     * answered for it (38.340).
+     * is whether the app's two builds answer differently (38.278), and `network` and `networkPort`
+     * what `onLauncher` answered for it (38.340).
      */
     static async open(
         directory: string,
         boot: () => Promise<App>,
         split = false,
         network: boolean | 'http' = false,
+        networkPort = 0,
     ): Promise<NativeSession> {
         const remembered: Remembered = {
             last: null,
@@ -96,7 +101,14 @@ export class NativeSession {
             principalSecret: randomToken(32, 'hex'),
             ...(await rememberedIn(directory)),
         }
-        return new NativeSession(directory, boot, split, network, remembered)
+        return new NativeSession(
+            directory,
+            boot,
+            split,
+            network,
+            networkPort,
+            remembered,
+        )
     }
 
     /** The address the window shows, `undefined` where it shows the launcher. */
@@ -150,9 +162,11 @@ export class NativeSession {
         const server = LISTENING.server as Bun.Server<unknown>
         this.remembered.port = server.port ?? 0
         // 38.340 — THE NETWORK LISTENER, beside the window's on a port of its own: on every interface,
-        // behind its guard (38.342-38.344, 44.127), serving https where 38.341's files are set.
+        // behind its guard (38.342-38.344, 44.127), serving https where 38.341's files are set — on the
+        // port `onLauncher` names, else the one it served last, so the address a visitor was handed
+        // still reaches it.
         if (this.network !== false) {
-            const networkPort = this.remembered.networkPort
+            const networkPort = this.networkPort || this.remembered.networkPort
             try {
                 this.remembered.networkPort =
                     (await listenGuarded(

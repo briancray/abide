@@ -140,7 +140,59 @@ test('onLauncher takes network as true, false or http — 38.340', () => {
     expect(launcherOf({ network: true })).toMatchObject({ network: true })
     expect(launcherOf({ network: 'http' })).toMatchObject({ network: 'http' })
     expect(launcherOf({ network: 'https' })).toBeTypeOf('string')
+    expect(launcherOf({})).toMatchObject({ networkPort: 0 })
+    expect(launcherOf({ networkPort: 8443 })).toMatchObject({
+        networkPort: 8443,
+    })
+    for (const networkPort of [0, -1, 1.5, 65536, '8443'])
+        expect(launcherOf({ networkPort })).toBeTypeOf('string')
 })
+
+// 38.340 — THE PORT `onLauncher` NAMES is the one the network listener binds, over the port it served
+// at the last launch, so the address a visitor was handed is the app's to choose. THE REVERT: listen on
+// `this.remembered.networkPort` alone in `NativeSession.start`; the second start binds the port the
+// first one was handed, and `named` reads false.
+test('a launcher naming networkPort binds the network listener there — 38.340', async () => {
+    const directory = `${tmpdir()}/abide-native-${crypto.randomUUID()}`
+    await Bun.write(
+        `${app}/lib/networkPort.ts`,
+        `import { createApp } from '@abide/abide/server'
+import { NativeSession } from '${SOURCE}/NativeSession.ts'
+
+const directory = process.env.DIRECTORY as string
+const first = await NativeSession.open(directory, () => createApp(), false, true)
+if ((await first.start({})) !== undefined) throw new Error('first start refused')
+const remembered = first.remembered.networkPort
+await first.disconnect()
+// a port free a moment ago, as a person picking one would
+const probe = Bun.serve({ port: 0, fetch: () => new Response() })
+const port = probe.port as number
+await probe.stop(true)
+const second = await NativeSession.open(directory, () => createApp(), false, true, port)
+const refused = await second.start({})
+if (refused !== undefined) throw new Error(refused.message)
+console.log(JSON.stringify({
+    named: second.remembered.networkPort === port && port !== remembered,
+    served: await fetch('http://127.0.0.1:' + port + '/').then((answer) => answer.status, () => 'unreached'),
+}))
+await second.disconnect()
+process.exit(0)
+`,
+    )
+    try {
+        const ran = await spawned(['bun', `${app}/lib/networkPort.ts`], {
+            cwd: app,
+            env: { ...process.env, DIRECTORY: directory },
+            deadline: 20_000,
+        })
+        expect(JSON.parse(ran.stdout.trim())).toEqual({
+            named: true,
+            served: 200,
+        })
+    } finally {
+        await rm(directory, { recursive: true, force: true })
+    }
+}, 30_000)
 
 // 38.340, 38.342, 38.344 — A START OPENS BOTH LISTENERS, the window's on loopback and the network's on
 // a port of its own behind the guard. THE REVERT: drop the `if (this.network !== false)` block from
