@@ -1302,6 +1302,52 @@ test('boots the web build the first was waiting on', async () => {
     ).toBe('true false')
 }, 120_000)
 
+// 38.109 — A TEST IMPORTS A `.abide` OF ANY BUILD: an app with both builds tests under the Mac one,
+// and a component under `src/web/` is imported at the top of its test and mounted all the same —
+// while `build()` in it still answers the Mac build (38.274). THE REVERT: serve the default build
+// alone in `preload.ts`; the import throws "no compile of this app reached it" — exit 1, `0 pass`.
+// Serving the default build LAST, so a file both builds compile is its compile, has no revert here:
+// the two compiles of a shared component are the same module, and the run passes either way.
+test('a test imports and mounts a .abide of the build it is not running — 38.109', async () => {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'other-build-fixture',
+            type: 'module',
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/macos/index.abide': '<main>mac</main>',
+        'src/web/index.abide': '<main>web</main>',
+        'src/lib/Which.abide': `<script>
+import { build } from '@abide/abide'
+</script>
+
+<b id="which">{build()}</b>`,
+        'src/web/lib/Panel.abide': `<script>
+import { props } from '@abide/abide'
+import Which from '../../lib/Which.abide'
+
+const { title } = props<{ title: string }>()
+</script>
+
+<section id="panel">{title} <Which /></section>`,
+        'src/web/lib/Panel.test.ts': `import { expect, test } from 'bun:test'
+import { mount } from '@abide/harness/abide'
+import Panel from './Panel.abide'
+
+test('the web component mounts under the Mac build', async () => {
+    using _panel = await mount(Panel({ title: 'shelf' }))
+    expect(document.querySelector('#panel')?.textContent).toBe('shelf macos')
+})
+`,
+    })
+    const ran = await spawned(['bun', 'test', './src/web/lib/Panel.test.ts'], {
+        cwd,
+    })
+    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
+        '0 true',
+    )
+}, 120_000)
+
 // 38.334 — A LOGIN UNDER TEST: kept in memory and answered by the app `loginAs` names, opening no
 // browser. The app logs in to itself, served on loopback as its own `APP_URL`, and the keychain is a
 // stand-in that counts each ask. THE REVERT: drop the `SEALS` swap from `preload.ts`; the seal goes
