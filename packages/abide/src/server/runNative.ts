@@ -138,6 +138,7 @@ async function launch(
         () => bootEntered(load),
         origin.split,
         options.network,
+        options.networkPort,
     )
     // What the window holds of `session.shown`, told again whenever it moves.
     let toldShown: string | undefined
