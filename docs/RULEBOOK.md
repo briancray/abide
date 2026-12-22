@@ -3905,8 +3905,10 @@ it, every private handler with its address and its file, every matcher a route n
 pattern it takes a part by, and every hook with the file that filed it; with `--json` it MUST print
 the same as one JSON document.
 
-38.109 Under `bun test` with `@abide/abide/test` preloaded, a test MUST import a `.abide` of the app as
-the module it compiles to, whether or not `createApp` has run.
+38.109 Under `bun test` with `@abide/abide/test` preloaded, a test MUST import a `.abide` of any build
+of the app as the module it compiles to, whether or not `createApp` has run — a file more than one
+build compiles as the build 38.267 names compiles it, and every one of them running while `build()`
+answers that build (38.274).
 
 38.110 A build `abide`, `abide call`, `abide openapi` or `abide mcp` makes first (38.100) MUST
 be reported on stderr, leaving the command's stdout to its own output.

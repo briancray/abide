@@ -58,12 +58,26 @@ if (root !== undefined && !(await isWorkspaceRoot(root))) {
     // 42.25 — EVERY OTHER BUILD STARTS HERE, before any test: a child a test starts is killed when
     // that test times out, and a cold build outlasts bun's five seconds.
     const standing = defaultBuild(root)
+    const standingBuilt = processBuild(root, true, standing)
+    standingBuilt.catch(() => {})
+    // 38.109 — AND EACH IS SERVED, so a test imports a `.abide` under that build's directory too.
+    // Served BEFORE the default build: a file every build compiles is answered by the compile
+    // served last, which is the default build's — the one `build()` answers in the test. A build
+    // that failed serves nothing, and `createApp` naming it reports why.
+    const others: Promise<unknown>[] = []
     for (const each of buildsOf(root))
-        if (each !== standing) processBuild(root, true, each).catch(() => {})
+        if (each !== standing)
+            others.push(
+                processBuild(root, true, each)
+                    .then((out) => servedBuild(root, out, undefined, each))
+                    .catch(() => {}),
+            )
+    await Promise.all(others)
     const served = await servedBuild(
         root,
-        await processBuild(root, true),
+        await standingBuilt,
         spawnedBuild,
+        standing,
     )
     if (served !== undefined) {
         // 38.274 — a test reads the build `createApp` boots, before any boots it (42.23).
