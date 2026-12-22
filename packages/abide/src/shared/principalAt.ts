@@ -1,4 +1,4 @@
-// 26.31-26.36 — WHO THIS APP IS TO ANOTHER: the principal the app at a URL — its web build, by default
+// 26.31-26.37 — WHO THIS APP IS TO ANOTHER: the principal the app at a URL — its web build, by default
 // — resolves for the seal this Mac app keeps for it (38.287), read as that app answers its own
 // callers' document (26.17), the seal its bearer (26.28). The seal is sealed under the other app's
 // secret, so its claims are never read here: what `resolved` holds is what that app resolved them to.
@@ -21,6 +21,7 @@ import { type Failed, isFailed, type Problem, problemOf } from './Failed.ts'
 import { httpBaseOf } from './httpBaseOf.ts'
 import { mounted } from './mount.ts'
 import type { Principal } from './principal.ts'
+import { cellOf } from './reactive/cellShape.ts'
 import { processWide } from './reactive/index.ts'
 import type { Reactive } from './reactive/Reactive.ts'
 import { rpcRequest } from './rpcRequest.ts'
@@ -119,13 +120,22 @@ export function principalAt(url?: string): PrincipalAt {
     const document = processWide(() =>
         PRINCIPAL_AT.document(app),
     ) as unknown as Reactive<Principal>
+    // 38.199 — what `settled` names the document by while a login or a logout is in flight.
+    cellOf(document).label = `principal.at(${app ?? ''})`
     // 26.35 — DONE, THEN READ AGAIN, settling once it has landed: every member reads through the
-    // document, and a refresh would serve the one it held until then (7.4).
-    const reloaded = async (
+    // document, and a refresh would serve the one it held until then (7.4). Read again where the
+    // action failed too, so a login refused leaves the document that app answers rather than none.
+    // 26.37 — THE READ IS WRITTEN IN AS A LOAD FROM THE START (4.2), so the document is loading for
+    // the whole of the action and `settled` waits on a login a click started; its `.then` is taken
+    // before the one below, so the document has landed by the time the action's own outcome settles.
+    const reloaded = (
         action: (url: string | undefined) => Promise<void>,
     ): Promise<void> => {
-        await action(app)
-        document.set(await PRINCIPAL_AT.document(app))
+        const done = action(app)
+        const readAgain = () => PRINCIPAL_AT.document(app)
+        const read = done.then(readAgain, readAgain)
+        document.set(read)
+        return read.then(() => done)
     }
     const members: PrincipalAt = {
         authenticated: processWide(() => document.get().authenticated),
