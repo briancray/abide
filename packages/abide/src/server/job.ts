@@ -43,12 +43,26 @@ export type JobStatus = {
 /** One run's ending: the status it wrote, and what it threw or refused, where it failed. */
 type Ran = { status: JobStatus; failure: unknown }
 
+/**
+ * 54.44 — the run in flight, and who holds it: the calls joined to it whose signal has not aborted,
+ * and whether a look or a call given no signal joined it, which no signal can end.
+ */
+type InFlight = {
+    ran: Promise<Ran>
+    cancel: AbortController
+    callers: number
+    held: boolean
+}
+
 /** 54.11 — a job's status beside the ways to run it ahead of its schedule and to end it. */
 export type Job<Input = undefined> = {
     /** 54.15 — whether a run is in flight, when the last one ran, and how it ended. */
     status: Memo<JobStatus>
-    /** 54.19 — runs it now, ahead of its schedule, handing the work `input`; settles to the status it wrote. */
-    run: (input?: Input) => Promise<JobStatus>
+    /** 54.19, 54.44 — runs it now, ahead of its schedule, handing the work `input`; settles to the status it wrote, and its `signal` aborting leaves the run. */
+    run: (
+        input?: Input,
+        options?: { signal?: AbortSignal | undefined },
+    ) => Promise<JobStatus>
     /** 54.20 — ends the schedule and settles once a run in flight has ended. */
     stop: () => Promise<JobStatus>
 }
@@ -179,7 +193,7 @@ export function job<Input = undefined>(
     // What the next run is measured from: the last run's end, its start under 54.22, or a cron job's first look.
     let measuredFrom: number | undefined
     let remembered = false
-    let running: Promise<Ran> | undefined
+    let running: InFlight | undefined
     // 54.20 — aborted by `stop`, beside the app's own stop.
     const stopping = new AbortController()
 
@@ -198,9 +212,17 @@ export function job<Input = undefined>(
         return at === undefined ? null : new Date(at).toISOString()
     }
 
-    const runOnce = async (input: Input | undefined): Promise<Ran> => {
-        // 54.19 — the app's signal, not the look's: a run outlives the look that started it (7.22).
-        const signal = AbortSignal.any([appStopSignal(), stopping.signal])
+    const runOnce = async (
+        input: Input | undefined,
+        cancelled: AbortSignal,
+    ): Promise<Ran> => {
+        // 54.19 — the app's signal, not the look's: a run outlives the look that started it (7.22),
+        // and ends where every call holding it has left (54.44).
+        const signal = AbortSignal.any([
+            appStopSignal(),
+            stopping.signal,
+            cancelled,
+        ])
         const startedAt = Date.now()
         write({ running: true, progress: undefined })
         // 54.42 — a report after its run has ended writes nothing.
@@ -254,27 +276,69 @@ export function job<Input = undefined>(
 
     // 54.13 — a run asked for while one is in flight joins it, its input unread. Cleared once
     // settled rather than inside the run, which may settle before it is filed as in flight.
-    const ran = (input?: Input): Promise<Ran> => {
-        if (running !== undefined) return running
-        if (stopping.signal.aborted)
-            return Promise.resolve({ status: current, failure: undefined })
-        const started = runOnce(input)
-        running = started
-        // However it ends: a run whose end throws (an `every` that does) left filed is the rejected
-        // run every later one would join, and this branch its one unheard rejection.
-        const cleared = (): void => {
-            if (running === started) running = undefined
+    const ran = (input?: Input, told?: AbortSignal): Promise<Ran> => {
+        // 54.45 — a call whose signal has already aborted neither starts a run nor holds one.
+        if (told?.aborted) return Promise.reject(told.reason)
+        if (running === undefined) {
+            if (stopping.signal.aborted)
+                return Promise.resolve({ status: current, failure: undefined })
+            const cancel = new AbortController()
+            const started = runOnce(input, cancel.signal)
+            const inFlight: InFlight = {
+                ran: started,
+                cancel,
+                callers: 0,
+                held: false,
+            }
+            running = inFlight
+            // However it ends: a run whose end throws (an `every` that does) left filed is the rejected
+            // run every later one would join, and this branch its one unheard rejection.
+            const cleared = (): void => {
+                if (running === inFlight) running = undefined
+            }
+            started.then(cleared, cleared)
         }
-        started.then(cleared, cleared)
-        return started
+        const joined = running
+        if (told === undefined) {
+            joined.held = true
+            return joined.ran
+        }
+        return follow(joined, told)
     }
+    // 54.44, 54.45 — AS A PIPE'S JOINED ITEM IS FOLLOWED (57.13, 57.24): a call whose signal aborts
+    // leaves with its reason, and the run is aborted once the last call holding it has left.
+    const follow = (joined: InFlight, told: AbortSignal): Promise<Ran> =>
+        new Promise<Ran>((answered, refused) => {
+            joined.callers += 1
+            const leave = (): void => {
+                joined.callers -= 1
+                refused(told.reason)
+                if (joined.callers === 0 && !joined.held)
+                    joined.cancel.abort(told.reason)
+            }
+            told.addEventListener('abort', leave, { once: true })
+            joined.ran.then(
+                (ended) => {
+                    told.removeEventListener('abort', leave)
+                    answered(ended)
+                },
+                (thrown: unknown) => {
+                    told.removeEventListener('abort', leave)
+                    refused(thrown)
+                },
+            )
+        })
     // 54.36 — `Job.run` rejects with what the run threw or refused, as a handler's call does (16.3);
     // the status still records it, and a look's run, which nobody awaits, is logged alone (54.16).
     // A run asked for and not awaited — `void digest.run()` — is not reported twice: its failure is
     // logged and kept, and only whoever awaits it is handed the rejection.
-    const run = (input?: Input): Promise<JobStatus> => {
-        const settled = ran(input).then(({ status, failure }) =>
-            failure === undefined ? status : Promise.reject(failure),
+    const run = (
+        input?: Input,
+        options?: { signal?: AbortSignal | undefined },
+    ): Promise<JobStatus> => {
+        const settled = ran(input, options?.signal).then(
+            ({ status, failure }) =>
+                failure === undefined ? status : Promise.reject(failure),
         )
         settled.then(undefined, () => undefined)
         return settled
@@ -326,7 +390,7 @@ export function job<Input = undefined>(
     const stop = async (): Promise<JobStatus> => {
         stopping.abort()
         filed.halt()
-        if (running !== undefined) await running
+        if (running !== undefined) await running.ran
         CLOCKS.delete(filed)
         return write({ nextRun: null })
     }
@@ -376,7 +440,7 @@ export function job<Input = undefined>(
             if (clock.timer !== null) clearTimeout(clock.timer)
             clock.timer = null
         },
-        inFlight: () => running,
+        inFlight: () => running?.ran,
     }
     CLOCKS.add(filed)
     // 16.117 — read by `rpc`: its `GET` the status, and its `run` by `POST`.

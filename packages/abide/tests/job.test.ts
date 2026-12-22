@@ -353,6 +353,91 @@ test('stop aborts the run in flight, waits on it, and starts no run after — 54
     expect(runs).toBe(1)
 })
 
+// THE REVERT: leave the caller's signal out of the run's (`cancelled` dropped from `runOnce`'s
+// `AbortSignal.any`), and the run is never told — `told: false`.
+test('a call whose signal aborts leaves with its reason, the run it alone held is aborted and records nothing, and the job runs again — 54.44, 54.45, 54.17', async () => {
+    let runs = 0
+    let told: AbortSignal | undefined
+    const started = Promise.withResolvers<void>()
+    const digest = job(
+        (_input, { signal }) => {
+            runs += 1
+            told = signal
+            started.resolve()
+            if (runs > 1) return 'second'
+            return new Promise((_, fail) =>
+                signal.addEventListener('abort', () =>
+                    fail(new Error('told to stop')),
+                ),
+            )
+        },
+        {
+            name: 'cancelled',
+            every: 3_600_000,
+        },
+    )
+    const caller = new AbortController()
+    const asked = digest.run(undefined, { signal: caller.signal })
+    await started.promise
+    caller.abort(new Error('cancelled one run'))
+    const reason = await asked.then(
+        () => 'settled',
+        (error: Error) => error.message,
+    )
+    expect(`rejected: ${reason}, told: ${told?.aborted}`).toBe(
+        'rejected: cancelled one run, told: true',
+    )
+    await until(digest.status, (status) => !status.running)
+    expect(await digest.status()).toMatchObject({
+        lastRun: null,
+        lastError: null,
+        lastResult: undefined,
+    })
+    const next = await digest.run()
+    expect(`runs: ${runs}, last: ${next.lastResult}`).toBe(
+        'runs: 2, last: second',
+    )
+    await digest.stop()
+})
+
+// THE REVERT: abort the run on the first call that leaves (drop the check in `follow`), or once the
+// last call given a signal leaves (drop `!joined.held`), and the run is aborted under a call still
+// waiting — `told: true, last: undefined`.
+test('a run joined by calls is aborted only once every call holding it has left, and a call given no signal holds it — 54.13, 54.44', async () => {
+    const release = Promise.withResolvers<void>()
+    let told: AbortSignal | undefined
+    const digest = job(
+        async (_input, { signal }) => {
+            told = signal
+            await release.promise
+            return 'done'
+        },
+        {
+            name: 'joinedCancel',
+            every: 3_600_000,
+        },
+    )
+    const leaving = new AbortController()
+    const staying = new AbortController()
+    const left = digest.run(undefined, { signal: leaving.signal })
+    const stayed = digest.run(undefined, { signal: staying.signal })
+    const held = digest.run()
+    leaving.abort(new Error('left'))
+    const reason = await left.then(
+        () => 'settled',
+        (error: Error) => error.message,
+    )
+    staying.abort(new Error('also left'))
+    await stayed.then(undefined, () => undefined)
+    release.resolve()
+    const ended = await held
+    expect(
+        `left: ${reason}, told: ${told?.aborted}, last: ${ended.lastResult}`,
+    ).toBe('left: left, told: false, last: done')
+    expect(ended.lastRun).not.toBeNull()
+    await digest.stop()
+})
+
 // 54.19, 7.22 — A RUN OUTLIVES THE LOOK THAT STARTED IT: under `from: 'start'` a look does not wait
 // on the run, so the looks after it are new runs of the job's own value — and a run whose signal
 // was that value's was aborted by the next look. THE REVERT: call `run` outside `ownedBy`, so
