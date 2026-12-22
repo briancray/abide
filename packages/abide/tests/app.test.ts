@@ -945,7 +945,8 @@ console.log(JSON.stringify(read))
 // whichever build (`tablePath`); the web build answers the native one's table — `signIn` 404,
 // `only` 200, `hello` 503 and no `x-build`. Drop `entered` from `rootRungs`; `home` reads `web,
 // macos`. Hand the stand-in at the file's own path, as `RPC_FILE_FACE` did; the web build's `hello`
-// is the native build's relay, 503.
+// is the native build's relay, 503. Drop the tables from `carriers` in `addCompilation`; the web build's
+// table is handed the stand-in, and its `hello` 503.
 test('a second build booted in one process answers its own pages, handlers and middleware — 42.24, 37.32', async () => {
     const split = temporaryModule({
         'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),

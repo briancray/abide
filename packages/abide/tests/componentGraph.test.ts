@@ -500,10 +500,11 @@ test('an import across a build directory is refused naming both, and one within 
     // 23.40 — Swift is imported only by a module of a platform with Swift: the Swift package sits
     // under `src/macos/`, so the refusal above is this clause's, and says so.
     expect(swift.refused).toContain('RULEBOOK 23.40')
-    // 23.39 — save an rpc file of the other build, imported from a build directory; from the shared
-    // tree it is refused all the same. THE REVERT: drop the `isRpcFile` arm of
-    // `refuseCrossBuildImports`; the native page's import is refused. Drop its `own !== undefined`
-    // test; the shared page's import builds.
+    // 23.39 — save an rpc file of the web build, imported from the native tree or the shared one, in
+    // both builds; the web build importing one of the native build's is refused, as any other crossing
+    // is. THE REVERT: drop the `isRpcFile` arm of `refuseCrossBuildImports`; the native and shared
+    // pages' imports are refused. Widen its `carried === 'web'` test to any build; the web page's
+    // import of the native rpc file builds.
     const rpcFile = {
         'web/notes/saveNote.rpc.ts':
             "import { rpc } from '@abide/abide/server'\nexport default rpc.POST(() => 'kept')\n",
@@ -531,7 +532,32 @@ test('an import across a build directory is refused naming both, and one within 
                 'macos',
             )
         ).refused,
-    ).toContain('index.abide imports web/notes/saveNote.rpc.ts')
+    ).toBe('')
+    expect(
+        (
+            await compiledTree(
+                {
+                    ...rpcFile,
+                    'index.abide':
+                        "<script>\nimport saveNote from '#src/web/notes/saveNote.rpc.ts'\n</script>\n\n<button onclick={() => saveNote({})}>save</button>",
+                },
+                'web',
+            )
+        ).refused,
+    ).toBe('')
+    expect(
+        (
+            await compiledTree(
+                {
+                    'macos/notes/localNote.rpc.ts':
+                        "import { rpc } from '@abide/abide/server'\nexport default rpc.POST(() => 'native')\n",
+                    'web/Ask.abide':
+                        "<script>\nimport localNote from '#src/macos/notes/localNote.rpc.ts'\n</script>\n\n<button onclick={() => localNote({})}>ask</button>",
+                },
+                'web',
+            )
+        ).refused,
+    ).toContain('web/Ask.abide imports macos/notes/localNote.rpc.ts')
     expect(
         await compiledTree(
             {

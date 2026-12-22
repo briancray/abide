@@ -3,7 +3,7 @@
 // adapter that hands bun's hooks to it, because bun decides which hook asks (an `onResolve` for a
 // specifier, an `onLoad` for a path), and this decides what the answer is.
 
-import type { Build, Platform } from '#shared/BUILDS.ts'
+import type { Platform } from '#shared/BUILDS.ts'
 import type { JsonValue } from '#shared/JsonValue.ts'
 import type { Method } from '#shared/rpc.ts'
 
@@ -62,18 +62,18 @@ export type RpcFileFace = {
     args: JsonValue | undefined
     takesRecord: boolean
     /**
-     * 23.39 — the build that answers the file, where it is the other build's: the server's module is
-     * then a stand-in reaching that build (`elsewhere`), never the file.
+     * 23.39 — where the file is the web build's and this build is another: the server's module is
+     * then a stand-in reaching the web build (`elsewhere`), never the file.
      */
-    elsewhere:
-        { build: Build; verbs: readonly Method[]; stream: boolean } | undefined
+    elsewhere: { verbs: readonly Method[]; stream: boolean } | undefined
 }
 
 /**
- * 23.39 — the other build's rpc file, as the build importing it holds it: its face, and the
- * directory below which an import of it is answered with the stand-in — that build's own.
+ * 23.39 — the web build's rpc file, as a build importing it holds it: its face, and the directories
+ * of the web build's own — its platform directory and its tables — whose importers are answered with
+ * the file, so a process booting both builds (42.24) holds it as each build does.
  */
-export type ElsewhereFile = { face: RpcFileFace; within: string }
+export type ElsewhereFile = { face: RpcFileFace; carriers: readonly string[] }
 
 /**
  * The face an import of `file` is answered with, asked `asked` from `importer` in `lane` — or
@@ -95,8 +95,8 @@ export type ElsewhereFile = { face: RpcFileFace; within: string }
  * - 16.2, 16.74 — an rpc file, however its import is spelled and whoever imports it — the app or a
  *   package whose directory the app mounts (23.19) — is the one face the server mounts, and in a
  *   browser the wrapper;
- * - 23.39 — save the other build's, imported from the directory of the build relaying it: its
- *   stand-in, a module apart from the file's own (42.24).
+ * - 23.39 — save the web build's, imported from outside the web build's directory where this
+ *   process holds a build relaying it: its stand-in, a module apart from the file's own (42.24).
  */
 export function faceOf(
     asked: Asked,
@@ -134,15 +134,19 @@ export function faceOf(
                 : { path: `${file}${BOUND}`, namespace: BOUND_NAMESPACE }
         case 'rpc': {
             const away = elsewhere.get(file)
-            if (
-                away !== undefined &&
-                realFileOf(importer).startsWith(away.within)
-            )
+            if (away !== undefined && !carriedBy(away, realFileOf(importer)))
                 return { path: `${file}${ELSEWHERE_SUFFIX}`, namespace: 'file' }
             if (!rpcFiles.has(file)) return undefined
             return { path: `${file}${RPC_FILE_SUFFIX}`, namespace: 'file' }
         }
     }
+}
+
+/** Whether `importer` is a file of the build carrying `away` (23.39). */
+function carriedBy(away: ElsewhereFile, importer: string): boolean {
+    for (const directory of away.carriers)
+        if (importer.startsWith(directory)) return true
+    return false
 }
 
 /** The namespace a component's own module loads in: abide's in a bundle, bun's own outside one. */

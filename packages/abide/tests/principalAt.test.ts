@@ -190,7 +190,7 @@ test('principal.at is refused in the web build — 26.34', async () => {
 })
 
 // 26.33 — WITH NO URL IT IS THE WEB BUILD A STAND-IN REACHES, refused as one is: under `bun test`, an
-// `APP_URL` off this machine is never read (16.140). THE REVERT: read `APP_URL` as given for no URL
+// `APP_URL` off this machine is never read (16.139). THE REVERT: read `APP_URL` as given for no URL
 // in `appOf`; the deployed web build is asked, and the error names no clause.
 test('principal.at with no URL reaches the web build as a stand-in does, on this machine under a test — 26.33', async () => {
     process.env.APP_URL = 'https://web.invalid'
@@ -198,7 +198,7 @@ test('principal.at with no URL reaches the web build as a stand-in does, on this
     try {
         const { error } = await principal.at().resolved
         expect(error?.status).toBe(503)
-        expect(error?.detail).toContain('RULEBOOK 16.140')
+        expect(error?.detail).toContain('RULEBOOK 16.139')
     } finally {
         delete process.env.APP_URL
         config.invalidate()

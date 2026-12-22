@@ -120,7 +120,7 @@ export function abideModules(
 type Held = {
     files: Map<string, CompiledFile>
     rpcFiles: Map<string, RpcFileFace>
-    /** 23.39 — the other build's rpc files a build directory imports, each answered by its stand-in. */
+    /** 23.39 — the web build's rpc files this build imports, each answered by its stand-in. */
     elsewhere: Map<string, ElsewhereFile>
     tables: Map<string, string>
     /** 38.211 — each page's route, by its path: what `mount` resolves the address against. */
@@ -377,7 +377,7 @@ function addCompilation(
         if (face.elsewhere !== undefined)
             held.elsewhere.set(path, {
                 face,
-                within: `${root}/${compilation.build}/`,
+                carriers: [`${root}/web/`, tablePath(root, 'web', '')],
             })
         else {
             held.rpcFiles.set(path, face)
@@ -596,21 +596,19 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                     loader: 'ts',
                 }
             })
-            // 23.39 — THE OTHER BUILD'S FILE: a stand-in reaching that build, and none of its code —
+            // 23.39 — THE WEB BUILD'S FILE: a stand-in reaching that build, and none of its code —
             // in the runtime held to its address and schema, as `rpcFilesPlugin` holds the file.
             build.onLoad({ filter: ELSEWHERE_FACE }, (args) => {
                 const { face } = served.elsewhere.get(
                     realFileOf(args.path),
                 ) as ElsewhereFile
                 if (lane.browser) return { contents: face.client, loader: 'js' }
-                const {
-                    build: carried,
-                    verbs,
-                    stream,
-                } = face.elsewhere as NonNullable<RpcFileFace['elsewhere']>
+                const { verbs, stream } = face.elsewhere as NonNullable<
+                    RpcFileFace['elsewhere']
+                >
                 const lines = [
                     `import { elsewhere as __elsewhere } from '${SERVER_RUNTIME_SPECIFIER}'`,
-                    `const __default = __elsewhere(${JSON.stringify(carried)}, ${JSON.stringify(verbs)}, ${JSON.stringify(face.address)}, ${stream})`,
+                    `const __default = __elsewhere(${JSON.stringify(verbs)}, ${JSON.stringify(face.address)}, ${stream})`,
                     'export default __default',
                 ]
                 if (!bundling) lines.push(...heldToFace(face))

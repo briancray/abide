@@ -1,7 +1,7 @@
-// 23.39, 16.137-16.139 — AN RPC FILE OF THE OTHER BUILD, imported from a build directory: the native
-// build holds a stand-in reaching the web build at `APP_URL`, from its server code and, relayed, from a
-// page's call to its own origin; the web build holds one that refuses. The web build is served by the
-// CLI and the native build entered in a process of its own, as an author's two builds are.
+// 23.39, 16.137-16.139 — AN RPC FILE OF THE WEB BUILD, imported from the native tree or the shared one:
+// the native build holds a stand-in reaching the web build at `APP_URL`, from its server code and,
+// relayed, from a page's call to its own origin; the web build holds the file itself. The web build is
+// served by the CLI and the native build entered in a process of its own, as an author's two builds are.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
@@ -31,17 +31,15 @@ export default rpc(async function* ({ to }: { to: number }) {
     for (let at = 1; at <= to; at += 1) yield at
 })
 `,
-    'src/web/ask.rpc.ts': `import { rpc } from '@abide/abide/server'
-import localNote from '#src/macos/notes/localNote.rpc.ts'
-export default rpc.POST(() => localNote({}))
+    'src/notes/share.rpc.ts': `import { build } from '@abide/abide'
+import { rpc } from '@abide/abide/server'
+import saveNote from '#src/web/notes/saveNote.rpc.ts'
+export default rpc.POST(async ({ name }: { name: string }) => ({ here: build(), there: await saveNote({ name }) }))
 `,
     'src/macos/count.abide': `<script>
 import countUp from '#src/web/notes/countUp.rpc.ts'
 </script>
 <p>{countUp({ to: 2 })}</p>`,
-    'src/macos/notes/localNote.rpc.ts': `import { rpc } from '@abide/abide/server'
-export default rpc.POST(() => 'native only')
-`,
     'src/macos/notes/publish.rpc.ts': `import { build } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 import saveNote from '#src/web/notes/saveNote.rpc.ts'
@@ -57,11 +55,13 @@ const app = await createApp({ build: 'macos' })
 const post = (path: string, body: BodyInit, headers: Record<string, string> = { 'content-type': 'application/json' }) =>
     app.fetch(new Request('http://127.0.0.1' + path, { method: 'POST', body, headers }))
 const published = await post('/notes/publish', JSON.stringify({ name: 'a' }))
+const shared = await post('/notes/share', JSON.stringify({ name: 'c' }))
 const relayed = await post('/notes/saveNote', multipartArgs({ name: 'b', file: new File(['seven!!'], 'b.txt') }) as FormData, {})
 const refused = await post('/notes/saveNote', JSON.stringify({ name: '' }))
 const streamed = await app.fetch(new Request('http://127.0.0.1/notes/countUp?to=3', { headers: { accept: 'application/jsonl' } }))
 const report = {
     published: [published.status, await published.json()],
+    shared: [shared.status, await shared.json()],
     relayed: [relayed.status, await relayed.json()],
     refused: [refused.status, (await refused.json()).detail],
     streamed: [streamed.status, (await streamed.text()).trim().split('\\n').map((line) => JSON.parse(line))],
@@ -90,6 +90,7 @@ afterAll(() => {
 const native = (env: Record<string, string | undefined>) =>
     lastLinePrinted<{
         published: [number, unknown]
+        shared: [number, unknown]
         relayed: [number, unknown]
         refused: [number, string]
         streamed: [number, unknown]
@@ -127,41 +128,49 @@ test('a stand-in of src/web refuses where no APP_URL is set — 16.138', async (
     expect(seen.refused[1]).toContain('RULEBOOK 16.138')
 }, 90_000)
 
-// 16.140 — UNDER `bun test` A STAND-IN REACHES NO SERVER OFF THIS MACHINE: an `APP_URL` the app
+// 16.139 — UNDER `bun test` A STAND-IN REACHES NO SERVER OFF THIS MACHINE: an `APP_URL` the app
 // defaults to its deployed web build is refused rather than called. THE REVERT: drop the test arm
 // from `elsewhere`'s send; the call goes out to the unreachable address and fails naming nothing.
-test('under bun test a stand-in of src/web refuses an APP_URL off this machine — 16.140', async () => {
+test('under bun test a stand-in of src/web refuses an APP_URL off this machine — 16.139', async () => {
     const seen = await native({
         APP_URL: 'https://web.invalid',
         NODE_ENV: 'test',
     })
     expect(seen.refused[0]).toBe(503)
-    expect(seen.refused[1]).toContain('RULEBOOK 16.140')
+    expect(seen.refused[1]).toContain('RULEBOOK 16.139')
 }, 90_000)
 
-// 16.140 — AND UNDER `abide dev` SERVING NO WEB BUILD (`--macos` alone): no web build of its own to
+// 16.139 — AND UNDER `abide dev` SERVING NO WEB BUILD (`--macos` alone): no web build of its own to
 // reach, a dev session refuses the deployed one rather than writing to it. THE REVERT: drop the
 // `dev()` arm from `elsewhere`'s session; the call goes out to the unreachable address and is
 // answered "Service Unavailable", naming nothing.
-test('under abide dev with no web build a stand-in of src/web refuses an APP_URL off this machine — 16.140', async () => {
+test('under abide dev with no web build a stand-in of src/web refuses an APP_URL off this machine — 16.139', async () => {
     const seen = await native({
         APP_URL: 'https://web.invalid',
         ABIDE_DEV: '1',
     })
     expect(seen.refused[0]).toBe(503)
     expect(seen.refused[1]).toContain('under abide dev')
-    expect(seen.refused[1]).toContain('RULEBOOK 16.140')
+    expect(seen.refused[1]).toContain('RULEBOOK 16.139')
 }, 90_000)
 
-// 16.139 — THE WEB BUILD CANNOT REACH THE NATIVE ONE, so its stand-in of a native rpc file refuses at
-// each call, naming the clause, and the native body never runs. THE REVERT: drop the `native` arm of
-// `refusing`; the call is sent to the app's own `APP_URL`, none, and answered 503 naming 16.138.
-test('a stand-in of src/macos in the web build refuses at its call — 16.139', async () => {
-    const asked = await fetch(`${web.base}/ask`, {
+// 23.39 — A SHARED FILE'S IMPORT OF A WEB RPC FILE IS THE FILE ITSELF IN THE WEB BUILD, and a stand-in
+// in the native one: both answer `web` for the body that ran, and each says which build it is.
+// THE REVERT: drop the `isRpcFile` arm of `refuseCrossBuildImports`; neither build is made, the
+// shared file's import refused naming 23.38.
+test('a shared rpc file reaches a web rpc file in both builds — 23.39', async () => {
+    const seen = await native({ APP_URL: web.base })
+    expect(seen.shared).toEqual([
+        200,
+        { here: 'macos', there: { name: 'c', ran: 'web', size: null } },
+    ])
+    const asked = await fetch(`${web.base}/notes/share`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: '{}',
+        body: JSON.stringify({ name: 'd' }),
     })
-    expect(asked.status).toBe(501)
-    expect((await asked.json()).detail).toContain('RULEBOOK 16.139')
+    expect(await asked.json()).toEqual({
+        here: 'web',
+        there: { name: 'd', ran: 'web', size: null },
+    })
 }, 90_000)

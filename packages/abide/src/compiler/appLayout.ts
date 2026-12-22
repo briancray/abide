@@ -74,7 +74,7 @@ export type PlacedRpcFile = RpcFile & {
     matchers: Record<string, string>
 }
 
-/** 23.39 — an rpc file of the other build, as a stand-in for it is placed: where it answers there. */
+/** 23.39 — an rpc file of the web build, as a stand-in for it is placed: where it answers there. */
 type ElsewhereRpcFile = Omit<PlacedRpcFile, 'text'> & {
     /** The build that answers it. */
     build: Build
@@ -110,8 +110,8 @@ export type AppLayout = {
     /** The rpc files, the app's own and each mounted one, at the position each answers by. */
     rpcFiles: PlacedRpcFile[]
     /**
-     * 23.39 — each rpc file of the other build a file of this one's build directory imports, which
-     * this build answers with a stand-in reaching that build (`elsewhere`) and never compiles.
+     * 23.39 — each rpc file of the web build a file of this build imports, which this build answers
+     * with a stand-in reaching the web build (`elsewhere`) and never compiles.
      */
     elsewhere: ElsewhereRpcFile[]
     /** 23.3 — the painting pages, each with the layouts around it. */
@@ -223,7 +223,7 @@ export async function appLayout(
             matchers: {},
         })
     }
-    // 23.39 — each rpc file of the other build a build directory's file imports, to that build. An
+    // 23.39 — each rpc file of the web build a file of this one imports, to the web build. An
     // app with no platform directory has no line to cross, so nothing is scanned.
     const reached = new Map<string, Build>()
     const platformed = await Promise.all(
@@ -238,6 +238,7 @@ export async function appLayout(
                 resolve,
                 refusals,
                 reached,
+                build,
             )
     const elsewhere: ElsewhereRpcFile[] = []
     for (const [relative, carried] of [...reached].sort(([one], [two]) =>

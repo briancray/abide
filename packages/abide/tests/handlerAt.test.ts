@@ -121,9 +121,9 @@ test('a call through handler.at carries the seal kept for its app — 38.287', a
     expect(kept.get('https://sealed.test')).toBe('refreshed')
 })
 
-// 16.142 — A CALL THAT REACHES NO SERVER SAYS WHERE AND WHY, still a 503 a caller narrows on. THE
+// 16.141 — A CALL THAT REACHES NO SERVER SAYS WHERE AND WHY, still a 503 a caller narrows on. THE
 // REVERT: hand `noAnswer` no reason in `remoteCopy`; the refusal reads `Service Unavailable` alone.
-test('a call through handler.at that reaches no server names the URL and why — 16.142', async () => {
+test('a call through handler.at that reaches no server names the URL and why — 16.141', async () => {
     RPC_SERVER.sendTo = () => () =>
         Promise.reject(new Error('Unable to connect'))
     const refused = (await here

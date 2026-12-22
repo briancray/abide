@@ -1615,25 +1615,22 @@ server's (38.287), and a page reaches another app through a handler of its own a
 sent at each call, holding no answer from one call to the next.
 
 16.137 In the Mac build, the stand-in for an rpc file under `src/web/` (23.39) MUST answer as
-`handler.at` at `APP_URL` does (16.134, 16.136), or at the web build 16.141 names, called on a
+`handler.at` at `APP_URL` does (16.134, 16.136), or at the web build 16.140 names, called on a
 server, and called by a page through its own origin, the answer, refusal, stream or upload passed on
 as the web build answered it; and MUST be listed on no surface (20.1).
 
 16.138 The stand-in 16.137 names MUST refuse each call with 503, naming this clause, where no
-`APP_URL` is set and 16.141 names no web build.
+`APP_URL` is set and 16.140 names no web build.
 
-16.139 In the web build, the stand-in for an rpc file under `src/macos/` (23.39) MUST refuse each
-call with 501, naming this clause: the native app listens on its own machine (36.25).
-
-16.140 Under `bun test`, and under `abide dev` where 16.141 names no web build, the stand-in 16.137
+16.139 Under `bun test`, and under `abide dev` where 16.140 names no web build, the stand-in 16.137
 names MUST refuse each call with 503, naming this clause, where `APP_URL` is not an http address on
 this machine.
 
-16.141 Under `abide dev` serving the web build beside the Mac one (38.275), the stand-in 16.137
+16.140 Under `abide dev` serving the web build beside the Mac one (38.275), the stand-in 16.137
 names MUST reach the web build that `abide dev` serves, whatever `APP_URL` is, and `APP_URL` MUST
 read as configured everywhere else in the Mac build.
 
-16.142 A call `handler.at` (16.134) or a stand-in 16.137 names makes that reaches no server, and
+16.141 A call `handler.at` (16.134) or a stand-in 16.137 names makes that reaches no server, and
 whose `signal` has not aborted, MUST refuse with `HttpError` at 503 whose message names the URL
 called and the reason the platform gave for not reaching it.
 
@@ -2214,12 +2211,11 @@ directory a mount names (23.19) included, MUST be a directory like any other.
 the route 23.34 would give it.
 
 23.38 An import, by a module of the app's own, of a file under a platform directory the module is not
-under MUST be a build error naming both, save the one 23.39 admits.
+under MUST be a build error naming both, save an import of an rpc file under `src/web/` (23.39).
 
-23.39 A module under one build's platform directory importing an rpc file under the other's MUST be handed the
-stand-in 16.137 or 16.139 names, and none of that file's code; the build it is made in MUST answer
-that stand-in at the file's address. From a module under no platform directory, the import stays
-23.38's.
+23.39 A module importing an rpc file under `src/web/`, in a build other than the web build, MUST be
+handed the stand-in 16.137 names, and none of that file's code; the build it is made in MUST answer
+that stand-in at the file's address.
 
 23.40 A `.swift` file MUST be imported only by a module every platform carrying it has Swift on: a
 module under `src/macos/`.
@@ -2368,7 +2364,7 @@ MUST throw, naming this clause, where `url` is not an http or https URL.
 members MUST be one for the whole process, every request reading what a job reads.
 
 26.33 `principal.at` given no URL MUST reach the web build the stand-in 16.137 names reaches, and MUST
-be refused where that stand-in is refused by 16.138 or 16.140.
+be refused where that stand-in is refused by 16.138 or 16.139.
 
 26.34 In the web build, `principal.at` MUST read as an unauthenticated caller whose `error` is a
 refusal with 501 naming this clause, and its `login` and `clear` MUST be refused with it.

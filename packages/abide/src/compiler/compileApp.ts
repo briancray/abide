@@ -383,12 +383,11 @@ async function emitApp(
         layout.rpcFiles,
         refusals,
     )
-    // 23.39 — EACH RPC FILE OF THE OTHER BUILD a build directory imports, read for its face as this
-    // build's own are, and answered here by a stand-in reaching that build: mounted, so a page's call
-    // to its own origin is relayed, and listed nowhere, since the build that runs it lists it.
-    const elsewhere = new Map<string, Build>()
-    for (const file of layout.elsewhere)
-        elsewhere.set(file.relative, file.build)
+    // 23.39 — EACH RPC FILE OF THE WEB BUILD this build imports, read for its face as this build's
+    // own are, and answered here by a stand-in reaching the web build: mounted, so a page's call to
+    // its own origin is relayed, and listed nowhere, since the web build lists it.
+    const elsewhere = new Set<string>()
+    for (const file of layout.elsewhere) elsewhere.add(file.relative)
     const relayed = await handlersUnder(session, [], layout.elsewhere, refusals)
     for (const mount of relayed) {
         mount.cli = false
@@ -482,7 +481,6 @@ async function emitApp(
                 takesRecord: mount.takesRecord,
                 elsewhere: elsewhere.has(mount.source)
                     ? {
-                          build: elsewhere.get(mount.source) as Build,
                           verbs: mount.methods,
                           stream: mount.copy?.stream === true,
                       }
@@ -733,7 +731,7 @@ function serverTable(
     servers: string[],
     configured: string[],
     mounts: Mount[],
-    elsewhere: ReadonlyMap<string, Build>,
+    elsewhere: ReadonlySet<string>,
 ): string {
     let loaders = ''
     for (const source of servers)
@@ -745,7 +743,7 @@ function serverTable(
     for (const mount of mounts) {
         const fields = JSON.stringify(mount)
         // The module the handler is declared in — the rpc file, or the `.abide`'s server
-        // module, the route table's own — or 23.39 the stand-in for the other build's.
+        // module, the route table's own — or 23.39 the stand-in for the web build's.
         const load = elsewhere.has(mount.source)
             ? JSON.stringify(`../../${mount.source}${ELSEWHERE_SUFFIX}`)
             : tableImport(mount.source)

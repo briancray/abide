@@ -81,7 +81,7 @@ export type DevOptions = {
      * looks for a free one above.
      */
     above?: number | undefined
-    /** 16.141 — the origin of the web build this `abide dev` serves, which the Mac build's stand-ins reach. */
+    /** 16.140 — the origin of the web build this `abide dev` serves, which the Mac build's stand-ins reach. */
     web?: string | undefined
 }
 

@@ -970,12 +970,12 @@ test('setting ABIDE_DEV after start leaves APP_DATA_DIR where it was — 38.335'
     }
 })
 
-// 16.141 — UNDER `abide dev` SERVING BOTH BUILDS, the Mac build's stand-in of a web rpc file reaches
+// 16.140 — UNDER `abide dev` SERVING BOTH BUILDS, the Mac build's stand-in of a web rpc file reaches
 // the web build that same command serves, from its server code and from a page's call relayed, even
 // where `APP_URL` names the deployed app — which the Mac build still reads as configured.
 // THE REVERT: drop `ABIDE_DEV_WEB_URL` from the worker's environment in `serveDev`; both calls are
-// refused 503 naming 16.140, `APP_URL` being off this machine.
-test('abide dev relays the Mac build to the web build it serves, not APP_URL — 16.141', async () => {
+// refused 503 naming 16.139, `APP_URL` being off this machine.
+test('abide dev relays the Mac build to the web build it serves, not APP_URL — 16.140', async () => {
     const both = temporaryModule({
         'package.json': JSON.stringify({ name: 'devrelay', type: 'module' }),
         'src/index.abide': '<p>shared</p>\n',

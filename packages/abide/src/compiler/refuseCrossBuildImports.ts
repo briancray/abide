@@ -9,16 +9,18 @@
 // other build's files, so an edge into them is a missing module there rather than this refusal, and a
 // check bundles nothing.
 //
-// 23.39 — SAVE AN RPC FILE OF THE OTHER BUILD, imported from a build directory: what the importer is
-// handed is a stand-in reaching the build that answers it (`elsewhere`), never the file's body, so the
-// edge carries none of that build's code. Collected into `reached` rather than refused. From a file
-// every build carries it stays refused: the shared tree means the same thing in both builds.
+// 23.39 — SAVE AN RPC FILE OF THE WEB BUILD, imported from any module the web build does not alone
+// carry: the web build is the one every other reaches over the network, so in the build being laid out
+// the importer is handed a stand-in reaching it (`elsewhere`), never the file's body, and the edge
+// carries none of its code. Collected into `reached` rather than refused. In the web build itself the
+// shared importer's edge is the file's own. Nothing reaches the other way: the Mac app listens on its
+// own machine (36.25).
 
 import { dirname, relative as relativeTo } from 'node:path' // bun exposes no path helpers of its own
 
 import { bridgedLanguageOf } from '#server/bridgedFileOf.ts'
 import { isRpcFile, platformOf } from '#server/placement.ts'
-import { type Build, isBuild } from '#shared/BUILDS.ts'
+import type { Build } from '#shared/BUILDS.ts'
 
 import type { Diagnostics } from './Diagnostics.ts'
 import type { Resolve } from './resolverIn.ts'
@@ -31,9 +33,8 @@ const SCANNER = new Bun.Transpiler({ loader: 'ts' })
  *
  * `importer` is the file's path below `root`; `texts` its script bodies, or its whole text for a
  * module. A type-only import is no edge: it is erased before anything runs. A specifier that does
- * not resolve, or lands outside the root, is not this refusal's. An rpc file of the other build
- * imported from a build directory is put in `reached`, by its path below `root`, to the build carrying
- * it (23.39).
+ * not resolve, or lands outside the root, is not this refusal's. An rpc file of the web build is put
+ * in `reached`, by its path below `root`, where `build` is another (23.39).
  */
 export function refuseCrossBuildImports(
     root: string,
@@ -42,6 +43,7 @@ export function refuseCrossBuildImports(
     resolve: Resolve,
     refusals: Diagnostics,
     reached: Map<string, Build>,
+    build: Build,
 ): void {
     const own = platformOf(importer)
     const from = dirname(`${root}/${importer}`)
@@ -61,8 +63,8 @@ export function refuseCrossBuildImports(
             if (below.startsWith('..') || below.startsWith('/')) continue
             const carried = platformOf(below)
             if (carried === undefined || carried === own) continue
-            if (own !== undefined && isRpcFile(below) && isBuild(carried)) {
-                reached.set(below, carried)
+            if (carried === 'web' && isRpcFile(below)) {
+                if (build !== 'web') reached.set(below, carried)
                 continue
             }
             if (refused.has(below)) continue

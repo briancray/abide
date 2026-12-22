@@ -97,7 +97,7 @@ export function windowed(platform: Platform, headless: boolean): boolean {
 /**
  * Whether `build` is the one `APP_URL` names: a build that draws no window is the hosted one, while
  * a window's build listens on its own machine, where `APP_URL` names the public app it calls
- * (36.25, 16.137, 16.139).
+ * (36.25, 16.137).
  */
 export function atAppUrl(build: Build): boolean {
     return !PLATFORM_FACTS[build].window
