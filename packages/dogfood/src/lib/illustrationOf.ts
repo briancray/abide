@@ -695,6 +695,13 @@ const DRAWN: Readonly<Record<string, string>> = {
         rect(88, 34, 60, 28, 'fill-raised stroke-signal', 14) +
         text(98, 46, 18) +
         on(122, 46, 16, 4, 2),
+    '/pages/mounted':
+        rect(12, 34, 40, 28, 'fill-raised stroke-rule', 14) +
+        text(22, 46, 20) +
+        stroke('M58 48H84', 'stroke-ink/40') +
+        rect(88, 34, 60, 28, 'fill-raised stroke-signal', 14) +
+        on(98, 46, 14, 4, 2) +
+        text(116, 46, 22),
     '/pages/navigate':
         box(10, 18, 56, 60) +
         rect(18, 26, 28, 6, 'fill-ink/50') +

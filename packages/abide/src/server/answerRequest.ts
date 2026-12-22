@@ -18,6 +18,7 @@ import {
 import { decodedOrKept } from '#shared/decodedOrKept.ts'
 import { isFailed } from '#shared/Failed.ts'
 import { health } from '#shared/health.ts'
+import type { Lane } from '#shared/Lane.ts'
 import { matchOf, type Params, partsOf } from '#shared/matchRoute.ts'
 import { compose } from '#shared/Middleware.ts'
 import { mounted } from '#shared/mount.ts'
@@ -36,12 +37,7 @@ import { PAIRING_MOUNT } from './claudeCode.ts'
 import { compressAnswer } from './compressAnswer.ts'
 import { DOCUMENT_HEADERS } from './DOCUMENT_HEADERS.ts'
 import { answerMcp, openApi } from './generatedSurfaces.ts'
-import {
-    type AppContext,
-    failureOf,
-    type Lane,
-    type LaneRung,
-} from './hooks.ts'
+import { type AppContext, failureOf, type LaneRung } from './hooks.ts'
 import { type Mounted, mountedOwn } from './mountHandlers.ts'
 import { asksForMux, muxAdmitted } from './muxUpgrade.ts'
 import { LOGIN_MOUNT } from './nativeLogin.ts'

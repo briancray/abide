@@ -6,7 +6,7 @@ import {
     type CompiledFile,
     resolvedFile,
 } from '#server/abideModules.ts'
-import { defaultBuild } from '#server/buildsOf.ts'
+import { buildsOf, defaultBuild } from '#server/buildsOf.ts'
 import { CLIENT_ENTRY } from '#server/CLIENT_BUILD.ts'
 import { COMPONENT_QUERY, ELSEWHERE_SUFFIX } from '#server/MODULE_QUERIES.ts'
 import type { Mount } from '#server/mountHandlers.ts'
@@ -158,6 +158,27 @@ export async function openChecker(appRoot: string): Promise<AppChecker> {
     }
 }
 
+/**
+ * 30.26 — EVERY ADDRESS A LINK MAY NAME IN ANY BUILD OF THE APP, and the routes that narrow their
+ * params: one build's `url` names another build's page, so each build's pass is held to the union of
+ * every build's layout — which the checker keeps, so a second build's pass lays out nothing new.
+ */
+export async function linkableIn(
+    checker: AppChecker,
+): Promise<Pick<AppLayout, 'addresses' | 'routes'>> {
+    const layouts = await Promise.all(
+        buildsOf(checker.root).map((build) => checker.layout(build)),
+    )
+    if (layouts.length === 1) return layouts[0] as AppLayout
+    const addresses = new Set<string>()
+    const routes: AppRoute[] = []
+    for (const layout of layouts) {
+        for (const address of layout.addresses) addresses.add(address)
+        routes.push(...layout.routes)
+    }
+    return { addresses: [...addresses].sort(), routes }
+}
+
 /** The nearest tsconfig and package.json, each with when it was last written, as one string. */
 function projectFiles(root: string): string {
     let files = ''
@@ -250,7 +271,7 @@ export async function compiled(
     try {
         const emitted = await compiledSources(
             layout,
-            checker.session,
+            checker,
             layout.sources,
             [],
             diagnostics,
@@ -277,13 +298,14 @@ export async function compiled(
  */
 export async function compiledSources(
     layout: AppLayout,
-    session: TypeSession,
+    checker: AppChecker,
     own: readonly PlacedSource[],
     beside: readonly ParsedSource[],
     diagnostics: Diagnostics,
     checking: boolean,
     scripts: boolean,
 ): Promise<Awaited<ReturnType<typeof emitApp>> | undefined> {
+    const { session } = checker
     // 38.33 — A FILE WHOSE PROJECTION IS REFUSED (34.3, 34.17) is refused at its file, found here
     // because every later step projects it and would refuse it for the whole app.
     const projected: PlacedSource[] = []
@@ -313,7 +335,11 @@ export async function compiledSources(
                     ? { ...source, quiet: true }
                     : source,
             )
-        const diagnosed = await session.diagnose(diagnosing, layout, scripts)
+        const diagnosed = await session.diagnose(
+            diagnosing,
+            { ...layout, ...(await linkableIn(checker)) },
+            scripts,
+        )
         diagnostics.check(diagnosed.diagnoses)
         // 27.13 — written only where it changed, so an editor watching the file hears a change.
         if (diagnosed.config !== undefined) {

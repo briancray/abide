@@ -1,0 +1,24 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import MountAnAddress from './lib/MountAnAddress.abide'
+import mountAnAddressSource from './lib/MountAnAddress.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/pages/url', '/handlers/mount-paths', '/pages/route']}
+    tests={[
+        {
+            path: 'packages/abide/tests/mount.test.ts',
+            from: ["test('mounted resolves an address against the mount"],
+        },
+    ]}
+>
+    <Section level={3} title="Put an address held as text under the mount">
+        <p>Type <code>/pages/url</code> in the field: Served at follows, under Root. Served below a
+            path, both carry it.</p>
+        <Example code={mountAnAddressSource}><MountAnAddress /></Example>
+    </Section>
+</Doc>

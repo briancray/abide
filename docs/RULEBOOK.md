@@ -1924,6 +1924,10 @@ is not an ISO 8601 date, with or without a time, MUST be refused, and the handle
 19.34 A member a `JsonSchema` declares of format `binary` MUST accept a `Blob`, and MUST refuse
 anything else.
 
+19.35 `mounted` MUST answer the address below the app's root it is handed as the address that is
+served at, the path `APP_URL` names read at run time as 16.10 reads it and the root written as
+19.17 writes it.
+
 # 20. Generated surfaces
 
 20.1 Every listing `Publish` names MUST be derived from the route table, and MUST NOT be authored
@@ -2558,8 +2562,9 @@ the page shown, and MUST NOT where only its query or fragment does.
 30.25 A `navigate` that does not remount the page MUST NOT move the scroll, except to the element a
 fragment it carries names.
 
-30.26 `abide check` MUST refuse a `url` literal that no page route of the app (23.3) is filed under,
-no public file of the app is served at, and that is none of the four addresses 21.4 names.
+30.26 `abide check` MUST refuse a `url` literal that no page route of any build of the app (23.3,
+38.270) is filed under, no public file of the app is served at, and that is none of the four
+addresses 21.4 names.
 
 30.27 A `navigate` whose request fails, or whose route's chunks fail to load, MUST leave the address
 to the document, save where 30.32 holds.
@@ -4743,7 +4748,7 @@ and MUST NOT name a command it was not run by.
 the call, and `abide dev` MUST start each build's server with `ABIDE_DEV` set to `1`.
 
 38.328 `abide check` MUST check a file under a build's platform directory in that build alone,
-against that build's routes and components.
+against that build's components, and against the routes 30.26 holds every build's `url` to.
 
 38.329 `abide routes` MUST mark the stand-in 23.39 hands a build as relayed to the build that answers
 its file, and MUST NOT list it as one of that build's own handlers.

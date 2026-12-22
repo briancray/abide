@@ -1920,6 +1920,15 @@ const WRITTEN: readonly {
                 subgroup: 'Addresses',
             },
             {
+                route: '/pages/mounted',
+                title: '`mounted`',
+                description:
+                    "Put an address `url` cannot type, such as one held as text or abide's own, under the app's mount path.",
+                tagline: 'Any address under the mount path.',
+                where: 'anywhere',
+                subgroup: 'Addresses',
+            },
+            {
                 route: '/pages/route',
                 title: '`route`',
                 description:

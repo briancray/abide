@@ -11,6 +11,7 @@ import type { Build } from '#shared/BUILDS.ts'
 import { FAILURE_STATUS_TEXT } from '#shared/FAILURE_STATUS_TEXT.ts'
 import { framingOf } from '#shared/framing.ts'
 import { IN_PROCESS_ORIGIN } from '#shared/IN_PROCESS_ORIGIN.ts'
+import type { Lane } from '#shared/Lane.ts'
 import { namedLogger } from '#shared/log.ts'
 import { LONGEST_DELAY } from '#shared/LONGEST_DELAY.ts'
 import { compose } from '#shared/Middleware.ts'
@@ -54,7 +55,6 @@ import {
     type AppContext,
     HOOKS,
     inOrder,
-    type Lane,
     reportUnexpected,
     rootRungs,
 } from './hooks.ts'
