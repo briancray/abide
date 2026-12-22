@@ -2375,11 +2375,15 @@ refusal with 501 naming this clause, and its `login` and `clear` MUST be refused
 
 26.35 `principal.at(url).login()` MUST log in to the app at `url` as 38.288 does, and
 `principal.at(url).clear()` MUST forget the seal 38.287 keeps for it; each MUST settle once every
-member of `principal.at(url)` holds the document that app answers after it.
+member of `principal.at(url)` holds the document that app answers after it, whether it was done or
+refused.
 
 26.36 In a browser, `principal.at` MUST be read, logged in and cleared through the server that served
 the page, as that server's `principal.at` is; and where the native app's `login` role logs in
 (38.294), each page the window shows MUST load every document its `principal.at` holds again.
+
+26.37 Every member of `principal.at(url)` MUST be `busy` from the call of its `login()` or `clear()`
+until that call settles, and `settled` MUST NOT resolve while one is.
 
 # 27. Configuration
 

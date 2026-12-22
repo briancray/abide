@@ -9,8 +9,10 @@ import { config } from '#server/config.ts'
 import type { App } from '#server/createApp.ts'
 import { LOGIN_BROWSER } from '#server/heldSeals.ts'
 import { installServer } from '#server/installServer.ts'
+import { settled } from '#server/settled.ts'
 import { principal } from '#shared/principal.ts'
 import { PRINCIPAL_AT } from '#shared/principalAt.ts'
+import { keepLoads } from '#shared/reactive/producer.ts'
 
 import { inMemoryApp } from './inMemoryApp.ts'
 import { keptSeals } from './keptSeals.ts'
@@ -118,6 +120,46 @@ test('clear forgets the seal and login keeps a new one, each read again once don
     await at.login()
     expect(at.authenticated.get()).toBe(true)
     expect(at.resolved.get().name).toBe('grace')
+})
+
+// 26.37 — A LOGIN A CLICK STARTED IS ONE `settled` WAITS ON: the members are busy for the whole of
+// it, so a test clicks the button rather than making the login itself. A refused one is waited on
+// too, and leaves the document that app answers (26.35). THE REVERT: write the document only once the
+// action is done in `principalAt`'s `reloaded`; `busy` reads false right after the click, and with
+// that line dropped `settled` resolves while the login is in flight, `authenticated` false.
+test('settled waits on a login a click started — 26.37', async () => {
+    keepLoads()
+    kept.delete(WEB)
+    const at = principal.at(WEB)
+    await at.clear()
+    expect(at.authenticated.get()).toBe(false)
+    LOGIN_BROWSER.open = (address) => {
+        const back = new URL(
+            new URL(address).searchParams.get('return') as string,
+        )
+        back.searchParams.set('seal', sealOf({ name: 'hedy' }))
+        void realFetch(back)
+    }
+    const button = document.createElement('button')
+    button.addEventListener('click', () => void at.login())
+    button.click()
+    expect(at.authenticated.busy()).toBe(true)
+    await settled()
+    expect(at.authenticated.busy()).toBe(false)
+    expect(at.authenticated.get()).toBe(true)
+    expect(at.resolved.get().name).toBe('hedy')
+    // A refused logout: rejected, and the document read again once it was.
+    const forget = PRINCIPAL_AT.clear
+    PRINCIPAL_AT.clear = () => Promise.reject(new Error('refused'))
+    try {
+        const refused = at.clear()
+        expect(at.authenticated.busy()).toBe(true)
+        await expect(refused).rejects.toThrow('refused')
+        expect(at.authenticated.busy()).toBe(false)
+        expect(at.authenticated.get()).toBe(true)
+    } finally {
+        PRINCIPAL_AT.clear = forget
+    }
 })
 
 // 26.36 — A PAGE ASKS ITS OWN SERVER: the document at `/__abide/principal/at`, and `clear` beside it,
