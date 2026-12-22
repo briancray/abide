@@ -149,7 +149,7 @@ const requested = [
     ...(body === undefined ? [] : ['', body]),
 ].join('\n')
 const answered = reactive(() =>
-    answer
+    !answer.error() && answer
         ? [
               `HTTP/1.1 ${answer.status}`,
               ...answer.headers,
