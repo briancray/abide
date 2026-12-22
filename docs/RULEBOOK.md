@@ -914,6 +914,9 @@ at that moment, whether or not the adopted one has produced since its last read.
 11.88 A `Blob` in an `Args` MUST be keyed by its identity, so two `Args` holding one `Blob` are one key
 and two holding different `Blob`s are two, whatever their bytes.
 
+11.89 A body a `NotLanded` from an adopting `Reactive` aborted MUST rerun where the adopted `Reactive`
+fails, whether or not the adopting one had anything to serve before it failed.
+
 # 12. Effects
 
 12.1 A `Disposer` MUST run before each rerun of its `Effect`, and once more at teardown.
