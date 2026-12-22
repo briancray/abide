@@ -71,7 +71,6 @@ export {
     type ConfigDefaults,
     type ConfigOptions,
     type Env,
-    type Lane,
     middleware,
     onConfig,
     onError,

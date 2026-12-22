@@ -8,6 +8,7 @@ const URL_SOURCE = Bun.fileURLToPath(new URL('../shared/url', import.meta.url))
 /**
  * 30.26 — each of `addresses` as a key of abide's `Routes`, and 23.9, 30.3 — a page route's params
  * narrowed where its matcher is an alternation of literals, which is the one matcher a type can say.
+ * `routes` may be every build's, a pattern among them twice.
  */
 export function routesDeclaration(
     addresses: readonly string[],
@@ -27,7 +28,14 @@ export function routesDeclaration(
             if (literals === undefined) continue
             members += ` ${JSON.stringify(segment.name)}${segment.kind === 'optional' ? '?' : ''}: ${literals};`
         }
-        if (members !== '') narrowed.set(route.pattern, `{${members} }`)
+        // 30.26 — ONE PATTERN, TWO BUILDS: where their matchers narrow it differently, or one does
+        // not, the literal takes what either build's page does.
+        const declared = members === '' ? 'true' : `{${members} }`
+        const before = narrowed.get(route.pattern)
+        narrowed.set(
+            route.pattern,
+            before === undefined || before === declared ? declared : 'true',
+        )
     }
     let keys = ''
     for (const route of addresses)

@@ -75,8 +75,8 @@ type Narrowed<P extends string> = P extends keyof Routes
     : unknown
 
 /**
- * 30.26 — the route literals an app files its pages under, which `abide check` declares for the app
- * it checks. Where nothing declared them any literal is taken, so a plain `tsc` still compiles.
+ * 30.26 — the route literals an app files its pages under, in every build of it, which `abide check`
+ * declares. Where nothing declared them any literal is taken, so a plain `tsc` still compiles.
  */
 // Filled by declaration merging, per app — each literal to `true`, or to the params it narrows (23.9)
 export interface Routes {}

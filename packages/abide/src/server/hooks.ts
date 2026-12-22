@@ -17,6 +17,7 @@ import { build } from '#shared/build.ts'
 import type { Build, Platform } from '#shared/BUILDS.ts'
 import { type Failed, isFailed } from '#shared/Failed.ts'
 import { isAbort } from '#shared/isAbort.ts'
+import type { Lane } from '#shared/Lane.ts'
 import { namedLogger } from '#shared/log.ts'
 import type { Rung } from '#shared/Middleware.ts'
 import type { Principal } from '#shared/principal.ts'
@@ -33,23 +34,6 @@ import type { Schema } from '#shared/Schema.ts'
 import { invalidateConfig } from './config.ts'
 import type { LauncherOptions } from './launcherOptions.ts'
 import { currentRequestScope } from './requestScope.ts'
-
-/**
- * What answers a request, by the lane the app sends it down. 37.19.
- *
- * One per arm of `answerRequest`'s dispatch: a page (and every address no route answers), an app's
- * handler, a public file, the three surfaces of abide's own a gate decides about one by one, the
- * socket mux's upgrade, and the rest of `/__abide`, the handlers abide mounts among it.
- */
-export type Lane =
-    | 'page'
-    | 'handler'
-    | 'file'
-    | 'openapi'
-    | 'mcp'
-    | 'bridge'
-    | 'socket'
-    | 'abide'
 
 /** What an app rung is handed: the request, and what answers it (37.19). */
 export type AppContext = { request: Request; lane: Lane }

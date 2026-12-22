@@ -47,11 +47,11 @@ const native: number = 'macos'
     ])
 }, 60_000)
 
-// 38.328 — A `.ts` UNDER A PLATFORM DIRECTORY IS CHECKED IN THAT BUILD ALONE: the web build's rpc file
-// is held to the web build's routes, and the native build's test to the props of the component beside
-// it. THE REVERT: drop the `isBuild(platform) && platform !== app.build` skip from `diagnoseSources`;
-// the native pass holds `callback.rpc.ts` to its own routes (2345), and the web pass types
-// `Editor.test.ts` with no `Editor.abide` lowered, its `focus` an implicit any (7006).
+// 38.328 — A `.ts` UNDER A PLATFORM DIRECTORY IS CHECKED IN THAT BUILD ALONE: the native build's test
+// is held to the props of the component beside it. THE REVERT: drop the `isBuild(platform) && platform !== app.build` skip from `diagnoseSources`;
+// the web pass types `Editor.test.ts` with no `Editor.abide` lowered, its `focus` an implicit any
+// (7006). The native pass reading `callback.rpc.ts` no longer refuses its `url`, every build's pages
+// being every pass's routes (30.26).
 test('a .ts under a platform directory is typed in that build alone — 38.328', async () => {
     const app = appFixture({
         'package.json': JSON.stringify({
@@ -85,4 +85,34 @@ test('saves', async () => {
             `${finding.path.slice(app.length + 1)}:${finding.line} ${finding.code}`,
         )
     expect(found).toEqual([])
+}, 60_000)
+
+// 30.26 — A LINK NAMES A PAGE OF ANY BUILD OF THE APP: a shared file's `url('/download')`, a page only
+// `web/` has, typechecks in the Mac build's pass as in the web build's, and a literal no build files
+// a page under is still refused, once. THE REVERT: hand `diagnose` the build's own layout rather than
+// `linkableIn`'s union; the Mac pass refuses `/download` in both files, 3 findings where 1 is due.
+test("a link to another build's page checks in every build — 30.26", async () => {
+    const app = appFixture({
+        'package.json': JSON.stringify({
+            name: 'check-builds-links',
+            type: 'module',
+        }),
+        'index.abide': `<script>
+import { url } from '@abide/abide'
+const download = url('/download')
+const gone = url('/gone')
+</script>
+<a href={download}>{gone}</a>`,
+        'lib/links.ts': `import { url } from '@abide/abide'
+export const downloadLink = url('/download')
+`,
+        'web/download.abide': '<p>download</p>',
+        'macos/settings.abide': '<p>settings</p>',
+    })
+    const found: string[] = []
+    for (const finding of await checkApp(app))
+        found.push(
+            `${finding.path.slice(app.length + 1)}:${finding.line} ${finding.code}`,
+        )
+    expect(found).toEqual(['index.abide:4 2345'])
 }, 60_000)

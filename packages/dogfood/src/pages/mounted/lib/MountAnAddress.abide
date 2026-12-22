@@ -1,0 +1,9 @@
+<script>
+import { mounted, reactive } from '@abide/abide'
+
+let address = reactive('/__abide/health')
+</script>
+
+<input aria-label="Address" bind:value={address}>
+<p>Root: <code>{mounted('/')}</code></p>
+<p>Served at: <a href={mounted(address)}><code>{mounted(address)}</code></a></p>

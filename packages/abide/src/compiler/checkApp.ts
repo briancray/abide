@@ -9,6 +9,7 @@ import {
     type AppChecker,
     compiled,
     compiledSources,
+    linkableIn,
     openChecker,
 } from './compileApp.ts'
 import { abideImportsOf } from './componentGraph.ts'
@@ -68,7 +69,7 @@ export async function checkSource(
     text: string,
     held: (path: string) => string | undefined = () => undefined,
 ): Promise<Diagnosis[]> {
-    const { session, root } = checker
+    const { root } = checker
     // 23.34 — the build a file in a build's directory is in; a shared file is in every build, and
     // one under a directory no build serves is read as the default build reads it (23.41).
     const platform = platformOf(relative(root, path))
@@ -141,7 +142,7 @@ export async function checkSource(
     if (own.length > 0)
         await compiledSources(
             layout,
-            session,
+            checker,
             own,
             [...beside, ...parseSources(unparsed, diagnostics)],
             diagnostics,
@@ -182,7 +183,11 @@ export async function lowerApp(
             sources.push({ ...source, ...parsed, quiet: true })
     }
     const read = await readSources(checker.session, sources, diagnostics)
-    await checker.session.diagnose(read, layout, false)
+    await checker.session.diagnose(
+        read,
+        { ...layout, ...(await linkableIn(checker)) },
+        false,
+    )
 }
 
 /** Whether a `.abide` an editor holds calls `onConfig`, where its text parses. */

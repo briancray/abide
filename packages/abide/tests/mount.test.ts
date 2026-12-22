@@ -7,14 +7,14 @@ import { lastLinePrinted, serveApp } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const PAGE = `<script>
-import { reactive, url } from '@abide/abide'
+import { mounted, reactive, url } from '@abide/abide'
 import getInvoice from '#src/invoices/getInvoice.rpc.ts'
 import '#src/lib/face.css'
 
 const invoice = reactive(() => getInvoice({ id: '4' }))
 </script>
 
-<main><a id="home" href={url('/')}>home</a><a id="link" href={url('/invoices/[id]', { id: 4 })}>four</a><p id="total">{invoice.total}</p></main>`
+<main><a id="home" href={url('/')}>home</a><a id="link" href={url('/invoices/[id]', { id: 4 })}>four</a><a id="own" href={mounted('/__abide/handlers/lib/Own/own')}>own</a><p id="total">{invoice.total}</p></main>`
 
 let base = ''
 let stop = (): void => {}
@@ -174,6 +174,16 @@ test('the root layout and the stylesheet name a public file under the mount — 
     const resolved = new URL(face, `${base}${sheet}`)
     expect(resolved.pathname).toBe('/docs/fonts/face.woff2')
     expect(await (await Bun.fetch(resolved)).text()).toBe('a face')
+})
+
+// 19.35 — AN ADDRESS `url` CANNOT TYPE, MOUNTED BY NAME: a handler's address under `/__abide`, written
+// by the page with `mounted` from `@abide/abide` rather than the mount spelled out. THE REVERT: have
+// `mounted` answer the address as handed; the link reads `/__abide/handlers/lib/Own/own`, off the mount.
+test('mounted resolves an address against the mount — 19.35', async () => {
+    const html = await (await Bun.fetch(`${base}/docs`)).text()
+    expect(html).toContain(
+        '<a id="own" href="/docs/__abide/handlers/lib/Own/own">own</a>',
+    )
 })
 
 // 19.17 — THE ROOT BELOW A MOUNT IS THE BARE MOUNT: `url('/')` writes `/docs`, and `/docs/` is sent

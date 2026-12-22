@@ -153,6 +153,8 @@ export {
     virtualList,
 } from './virtualList.ts'
 export type { Middleware } from './Middleware.ts'
+// 37.19 — what answers a request, as a `Middleware`'s context names it.
+export type { Lane } from './Lane.ts'
 export type { Params } from './matchRoute.ts'
 // 38.88 — a native app's menu items, and the hook a route's layouts and page file them with.
 export {
@@ -378,4 +380,6 @@ export {
     type Routes,
     url,
 } from './url.ts'
+// 19.35 — an address `url` cannot type, resolved against the mount as `url` resolves one.
+export { mounted } from './mount.ts'
 export { validateJson } from './validateJson.ts'

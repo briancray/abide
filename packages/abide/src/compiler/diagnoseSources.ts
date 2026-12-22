@@ -47,7 +47,7 @@ export type DiagnosedSource = Omit<ReadSource, 'quiet'> &
  * editor's page imports, which is there for the props the page is held to (33.4).
  *
  * `app` is the app the sources are checked in (`appLayout`): its route table, which `url`'s
- * literal is held to (30.26), its rpc files, which type `Config` (27.13), and its build, whose
+ * literal is held to (30.26) and is every build's, its rpc files, which type `Config` (27.13), and its build, whose
  * platform directory's `.ts` are checked and no other build's (23.34). A source placed
  * as a page or a layout carries its `kind` and `route`, which its `route.params` is typed by (23.9).
  *
@@ -122,8 +122,8 @@ export async function diagnoseSources(
 
     // 27.13 — where the declaration for a checker that is not abide's is written (`ShadowHost.open`).
     const configPath = `${buildDirectory(within)}/${CONFIG_DECLARATION}`
-    // 30.26 — THE APP'S ROUTE TABLE, which `url`'s literal is held to: every page the build
-    // routes, declared into abide's own `Routes`. A module rather than a script, since only a
+    // 30.26 — THE APP'S ROUTE TABLE, which `url`'s literal is held to: every page any build of the
+    // app routes (`linkableIn`), declared into abide's own `Routes`. A module rather than a script, since only a
     // module augments one.
     host.write(
         `${host.canonical(within)}/${ROUTES_DECLARATION}`,
@@ -176,7 +176,7 @@ export async function diagnoseSources(
             }
             const standing = scripts ? host.packageRoots(project, within) : []
             // 38.328 — A `.ts` UNDER ANOTHER BUILD'S DIRECTORY IS THAT BUILD'S, checked when it is: here
-            // it would be held to this build's routes and import none of that build's components.
+            // it would import none of that build's components.
             const below = `${host.canonical(within)}/`
             for (const path of standing) {
                 const platform = path.startsWith(below)
