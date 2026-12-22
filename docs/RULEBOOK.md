@@ -8411,8 +8411,8 @@ until a run ends without throwing.
 `nextRun` MUST be null while it is not.
 
 54.19 A `job`'s work MUST be handed the input the `Job.run` that started it was called with, and
-`undefined` where a look started it, and beside it, as its options' `signal`, the run's signal, which MUST be one aborted where 7.20's is, and where `Job.stop`
-is called.
+`undefined` where a look started it, and beside it, as its options' `signal`, the run's signal, which MUST be one aborted where 7.20's is, where `Job.stop`
+is called, and where 54.44 says.
 
 54.20 `Job.stop` MUST settle once a run in flight has ended, and a `job` it stopped MUST start no
 run, from a look or from `Job.run`, and MUST hold `nextRun` null.
@@ -8495,6 +8495,14 @@ job's status as `progress`, which MUST be `undefined` while no run is going and 
 until that run first reports, and a report made once its run has ended MUST write nothing.
 
 54.43 A `job` given `throttle` MUST write its status at that pace, as 5.24 paces a `memo`'s owner.
+
+54.44 A run of a `job` MUST be aborted where the signal in the options the `Job.run` that started it
+was called with aborts — for a run calls joined under 54.13, once that signal has aborted for every
+call joined to it, as 57.13 ends a `pipe`'s joined item; a `Job.run` given no signal, and a look,
+MUST keep the run from being aborted so.
+
+54.45 A `Job.run` whose signal aborts before the run it started or joined ends MUST reject with that
+signal's reason, and one whose signal has already aborted MUST start no run and join none.
 
 # 55. Worker files
 
