@@ -1,0 +1,42 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+</script>
+
+<Doc
+    seeAlso={['/native-app/pending-update', '/app/on-launcher', '/app/on-error']}
+    tests={[
+        {
+            path: 'packages/abide/tests/refusedUpdate.test.ts',
+            from: [
+                "test('refusedUpdate holds why the last update was refused, and nothing on a server — 38.352'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/nativeUpdater.test.ts',
+            from: [
+                "'an update a read-only folder cannot take is refused naming the folder — 38.143'",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Tell people why the app is not updating">
+        <p>An app opened from a disk image cannot replace itself, so it refuses every update. The
+            value is the reason, <code>undefined</code> again once a check goes through, and always
+            <code>undefined</code> in a browser.</p>
+        <Code language="abide" caption="abide" code={`
+            <script>
+            import { refusedUpdate } from '@abide/abide'
+            </script>
+
+            {#if refusedUpdate}
+                <p class="status" role="status">
+                    This app cannot update itself.
+                    Move it to Applications and open it again.
+                    <small>{refusedUpdate}</small>
+                </p>
+            {/if}
+        `} />
+    </Section>
+</Doc>

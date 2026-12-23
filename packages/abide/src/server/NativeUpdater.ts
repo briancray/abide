@@ -232,7 +232,8 @@ export class NativeUpdater {
                 app: `${staging}/${unzipped}`,
             }
         } catch (thrown) {
-            await rm(staging, { recursive: true, force: true })
+            // On a volume that is read-only this fails as the unpacking did, and the reason said is that one's.
+            await rm(staging, { recursive: true, force: true }).catch(() => {})
             // What was staged before was unpacked where this one failed to be.
             if (this.staged !== undefined) {
                 this.staged = undefined

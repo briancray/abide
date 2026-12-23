@@ -283,6 +283,14 @@ const WRITTEN: readonly {
                 tagline: 'A staged update, a restart away.',
             },
             {
+                route: '/native-app/refused-update',
+                title: '`refusedUpdate`',
+                description:
+                    'Show why the native app turned its last update away, so the person at it can fix it.',
+                where: 'browser',
+                tagline: 'Why an update did not take.',
+            },
+            {
                 route: '/native-app/on-menu',
                 title: '`onMenu`',
                 description:

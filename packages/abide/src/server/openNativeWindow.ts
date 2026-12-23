@@ -73,16 +73,19 @@ const ZOOM_BUTTON = 2
 export type LauncherThread = {
     /** The address of the app the window shows, `undefined` while it shows the launcher. */
     shown: string | undefined
-    /** 38.142 — `undefined` where nothing is checked for; `onStaged` is the window's to set. */
+    /** 38.142 — `undefined` where nothing is checked for; `onStaged` and `onRefused` are the window's to set. */
     updates:
         | {
               staged: Staged | undefined
+              /** 38.352 — why the last update read was refused. */
+              refused: string | undefined
               /** 38.292, 38.330 — whether the feed is offered, so the `update` item stands. */
               offered: boolean
               check(): Promise<Checked>
               /** The Mac woke, or the app came to the front: a check where one is due. */
               nudge(): void
               onStaged: () => void
+              onRefused: () => void
           }
         | undefined
     /** 38.74. */
@@ -598,8 +601,10 @@ export function openNativeWindow(
             true,
         )
         updateBridge ??= scriptHandler('AbideUpdateBridge', (asked) => {
-            if (asked === 'ask') tellPage()
-            else if (asked === 'install' && updates?.staged !== undefined)
+            if (asked === 'ask') {
+                tellPage()
+                tellRefused()
+            } else if (asked === 'install' && updates?.staged !== undefined)
                 restart()
         })
         send(
@@ -695,16 +700,21 @@ export function openNativeWindow(
                   }
         tellPages('update', detail)
     }
+    // 38.352 — and its `refusedUpdate`.
+    const tellRefused = (): void =>
+        tellPages('update-refused', updates?.refused ?? null)
     const checkForUpdates =
         updates === undefined
             ? undefined
             : updateChecker(window, appName, version, updates, front, restart)
     launcher.onOffered = () => showMenu(shownMenu)
-    if (updates !== undefined)
+    if (updates !== undefined) {
         updates.onStaged = () => {
             showMenu(shownMenu)
             tellPage()
         }
+        updates.onRefused = tellRefused
+    }
     connectPage(view)
     send(
         controller,

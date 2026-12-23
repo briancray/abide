@@ -1588,6 +1588,18 @@ const DRAWN: Readonly<Record<string, string>> = {
         rect(26, 60, 108, 18, 'fill-signal/20', 9) +
         on(34, 67, 50, 4, 2) +
         rect(100, 63, 28, 12, 'fill-signal', 6),
+    '/native-app/refused-update':
+        box(14, 10, 132, 76) +
+        rect(14, 10, 132, 14, 'fill-ink/10', 4) +
+        dot(24, 17, 2.5, 'fill-ink/30') +
+        dot(32, 17, 2.5, 'fill-ink/30') +
+        dot(40, 17, 2.5, 'fill-ink/30') +
+        text(26, 36, 70) +
+        text(26, 48, 54) +
+        rect(26, 58, 108, 22, 'fill-signal/20', 4) +
+        dot(36, 69, 4, 'fill-signal') +
+        on(46, 63, 64, 4, 2) +
+        text(46, 72, 48),
     '/native-app/on-menu':
         rect(8, 12, 144, 14, 'fill-raised stroke-rule', 3) +
         text(16, 17, 14) +

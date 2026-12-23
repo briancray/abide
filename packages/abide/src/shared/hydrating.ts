@@ -1,6 +1,6 @@
 // 41.32 — A VALUE WHOSE SERVER ANSWER IS A STAND-IN ANSWERS AS THE SERVER DID WHILE THE PAGE
-// HYDRATES, and is written with the browser's answer once it has. `media`, `online`, `pendingUpdate`
-// and the visitor's time zone are such values: the server cannot know the viewport, the connection, a
+// HYDRATES, and is written with the browser's answer once it has. `media`, `online`, `pendingUpdate`,
+// `refusedUpdate` and the visitor's time zone are such values: the server cannot know the viewport, the connection, a
 // staged update or the zone, so an `{#if}` choosing by any would pick another arm than the server painted, and 41.24
 // rebuild it with a warning meant for a mismatch nobody intended. An event that lands while the page
 // hydrates goes through the same hold (`hydratedValue`'s write) — hydration awaits its route's modules, so

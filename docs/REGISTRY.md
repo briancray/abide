@@ -88,6 +88,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `src/lib/Cargo.toml` | A Rust crate whose library both builds carry. | 38.306, 38.313, 38.314, 38.315 |
 | `src/lib/**/*.rs` | A Rust source of that crate, whose public functions a server module imports by name. | 38.302, 38.303, 38.304, 38.305, 38.307, 38.308, 38.309, 38.310, 38.311, 38.312, 38.350, 38.351 |
 | `src/public/icon-menubar.png` | The file answered at `/icon-menubar.png`, and the menu bar extra's icon. | 36.10, 38.166 |
+| `src/public/icon-menubar-dev.png` | The menu bar extra's icon under `abide dev --macos`, in place of `icon-menubar.png`. | 38.353 |
 | `src/layout.abide` | The root layout, whose `<script server>` is the app's own, and whose `<html>` is the document its pages are served in. | 35.15, 35.16, 35.17, 37.1, 37.3, 39.4 |
 | `**/error.abide` | The page a refusal renders in. | 35.2, 35.3, 35.14, 35.18, 35.25 |
 | `**/node_modules/**/*.abide` | A component a dependency ships as source, compiled with the app that imports it. | 34.23, 34.24, 34.25, 34.26, 34.27, 38.99 |
@@ -1507,6 +1508,12 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `StagedUpdate` | `class StagedUpdate { version: string; required: boolean; notes: string \| undefined }` | What `pendingUpdate` holds. | 38.146, 38.148 |
 | `StagedUpdate.install` | `() => void` | Restarts the native app into the update. | 38.144, 38.145 |
 | `UpdateFeed` | `{ version: string; file: string; sha256: string; required: boolean; notes: string \| null; signature: string }` | The signed feed `abide build` writes beside the zipped `.app`, which a native app reads its update from. | 38.143, 38.146, 38.147 |
+
+## `refusedUpdate`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `refusedUpdate` | `Reactive<string \| undefined>` | Why the native app refused the last update it read, for a page to say. | 38.143, 38.352, 41.32 |
 
 ## `onMenu`
 

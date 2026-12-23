@@ -7,7 +7,12 @@ import Section from '#src/lib/Section.abide'
 </script>
 
 <Doc
-    seeAlso={['/app/on-launcher', '/native-app/is-native', '/cli/commands']}
+    seeAlso={[
+        '/native-app/refused-update',
+        '/app/on-launcher',
+        '/native-app/is-native',
+        '/cli/commands',
+    ]}
     tests={[
         {
             path: 'packages/abide/tests/pendingUpdate.test.ts',

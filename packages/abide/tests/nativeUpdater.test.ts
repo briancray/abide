@@ -4,7 +4,7 @@
 // 38.78, 38.87 — the one real `.app` below, and the names `abide build` gives it.
 
 import { afterAll, expect, test } from 'bun:test'
-import { rm } from 'node:fs/promises' // bun exposes no removal of its own
+import { chmod, rm } from 'node:fs/promises' // bun exposes no mode change or removal of its own
 import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
 import { spawned } from '@abide/harness/gate'
@@ -344,6 +344,33 @@ test('every check writes one line naming what it found — 38.142', async () => 
         '1.0.0: unreachable http://127.0.0.1:9/updates/latest.json could not be read',
     )
 })
+
+// THE REVERT: let the clean-up after a failed unpacking throw, and the reason is its own, naming no app.
+test.skipIf(!ON_MAC)(
+    'an update a read-only folder cannot take is refused naming the folder — 38.143',
+    async () => {
+        const key = await newUpdateKey()
+        const host = await published('1.1.0', key)
+        using _ = host.server
+        const { app, updater, told } = await installed(
+            '1.0.0',
+            host.update,
+            key,
+        )
+        const folder = app.slice(0, app.lastIndexOf('/'))
+        // A staging folder left there, which a folder nothing can be written to will not let go of.
+        await Bun.write(`${app}.update/left`, '')
+        await chmod(folder, 0o555)
+        try {
+            expect(outcome(await updater.check())).toStartWith(
+                `refused: the update could not be unpacked beside ${app}: `,
+            )
+            expect(told).toEqual([])
+        } finally {
+            await chmod(folder, 0o755)
+        }
+    },
+)
 
 test('a feed that cannot be reached stages nothing and is not a refusal — 38.142', async () => {
     const key = await newUpdateKey()

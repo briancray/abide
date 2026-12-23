@@ -4848,6 +4848,14 @@ left them, and a file no such build read as a module exporting nothing.
 38.351 A checker that runs the content mapper 38.346 names MUST type a `.swift` or `.rs` file afresh
 where the package or crate of the app its tsconfig stands in has been built since it last did.
 
+38.352 `refusedUpdate` MUST hold why the native app refused the last update it read (38.143) in the
+page its window or the menu bar extra's panel shows, until a read finds an update to stage or none
+newer, and MUST be `undefined` on a server and in a page neither shows.
+
+38.353 The window `abide dev --macos` opens MUST draw the menu bar extra from the public file at
+`/icon-menubar-dev.png` as a template image, ahead of the files 38.166 names, and the native app
+`abide build` writes MUST NOT draw it from that file.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
@@ -5265,9 +5273,9 @@ markup.
 markup is built, and a load a component set up later, one only a pending value places, MAY have it
 choose another arm at hydration under 41.24.
 
-41.32 While a page hydrates, `online`, `media`, `pendingUpdate` and the visitor's zone (52.45) MUST
-answer as the server does, and once it has hydrated each MUST be written with the browser's answer,
-so an arm that answer changes is swapped as an update and not under 41.24.
+41.32 While a page hydrates, `online`, `media`, `pendingUpdate`, `refusedUpdate` and the visitor's zone
+(52.45) MUST answer as the server does, and once it has hydrated each MUST be written with the
+browser's answer, so an arm that answer changes is swapped as an update and not under 41.24.
 
 41.33 An `Rpc` call answering a stream whose run had closed when `render` built the markup from it
 MUST hold every chunk of that run, its run closed, as hydration adopts the page.
@@ -6025,6 +6033,13 @@ app MUST relay nothing, and say so on stderr.
 44.127 A request the network listener (38.340) receives MUST NOT read as from the native app's
 window, whatever credential it carries.
 
+44.128 A bridge whose Claude Code exits refusing the `auto` permission mode MUST fail the turn saying
+to update Claude Code.
+
+44.129 `provider.claudeCode.permit` given `answers` MUST run an `AskUserQuestion` prompt it allows with
+them added to the input the event named as its `answers`, and MUST refuse 400 for a prompt of any
+other tool; a bridge MUST NOT add them to any other tool's input.
+
 # 45. Offline
 
 45.1 Where `ABIDE_OFFLINE` is on, a page `abide build` built MUST register the worker
@@ -6032,13 +6047,6 @@ window, whatever credential it carries.
 
 45.2 The worker `ABIDE_OFFLINE` turns on MUST be served below `/__abide`, and MUST be allowed the
 scope of the app's mount.
-
-44.128 A bridge whose Claude Code exits refusing the `auto` permission mode MUST fail the turn saying
-to update Claude Code.
-
-44.129 `provider.claudeCode.permit` given `answers` MUST run an `AskUserQuestion` prompt it allows with
-them added to the input the event named as its `answers`, and MUST refuse 400 for a prompt of any
-other tool; a bridge MUST NOT add them to any other tool's input.
 
 45.3 The worker `ABIDE_OFFLINE` turns on MUST save an answer to a page, or to any other `GET` of the
 app's own origin, only where its `cache-control` lets a private cache store it and names
@@ -8378,6 +8386,9 @@ cannot read.
 is bound to loads a document its own document cannot read from, and a build MUST NOT carry the
 check.
 
+53.116 `chat` MUST allow a permission prompt `reply` answers, through `permit` with the prompt's id and
+the `answers` given, and MUST do nothing where 53.38 disables the prompt's buttons.
+
 # 54. Guards, fetches and jobs
 
 ## Rungs
@@ -8386,9 +8397,6 @@ check.
 `SignedOut`, at status 401, and MUST hand any other caller to `next`.
 
 54.2 `authorize` MUST answer a caller whose `principal.resolved` is not authenticated as
-53.116 `chat` MUST allow a permission prompt `reply` answers, through `permit` with the prompt's id and
-the `answers` given, and MUST do nothing where 53.38 disables the prompt's buttons.
-
 `signedIn` does, before it reads anything else of it.
 
 54.3 `authorize` given an object MUST admit a caller whose `principal.resolved` holds it as 13.12

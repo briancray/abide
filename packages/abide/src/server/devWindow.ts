@@ -14,6 +14,7 @@ import {
     DEV_WINDOW_ADDRESS,
 } from '#shared/ADDRESSES.ts'
 import { messageOf } from '#shared/messageOf.ts'
+import { DEV_MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
 
 import { DEV_WINDOW_HEADER } from './DEV_WINDOW_HEADER.ts'
 import { reportUnexpected } from './hooks.ts'
@@ -33,7 +34,7 @@ if (Bun.isMainThread)
     await openWindow(
         given.name,
         given.version,
-        await menuBarIcon(new Map(given.icons)),
+        await menuBarIcon(new Map(given.icons), DEV_MENU_BAR_ICONS),
     )
 else {
     // 38.301 — the listener holds the app, so it does what the Develop menu asks.
