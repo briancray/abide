@@ -6064,7 +6064,7 @@ as `agent` the agent of the bridge paired, and `undefined` while none is.
 and otherwise the first installed of Claude Code, Codex and Antigravity, on the `PATH` the app runs with.
 
 44.136 A link 44.40 mints MUST say that its bridge release runs each agent 44.130 names, and a bridge
-opening a link that does not say so MUST offer and run Claude Code alone, save where 44.89 runs a
+opening an `abide-bridge` link that does not say so MUST offer and run Claude Code alone, save where 44.89 runs a
 checkout.
 
 44.137 A bridge opening an `abide-bridge` link MUST look for each agent as the link opens, on the `PATH`
