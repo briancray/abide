@@ -1,5 +1,18 @@
 # @abide/abide
 
+## 0.176.0
+
+### Minor Changes
+
+- e82fcf9: A machine nobody logs in on can call the web build as itself. `principal.seal(claims, { ttl })` answers a seal for a NAS or a server, which it sends as its bearer once `ABIDE_WEB_SEAL` holds it (RULEBOOK 26.38, 38.357). The seal goes to the web build at `APP_URL` alone, is never renewed (26.40), and is turned away by your `onPrincipal`, which sealing needs (26.39).
+  
+  `trustedIdentity` takes a host name among its `proxies`: `proxies: ['gateway.internal']` is looked up at most once a minute, and keeps its last addresses while DNS is down (54.46, 54.47). An entry that is no address, subnet or host name now throws (54.48).
+- 04d209b: The Mac app opens the page a URL names. Register a scheme with `CFBundleURLTypes` in `src/macos/lib/Info.plist`, and `notes:///notes/7` brings the app's window to the front on `/notes/7`, whether the app was running or the link launched it (RULEBOOK 38.355). A link reaches the app's own pages alone: never another origin, nor an address under `/__abide` (38.356).
+
+### Patch Changes
+
+- 6cc6d76: An app behind a proxy that takes https off names its own origin as https. List the address the browser uses, `APP_ORIGINS=https://nas.local`, and a request the proxy hands over as `http://nas.local` is read as that one, so a Linux build's bridge pairing link names a site the bridge opens (RULEBOOK 36.27). No forwarded header is read.
+
 ## 0.175.0
 
 ### Minor Changes
