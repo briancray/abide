@@ -391,9 +391,20 @@ export function tlsFiles(): { cert: string; key: string } | undefined {
     return cert === undefined || key === undefined ? undefined : { cert, key }
 }
 
-/** Whether `APP_URL` or `APP_ORIGINS` lists `origin`. 36.23, 38.344. */
-export function isListedOrigin(origin: string): boolean {
-    return listedOrigins().has(origin)
+/**
+ * The origin `APP_URL` or `APP_ORIGINS` lists for a request naming `requested`, or `undefined` where
+ * neither lists one. 36.23, 36.27, 38.344.
+ *
+ * 36.27 — A PROXY TAKING HTTPS OFF hands the app plain http under the host the browser asked for, so
+ * the same host listed as https is the origin the browser is at. Read off what the app lists and
+ * never off `x-forwarded-proto`, which any caller can write.
+ */
+export function listedOrigin(requested: string): string | undefined {
+    const listed = listedOrigins()
+    if (listed.has(requested)) return requested
+    if (!requested.startsWith('http:')) return undefined
+    const secured = `https:${requested.slice('http:'.length)}`
+    return listed.has(secured) ? secured : undefined
 }
 
 /**
@@ -422,20 +433,23 @@ function declaredString(field: string): string | undefined {
 }
 
 /**
- * The app's own origin for the request at `url`: the request's where `APP_URL` or `APP_ORIGINS`
- * lists it or no `APP_URL` is declared, and `APP_URL`'s where not. 36.2, 36.24.
+ * The app's own origin for the request at `url`: the one `APP_URL` or `APP_ORIGINS` lists for it, else
+ * `APP_URL`'s, and the request's where no `APP_URL` is declared. 36.2, 36.24, 36.27.
  */
 export function ownOrigin(url: URL | string): string {
     const requested = (typeof url === 'string' ? new URL(url) : url).origin
-    const base = appUrl(build())
-    return base === undefined || listedOrigins().has(requested)
-        ? requested
-        : base.origin
+    return listedOrigin(requested) ?? appUrl(build())?.origin ?? requested
 }
 
 /** Whether `origin` is one of the app's own for the request at `url`. 36.2, 36.24. */
 export function isOwnOrigin(origin: string, url: URL | string): boolean {
-    return origin === ownOrigin(url) || listedOrigins().has(origin)
+    if (origin === ownOrigin(url) || listedOrigins().has(origin)) return true
+    // 36.2 — with no `APP_URL` the request's own is one too, beside the https one 36.27 reads it as: the
+    // same host may be served over plain http as well.
+    return (
+        appUrl(build()) === undefined &&
+        origin === (typeof url === 'string' ? new URL(url) : url).origin
+    )
 }
 
 // 36.2, 16.10 — THE MOUNT IS `APP_URL`'s PATH, trailing slash dropped, and the root where there is

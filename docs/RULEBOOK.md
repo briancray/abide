@@ -3473,15 +3473,19 @@ out — and MUST report a failed send on stderr once until a send succeeds, and 
 `APP_URL`'s, and `https` where no `APP_URL` is declared.
 
 36.24 The app's own origin for a request MUST be the request's where 36.2 admits it, and `APP_URL`'s
-where not.
+where not, save as 36.27 reads one.
 
 36.25 In a build other than the web build, `APP_URL` MUST name the public app alone: the build's own
 origin, for 36.2 and 36.24, and its mount, for 19.17 and 37.20, MUST be, in the Mac build, the
 loopback address it is served at, and for a request the network listener (38.340) receives and every
-request of the Linux build, the origin that request names, with no mount.
+request of the Linux build, the origin that request names, save as 36.27 reads it, with no mount.
 
 36.26 `APP_LOGIN_URL` MUST be read as written where it is a URL, and as an address below the app's
 mount on its own origin where it is a path.
+
+36.27 The app's own origin for a request over http MUST be the https origin of the same host and port
+where `APP_URL` or `APP_ORIGINS` lists that one and neither lists the request's, in every build and
+whatever the request's headers say of the scheme it was sent over.
 
 # 37. Lifecycle hooks
 
@@ -4821,7 +4825,7 @@ seal's cookie in any answer while it serves plain http (38.341).
 
 38.344 The network listener (38.340) MUST refuse 421, naming this clause, a request whose `host`
 names no address of this machine's interfaces, not this machine's local host name, and no origin
-`APP_ORIGINS` lists.
+`APP_ORIGINS` lists, one 36.27 reads included.
 
 38.345 `abide lsp` MUST answer a completion at an identifier in a script or an expression with the
 names the text it last checked holds in scope there, save every name abide's lowering declares.

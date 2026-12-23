@@ -5,7 +5,7 @@
 import { hostname, networkInterfaces } from 'node:os' // bun exposes neither the interfaces' addresses nor the host name
 
 import { bearerOf } from './bearerOf.ts'
-import { isListedOrigin } from './config.ts'
+import { listedOrigin } from './config.ts'
 import { cookieOf } from './cookieOf.ts'
 import type { ListenerGuard } from './createApp.ts'
 import { dropWindowCredential } from './nativeWindow.ts'
@@ -52,7 +52,8 @@ function answersTo(request: Request, secure: boolean): boolean {
     if (host === null) return false
     const parsed = URL.parse(`http://${host}`)
     if (parsed === null) return false
-    if (isListedOrigin(`${secure ? 'https' : 'http'}://${host}`)) return true
+    if (listedOrigin(`${secure ? 'https' : 'http'}://${host}`) !== undefined)
+        return true
     const name = parsed.hostname.toLowerCase()
     // `URL` keeps an IPv6 host in brackets
     const address = name.startsWith('[') ? name.slice(1, -1) : name

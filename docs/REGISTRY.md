@@ -126,8 +126,8 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | Name | Type | Meaning | Rules |
 | --- | --- | --- | --- |
 | `PORT` | `number` | The listen port. | 36.1, 38.63, 38.64 |
-| `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 19.17, 38.279, 38.285, 38.292, 38.294, 38.318, 38.330 |
-| `APP_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24, 38.344 |
+| `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 36.27, 19.17, 38.279, 38.285, 38.292, 38.294, 38.318, 38.330 |
+| `APP_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24, 36.27, 38.344 |
 | `APP_TLS_CERT` | `string \| null` | The path of the certificate a served build and the native app's network listener serve https with. | 38.341 |
 | `APP_TLS_KEY` | `string \| null` | The path of that certificate's private key. | 38.341 |
 | `APP_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.30, 36.26 |

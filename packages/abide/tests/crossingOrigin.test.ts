@@ -57,6 +57,46 @@ test('APP_ORIGINS lists more own origins, a bare host taking APP_URL scheme — 
     }
 })
 
+// 36.27 — BEHIND A PROXY THAT TAKES HTTPS OFF, the request names http and the browser is at https: the
+// same host listed as https is the own origin, in a build where `APP_URL` names another app too. THE
+// REVERT: drop the `secured` arm of `listedOrigin`; the Linux build answers `http://nas.local`.
+test('a host listed as https is the own origin of a request a proxy hands over as http — 36.27', () => {
+    const before = process.env.ABIDE_BUILD
+    process.env.APP_URL = 'https://app.test'
+    process.env.APP_ORIGINS =
+        'https://nas.local,https://both.local,http://both.local'
+    try {
+        for (const build of ['linux', 'web']) {
+            process.env.ABIDE_BUILD = build
+            config.invalidate()
+            const proxied = 'http://nas.local/record'
+            expect(ownOrigin(proxied)).toBe('https://nas.local')
+            expect(crossingOrigin('https://nas.local', proxied)).toBeNull()
+            // Listed as http too, it is what it says it is.
+            expect(ownOrigin('http://both.local/')).toBe('http://both.local')
+        }
+        process.env.ABIDE_BUILD = 'linux'
+        config.invalidate()
+        // The same machine at a port of its own, which nothing lists, stays plain http.
+        const direct = 'http://nas.local:3001/record'
+        expect(ownOrigin(direct)).toBe('http://nas.local:3001')
+        expect(crossingOrigin('http://nas.local:3001', direct)).toBeNull()
+        // 36.2 — a page the same host serves over plain http still calls its own app.
+        expect(
+            crossingOrigin('http://nas.local', 'http://nas.local/record'),
+        ).toBeNull()
+        expect(
+            crossingOrigin('http://evil.test', 'http://nas.local/record'),
+        ).toBe('http://evil.test')
+    } finally {
+        delete process.env.APP_URL
+        delete process.env.APP_ORIGINS
+        if (before === undefined) delete process.env.ABIDE_BUILD
+        else process.env.ABIDE_BUILD = before
+        config.invalidate()
+    }
+})
+
 // 36.25 — THE NATIVE BUILD IS SERVED AT ITS LOOPBACK, whatever `APP_URL` names: there it is the
 // public app the native one calls, never its own origin or mount. THE REVERT: read `APP_URL` in
 // `appUrl` whatever the build; the loopback request crosses and the mount is `/health`.

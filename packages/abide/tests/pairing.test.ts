@@ -506,6 +506,31 @@ test('onPairing’s arguments follow -- in the command and the install, per prin
     }
 })
 
+// 36.27, 44.41 — A LINUX BUILD BEHIND A PROXY THAT TAKES HTTPS OFF mints a link naming the https site
+// the browser is at, the only kind off this machine a bridge opens. THE REVERT: drop the `secured` arm of
+// `listedOrigin` in `config.ts`; the link's site is `http://nas.local`.
+test('a pairing link behind an https proxy names the https site — 36.27, 44.41', async () => {
+    const before = process.env.ABIDE_BUILD
+    process.env.ABIDE_BUILD = 'linux'
+    process.env.APP_ORIGINS = 'https://nas.local'
+    config.invalidate()
+    try {
+        await using app = await inMemoryApp({}, [], 'linux')
+        const answered = await app.fetch(
+            new Request(`http://nas.local${PAIRING_ADDRESS}`),
+            { caller: 'proxied-browser' },
+        )
+        const { link, command } = (await answered.json()) as BridgeStatus
+        expect(new URL(link).searchParams.get('site')).toBe('https://nas.local')
+        expect(command).toContain(' https://nas.local ')
+    } finally {
+        delete process.env.APP_ORIGINS
+        if (before === undefined) delete process.env.ABIDE_BUILD
+        else process.env.ABIDE_BUILD = before
+        config.invalidate()
+    }
+})
+
 // 44.67, 44.91 — `ABIDE_BRIDGE_NOTE` IS THE NOTE `/__abide/pairing`'s code is minted with, read back by
 // the bridge beside the code's holder. THE REVERT: mint the code without it, and the holder answer
 // carries no note.

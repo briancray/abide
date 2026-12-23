@@ -23,6 +23,10 @@ import Section from '#src/lib/Section.abide'
             from: ["test('.env.macos is read over .env in the native build alone"],
         },
         {
+            path: 'packages/abide/tests/crossingOrigin.test.ts',
+            from: ["test('a host listed as https is the own origin of a request"],
+        },
+        {
             path: 'packages/abide/tests/log.test.ts',
             from: ["test('log.enabled answers DEBUG in debug-npm grammar"],
         },
@@ -36,6 +40,13 @@ import Section from '#src/lib/Section.abide'
         <p>Every page, handler and asset answers below the path, with nothing rebuilt. Addresses
             built with <code>url</code> follow it.</p>
         <Code code={`APP_URL=https://example.com/docs ./dist/web/my-app start`} />
+    </Section>
+
+    <Section level={3} title="Serve the Linux build behind an https proxy">
+        <p>List the address the browser uses. The proxy hands the app plain http, and a host listed
+            as <code>https</code> is read as https, so links the app writes to itself, as a bridge
+            pairing link, open. Have the proxy pass <code>Host</code> on as it came.</p>
+        <Code code={`APP_ORIGINS=https://nas.local PORT=3001 ./dist/linux/my-app start`} />
     </Section>
 
     <Section level={3} title="Set one platform's values in `.env.macos`, `.env.linux` or `.env.web`">

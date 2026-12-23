@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os' // bun exposes no temporary directory of its ow
 
 import { spawned } from '@abide/harness/gate'
 
+import { config } from '#server/config.ts'
 import { launcherOf } from '#server/launcherOptions.ts'
 import { networkGuard } from '#server/networkGuard.ts'
 
@@ -81,6 +82,22 @@ test('the network listener refuses a host this machine does not answer to — 38
             false,
         ),
     ).toBeUndefined()
+})
+
+// 38.344, 36.27 — A HOST LISTED AS HTTPS IS ONE THE APP ANSWERS TO when a proxy hands it over as plain
+// http. THE REVERT: drop the `secured` arm of `listedOrigin`; the proxied host is refused 421.
+test('the network listener answers a host listed as https that a proxy hands over as http — 38.344, 36.27', () => {
+    const before = process.env.APP_ORIGINS
+    process.env.APP_ORIGINS = 'https://proxied.example'
+    config.invalidate()
+    try {
+        const asked = new Request(OWN, { headers: { host: 'proxied.example' } })
+        expect(networkGuard('http').admit(asked, false)).toBeUndefined()
+    } finally {
+        if (before === undefined) delete process.env.APP_ORIGINS
+        else process.env.APP_ORIGINS = before
+        config.invalidate()
+    }
 })
 
 // 44.127 — THE WINDOW'S CREDENTIAL NEVER CROSSES THE NETWORK LISTENER, and the cookies beside it
