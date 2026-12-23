@@ -13,8 +13,8 @@
 // carry: the web build is the one every other reaches over the network, so in the build being laid out
 // the importer is handed a stand-in reaching it (`elsewhere`), never the file's body, and the edge
 // carries none of its code. Collected into `reached` rather than refused. In the web build itself the
-// shared importer's edge is the file's own. Nothing reaches the other way: the Mac app listens on its
-// own machine (36.25).
+// shared importer's edge is the file's own. Nothing reaches the other way: the Mac app and
+// the Linux build listen on their owner's machine (36.25).
 
 import { dirname, relative as relativeTo } from 'node:path' // bun exposes no path helpers of its own
 

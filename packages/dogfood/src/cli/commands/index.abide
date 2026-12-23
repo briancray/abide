@@ -47,21 +47,24 @@ import Terminal from '#src/lib/Terminal.abide'
 
     <Section level={3} title="Ship the app as one executable">
         <p><code>abide build</code> writes one file per build holding the built client, the
-            server and the runtime: <code>dist/web/my-app</code>, and the native app beside it in
-            <code>dist/macos</code> where the app has one. The file is the <code>abide</code>
+            server and the runtime: <code>dist/web/my-app</code>, and beside it the native app in
+            <code>dist/macos</code> and the Linux build in <code>dist/linux</code> where the app
+            has them. The file is the <code>abide</code>
             command for that app.</p>
         <Code code={`
             abide build --web
             ./dist/web/my-app start --port 8080
         `} />
-        <p>With no <code>--web</code>, <code>--macos</code>, <code>--visionos</code> or
-            <code>--ios</code> it builds
-            every platform the app has that this machine can make. <code>--target</code> builds
+        <p>With no <code>--web</code>, <code>--macos</code>, <code>--linux</code>,
+            <code>--visionos</code> or <code>--ios</code> it builds every platform the app has that this machine can make. <code>--target</code> builds
             the executable for another machine; several, comma-separated, write one each, named
-            with the platform.</p>
+            with the platform. <code>--linux</code> writes an executable for Linux from any
+            machine, for that machine's architecture where no <code>--target</code> names
+            another.</p>
         <Code code={`
             abide build --web --target linux-x64
             abide build --web --target linux-x64,linux-arm64
+            abide build --linux --target linux-x64
         `} />
     </Section>
 

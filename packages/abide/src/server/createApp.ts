@@ -170,7 +170,7 @@ export type AppHandle = {
     boot: () => Promise<App | string>
     /** 38.274 — the build `boot` boots, and the one a script `run` enters. */
     build: Build
-    /** 38.278 — whether the app's two builds answer differently (`isSplit`). */
+    /** 38.278 — whether the app's builds answer differently (`isSplit`). */
     split: boolean
     /**
      * 38.279 — `APP_URL` as the app configures it: its `onConfig` defaults, read once the build is

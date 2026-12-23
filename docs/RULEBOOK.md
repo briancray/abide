@@ -131,7 +131,7 @@ REGISTRY.md because none of them is a name an app author writes.
 | implementation | Anything claiming conformance to this document. |
 | dependency's `.abide` | A `.abide` file under a `node_modules` directory or outside the app's root. |
 | fence | A `public` or `lib` directory. |
-| build | What one of the app's servers carries: the Mac app's, on loopback in its own window and on the network where 38.340 opens it, or the web one's. |
+| build | What one of the app's servers carries: the web one's; the Mac app's, on loopback in its own window and on the network where 38.340 opens it; or the Linux one's, which opens no window. |
 | platform directory | The root's `macos`, `web`, `visionos`, `ios`, `windows` or `linux` directory. |
 | shell app | The visionOS app or the iOS app: a window on a server it does not run. |
 | served build | The app the executable's `start` serves, or the one 38.53 serves where no running app is named. |
@@ -1621,10 +1621,10 @@ server's (38.287), and a page reaches another app through a handler of its own a
 16.136 What `handler.at` answers MUST carry no owner write (11.76), and a `GET` through it MUST be
 sent at each call, holding no answer from one call to the next.
 
-16.137 In the Mac build, the stand-in for an rpc file under `src/web/` (23.39) MUST answer as
-`handler.at` at `APP_URL` does (16.134, 16.136), or at the web build 16.140 names, called on a
-server, and called by a page through its own origin, the answer, refusal, stream or upload passed on
-as the web build answered it; and MUST be listed on no surface (20.1).
+16.137 In a build other than the web build, the stand-in for an rpc file under `src/web/` (23.39)
+MUST answer as `handler.at` at `APP_URL` does (16.134, 16.136), or at the web build 16.140 names,
+called on a server, and called by a page through its own origin, the answer, refusal, stream or
+upload passed on as the web build answered it; and MUST be listed on no surface (20.1).
 
 16.138 The stand-in 16.137 names MUST refuse each call with 503, naming this clause, where no
 `APP_URL` is set and 16.140 names no web build.
@@ -1633,9 +1633,9 @@ as the web build answered it; and MUST be listed on no surface (20.1).
 names MUST refuse each call with 503, naming this clause, where `APP_URL` is not an http address on
 this machine.
 
-16.140 Under `abide dev` serving the web build beside the Mac one (38.275), the stand-in 16.137
-names MUST reach the web build that `abide dev` serves, whatever `APP_URL` is, and `APP_URL` MUST
-read as configured everywhere else in the Mac build.
+16.140 Under `abide dev` serving the web build beside another (38.275), the stand-in 16.137 names
+MUST reach the web build that `abide dev` serves, whatever `APP_URL` is, and `APP_URL` MUST read as
+configured everywhere else in that other build.
 
 16.141 A call `handler.at` (16.134) or a stand-in 16.137 names makes that reaches no server, and
 whose `signal` has not aborted, MUST refuse with `HttpError` at 503 whose message names the URL
@@ -2085,8 +2085,7 @@ directory MUST answer `cache-control: public, max-age=0, stale-if-error=31536000
 22.2 `cookies` MUST be isomorphic, and on a server writes MUST be collected onto the response.
 
 22.3 A cookie's `secure` MUST default to true where the request being served came over https, or the
-page writing it did, and on a server in production too, save in the native build, whose window is
-served over http on loopback; and to false everywhere else.
+page writing it did, and on the web build's server in production too; and to false everywhere else.
 
 22.4 A read of a cookie by name MUST track that name.
 
@@ -2234,8 +2233,8 @@ that stand-in at the file's address.
 module under `src/macos/`.
 
 23.41 A file under the platform directory of a shell app outside its `lib`, a `.swift` file under
-it, and any file under `src/windows/` or `src/linux/` MUST be a build error naming the platform,
-which no build serves.
+it, and any file under `src/windows/` MUST be a build error naming the platform, which no build
+serves.
 
 # 24. Tracing
 
@@ -2438,8 +2437,8 @@ a field whose type it cannot write without a module that declares it as `unknown
 
 27.16 The `tsconfig.json` `abide scaffold` writes MUST include the directory 27.14's file is written in.
 
-27.17 A build MUST read the `.env.macos` or `.env.web` named for it, in the directory bun reads
-`.env` from, over `.env`, and MUST NOT read it over a value the process was started with.
+27.17 A build MUST read the `.env.macos`, `.env.linux` or `.env.web` named for it, in the directory
+bun reads `.env` from, over `.env`, and MUST NOT read it over a value the process was started with.
 
 # 28. Logging
 
@@ -3355,8 +3354,8 @@ NOT fill through markup or carry an anchor.
 35.11 A `render` MUST close when its walk is done, and MUST NOT write a sink's fill into the
 document it streams.
 
-35.12 Two `layout.abide` files, or two `error.abide` files, at one route in one tree — outside both
-platform directories, or in one of them — MUST be a build error naming both.
+35.12 Two `layout.abide` files, or two `error.abide` files, at one route in one tree — outside every
+platform directory, or in one of them — MUST be a build error naming both.
 
 35.13 A `layout.abide` with no template MUST NOT wrap a page.
 
@@ -3396,8 +3395,8 @@ name's elements, and each MUST carry `data-empty` while it holds none.
 35.24 An `outlet.into` whose name no `outlet.host` stands under a task after it is bound MUST warn
 once, on `abide:outlet`.
 
-35.25 A `layout.abide` or an `error.abide` under a platform directory MUST stand inside the one at its
-route outside both: rendered within it, and tried before it.
+35.25 A `layout.abide` or an `error.abide` under a platform directory MUST stand inside the one at
+its route outside every platform directory: rendered within it, and tried before it.
 
 # 36. Environment and files
 
@@ -3476,9 +3475,10 @@ out — and MUST report a failed send on stderr once until a send succeeds, and 
 36.24 The app's own origin for a request MUST be the request's where 36.2 admits it, and `APP_URL`'s
 where not.
 
-36.25 In the Mac build, `APP_URL` MUST name the public app alone: the build's own origin, for
-36.2 and 36.24, and its mount, for 19.17 and 37.20, MUST be the loopback address it is served at,
-and for a request the network listener (38.340) receives, the origin that request names.
+36.25 In a build other than the web build, `APP_URL` MUST name the public app alone: the build's own
+origin, for 36.2 and 36.24, and its mount, for 19.17 and 37.20, MUST be, in the Mac build, the
+loopback address it is served at, and for a request the network listener (38.340) receives and every
+request of the Linux build, the origin that request names, with no mount.
 
 36.26 `APP_LOGIN_URL` MUST be read as written where it is a URL, and as an address below the app's
 mount on its own origin where it is a path.
@@ -3507,10 +3507,10 @@ nearest route first, and on one outside every request where filed at the root ro
 37.6 A hook `onStart` or `onStop` wraps that throws MUST fail hard, and the server MUST NOT
 start.
 
-37.7 `onConfig`, `onPrincipal`, `onStart`, `onStop`, `onHealth`, `onPairing` and `onReport` MUST each compose
-every hook filed, by route depth, then by route, then a file outside both platform directories before one
-under a platform directory, then in the order called — the answers of `onConfig` and
-`onPrincipal` merged, a later one's member over an earlier one's.
+37.7 `onConfig`, `onPrincipal`, `onStart`, `onStop`, `onHealth`, `onPairing` and `onReport` MUST
+each compose every hook filed, by route depth, then by route, then a file outside every platform
+directory before one under a platform directory, then in the order called — the answers of
+`onConfig` and `onPrincipal` merged, a later one's member over an earlier one's.
 
 37.8 Under a served build and `abide dev`, a rejection nothing handled and a throw nothing caught MUST
 reach `onError` as 37.5's error does.
@@ -4485,9 +4485,9 @@ on the process's main thread, under `abide dev`, a served build and the native a
 38.257 A public function 38.245 exports that is isolated to a global actor MUST run on that actor,
 and one isolated to the main actor on the process's main thread, whether or not it is `async`.
 
-38.258 `abide dev` serving the Mac build MUST open the window 38.70 names on the app it serves
-once that app first boots, at what its `onLauncher` answers (38.80), and MUST refuse on a platform
-other than macOS, naming `abide dev --web`. Given `--headless` it MUST open no window, refuse on no
+38.258 `abide dev` serving the Mac build MUST open the window 38.70 names on the app it serves once
+that app first boots, at what its `onLauncher` answers (38.80), and MUST refuse on a platform other
+than macOS, naming `abide dev --web`. Given `--headless` it MUST open no window, refuse on no
 platform, and serve the Mac build where 38.268 serves it.
 
 38.259 The window 38.258 opens MUST stay open across every replacement `abide dev` makes (38.15), its
@@ -4514,46 +4514,48 @@ its `entitlements.plist`, its `Contents/` and its `Package.swift`.
 in `src/macos/` MUST be a build error naming where under `src/macos/lib/` it goes, and a `native`
 directory directly in the root holding a file MUST be one naming `src/macos/`.
 
-38.266 `abide check` MUST check every build 38.270 makes given neither `--macos` nor `--web`, and
-MUST report once a finding two builds both make.
+38.266 `abide check` MUST check every build 38.270 makes given none of `--macos`, `--linux` and
+`--web`, and MUST report once a finding several builds make.
 
-38.267 The build `--macos` or `--web` names, and given neither the build 42.23 names, MUST be the
-app 38.53 serves and the one `abide routes`, `abide run`, `abide openapi` and `bun test`'s preload
-(38.109) read.
+38.267 The build `--macos`, `--linux` or `--web` names, and given none the build 42.23 names, MUST
+be the app 38.53 serves and the one `abide routes`, `abide run`, `abide openapi` and `bun test`'s
+preload (38.109) read.
 
-38.268 `abide dev` MUST serve each build `--macos` and `--web` name, and given neither every
+38.268 `abide dev` MUST serve each build `--macos`, `--linux` and `--web` name, and given none every
 build 38.270 makes.
 
 38.269 `abide build` MUST write a build's compilation, manifest, client bundle and `public` files into
 a directory named for that build in the output directory beside the app (38.27), and MUST NOT write into another build's.
 
-38.270 `abide build` given none of `--macos`, `--web`, `--visionos` and `--ios` MUST make the Mac
-build where `src/macos/` holds a file, the web build where a file of the app's stands outside it,
-and each shell app where its platform directory holds a file.
+38.270 `abide build` given none of `--macos`, `--linux`, `--web`, `--visionos` and `--ios` MUST make
+the Mac build where `src/macos/` holds a file, the Linux build where `src/linux/` does, the web
+build where a file of the app's stands outside both or neither holds one, and each shell app where
+its platform directory holds a file.
 
 38.271 `abide build` MUST write each build into a directory of its output named for that build: the
-web build's executable as `web/<name>`, the Mac build's `.app` and its `updates` into `macos`,
-and under `--headless` the Mac build's executable, which opens no window, as `macos/<name>`.
+web build's executable as `web/<name>`, the Linux build's as `linux/<name>`, the Mac build's `.app`
+and its `updates` into `macos`, and under `--headless` the Mac build's executable, which opens no
+window, as `macos/<name>`.
 
 38.272 `abide build` MUST refuse `--target` where it makes the Mac build's `.app` or a shell app.
 
 38.273 `abide` MUST refuse `compile`, `native` and `start` as unknown commands, naming as 38.114's
 near miss the `abide build` spelling that does each one's work.
 
-38.274 `build()` MUST answer the build the work running was made for, `'macos'` or `'web'`: on a
-server, the build of the `App` answering the scope current (42.24), else the build it entered last,
-and never one a request names; in a thread a server starts, that server's; and in a browser, the
-build its bundle was made of, written into the bundle when it is made.
+38.274 `build()` MUST answer the build the work running was made for, `'macos'`, `'linux'` or
+`'web'`: on a server, the build of the `App` answering the scope current (42.24), else the build it
+entered last, and never one a request names; in a thread a server starts, that server's; and in a
+browser, the build its bundle was made of, written into the bundle when it is made.
 
-38.275 `abide dev` serving two builds MUST serve each from a worker of its own: the web build on the
-port 38.63 and 38.64 give it, and the Mac build on the first free port above that one. A change
-under one build's directory MUST reload that build alone, and the window 38.258 opens MUST open on
-the Mac build's server alone.
+38.275 `abide dev` serving several builds MUST serve each from a worker of its own: the web build on
+the port 38.63 and 38.64 give it, then the Mac build and the Linux build, each on the first free
+port above the one before it. A change under one build's directory MUST reload that build alone, and
+the window 38.258 opens MUST open on the Mac build's server alone.
 
 38.276 `abide dev` MUST run each build as an app of its own: the name 38.87 shows with ` Dev` after
-it for the Mac build and ` Web Dev` for the web build, an `APP_DATA_DIR` derived from that name, and
-for the Mac build the bundle 38.263 runs it as named apart from the installed app's, executable and
-identifier alike.
+it for the Mac build, ` Linux Dev` for the Linux build and ` Web Dev` for the web build, an
+`APP_DATA_DIR` derived from that name, and for the Mac build the bundle 38.263 runs it as named
+apart from the installed app's, executable and identifier alike.
 
 38.277 `abide call`, `abide watch`, `abide openapi`, `abide mcp` and the shell MUST reach, in order:
 the running app `--url` names; else, in the native app's executable, the one its launcher connected
@@ -4561,8 +4563,8 @@ to last (38.73), or the server it serves (38.280, 38.281); else the build 38.267
 process.
 
 38.278 A command, or the launcher's connect, reaching a running app whose health account (25.6)
-names a build other than the command's own MUST refuse, naming both builds, where the app has both
-builds and a page or an rpc file stands in either build's platform directory.
+names a build other than the command's own MUST refuse, naming both builds, where the app has more
+than one build and a page or an rpc file stands in a build's platform directory.
 
 38.279 `--url` given no value — the last word, or one before another flag — MUST name `APP_URL` as
 the app configures it, its `onConfig` defaults under the environment, and MUST be refused naming it
@@ -4752,8 +4754,8 @@ append its items to the Develop menu 38.301 names, as a group of their own after
 MUST NOT stand as a second Develop menu.
 
 38.326 What 38.58 prints MUST name, above the addresses, the command the app was run by — `start`,
-none, or `dev` — with the build served as its flag where a flag named it or `abide dev` serves two,
-and MUST NOT name a command it was not run by.
+none, or `dev` — with the build served as its flag where a flag named it or `abide dev` serves
+several, and MUST NOT name a command it was not run by.
 
 38.327 Off a browser, `dev()` MUST answer whether `ABIDE_DEV` is `1` as the environment holds it at
 the call, and `abide dev` MUST start each build's server with `ABIDE_DEV` set to `1`.
@@ -4855,6 +4857,10 @@ newer, and MUST be `undefined` on a server and in a page neither shows.
 38.353 The window `abide dev --macos` opens MUST draw the menu bar extra from the public file at
 `/icon-menubar-dev.png` as a template image, ahead of the files 38.166 names, and the native app
 `abide build` writes MUST NOT draw it from that file.
+
+38.354 `abide build --linux` MUST write the Linux build's executable for Linux on any platform: for
+each platform `--target` names, else for the architecture of the machine it is made on; and MUST
+refuse, naming this clause, a `--target` that names a platform that is not Linux.
 
 # 39. Head and view transitions
 
@@ -5356,12 +5362,12 @@ request where `request` is not given.
 its sources were most recently asked for, the one it boots among them.
 
 42.23 `createApp` given `build` MUST boot that build of the app, and given none MUST boot the Mac
-build where `src/macos/` holds a file and the web build where it holds none.
+build where `src/macos/` holds a file, else the Linux build where `src/linux/` holds one, else the
+web build.
 
-42.24 A `createApp` booting one build of an app in a process that already booted the other MUST
-answer that build's own pages, handlers and hooks, and none the other build alone carries, and the
-app booted first MUST go on answering as its own build: its `build()`, its `config`, its hooks and
-its mount.
+42.24 A `createApp` booting one build of an app in a process that already booted another MUST answer
+that build's own pages, handlers and hooks, and none another build alone carries, and the app booted
+first MUST go on answering as its own build: its `build()`, its `config`, its hooks and its mount.
 
 42.25 Under `bun test`, a build of the app a test's timeout ended MUST NOT be what a later
 `createApp` boots, and the preload MUST start every build of the app before the first test.

@@ -38,10 +38,10 @@ import Section from '#src/lib/Section.abide'
         <Code code={`APP_URL=https://example.com/docs ./dist/web/my-app start`} />
     </Section>
 
-    <Section level={3} title="Set one platform's values in `.env.macos` or `.env.web`">
-        <p>Beside <code>.env</code>, <code>.env.macos</code> is read over it in the Mac app and
-            <code>.env.web</code> on the website. A value the process was started with still wins
-            over both. Here the Mac app keeps the website's address in <code>APP_URL</code>,
+    <Section level={3} title="Set one platform's values in `.env.macos`, `.env.linux` or `.env.web`">
+        <p>Beside <code>.env</code>, <code>.env.macos</code> is read over it in the Mac app,
+            <code>.env.linux</code> in the Linux build and <code>.env.web</code> on the website. A
+            value the process was started with still wins over all of them. Here the Mac app keeps the website's address in <code>APP_URL</code>,
             which it calls and updates from, while it serves on its own machine.</p>
         <Code code={`
             # .env.macos

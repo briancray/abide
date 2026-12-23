@@ -65,7 +65,7 @@ type AppFiles = {
  * The app's `.abide` sources, rpc files, lib modules and public files, refusing a tree 23.16,
  * 23.18, 23.22 or 23.23 forbids into `refusals`, each at its path below the root.
  *
- * 23.34 — `build` is the build being made: the root's directory of the other build is passed over,
+ * 23.34 — `build` is the build being made: the root's directory of every other build is passed over,
  * and its own is walked as the files below it would be. `undefined` walks a tree that has no builds —
  * a mounted package's (23.35) — where a `native` or `web` directory is one like any other.
  *
@@ -234,7 +234,7 @@ function walk(
 /**
  * 23.41 — a platform directory no build serves holds no route and nothing a server runs: a shell
  * app's holds its packaging under `lib`, and Swift there waits for a bridge a page calls it through;
- * `windows` and `linux` hold nothing yet. Refused at each file, by its path below
+ * `windows` holds nothing yet. Refused at each file, by its path below
  * the root.
  */
 function refuseUnserved(

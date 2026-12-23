@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { cookies, flushSync, watch } from '#shared'
+import type { Build } from '#shared/BUILDS.ts'
 import { browserCookies, COOKIES, Cookies } from '#shared/cookies.ts'
 
 // THE BROWSER'S SLOT, PINNED for every test here. A file earlier in the same process that installs
@@ -100,7 +101,7 @@ test("a browser's jar holds no set-cookie lines; a server's does", () => {
 async function lineFor(
     url: string,
     mode: string,
-    made: 'macos' | 'web',
+    made: Build,
 ): Promise<string> {
     const { inScope, requestCookies } = await import('#server/requestScope.ts')
     const saved = [process.env.NODE_ENV, process.env.ABIDE_BUILD]
@@ -124,9 +125,10 @@ function restore(name: string, value: string | undefined): void {
 }
 
 // 22.3 — THE REQUEST'S PROTOCOL, THEN PRODUCTION: a proxy ending TLS hands the app http, so
-// production alone still answers `Secure`, and the native build's window on loopback does not.
+// production alone still answers `Secure`, and neither the native build's window on loopback nor the
+// Linux build on its owner's network does.
 // THE REVERT: default from `NODE_ENV` alone; the first reads false and the last true.
-test('secure defaults on over https, and in production off the native build — 22.3', async () => {
+test('secure defaults on over https, and in production in the web build alone — 22.3', async () => {
     const secure = async (...asked: Parameters<typeof lineFor>) =>
         (await lineFor(...asked)).includes('; Secure')
     expect({
@@ -134,11 +136,13 @@ test('secure defaults on over https, and in production off the native build — 
         development: await secure('http://app.test/', 'development', 'web'),
         proxied: await secure('http://app.test/', 'production', 'web'),
         native: await secure('http://127.0.0.1/', 'production', 'macos'),
+        linux: await secure('http://192.168.1.50/', 'production', 'linux'),
     }).toEqual({
         https: true,
         development: false,
         proxied: true,
         native: false,
+        linux: false,
     })
 })
 

@@ -1,5 +1,5 @@
 // 38.278 — WHICH BUILD A RUNNING APP IS, as its health account names it (25.6): what a command, or the
-// Mac launcher's connect, reads before it talks to an app whose two builds answer differently.
+// Mac launcher's connect, reads before it talks to an app whose builds answer differently.
 
 import { type Build, isBuild } from '#shared/BUILDS.ts'
 
@@ -16,7 +16,7 @@ export async function buildAnswering(url: string): Promise<Build | undefined> {
 
 /**
  * The refusal of the app at `url`, which says it is build `theirs`, to a reader of build `ours`, or
- * `undefined` where it may be read: the app is not split, so both builds answer alike, or it said
+ * `undefined` where it may be read: the app is not split, so its builds answer alike, or it said
  * no build, which is not refused for what it did not say. `clause` names the rule the reader holds
  * it to — 38.278 for a command or a connect, 38.300 for a snapshot. One rule, decided here once.
  */

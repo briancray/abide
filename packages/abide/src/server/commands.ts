@@ -185,12 +185,12 @@ function commandsOf(host: Host): Row[] {
             false,
         ],
         fromSource(
-            'dev [--macos [--headless]] [--visionos] [--ios]',
+            'dev [--macos [--headless]] [--linux] [--web] [--visionos] [--ios]',
             'serve with the compiler in the loop, and with --macos in the native window',
             'dev',
         ),
         fromSource(
-            'build [--macos] [--web] [--visionos] [--ios] [--headless] [--publish]',
+            'build [--macos] [--linux] [--web] [--visionos] [--ios] [--headless] [--publish]',
             'every platform the app has, or the ones named, as an executable each — the Mac one as a .app',
             'build',
         ),
@@ -247,7 +247,7 @@ function commandsOf(host: Host): Row[] {
             'format',
         ),
         fromSource(
-            'routes [--json] [--macos] [--web]',
+            'routes [--json] [--macos] [--linux] [--web]',
             'every address the app answers, its file, and where each hook is filed',
             'routes',
         ),
@@ -313,6 +313,7 @@ function usage(host: Host, commands: Row[]): string {
   --unsigned   writes the native .app unsigned, for a signer of your own, and no update
   --publish    sends the native .app's update to the releases APP_URL keeps
   --macos      the Mac build: build's .app, the shell's, and dev's in the native window
+  --linux      the Linux build: build's executable for linux, and dev's server here
   --web        the web build: build's executable
   --visionos   the visionOS app: build's window on APP_URL, and dev's in the Simulator
   --ios        the iOS app: build's window on APP_URL, and dev's in the Simulator
@@ -389,6 +390,8 @@ function parseFlags(argv: string[]) {
             // 38.258, 38.267, 38.270 — `abide dev --macos`, the Mac app's window on the Mac build;
             // `abide build --macos`, its .app.
             macos: { type: 'boolean' },
+            // 38.354 — `abide build --linux`, the Linux executable.
+            linux: { type: 'boolean' },
             // 38.316 — `abide build --visionos`, the visionOS app; `abide dev --visionos`, it in the
             // Simulator.
             visionos: { type: 'boolean' },

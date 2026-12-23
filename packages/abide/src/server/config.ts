@@ -106,6 +106,7 @@ const STARTED_AS_DEV = isDev()
 const CONFIGS = {
     web: processWide(() => resolve('web')),
     macos: processWide(() => resolve('macos')),
+    linux: processWide(() => resolve('linux')),
 } satisfies Record<Build, unknown>
 
 /** The resolved configuration: abide's derived values, then `onConfig`'s defaults, then the env. */
@@ -184,7 +185,7 @@ export function shownName(): string {
 
 /**
  * 38.276 — `name`, or under `abide dev` the name of an app of its own: it keeps no data, and shows no
- * name, that the installed app does, nor that the other build's dev server does. `dev`: the build
+ * name, that the installed app does, nor that another build's dev server does. `dev`: the build
  * `abide dev` runs the reader as (`dev()`), or `undefined` where it is no dev server's.
  */
 export function ownName(name: string, dev = devBuild()): string {
@@ -192,7 +193,11 @@ export function ownName(name: string, dev = devBuild()): string {
 }
 
 // The Mac build's is the window's title too, so it says no more than ` Dev`.
-const DEV_SUFFIXES: Record<Build, string> = { macos: ' Dev', web: ' Web Dev' }
+const DEV_SUFFIXES: Record<Build, string> = {
+    macos: ' Dev',
+    linux: ' Linux Dev',
+    web: ' Web Dev',
+}
 
 /** The build `abide dev` runs this process as, or `undefined` where it is no dev server. */
 function devBuild(): Build | undefined {
@@ -312,7 +317,7 @@ export function listSetting(name: string): string[] {
 
 // 36.2 — `APP_URL`, parsed once per text it holds, and `undefined` where there is none or it will not
 // parse. Read through the configuration, so an environment that moves it moves every address.
-// 36.25 — THE NATIVE BUILD'S OWN ADDRESS IS ITS LOOPBACK: there `APP_URL` names the public app it
+// 36.25 — A BUILD THAT IS NOT THE WEB ONE HAS NO PUBLIC ADDRESS: there `APP_URL` names the public app it
 // calls, never the origin or the mount it is served at, so it reads as none.
 let appUrlFor: string | undefined
 let appUrlIs: URL | undefined
@@ -360,7 +365,7 @@ function listedOrigins(): ReadonlySet<string> {
 
 /**
  * 36.25, 38.279 — the app's public URL, `APP_URL` as the configuration's layers give it, trailing
- * slash dropped, in either build; `undefined` where none is set. Read before any schema checks the
+ * slash dropped, in every build; `undefined` where none is set. Read before any schema checks the
  * document, which may require what only the launcher's start form supplies.
  */
 export function publicUrl(): string | undefined {

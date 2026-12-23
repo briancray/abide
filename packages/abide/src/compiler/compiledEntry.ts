@@ -75,7 +75,7 @@ export function compiledEntry(app: {
     package: AppPackage
     /** 38.274 — the build the executable holds. */
     build: Build
-    /** 38.278 — whether the app's two builds answer differently. */
+    /** 38.278 — whether the app's builds answer differently. */
     split: boolean
     manifest: unknown
     /** Every file under the build's `client/`, by name to the file. */

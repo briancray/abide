@@ -608,7 +608,7 @@ function refuseStrayLauncher(
  * error pages at one route.
  *
  * 35.1, 35.12 — every `layout.abide` by the route it covers, one to a route in each tree — outside
- * both build directories, and in the one being built — with the build's inside the other (35.25);
+ * every build directory, and in the one being built — with the build's inside the other (35.25);
  * 35.13 — and one with no template wraps nothing, being the route's hooks alone. 23.3, 35.14 — a page or an `error.abide`
  * with nothing to paint is its route's hooks alone.
  */
@@ -686,7 +686,7 @@ function routesOf(
             matchers: {},
         })
     }
-    // 35.2, 35.25 — the build's error page ahead of the one at its route outside both: `servedApp`
+    // 35.2, 35.25 — the build's error page ahead of the one at its route outside every build's: `servedApp`
     // sorts nearest first, stably, so at one route this order is the order they are tried in.
     errors.sort(
         (one, two) =>

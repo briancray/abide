@@ -120,11 +120,12 @@ affected code saying what it did, and tell the user.
   hook a `lib/` file calls, filed at the route of the directory holding that `lib/` (RULEBOOK 37.1).
   A `public/` file answers at the route of the directory holding it: `src/public/logo.png` answers
   `/logo.png`, and `src/blog/public/cover.png` answers `/blog/cover.png`.
-- An app with a Mac app puts what only the Mac app carries under `src/macos/`, and what only the
-  website carries under `src/web/`; everything else is in both (RULEBOOK 23.34). A shared file
-  imports neither, and neither imports the other, save an rpc file of `src/web/`, which a shared
-  file or one under `src/macos/` may import: in the Mac app it calls the website at `APP_URL`
-  (23.38, 23.39). The `.app`'s `Info.plist`,
+- An app with a Mac app puts what only the Mac app carries under `src/macos/`, what only a Linux
+  machine its owner runs carries under `src/linux/` (`abide build --linux`, no window), and what
+  only the website carries under `src/web/`; everything else is in every build (RULEBOOK 23.34). A
+  shared file imports none of them, and none imports another, save an rpc file of `src/web/`, which
+  any file may import: outside the website it calls the website at `APP_URL` (23.38, 23.39). Code
+  the Mac and Linux builds share goes in the shared tree. The `.app`'s `Info.plist`,
   entitlements and Swift package live in `src/macos/lib/` (38.264).
 - Put a module in the `lib/` beside the pages that use it, and in `src/lib/` only once pages in
   different directories share it. Within a `lib/`, group by what the code is about (`cart/`,

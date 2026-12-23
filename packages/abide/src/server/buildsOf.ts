@@ -6,23 +6,25 @@ import {
     PLATFORM_FACTS,
     PLATFORMS,
 } from '#shared/BUILDS.ts'
-import { MACOS_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
-import { filesBelow, isNativePage, isRpcFile, placement } from './placement.ts'
+import {
+    filesBelow,
+    isNativePage,
+    isRpcFile,
+    placement,
+    platformOf,
+} from './placement.ts'
 
 /**
- * Every build the app under `root` has, the web one first: the web one where a file stands outside
- * `macos` or the Mac one is not there, and the Mac one where `macos` holds a file. 38.270,
- * 38.266, 38.275.
+ * Every build the app under `root` has, the web one first: each other build whose directory holds a
+ * file, and the web one where a file stands outside those or there is no other. 38.270, 38.266,
+ * 38.275.
  */
 export function buildsOf(root: string): Build[] {
-    const macos = holds(root, MACOS_DIRECTORY, anyFile)
-    const builds: Build[] =
-        !macos ||
-        holds(root, '', (path) => !path.startsWith(`${MACOS_DIRECTORY}/`))
-            ? ['web']
-            : []
-    if (macos) builds.push('macos')
+    const builds: Build[] = []
+    for (const build of BUILDS)
+        if (build !== 'web' && holds(root, build, anyFile)) builds.push(build)
+    if (builds.length === 0 || holds(root, '', isWebs)) builds.unshift('web')
     return builds
 }
 
@@ -43,8 +45,8 @@ export function platformsOf(root: string): Platform[] {
 }
 
 /**
- * Whether the app under `root` is split: it has both builds, and a build directory holds a route —
- * a page or an rpc file — so the two answer differently. The Mac app's own two pages are no route
+ * Whether the app under `root` is split: it has several builds, and a build directory holds a route —
+ * a page or an rpc file — so they answer differently. The Mac app's own two pages are no route
  * of the app's (23.37). 38.278.
  */
 export function isSplit(root: string): boolean {
@@ -54,16 +56,23 @@ export function isSplit(root: string): boolean {
 }
 
 /**
- * The build a reader that names none means: the Mac one where the app has it, else the web one —
- * and the web one where there is no app. The one fallback every entry reads. 42.23.
+ * The build a reader that names none means: the Mac one where the app has it, else the Linux one,
+ * else the web one — and the web one where there is no app. The one fallback every entry reads. 42.23.
  */
 export function defaultBuild(root: string | undefined): Build {
-    return root !== undefined && holds(root, MACOS_DIRECTORY, anyFile)
-        ? 'macos'
-        : 'web'
+    if (root !== undefined)
+        for (const build of BUILDS)
+            if (build !== 'web' && holds(root, build, anyFile)) return build
+    return 'web'
 }
 
 const anyFile = (): boolean => true
+
+// A file the web build may carry: one under no other build's directory.
+function isWebs(path: string): boolean {
+    const platform = platformOf(path)
+    return platform === 'web' || !isBuild(platform)
+}
 
 // A page or an rpc file the app answers at, the Mac app's own two pages aside (23.37).
 function isRoute(path: string): boolean {

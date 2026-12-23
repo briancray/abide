@@ -54,6 +54,7 @@ import {
 import { DevLibraries, hasBundledLibraries } from '#server/DevLibraries.ts'
 import { envNamed } from '#server/envNamed.ts'
 import { executableName } from '#server/executableName.ts'
+import { executableTargets } from '#server/executableTargets.ts'
 import { iconAccent } from '#server/iconAccent.ts'
 import { bundleIdentifier, infoPlist, plistOf } from '#server/infoPlist.ts'
 import { isDirectory } from '#server/isDirectory.ts'
@@ -176,11 +177,12 @@ function serverStylesheets(client: string): Bun.BunPlugin {
 }
 
 /**
- * `abide build`: every build the app has, or the ones `--macos` and `--web` name, each as one
+ * `abide build`: every build the app has, or the ones `--macos`, `--linux` and `--web` name, each as one
  * executable below `--out` — `dist` in the app's package where none is named. 38.10.
  *
- * 38.271 — the web build at `web/<name>`, the Mac one as `macos/<Name>.app` with its update
- * beside it in `macos/updates`, or under `--headless` as `macos/<name>` with no window.
+ * 38.271 — the web build at `web/<name>`, the Linux one at `linux/<name>`, and the Mac one as
+ * `macos/<Name>.app` with its update beside it in `macos/updates`, or under `--headless` as
+ * `macos/<name>` with no window.
  */
 async function build(
     { root }: AppDirectories,
@@ -223,24 +225,29 @@ async function build(
 /**
  * Why `platform` is not to be made or served on this machine with these flags, or `undefined` where
  * it is: a window is AppKit's, visionOS's or iOS's, made on macOS alone, and for its own platform rather
- * than a `--target`. `abide build` and `abide dev` both ask it. 38.77, 38.258, 38.272.
+ * than a `--target`; and the Linux build is for Linux. `abide build` and `abide dev` both ask it.
+ * 38.77, 38.258, 38.272, 38.354.
  */
 function unmakeable(
     platform: Platform,
     values: Given['values'],
 ): string | undefined {
-    if (!windowed(platform, values.headless === true)) return undefined
     const app = PLATFORM_FACTS[platform].name
+    if (platform === 'linux')
+        for (const target of values.target?.split(',') ?? [])
+            if (!target.startsWith('linux-'))
+                return `${app} is for Linux, and --target names ${target}; give linux-x64 or linux-arm64. RULEBOOK 38.354.`
+    if (!windowed(platform, values.headless === true)) return undefined
     // The flags first: what they ask is refused on every machine, so it is said on every machine.
     if (values.target !== undefined)
-        return `${app} is built for its own platform, so --target is the executables'; give --web, or --macos --headless.`
+        return `${app} is built for its own platform, so --target is the executables'; give --web, --linux, or --macos --headless.`
     if (process.platform !== 'darwin')
-        return `${app} is made on macOS, and this is ${process.platform}. \`--web\` makes the web build for any platform, and \`--macos --headless\` the Mac build with no window.`
+        return `${app} is made on macOS, and this is ${process.platform}. \`--web\` makes the web build for any platform, \`--linux\` the Linux build, and \`--macos --headless\` the Mac build with no window.`
     return undefined
 }
 
 /**
- * The platforms `--web`, `--macos`, `--visionos` and `--ios` name, the web one first, or `undefined` where
+ * The platforms `--web`, `--macos`, `--linux`, `--visionos` and `--ios` name, the web one first, or `undefined` where
  * none is named and a command takes every one the app has. 38.270, 38.275.
  */
 function platformsFlagged(values: Given['values']): Platform[] | undefined {
@@ -325,7 +332,7 @@ async function executables(
         )
         return 1
     }
-    const platforms = values.target?.split(',') ?? [undefined]
+    const platforms = executableTargets(made, values.target)
     // 38.313, 38.314 — the crate for every platform before anything is written, so a target that is
     // not installed costs nothing. The build below makes this machine's, which a `.rs` import is
     // typed and loaded by.
@@ -1221,10 +1228,10 @@ async function dev(
         return 1
     }
     process.env.NODE_ENV ??= 'development'
-    // 38.275 — the web build first, on the port 38.63 and 38.64 give it, and the Mac build on the
-    // first free one above it: each in a worker of its own, and the window on the native one alone.
+    // 38.275 — the web build first, on the port 38.63 and 38.64 give it, and each build after it on
+    // the first free one above the last: each in a worker of its own, and the window on the native one alone.
     let above: number | undefined
-    // 16.140 — the web build's origin, which the Mac build served after it relays to.
+    // 16.140 — the web build's origin, which each build served after it relays to.
     let web: string | undefined
     for (const made of builds) {
         const server = await serveDev({

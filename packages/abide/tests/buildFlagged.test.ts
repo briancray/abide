@@ -10,5 +10,6 @@ test('--web and --macos name one build, the web one where both are given — 38.
     expect(buildFlagged({ web: true, macos: true }, 'macos')).toBe('web')
     expect(buildFlagged({ macos: true }, 'web')).toBe('macos')
     expect(buildFlagged({ web: true }, 'macos')).toBe('web')
+    expect(buildFlagged({ linux: true }, 'macos')).toBe('linux')
     expect(buildFlagged({}, 'macos')).toBe('macos')
 })

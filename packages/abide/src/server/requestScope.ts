@@ -512,13 +512,14 @@ export function requestCookies(): Cookies {
  * Whether a cookie `request`'s answer sets is `Secure` where its options do not say.
  *
  * 22.3 — A REQUEST OVER https SETTLES IT, AND ONE OVER http DOES NOT: a proxy ending TLS in front of
- * the app hands it on as http, so production answers for that one. The native build has no proxy —
- * its window is served over http on loopback, where a `Secure` cookie is dropped by WebKit.
+ * the app hands it on as http, so production answers for that one. No other build has a proxy: the
+ * Mac app's window is served over http on loopback, and the Linux build on its owner's network, where
+ * a browser drops a `Secure` cookie.
  */
 function secureByDefault(request: Request): boolean {
     return (
         request.url.startsWith('https:') ||
-        (process.env.NODE_ENV === 'production' && build() !== 'macos')
+        (process.env.NODE_ENV === 'production' && build() === 'web')
     )
 }
 

@@ -81,7 +81,7 @@ export type DevOptions = {
      * looks for a free one above.
      */
     above?: number | undefined
-    /** 16.140 — the origin of the web build this `abide dev` serves, which the Mac build's stand-ins reach. */
+    /** 16.140 — the origin of the web build this `abide dev` serves, which every other build's stand-ins reach. */
     web?: string | undefined
 }
 
@@ -177,7 +177,7 @@ export async function serveDev(
     // open, which is what a command that IS a server wants: the only ways out of `abide dev` are a
     // signal and a throw, exactly as for a served build.
     //
-    // 38.275 — AND NOT THE OTHER BUILD'S DIRECTORY, whose files this build never holds: a save there
+    // 38.275 — AND NO OTHER BUILD'S DIRECTORY, whose files this build never holds: a save there
     // reloads the build that has it, alone. Nor what a toolchain writes in the source, which no
     // build reads (`TOOLCHAIN_OUTPUTS`).
     const checker = new KeptChecker(

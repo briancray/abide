@@ -51,13 +51,13 @@ export function elsewhere(
     return copy
 }
 
-/** 16.137, 16.140 — the web build the Mac build reaches: the one `abide dev` serves, else `APP_URL`. */
+/** 16.137, 16.140 — the web build every other build reaches: the one `abide dev` serves, else `APP_URL`. */
 function webBuildUrl(): string | undefined {
     return process.env.ABIDE_DEV_WEB_URL ?? publicUrl()
 }
 
 /**
- * The web build the Mac build reaches (16.137, 16.140) — and `principal.at` with no URL (26.33) — or
+ * The web build every other build reaches (16.137, 16.140) — and `principal.at` with no URL (26.33) — or
  * the refusal saying why there is none to reach, `subject` the clause it opens with: no `APP_URL`
  * (16.138), or one off this machine under a test or a dev session serving no web build (16.139).
  */

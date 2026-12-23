@@ -71,6 +71,12 @@ test("the native build's own origin and mount are its loopback's, whatever APP_U
         expect(ownOrigin(loopback)).toBe('http://127.0.0.1:52100')
         expect(configuredMount()).toBe('')
         expect(publicUrl()).toBe('https://app.test/health')
+        // The Linux build's is the address each request names, on its owner's network.
+        process.env.ABIDE_BUILD = 'linux'
+        config.invalidate()
+        const network = 'http://192.168.1.50:3000/record'
+        expect(ownOrigin(network)).toBe('http://192.168.1.50:3000')
+        expect(configuredMount()).toBe('')
         process.env.ABIDE_BUILD = 'web'
         config.invalidate()
         expect(ownOrigin(loopback)).toBe('https://app.test')

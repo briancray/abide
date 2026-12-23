@@ -23,7 +23,7 @@ import { UNVERSIONED } from './UNVERSIONED.ts'
 
 /** What an executable's entry hands its runner of the app it holds. */
 export type ExecutableOrigin = AppOrigin & {
-    /** 38.278 — whether the app's two builds answer differently, read as `abide build` wrote it. */
+    /** 38.278 — whether the app's builds answer differently, read as `abide build` wrote it. */
     split: boolean
 }
 

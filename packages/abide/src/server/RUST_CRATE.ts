@@ -1,4 +1,4 @@
-// THE APP'S RUST CRATE. It sits in the root's `lib`, which both builds carry (38.302), and the
+// THE APP'S RUST CRATE. It sits in the root's `lib`, which every build carries (38.302), and the
 // library its bridge compiles to is embedded in every executable under one name (38.306).
 
 /** The directory below the root whose `Cargo.toml` declares the app's crate. 38.302. */

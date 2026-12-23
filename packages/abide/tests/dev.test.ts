@@ -879,18 +879,23 @@ test('abide dev serves each build on its own port, each as an app of its own —
         'src/macos/only.abide': '<p>native only</p>\n',
         'src/macos/dataDir.rpc.ts':
             "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().APP_DATA_DIR as string)\n",
+        'src/linux/linuxDataDir.rpc.ts':
+            "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().APP_DATA_DIR as string)\n",
         'src/web/webDataDir.rpc.ts':
             "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().APP_DATA_DIR as string)\n",
     })
-    const { dev, origins } = await bothBuilds(`${both}/src`)
+    const { dev, origins } = await bothBuilds(`${both}/src`, {}, 3)
     try {
-        const [web, native] = origins.map(
+        const [web, native, linux] = origins.map(
             (line) => line.split(' ')[2] as string,
         )
         const status = async (origin: string | undefined) =>
             (await Bun.fetch(`${origin}/only`)).status
         const dataDir = await (await Bun.fetch(`${native}/dataDir`)).json()
         const webDataDir = await (await Bun.fetch(`${web}/webDataDir`)).json()
+        const linuxDataDir = await (
+            await Bun.fetch(`${linux}/linuxDataDir`)
+        ).json()
         expect({
             builds: origins.map((line) => line.split(' ')[1]),
             web: await status(web),
@@ -898,13 +903,15 @@ test('abide dev serves each build on its own port, each as an app of its own —
             ownData: dataDir !== dataDirectory('devboth'),
             named: dataDir === dataDirectory('devboth Dev'),
             webNamed: webDataDir === dataDirectory('devboth Web Dev'),
+            linuxNamed: linuxDataDir === dataDirectory('devboth Linux Dev'),
         }).toEqual({
-            builds: ['--web', '--macos'],
+            builds: ['--web', '--macos', '--linux'],
             web: 404,
             native: 200,
             ownData: true,
             named: true,
             webNamed: true,
+            linuxNamed: true,
         })
     } finally {
         dev.kill()
@@ -1010,12 +1017,13 @@ test('abide dev relays the Mac build to the web build it serves, not APP_URL —
 })
 
 /**
- * `abide dev` over both builds of the app under `root`, headless, and what it printed of each: its
- * flag and its origin, the web build's first.
+ * `abide dev` over the `count` builds of the app under `root`, headless, and what it printed of each:
+ * its flag and its origin, the web build's first.
  */
 async function bothBuilds(
     root: string,
     env: Record<string, string> = {},
+    count = 2,
 ): Promise<{
     dev: Bun.Subprocess<'ignore', 'pipe', 'pipe'>
     origins: string[]
@@ -1033,7 +1041,7 @@ async function bothBuilds(
             /(dev --\w+)[\s\S]*?(http:\/\/[^\s\x1b/]+)(?=[\s\x1b/])/g,
         ))
             origins.push(`${found[1]} ${new URL(found[2] as string).origin}`)
-        if (origins.length === 2) break
+        if (origins.length === count) break
     }
     return { dev, origins }
 }
