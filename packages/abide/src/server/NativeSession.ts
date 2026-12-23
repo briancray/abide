@@ -14,6 +14,7 @@ import { isRunning } from './isRunning.ts'
 import type { Launcher } from './launcherOptions.ts'
 import type { Launch } from './launcherPage.ts'
 import { LOOPBACK } from './LOOPBACK.ts'
+import { openedAddress } from './menuBar.ts'
 import { networkGuard } from './networkGuard.ts'
 import { ranAnyway } from './ran.ts'
 import { LISTENING } from './requestScope.ts'
@@ -59,6 +60,10 @@ export class NativeSession {
     private current: { url: string; app: App | undefined } | undefined
     /** The last start or connect that was refused, until the page shows it. */
     private failure: Failure | undefined
+    /** 38.355 — the URL the native app was opened with last, until there is an app to show it in. */
+    private held: string | undefined
+    /** Whether the window has been sent to the app `current` names. */
+    private landed: boolean
 
     private constructor(
         directory: string,
@@ -77,6 +82,8 @@ export class NativeSession {
         this.remembered = remembered
         this.current = undefined
         this.failure = undefined
+        this.held = undefined
+        this.landed = false
     }
 
     /**
@@ -114,6 +121,29 @@ export class NativeSession {
     /** The address the window shows, `undefined` where it shows the launcher. */
     get shown(): string | undefined {
         return this.current?.url
+    }
+
+    /**
+     * 38.355 — where the window goes for `given`, a URL the native app was opened with, or
+     * `undefined` where it is held for `land`: until the window has been sent to the app, a
+     * navigation would race the load that hands it its credential (44.79).
+     */
+    opened(given: string): string | undefined {
+        if (this.landed && this.current !== undefined)
+            return openedAddress(given, this.current.url)
+        this.held = given
+        return undefined
+    }
+
+    /** Where the window goes as it is sent to the app, `undefined` where there is none to show. */
+    land(): string | undefined {
+        if (this.current === undefined) return undefined
+        const held = this.held
+        this.held = undefined
+        this.landed = true
+        return held === undefined
+            ? this.current.url
+            : openedAddress(held, this.current.url)
     }
 
     /** 38.285 — what the connect form offers: the URL connected to last, else the app's public URL. */
@@ -253,6 +283,7 @@ export class NativeSession {
     async disconnect(): Promise<void> {
         const leaving = this.current
         this.current = undefined
+        this.landed = false
         if (leaving?.app === undefined) return
         // 38.280 — forgotten before the stop, so no command reaches a server that is going.
         await Bun.file(this.serverFile)

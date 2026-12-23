@@ -106,6 +106,8 @@ export type LauncherThread = {
     ): Promise<string>
     /** 38.156. */
     rememberBackground(color: [number, number, number]): void
+    /** 38.355 — the native app was opened with `url`: the page it names is navigated to, or held for. */
+    opened(url: string): void
     /**
      * 38.76 — stops the app, installs what was staged (38.144), opens it where `reopen` (38.145),
      * and then ends the process.
@@ -175,6 +177,21 @@ export function openNativeWindow(
                 run: (_application: Id, visible: boolean) => {
                     if (!visible) front()
                     return true
+                },
+            },
+            // 38.355 — an array, one for each URL opened at once, and the window shows one page.
+            'application:openURLs:': {
+                types: 'v@:@@',
+                args: [FFIType.ptr, FFIType.ptr],
+                returns: FFIType.void,
+                run: (_application: Id, urls: Id) => {
+                    const url = stringOf(
+                        send(send(urls, 'lastObject'), 'absoluteString'),
+                    )
+                    // A document's address is a path on this Mac, which names no page.
+                    if (url.startsWith('file:')) return
+                    launcher.opened(url)
+                    front()
                 },
             },
             // 38.142.

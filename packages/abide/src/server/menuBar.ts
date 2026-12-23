@@ -3,6 +3,7 @@
 // bar holds is read without AppKit.
 
 import { MENU_BAR_ADDRESS } from '#shared/ADDRESSES.ts'
+import { decodedOrKept } from '#shared/decodedOrKept.ts'
 import type { NativeMenuItem } from '#shared/menuItem.ts'
 import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
@@ -130,6 +131,23 @@ export function opensInWindow(
     if (asked === null) return false
     const { origin, pathname } = asked
     return `${origin}${pathname}/`.startsWith(appBase(shown))
+}
+
+/**
+ * The page of the app shown at `shown` that `given`, a URL the native app was opened with, names:
+ * what follows its scheme and slashes, so `notes://a/1` and `notes:///a/1` are one page. 38.355.
+ *
+ * 38.356 — any site can write one, so it reaches the app's pages alone: a path climbing out of the
+ * app, or into abide's own addresses, is the app's own `shown`.
+ */
+export function openedAddress(given: string, shown: string): string {
+    const base = appBase(shown)
+    const path = given.slice(given.indexOf(':') + 1).replace(/^[/\\]+/, '')
+    const address = URL.parse(`${base}${path}`)
+    if (address === null || !opensInWindow(address.href, shown)) return shown
+    // Read as a route is: each part decoded, and an empty one dropped.
+    const below = decodedOrKept(address.href.slice(base.length))
+    return /^\/*__abide(?:[/?#]|$)/.test(below) ? shown : address.href
 }
 
 /**

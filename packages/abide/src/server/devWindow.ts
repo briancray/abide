@@ -18,6 +18,7 @@ import { DEV_MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
 
 import { DEV_WINDOW_HEADER } from './DEV_WINDOW_HEADER.ts'
 import { reportUnexpected } from './hooks.ts'
+import { openedAddress } from './menuBar.ts'
 import { menuBarIcon } from './menuBarIcon.ts'
 import type { DevWindow } from './serveDev.ts'
 import {
@@ -64,8 +65,15 @@ else {
         check: nothing,
     }
     const { tell, listen } = windowChannel()
+    const shown = `${given.origin}/`
     listen(calls, (message) => {
         if (message.kind === 'report') reportUnexpected(message.error)
+        // 38.355.
+        else if (message.kind === 'opened')
+            tell({
+                kind: 'navigate',
+                address: openedAddress(message.url, shown),
+            })
         // The listener hears the process end and ends `abide dev` with it.
         else if (message.kind === 'quit') process.exit(0)
     })
@@ -77,7 +85,7 @@ else {
         updates: false,
         develop: given.develop,
     })
-    tell({ kind: 'shown', address: `${given.origin}/` })
+    tell({ kind: 'shown', address: shown })
     tell({
         kind: 'navigate',
         address: `${given.origin}${DEV_WINDOW_ADDRESS}/${given.credential}`,

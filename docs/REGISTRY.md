@@ -81,7 +81,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `src/windows/` | The platform directory reserved for an app of that platform, holding nothing yet. | 23.34, 23.35, 23.41 |
 | `src/macos/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 23.37, 38.80, 38.82, 38.84, 38.85, 38.107 |
 | `src/macos/menubar.abide` | The page the menu bar extra's panel shows. | 23.37, 38.167, 38.168, 38.169, 38.171, 38.176 |
-| `src/macos/lib/Info.plist` | The keys the native app's `Info.plist` carries over abide's own. | 38.225, 38.226, 38.227, 38.263, 38.264, 38.265 |
+| `src/macos/lib/Info.plist` | The keys the native app's `Info.plist` carries over abide's own. | 38.225, 38.226, 38.227, 38.263, 38.264, 38.265, 38.355, 38.356 |
 | `src/macos/lib/entitlements.plist` | The entitlements the native app is signed with over abide's own. | 38.227, 38.228, 38.264, 38.265 |
 | `src/macos/lib/Contents/**` | The files copied into the native app's bundle, at their path below that directory. | 38.232, 38.233, 38.237, 38.264, 38.265 |
 | `src/macos/lib/Package.swift` | A Swift package whose dynamic libraries the native app carries. | 38.234, 38.235, 38.237, 38.238, 38.264, 38.265 |

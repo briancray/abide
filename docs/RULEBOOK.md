@@ -4862,6 +4862,15 @@ newer, and MUST be `undefined` on a server and in a page neither shows.
 each platform `--target` names, else for the architecture of the machine it is made on; and MUST
 refuse, naming this clause, a `--target` that names a platform that is not Linux.
 
+38.355 The native app opened with a URL of a scheme its `Info.plist` registers (38.225), at launch
+or while it runs, MUST bring its window to the front on the page of the app the window shows at the
+path, query and hash that follow the URL's scheme and slashes, below the app's mount; where the
+window shows no app yet, it MUST show that page once one is started or connected to. Of several URLs
+opened at once it MUST show the last.
+
+38.356 A URL 38.355 opens whose path leaves the app's mount, or is under `/__abide` below it, MUST
+show the app's own address instead, and no URL MUST take the window to another origin.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

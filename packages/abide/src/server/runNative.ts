@@ -231,7 +231,7 @@ async function launch(
     const onwards = (): Response =>
         new Response(null, {
             status: 303,
-            headers: { location: session.shown ?? base },
+            headers: { location: session.land() ?? base },
         })
     const page = async (
         focus: 'start' | 'connect' | undefined,
@@ -344,6 +344,11 @@ async function launch(
         if (message.kind === 'background')
             session.rememberBackground(message.color).catch(reportUnexpected)
         else if (message.kind === 'report') reportUnexpected(message.error)
+        // 38.355.
+        else if (message.kind === 'opened') {
+            const address = session.opened(message.url)
+            if (address !== undefined) tell({ kind: 'navigate', address })
+        }
         // 38.142 — the Mac woke, or the app came to the front.
         else if (message.kind === 'nudge')
             void reported(updater?.checkWhenDue(true))

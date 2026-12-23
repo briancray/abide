@@ -57,6 +57,8 @@ type ToLauncher =
     | { kind: 'background'; color: [number, number, number] }
     | { kind: 'report'; error: unknown }
     | { kind: 'nudge' }
+    /** 38.355 — a URL the native app was opened with. */
+    | { kind: 'opened'; url: string }
     | { kind: 'quit'; reopen: boolean }
 
 /** A call the window asks the launcher's thread, by name. */
@@ -119,6 +121,7 @@ export async function openWindow(
         requestNotifications: () => call('notifications'),
         perform: (role) => call(role),
         rememberBackground: (color) => tell({ kind: 'background', color }),
+        opened: (url) => tell({ kind: 'opened', url }),
         quit: (reopen) => tell({ kind: 'quit', reopen }),
         report: (error) =>
             tell({

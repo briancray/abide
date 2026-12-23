@@ -27,6 +27,7 @@ import { type Launch, launcherPage } from '#server/launcherPage.ts'
 import {
     menuBar,
     menuBarExtraMenu,
+    openedAddress,
     opensInWindow,
     panelPages,
 } from '#server/menuBar.ts'
@@ -561,6 +562,47 @@ test('a new window onto the app the window shows opens in the window — 38.176'
     )
 })
 
+// 38.355 — THE PAGE A URL NAMES, however many slashes follow its scheme. THE REVERT: read the path with
+// `new URL(given).pathname`; `notes://a/1` loses its host, and lands on `/1`.
+test('a URL the app is opened with names a page of the app shown — 38.355', () => {
+    const shown = 'http://127.0.0.1:4100/crm/'
+    for (const given of ['notes:///a/1', 'notes://a/1', 'notes:/a/1'])
+        expect(openedAddress(given, shown)).toBe(`${shown}a/1`)
+    expect(openedAddress('notes:///a?tab=1#won', shown)).toBe(
+        `${shown}a?tab=1#won`,
+    )
+    expect(openedAddress('notes://', shown)).toBe(shown)
+    // connected to as typed, with no trailing slash and a query of its own
+    expect(openedAddress('notes:///a', 'https://x.test/app?tab=1')).toBe(
+        'https://x.test/app/a',
+    )
+})
+
+// 38.356 — ANY SITE CAN WRITE ONE. THE REVERT: answer `address.href` unchecked; the first four climb
+// out of the mount, and the rest reach abide's own addresses.
+test('a URL the app is opened with reaches the app’s own pages alone — 38.356', () => {
+    const shown = 'http://127.0.0.1:4100/crm/'
+    for (const given of [
+        'notes:///../other',
+        'notes:///a/../../other',
+        'notes:///%2e%2e/other',
+        'notes:///..\\other',
+        'notes:///__abide/login/native?return=x',
+        'notes://__abide',
+        'notes:///%5F_abide/login',
+        'notes:///a/..//__abide/login',
+        'notes:///__abide%2Flogin',
+        'notes:///__abide/%zz',
+    ])
+        expect([given, openedAddress(given, shown)]).toEqual([given, shown])
+    // An address written into the path stays a path.
+    for (const given of ['notes:https://evil.test/', 'notes:////evil.test/'])
+        expect(new URL(openedAddress(given, shown)).origin).toBe(
+            'http://127.0.0.1:4100',
+        )
+    expect(openedAddress('notes:///__abided', shown)).toBe(`${shown}__abided`)
+})
+
 // 38.168, 38.176 — AN APP CONNECTED TO AS IT WAS TYPED, with no `/` at its end. THE REVERT: read `shown` as it
 // stands; `/apple` is taken for a page of `/app`, and the panel is asked for at `/app__abide/menubar`.
 test('an app connected to without a trailing slash is read as the app it is — 38.168, 38.176', async () => {
@@ -674,6 +716,38 @@ test('a session switches between the app it started and one it connected to — 
         delete process.env.NATIVE_TEST_NAME
         LISTENING.server = undefined
         await elsewhere.stop(true)
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
+// 38.355 — A URL THAT ARRIVES BEFORE THE APP waits for it, across a start refused, and is shown once.
+// THE REVERT: answer from `opened` wherever `shown` is set, `landed` or not; the URL that arrives
+// between the start and the window's load is answered at once, and its page is loaded over.
+test('a URL the app is opened with waits for the app to be shown — 38.355', async () => {
+    const directory = `${tmpdir()}/abide-native-${crypto.randomUUID()}`
+    try {
+        const session = await NativeSession.open(directory, async () =>
+            fakeApp([], 'notes'),
+        )
+        expect(session.opened('notes:///a/1')).toBeUndefined()
+        expect(session.land()).toBeUndefined()
+        await session.connect('ftp://nowhere')
+        await session.start({})
+        const shown = session.shown as string
+        // the last of two is the one shown
+        expect(session.opened('notes:///a/2')).toBeUndefined()
+        expect(session.land()).toBe(`${shown}a/2`)
+        expect(session.land()).toBe(shown)
+        // running: at once
+        expect(session.opened('notes:///a/3')).toBe(`${shown}a/3`)
+        // stopped, it waits again
+        await session.disconnect()
+        expect(session.opened('notes:///a/4')).toBeUndefined()
+        await session.start({})
+        expect(session.land()).toBe(`${session.shown}a/4`)
+        await session.disconnect()
+    } finally {
+        LISTENING.server = undefined
         await rm(directory, { recursive: true, force: true })
     }
 })

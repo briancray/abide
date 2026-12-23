@@ -246,6 +246,37 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
+    <Section title="Open a page from a link with `CFBundleURLTypes`">
+        <p>Register a scheme in <code>src/macos/lib/Info.plist</code>, and a link of that scheme
+            brings the app's window to the front on the page it names, launching the app first if
+            it is not running. What follows the scheme and its slashes is the page's path, with its
+            query and hash. If the launcher page is showing, the page opens once the app is started or
+            connected.</p>
+        <Code code={`
+            <?xml version="1.0" encoding="UTF-8"?>
+            <plist version="1.0">
+            <dict>
+                <key>CFBundleURLTypes</key>
+                <array>
+                    <dict>
+                        <key>CFBundleURLName</key>
+                        <string>com.example.docs</string>
+                        <key>CFBundleURLSchemes</key>
+                        <array><string>abide-docs</string></array>
+                    </dict>
+                </array>
+            </dict>
+            </plist>
+        `} />
+        <Code code={`
+            open 'abide-docs:///native-app/is-native'
+        `} />
+        <p>Any website can link to the scheme, so a link reaches the app's own pages alone. It
+            never leads to another site or to an address under <code>/__abide</code>. A page that
+            changes something as it loads does so for any link to it, so keep changes behind a
+            press.</p>
+    </Section>
+
     <Section title="Add an entitlement with `entitlements.plist`">
         <p>The <code>.app</code> is signed with the hardened runtime. abide's own entitlements
             already allow the JIT, other teams' libraries, the camera, the microphone and
