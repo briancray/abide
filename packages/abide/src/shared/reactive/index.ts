@@ -46,6 +46,7 @@ import { deferHome, entering, outsideScope, scoped } from './scoped.ts'
 import { SCOPING } from './scoping.ts'
 import { SERVED_BODIES, SERVES_NO_REACTIVE } from './SERVED_BODIES.ts'
 import { type Shared, shareOf } from './share.ts'
+import { shareOpening } from './sharedOpening.ts'
 
 export { isReactive } from './isReactive.ts'
 export { type Memo, type MemoOptions } from './createMemo.ts'
@@ -484,6 +485,8 @@ function filed(
     let built: unknown
     if (outsideScope(options?.global === true)) {
         const lazy = !keyed && options?.store !== undefined
+        // 11.90 — every instance opens at this one object.
+        shareOpening(given[0])
         // 11.82 — declared while the app is entered, built once it has.
         const deferred = !keyed && !lazy && entering()
         built = scoped(() => build(given, keyed), lazy || deferred)

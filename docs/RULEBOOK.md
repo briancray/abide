@@ -917,6 +917,10 @@ and two holding different `Blob`s are two, whatever their bytes.
 11.89 A body a `NotLanded` from an adopting `Reactive` aborted MUST rerun where the adopted `Reactive`
 fails, whether or not the adopting one had anything to serve before it failed.
 
+11.90 An `s.patch` of a `reactive` a module declares MUST NOT, on a server, change what another request
+opens at, or what the value holds outside every request, save within a class instance the opening
+value holds, which every request shares.
+
 # 12. Effects
 
 12.1 A `Disposer` MUST run before each rerun of its `Effect`, and once more at teardown.
