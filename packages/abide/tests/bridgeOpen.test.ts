@@ -314,12 +314,14 @@ test('one that left something running is not handed another — 44.121', async (
 })
 
 // THE REVERT: report a helper's lines as the parent's, and its result reaches the page; weigh them, and
-// its call in the background ends the process with the turn.
+// its call in the background ends the process with the turn. Drop the `ping`, and the page hears nothing
+// while the helper works; drop its bound, and it hears one for each of the helper's two lines.
 test('what a helper agent says of its own work is not the turn’s — 44.124', async () => {
     await pair('helper')
     const chat = conversation('helper')
     const first = await chat.ask('helper')
     expect(JSON.stringify(first.events)).not.toContain('HELPER')
+    expect(first.events.filter(({ type }) => type === 'ping')).toHaveLength(1)
     expect((await chat.ask('next')).pid).toBe(first.pid)
 })
 

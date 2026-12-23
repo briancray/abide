@@ -140,6 +140,26 @@ function siteFlags(config: Omit<ClaudeCodeConfig, 'tools'>): string[] {
 }
 
 /**
+ * Whether `args` set a permission mode of their own. Auto mode is then left out rather than overridden:
+ * a Claude Code that has none refuses the flag as it reads it, whatever a later one says. 44.81.
+ */
+export function namesPermissionMode(args: readonly string[]): boolean {
+    for (const arg of args)
+        if (arg === '--permission-mode' || arg.startsWith('--permission-mode='))
+            return true
+    return false
+}
+
+/** Why a Claude Code that said `stderr` exited, where it is one too old for auto mode. 44.128. */
+function lacksAutoMode(stderr: string): string | undefined {
+    return /option '--permission-mode[^\n]*argument 'auto' is invalid|unknown option '--permission-mode/.test(
+        stderr,
+    )
+        ? 'This Claude Code is too old to run in the `auto` permission mode this bridge starts it in. Update it with `claude update`.'
+        : undefined
+}
+
+/**
  * Every flag but the protocol's: the site's, then auto mode, then the visitor's — so theirs wins where
  * two set one — and of a bridge not run `--full`, the tools the site asked for and the visitor granted
  * (44.29) and no setting source where the visitor named none. The site's own tools are approved
@@ -158,8 +178,7 @@ async function launchFlags(
     const sources = full ? [] : takeFlag(given, ['--setting-sources'])
     const flags = [
         ...siteFlags(options),
-        '--permission-mode',
-        'auto',
+        ...(namesPermissionMode(given) ? [] : ['--permission-mode', 'auto']),
         ...given,
         '--allowedTools',
         SERVER_TOOLS,
@@ -289,6 +308,9 @@ const SETTLED_TOOLS = new Set([
 // (2.1.332). Any other, or one it adds, leaves the task running.
 const ENDED_TASKS = new Set(['completed', 'failed', 'killed'])
 
+// 44.124 — how often a turn is told its helper agents are at work, at most: a helper streams every token.
+const HELPER_PING_MILLISECONDS = 1_000
+
 /** Starts Claude Code as `launch` says, its site's MCP server at `mcpUrl`. */
 export async function startClaude(
     launch: Launch,
@@ -361,10 +383,22 @@ export async function startClaude(
               fail: (thrown: unknown) => void
           }
         | undefined
+    let pinged = Number.NEGATIVE_INFINITY
     const take = (text: string): void => {
         const line = JSON.parse(text) as CodeLine
-        // 44.124 — a helper agent's own calls and results are its work, not the turn's answer.
-        if (typeof line.parent_tool_use_id === 'string') return
+        // 44.124 — a helper agent's own calls and results are its work, not the turn's answer: the turn
+        // hears only that it is at work, so one waiting on its helpers is not a silent one.
+        if (typeof line.parent_tool_use_id === 'string') {
+            const now = performance.now()
+            if (
+                reading !== undefined &&
+                now - pinged >= HELPER_PING_MILLISECONDS
+            ) {
+                pinged = now
+                reading.report({ type: 'ping' })
+            }
+            return
+        }
         if (line.type === 'system') {
             if (line.subtype?.startsWith('task_') === true) {
                 const task = line.task_id ?? ''
@@ -433,7 +467,8 @@ export async function startClaude(
         await stderr.read
         reading?.fail(
             new ExitedClaude(
-                `claude exited ${exited} with no result\n${stderr.said()}`,
+                lacksAutoMode(stderr.said()) ??
+                    `claude exited ${exited} with no result\n${stderr.said()}`,
             ),
         )
     })()

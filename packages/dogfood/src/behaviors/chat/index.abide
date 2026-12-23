@@ -85,6 +85,10 @@ import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' 
         },
         {
             path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('reply answers a question through permit, once — 53.116'"],
+        },
+        {
+            path: 'packages/abide/tests/chat.test.ts',
             from: ['test("a message\'s blocks show in order'],
         },
         {
@@ -203,6 +207,41 @@ import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' 
                     <button {...talk.permission(prompt).allow}>Allow</button>
                     <button {...talk.permission(prompt).deny}>Deny</button>
                 </div>
+            {/for}
+        `} />
+    </Section>
+
+    <Section level={3} title="Answer a question Claude Code asks from its options">
+        <p>A prompt named <code>AskUserQuestion</code> holds its questions in <code>input</code>.
+            <code>reply</code> sends the option pressed, under the question's text.</p>
+        <Code language="abide" caption="abide" code={`
+            <script>
+            import { chat, type ChatPermission } from '@abide/abide'
+            import answer from '#src/ask/answer.rpc.ts'
+            import permit from '#src/ask/permit.rpc.ts'
+
+            type Question = { question: string; options: { label: string }[] }
+
+            const talk = chat({ ask: answer, permit })
+            const questionsOf = (prompt: ChatPermission) =>
+                prompt.name === 'AskUserQuestion'
+                    ? (prompt.input as { questions: Question[] }).questions
+                    : []
+            </script>
+
+            {#for prompt of talk.permissions key prompt}
+                {#for { question, options } of questionsOf(prompt) key question}
+                    <p>{question}</p>
+                    {#for { label } of options key label}
+                        <button
+                            disabled={talk.permission(prompt).allow.disabled}
+                            onclick={() =>
+                                talk.permission(prompt).reply({
+                                    [question]: label,
+                                })}
+                        >{label}</button>
+                    {/for}
+                {/for}
             {/for}
         `} />
     </Section>

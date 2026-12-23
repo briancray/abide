@@ -24,6 +24,10 @@ import Section from '#src/lib/Section.abide'
                 "test('the launch reads what launcher.abide files with onLauncher",
             ],
         },
+        {
+            path: 'packages/abide/tests/menuBarIcon.test.ts',
+            from: ["test('the dev icon is drawn by abide dev’s window alone"],
+        },
     ]}
 >
     <Section level={3} title="Size the app's window and point it at its updates">
@@ -70,6 +74,18 @@ import Section from '#src/lib/Section.abide'
                 panelHeight: 480,
             }))
             </script>
+        `} />
+    </Section>
+
+    <Section level={3} title="Tell the dev app's menu bar icon from the installed one's">
+        <p>The icon is <code>src/public/icon-menubar.png</code>. Add
+            <code>icon-menubar-dev.png</code> beside it, and <code>abide dev --macos</code> draws that
+            one. macOS tints both, so give the second a different shape, not only a different
+            color.</p>
+        <Code code={`
+            src/public/
+            ├── icon-menubar.png       the built app
+            └── icon-menubar-dev.png   abide dev --macos
         `} />
     </Section>
 </Doc>

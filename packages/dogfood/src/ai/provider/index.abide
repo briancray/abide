@@ -26,6 +26,12 @@ import Section from '#src/lib/Section.abide'
             ],
         },
         {
+            path: 'packages/abide/tests/assistant.test.ts',
+            from: [
+                "test('a question runs with the answers the page gave it, and no other tool takes any — 44.129'",
+            ],
+        },
+        {
             path: 'packages/abide/tests/bridgeConnect.test.ts',
             from: [
                 "test('every call is made on the server the first started — 44.108'",
@@ -78,6 +84,23 @@ import Section from '#src/lib/Section.abide'
             export default rpc.POST(
                 ({ id, allow }: { id: string; allow: boolean }) =>
                     provider.claudeCode.permit(id, allow),
+                { publish: { mcp: false } },
+            )
+        `} />
+    </Section>
+
+    <Section level={3} title="Send back what a person answered Claude Code's question">
+        <p>A question arrives as a <code>permission</code> event named
+            <code>AskUserQuestion</code>. Pass <code>answers</code>: under each question's text, the
+            label chosen or the person's own words. Any other tool given <code>answers</code> is
+            refused 400.</p>
+        <Code language="ts" caption="server" code={`
+            // answerClaudeCode.rpc.ts
+            import { provider, rpc } from '@abide/abide/server'
+
+            export default rpc.POST(
+                ({ id, answers }: { id: string; answers: Record<string, string> }) =>
+                    provider.claudeCode.permit(id, true, { answers }),
                 { publish: { mcp: false } },
             )
         `} />

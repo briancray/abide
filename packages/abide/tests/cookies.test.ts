@@ -3,12 +3,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { cookies, flushSync, watch } from '#shared'
-import {
-    browserCookies,
-    COOKIES,
-    Cookies,
-    serializeCookie,
-} from '#shared/cookies.ts'
+import { browserCookies, COOKIES, Cookies } from '#shared/cookies.ts'
 
 // THE BROWSER'S SLOT, PINNED for every test here. A file earlier in the same process that installs
 // the server (`installServer`) leaves `COOKIES.current` reading the request, and `cookies()` then
@@ -27,7 +22,7 @@ afterEach(() => {
 // `get` read `this.every` rather than `versionOf(name)`; the reader of `theme` wakes for `seen` too,
 // and has run 2 times after the write to `seen`, where 1 is due.
 test('a write wakes the readers of that name alone — 22.4, 22.5', () => {
-    const jar = new Cookies('theme=dark', () => {}, true)
+    const jar = new Cookies('theme=dark', () => {}, true, false)
     let runs = 0
     let seen = null as string | null
     const stop = watch(() => {
@@ -96,24 +91,55 @@ test("a browser's jar holds no set-cookie lines; a server's does", () => {
     for (let write = 0; write < 3; write++) browser.set('draft', String(write))
     expect(browser.toSetCookieHeaders()).toEqual([])
     browser.delete('draft')
-    const server = new Cookies('', () => {}, false)
+    const server = new Cookies('', () => {}, false, false)
     server.set('draft', '1')
     expect(server.toSetCookieHeaders()).toHaveLength(1)
 })
 
-// 22.3 — `secure` defaults from `NODE_ENV` on a server.
-test('secure defaults from NODE_ENV — 22.3', () => {
-    const saved = process.env.NODE_ENV
-    process.env.NODE_ENV = 'production'
-    expect(serializeCookie({ name: 'a', value: 'b' }, false)).toContain(
-        '; Secure',
-    )
-    process.env.NODE_ENV = 'development'
-    expect(serializeCookie({ name: 'a', value: 'b' }, false)).not.toContain(
-        'Secure',
-    )
-    if (saved === undefined) delete process.env.NODE_ENV
-    else process.env.NODE_ENV = saved
+/** The `set-cookie` line a handler's plain write makes, asked at `url` under `mode` and `made`. */
+async function lineFor(
+    url: string,
+    mode: string,
+    made: 'macos' | 'web',
+): Promise<string> {
+    const { inScope, requestCookies } = await import('#server/requestScope.ts')
+    const saved = [process.env.NODE_ENV, process.env.ABIDE_BUILD]
+    process.env.NODE_ENV = mode
+    process.env.ABIDE_BUILD = made
+    try {
+        return await inScope(new Request(url), async () => {
+            const jar = requestCookies()
+            jar.set('a', 'b')
+            return jar.toSetCookieHeaders()[0] as string
+        })
+    } finally {
+        restore('NODE_ENV', saved[0])
+        restore('ABIDE_BUILD', saved[1])
+    }
+}
+
+function restore(name: string, value: string | undefined): void {
+    if (value === undefined) delete process.env[name]
+    else process.env[name] = value
+}
+
+// 22.3 — THE REQUEST'S PROTOCOL, THEN PRODUCTION: a proxy ending TLS hands the app http, so
+// production alone still answers `Secure`, and the native build's window on loopback does not.
+// THE REVERT: default from `NODE_ENV` alone; the first reads false and the last true.
+test('secure defaults on over https, and in production off the native build — 22.3', async () => {
+    const secure = async (...asked: Parameters<typeof lineFor>) =>
+        (await lineFor(...asked)).includes('; Secure')
+    expect({
+        https: await secure('https://app.test/', 'development', 'web'),
+        development: await secure('http://app.test/', 'development', 'web'),
+        proxied: await secure('http://app.test/', 'production', 'web'),
+        native: await secure('http://127.0.0.1/', 'production', 'macos'),
+    }).toEqual({
+        https: true,
+        development: false,
+        proxied: true,
+        native: false,
+    })
 })
 
 // 22.8 — outside a request on a server, the jar is refused. The server's slot is what throws; the
@@ -127,7 +153,7 @@ test('cookies throws outside a request on a server — 22.8', async () => {
 // the line expires in January 1970, and the jar drops what it was just given.
 test('a numeric expires is seconds, and Max-Age is read ahead of Expires — 22.2', () => {
     const soon = Math.floor(Date.now() / 1000) + 60
-    const jar = new Cookies('', () => {}, false)
+    const jar = new Cookies('', () => {}, false, false)
     jar.set('seconds', 'kept', { expires: soon })
     expect(jar.get('seconds')).toBe('kept')
     expect(jar.toSetCookieHeaders()[0]).toContain(

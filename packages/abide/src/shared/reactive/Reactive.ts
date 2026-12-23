@@ -65,6 +65,7 @@ import {
     tagCell,
     trackSignal,
 } from './selections.ts'
+import { ownedOpening } from './sharedOpening.ts'
 import { STREAMING } from './STREAMING.ts'
 import {
     CHECK,
@@ -3254,7 +3255,10 @@ function patchCell(cell: Cell, mutate: (value: unknown) => void): void {
         // THE HEAD IS THE LAST PRODUCTION MINTED, which a window may be holding apart from the one
         // served: patching the served one overwrote the held production with it, and the write
         // the window held was never seen.
-        const head = cap?.holding && capsWrite(cell) ? cap.held : cell.value
+        const holding = cap?.holding && capsWrite(cell)
+        // 11.90 — what other requests open at is written to by none of them.
+        if (!holding) cell.value = ownedOpening(cell.value)
+        const head = holding ? cap.held : cell.value
         recordWrites(head, mutate, logOf(cell))
         // 5.7: REPLACES THE HEAD PRODUCTION RATHER THAN APPENDING ONE, so the ordinal does not
         // move: the follow's version tells a patch from a production by exactly that, and sends a

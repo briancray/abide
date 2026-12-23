@@ -917,6 +917,10 @@ and two holding different `Blob`s are two, whatever their bytes.
 11.89 A body a `NotLanded` from an adopting `Reactive` aborted MUST rerun where the adopted `Reactive`
 fails, whether or not the adopting one had anything to serve before it failed.
 
+11.90 An `s.patch` of a `reactive` a module declares MUST NOT, on a server, change what another request
+opens at, or what the value holds outside every request, save within a class instance the opening
+value holds, which every request shares.
+
 # 12. Effects
 
 12.1 A `Disposer` MUST run before each rerun of its `Effect`, and once more at teardown.
@@ -1464,8 +1468,8 @@ redirect or is a binary MUST be taken over http as the answer the mux began, and
 handler again.
 
 16.95 A `GET` call 16.93 reads whose connection to the socket mux closes MUST refuse as 16.79 has it
-where its answer's status had not arrived, and MUST fail its stream where it had, save where 18.25
-opens the connection again, which MUST make the call again as 9.7 has a refresh run it.
+where its answer's status had not arrived, and where it had MUST be made again, as 9.7 has a refresh
+run it, once the connection is open again, its copy busy until then.
 
 16.96 A `GET` call 16.93 reads MUST NOT read its answer's body further while a frame of it the
 connection was sent is held unsent, and MUST count toward 18.31's bound while it is read.
@@ -2080,7 +2084,9 @@ directory MUST answer `cache-control: public, max-age=0, stale-if-error=31536000
 
 22.2 `cookies` MUST be isomorphic, and on a server writes MUST be collected onto the response.
 
-22.3 A cookie's `secure` MUST default from `NODE_ENV`.
+22.3 A cookie's `secure` MUST default to true where the request being served came over https, or the
+page writing it did, and on a server in production too, save in the native build, whose window is
+served over http on loopback; and to false everywhere else.
 
 22.4 A read of a cookie by name MUST track that name.
 
@@ -2306,7 +2312,7 @@ refusing.
 the claims' own members beside `exp` and `iat`, and a token naming any other `alg` MUST read as no
 seal.
 
-26.12 The principal cookie MUST be set `HttpOnly` and `SameSite=Lax`, and `Secure` in production.
+26.12 The principal cookie MUST be set `HttpOnly` and `SameSite=Lax`, and `Secure` as 22.3 defaults it.
 
 26.13 A bad signature, a lapsed seal and a malformed cookie MUST be one answer: `principal` reports
 an anonymous caller.
@@ -4842,6 +4848,14 @@ left them, and a file no such build read as a module exporting nothing.
 38.351 A checker that runs the content mapper 38.346 names MUST type a `.swift` or `.rs` file afresh
 where the package or crate of the app its tsconfig stands in has been built since it last did.
 
+38.352 `refusedUpdate` MUST hold why the native app refused the last update it read (38.143) in the
+page its window or the menu bar extra's panel shows, until a read finds an update to stage or none
+newer, and MUST be `undefined` on a server and in a page neither shows.
+
+38.353 The window `abide dev --macos` opens MUST draw the menu bar extra from the public file at
+`/icon-menubar-dev.png` as a template image, ahead of the files 38.166 names, and the native app
+`abide build` writes MUST NOT draw it from that file.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
@@ -5259,9 +5273,9 @@ markup.
 markup is built, and a load a component set up later, one only a pending value places, MAY have it
 choose another arm at hydration under 41.24.
 
-41.32 While a page hydrates, `online`, `media`, `pendingUpdate` and the visitor's zone (52.45) MUST
-answer as the server does, and once it has hydrated each MUST be written with the browser's answer,
-so an arm that answer changes is swapped as an update and not under 41.24.
+41.32 While a page hydrates, `online`, `media`, `pendingUpdate`, `refusedUpdate` and the visitor's zone
+(52.45) MUST answer as the server does, and once it has hydrated each MUST be written with the
+browser's answer, so an arm that answer changes is swapped as an update and not under 41.24.
 
 41.33 An `Rpc` call answering a stream whose run had closed when `render` built the markup from it
 MUST hold every chunk of that run, its run closed, as hydration adopts the page.
@@ -5746,8 +5760,10 @@ and once that signal aborts MUST end the conversation without waiting for the pr
 with `refuse.aborted` at status 499.
 
 44.58 A bridge MUST find the visitor's MCP servers, at each turn, in each `--mcp-config` the visitor
-passed after `--`, and in the user scope of their Claude Code configuration where they passed none or
-the bridge runs `--full` (44.82), and MUST NOT find the bridge's own server's name there.
+passed after `--`, and in the user scope of their Claude Code configuration — the servers of each
+plugin installed and enabled there among them, named `plugin_<plugin>_<server>` — where they passed
+none or the bridge runs `--full` (44.82), and MUST NOT find the bridge's own server's name there. A
+plugin's server whose configuration names a variable set nowhere the bridge can read MUST NOT be found.
 
 44.59 A `BridgeStatus` MUST carry a command and a link whether or not a bridge is paired, and a bridge
 pairing by its code MUST take the place of the one paired.
@@ -5832,9 +5848,10 @@ agent (38.141) included.
 one within 3 seconds.
 
 44.81 A bridge MUST run Claude Code in its `auto` permission mode, save where the visitor's options
-after `--` set another, with each permission prompt asked of an MCP server the bridge answers itself,
-and `provider.claudeCode` MUST yield each prompt as a `permission` `AssistantEvent` naming the tool and
-the input it asks to run; the tools of the bridge's own relayed server MUST be approved without asking.
+after `--` set another, which MUST be the only one Claude Code is given, with each permission prompt
+asked of an MCP server the bridge answers itself, and `provider.claudeCode` MUST yield each prompt as a
+`permission` `AssistantEvent` naming the tool and the input it asks to run; the tools of the bridge's
+own relayed server MUST be approved without asking.
 
 44.82 A bridge run `--full` MUST run Claude Code with every built-in tool, setting source and MCP server
 that `claude` run in the directory 44.15 names would read, and with the visitor's options after `--` as
@@ -5842,7 +5859,8 @@ they gave them, whatever `tools` the turn names.
 
 44.83 `provider.claudeCode.permit` MUST answer a `permission` event only for a request from the
 browser and sign-in its turn's bridge is paired to (44.33), only while it waits, and once, and MUST
-refuse 404 otherwise; a prompt it allows MUST run with the input the event named.
+refuse 404 otherwise; a prompt it allows MUST run with the input the event named, save as 44.129
+answers a question.
 
 44.84 A bridge MUST deny a permission prompt `/__abide/bridge` sent no answer to within 120 seconds,
 or whose turn ended first.
@@ -6003,7 +6021,8 @@ minutes.
 
 44.124 A bridge MUST NOT report as a `provider.claudeCode` turn's answer, nor weigh under 44.121,
 anything a helper agent its Claude Code started says of its own work — the helper's calls, their
-results, its words; the helper's answer reaches the turn as the result of the call that started it.
+results, its words; the helper's answer reaches the turn as the result of the call that started it. It
+MUST report the Messages API's `ping` event, at most once a second, as the helper says anything.
 
 44.125 On macOS, a bridge MUST run each `claude` it starts as the process it spawns, with the
 responsibility of the process running the bridge disclaimed for it.
@@ -6013,6 +6032,13 @@ app MUST relay nothing, and say so on stderr.
 
 44.127 A request the network listener (38.340) receives MUST NOT read as from the native app's
 window, whatever credential it carries.
+
+44.128 A bridge whose Claude Code exits refusing the `auto` permission mode MUST fail the turn saying
+to update Claude Code.
+
+44.129 `provider.claudeCode.permit` given `answers` MUST run an `AskUserQuestion` prompt it allows with
+them added to the input the event named as its `answers`, and MUST refuse 400 for a prompt of any
+other tool; a bridge MUST NOT add them to any other tool's input.
 
 # 45. Offline
 
@@ -8165,7 +8191,7 @@ after it.
 
 53.58 `autoscroll` MUST set `following` to false when the reader scrolls its `host` further than
 `threshold` pixels from the bottom, and to true when they scroll back within it or what the `host`
-holds changes and no longer overflows it.
+holds does not overflow it, whichever of the two changed and whoever set `following` false.
 
 53.59 `autoscroll`'s `jump` part MUST be hidden while `following` is true, and MUST carry
 `data-unseen` once what the `host` holds changes while `following` is false, until `following` is
@@ -8359,6 +8385,9 @@ cannot read.
 53.115 `resizeIframe` MUST, in development, warn once on `abide:parts` for each address a frame it
 is bound to loads a document its own document cannot read from, and a build MUST NOT carry the
 check.
+
+53.116 `chat` MUST allow a permission prompt `reply` answers, through `permit` with the prompt's id and
+the `answers` given, and MUST do nothing where 53.38 disables the prompt's buttons.
 
 # 54. Guards, fetches and jobs
 

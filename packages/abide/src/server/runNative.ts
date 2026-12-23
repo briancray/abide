@@ -306,10 +306,15 @@ async function launch(
     // 38.143 — a feed that refused is reported, wherever the check was asked from.
     const reported = async (checking: Promise<Checked> | undefined) => {
         const checked = await checking
-        if (checked?.outcome === 'refused')
+        if (checked?.outcome === 'refused') {
+            tell({ kind: 'refused', reason: checked.reason })
             reportUnexpected(
                 new Error(`abide: ${checked.reason}. RULEBOOK 38.143.`),
             )
+        }
+        // 38.352 — a feed that could not be reached says nothing of the update refused before it.
+        else if (checked !== undefined && checked.outcome !== 'unreachable')
+            tell({ kind: 'refused', reason: undefined })
         return checked
     }
     // 38.301 — a built app carries no Develop menu, so nothing asks these.

@@ -348,12 +348,11 @@ test('a parked answer is refused to another browser presenting its token — 16.
 })
 
 // 16.95 — THE SOCKET CLOSING UNDER TWO STREAMS: one still waiting on its head is no answer at all, and
-// refuses as a call reaching no server does (16.79); one whose head and first chunk landed fails the
-// stream it was reading. Closed from the server's side, on an origin of its own so no other test's
-// mux is the one closed. THE REVERT: settle `noAnswer()` alone in `MuxStream.lost`; the stream past
-// its head reads busy and unfailed where an error is due. Error the body alone and `headless` reads
-// no status where 503 is due.
-test('a stream whose mux closes is refused before its head and errored after it — 16.95', async () => {
+// refuses as a call reaching no server does (16.79); one whose head and first chunk landed keeps what
+// it shows, busy, and is run again once the socket is back. Closed from the server's side, on an origin
+// of its own so no other test's mux is the one closed. THE REVERT: fail every stream in `onclose`;
+// `headed` reads failed and the handler is never run again.
+test('a stream whose mux closes is refused before its head and run again after it — 16.95', async () => {
     const origin = 'http://stream-mux-lost.test'
     const loopback = globalThis.WebSocket
     const sockets: { readyState: number; onclose: (() => void) | null }[] = []
@@ -381,12 +380,12 @@ test('a stream whose mux closes is refused before its head and errored after it 
         expect(await landed(headed)).toEqual([{ at: 1 }])
         expect(sockets.length).toBe(1)
         const socket = sockets[0] as (typeof sockets)[number]
+        const before = answering.get('lost')
         socket.readyState = 3
         socket.onclose?.()
         for (
             let turns = 0;
-            turns < 200 &&
-            (headless.error() === undefined || headed.error() === undefined);
+            turns < 200 && headless.error() === undefined;
             turns += 1
         )
             await Bun.sleep(1)
@@ -397,8 +396,34 @@ test('a stream whose mux closes is refused before its head and errored after it 
             headed: {
                 busy: headed.busy(),
                 failed: headed.error() !== undefined,
+                shows: headed.get(),
             },
-        }).toEqual({ headless: 503, headed: { busy: false, failed: true } })
+        }).toEqual({
+            headless: 503,
+            headed: { busy: true, failed: false, shows: [{ at: 1 }] },
+        })
+        for (
+            let turns = 0;
+            turns < 1000 && answering.get('lost') === before;
+            turns += 1
+        )
+            await Bun.sleep(1)
+        expect(sockets.length).toBe(2)
+        // What it showed stands until the new run's first chunk (9.7).
+        expect(headed.get()).toEqual([{ at: 1 }])
+        answering.get('lost')?.send('{"at":2}\n')
+        for (
+            let turns = 0;
+            turns < 200 && !Bun.deepEquals(headed.get(), [{ at: 2 }]);
+            turns += 1
+        )
+            await Bun.sleep(1)
+        expect(headed.get()).toEqual([{ at: 2 }])
+        answering.get('lost')?.close()
+        for (let turns = 0; turns < 200 && headed.busy(); turns += 1)
+            await Bun.sleep(1)
+        expect(headed.busy()).toBe(false)
+        expect(headed.error()).toBeUndefined()
     } finally {
         globalThis.WebSocket = loopback
     }

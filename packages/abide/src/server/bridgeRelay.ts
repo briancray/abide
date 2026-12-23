@@ -26,7 +26,12 @@
 // read in this process by the same core a bridge runs (`@abide/bridge/serveTurns`), and its reports
 // land here as a post's would. It stands in for any pairing a request from the window asks after.
 
-import { serverOf, takeFlag, visitorServers } from '@abide/bridge/grant'
+import {
+    QUESTION_TOOL,
+    serverOf,
+    takeFlag,
+    visitorServers,
+} from '@abide/bridge/grant'
 
 import { isFailed } from '#shared/Failed.ts'
 import { appName, namedLogger } from '#shared/log.ts'
@@ -74,7 +79,7 @@ type Bridge = {
     frames: Inbox<unknown>
     turns: Map<string, Inbox<TurnItem>>
     // 44.83 — each permission prompt the page has yet to answer, by the id its event carries.
-    prompts: Map<string, { turn: string; id: number }>
+    prompts: Map<string, { turn: string; id: number; tool: string }>
     // Whether a page has watched this pairing: only a watched bridge is sent away when it goes idle.
     watched: boolean
     idle: ReturnType<typeof setTimeout> | undefined
@@ -390,7 +395,11 @@ export async function* runTurn({
             else if (item.kind === 'permission') {
                 // 44.81 — a prompt is the page's to answer, by `permit`.
                 const id = `${turn}.${item.id}`
-                bridge.prompts.set(id, { turn, id: item.id })
+                bridge.prompts.set(id, {
+                    turn,
+                    id: item.id,
+                    tool: item.method,
+                })
                 yield {
                     type: 'permission',
                     id,
@@ -566,9 +575,11 @@ export function disconnect(connection: CallConnection): void {
 
 /**
  * Answers the permission prompt `id` of a turn on the bridge paired to `caller` signed in as
- * `signedIn` — `local` as `runTurn` reads it — allowing the call or not. 44.83.
+ * `signedIn` — `local` as `runTurn` reads it — allowing the call or not, with the person's `answers`
+ * where it is a question. 44.83, 44.129.
  *
- * Throws 404 where that bridge has no such prompt waiting.
+ * Throws 404 where that bridge has no such prompt waiting, and 400 where one given `answers` asks no
+ * question.
  */
 export function permit({
     caller,
@@ -576,9 +587,11 @@ export function permit({
     local,
     id,
     allow,
+    answers,
 }: Asker & {
     id: string
     allow: boolean
+    answers?: Record<string, string> | undefined
 }): void {
     const bridge =
         BY_KEY.get(pairingKey(caller, signedIn)) ??
@@ -589,12 +602,18 @@ export function permit({
             404,
             'No permission prompt of that id is waiting on the Claude Code paired with this browser.',
         )
+    if (answers !== undefined && prompt.tool !== QUESTION_TOOL)
+        throw refuse(
+            400,
+            `This prompt asks whether ${prompt.tool} may run, and answers are ${QUESTION_TOOL}'s alone.`,
+        )
     bridge.prompts.delete(id)
     bridge.frames.push({
         type: 'permit',
         turn: prompt.turn,
         id: prompt.id,
         allow,
+        answers,
     })
 }
 

@@ -24,11 +24,14 @@ export class Cookies implements Iterable<[string, string]> {
     sink: (serialized: string) => void
     writes: string[]
     inBrowser: boolean
+    /** 22.3 — whether a cookie written here is `Secure` where its options do not say. */
+    secure: boolean
 
     constructor(
         header: string,
         sink: (serialized: string) => void,
         inBrowser: boolean,
+        secure: boolean,
     ) {
         this.held = parseCookies(header)
         this.versions = new Map()
@@ -36,6 +39,7 @@ export class Cookies implements Iterable<[string, string]> {
         this.sink = sink
         this.writes = []
         this.inBrowser = inBrowser
+        this.secure = secure
     }
 
     /** The named cookie's value, or `null` — a read that tracks that name (22.4). */
@@ -152,7 +156,7 @@ export class Cookies implements Iterable<[string, string]> {
 
     // The sink FIRST: a write it refuses (22.10) leaves the jar as it was.
     write(name: string, init: CookieInit, value: string | undefined): void {
-        const serialized = serializeCookie(init, this.inBrowser)
+        const serialized = serializeCookie(init, this.inBrowser, this.secure)
         this.sink(serialized)
         if (!this.inBrowser) this.writes.push(serialized)
         if (value === undefined) this.held.delete(name)
@@ -161,33 +165,24 @@ export class Cookies implements Iterable<[string, string]> {
     }
 }
 
-/**
- * Whether a cookie is `Secure` when its options do not say.
- *
- * 22.3 — `secure` DEFAULTS FROM `NODE_ENV` on a server; a browser has no environment, and the page's
- * own protocol is the same question asked of the one thing it does have.
- */
-function secureByDefault(inBrowser: boolean): boolean {
-    if (inBrowser) return location.protocol === 'https:'
-    return (
-        typeof process !== 'undefined' && process.env.NODE_ENV === 'production'
-    )
-}
-
 /** When `expires` is: a number counts SECONDS, as bun's `CookieMap` reads it, where `Date` counts milliseconds. */
 function expiryOf(expires: NonNullable<CookieInit['expires']>): Date {
     return new Date(typeof expires === 'number' ? expires * 1000 : expires)
 }
 
-/** One `set-cookie` line for a write, with 22.3's defaults filled in. */
-export function serializeCookie(init: CookieInit, inBrowser: boolean): string {
+/** One `set-cookie` line for a write, `Secure` as `secure` says where its options do not (22.3). */
+export function serializeCookie(
+    init: CookieInit,
+    inBrowser: boolean,
+    secure: boolean,
+): string {
     let line = `${init.name}=${encodeURIComponent(init.value ?? '')}`
     line += `; Path=${init.path ?? '/'}`
     if (init.domain !== undefined) line += `; Domain=${init.domain}`
     if (init.expires !== undefined)
         line += `; Expires=${expiryOf(init.expires).toUTCString()}`
     if (init.maxAge !== undefined) line += `; Max-Age=${init.maxAge}`
-    if (init.secure ?? secureByDefault(inBrowser)) line += '; Secure'
+    if (init.secure ?? secure) line += '; Secure'
     // A page's own script cannot set an `HttpOnly` cookie, and a browser drops the whole line that
     // asks to — so the attribute is a server's alone.
     if (init.httpOnly === true && !inBrowser) line += '; HttpOnly'
@@ -248,6 +243,7 @@ export function browserCookies(): Cookies {
             document.cookie = serialized
         },
         true,
+        location.protocol === 'https:',
     )
     documentJar = jar
     const store = (globalThis as { cookieStore?: EventTarget | undefined })

@@ -11,6 +11,7 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks' // bun implements AsyncLocalStorage and has no context-carrying api of its own
 
+import { build } from '#shared/build.ts'
 import type { Build } from '#shared/BUILDS.ts'
 import { Cookies } from '#shared/cookies.ts'
 import type { Framed } from '#shared/framing.ts'
@@ -502,8 +503,23 @@ export function requestCookies(): Cookies {
             scope.response.headers.append('set-cookie', serialized)
         },
         false,
+        secureByDefault(scope.request as Request),
     )
     return scope.cookies
+}
+
+/**
+ * Whether a cookie `request`'s answer sets is `Secure` where its options do not say.
+ *
+ * 22.3 — A REQUEST OVER https SETTLES IT, AND ONE OVER http DOES NOT: a proxy ending TLS in front of
+ * the app hands it on as http, so production answers for that one. The native build has no proxy —
+ * its window is served over http on loopback, where a `Secure` cookie is dropped by WebKit.
+ */
+function secureByDefault(request: Request): boolean {
+    return (
+        request.url.startsWith('https:') ||
+        (process.env.NODE_ENV === 'production' && build() !== 'macos')
+    )
 }
 
 /**

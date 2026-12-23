@@ -802,6 +802,27 @@ test('a scroller its content stops overflowing follows again, with no scroll —
     stop()
 })
 
+// 53.58 — AND WITH NOTHING CHANGED INSIDE IT: a chat too short to scroll that the app opened at its
+// top, `following` false, has no scroll and no change to come. One that overflows stays as the app
+// left it. THE REVERT: drop the watch on `following` in `autoscroll`; the short one reads false.
+test('a scroller turned off by the app follows again where nothing overflows — 53.58', async () => {
+    const read: boolean[] = []
+    for (const height of [80, 300]) {
+        const log = element()
+        Object.defineProperty(log, 'clientHeight', { get: () => 100 })
+        Object.defineProperty(log, 'scrollHeight', { get: () => height })
+        const following = reactive(false)
+        const stop = bindPart(autoscroll({ following }).host, log)
+        await frame()
+        read.push(following.get())
+        following.set(false)
+        await frame()
+        read.push(following.get())
+        stop()
+    }
+    expect(read).toEqual([true, true, false, false])
+})
+
 // 53.50 — CONTENT GROWS WITHOUT A NODE ARRIVING: a `<details>` opening writes an attribute and an
 // image loading fires a `load` that does not bubble, and the scroller follows both; its own
 // `data-following` is not content. THE REVERT: observe as `autoscroll` once did, with no `attributes`

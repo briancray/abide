@@ -43,3 +43,18 @@ export const MENU_BAR_ICONS = [
     [MENU_BAR_ICON_ADDRESS, true],
     [ICON_ADDRESSES.png, false],
 ] as const
+
+/** Public files a menu bar extra may be drawn from, and whether each is a template. */
+export type MenuBarIcons = readonly (readonly [
+    address: string,
+    template: boolean,
+])[]
+
+/**
+ * 38.353 — `abide dev`'s: the public `/icon-menubar-dev.png` ahead of the rest, so its menu bar extra
+ * is told from the installed app's beside it.
+ */
+export const DEV_MENU_BAR_ICONS: MenuBarIcons = [
+    ['/icon-menubar-dev.png', true],
+    ...MENU_BAR_ICONS,
+]

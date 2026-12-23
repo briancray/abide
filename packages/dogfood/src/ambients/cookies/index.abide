@@ -35,7 +35,7 @@ import densitySource from './lib/Density.abide' with { type: 'text' }
 
     <Section level={3} title="Set a cookie from a handler">
         <p>On the server a write is collected onto the answer as a <code>set-cookie</code>.
-            <code>secure</code> follows <code>NODE_ENV</code> unless you pass it.</p>
+            <code>secure</code> is on over https and in production unless you pass it.</p>
         <Code language="ts" caption="server" code={`
             // save.rpc.ts
             import { cookies, rpc } from '@abide/abide/server'

@@ -5,7 +5,7 @@
 // until one.
 
 import type { DevelopRole } from '#shared/menuItem.ts'
-import { MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
+import { MENU_BAR_ICONS, type MenuBarIcons } from '#shared/NATIVE_FILES.ts'
 
 import { answerCall } from './answerCall.ts'
 import { openWakePort } from './appKitLoop.ts'
@@ -31,6 +31,8 @@ export type ToWindow =
     | { kind: 'navigate'; address: string }
     | { kind: 'shown'; address: string | undefined }
     | { kind: 'staged'; staged: Staged | undefined }
+    /** 38.352 — why the last update read was refused, or that one since was not. */
+    | { kind: 'refused'; reason: string | undefined }
     /** 38.292, 38.294, 38.330 — what `APP_URL` offers: the login item's label, and whether updates are read. */
     | { kind: 'offered'; login: string | undefined; updates: boolean }
     | { kind: 'answer'; call: number; value: unknown }
@@ -136,11 +138,13 @@ export async function openWindow(
                 if (data.updates)
                     launcher.updates = {
                         staged: undefined,
+                        refused: undefined,
                         // 38.330 — until the launcher's thread has read what `APP_URL` offers.
                         offered: false,
                         check: () => call('check'),
                         nudge: () => tell({ kind: 'nudge' }),
                         onStaged: () => {},
+                        onRefused: () => {},
                     }
                 navigate = openNativeWindow(
                     appName,
@@ -165,6 +169,12 @@ export async function openWindow(
             ) {
                 launcher.updates.staged = data.staged
                 launcher.updates.onStaged()
+            } else if (
+                data.kind === 'refused' &&
+                launcher.updates !== undefined
+            ) {
+                launcher.updates.refused = data.reason
+                launcher.updates.onRefused()
             } else if (data.kind === 'answer') {
                 answers.get(data.call)?.(data.value)
                 answers.delete(data.call)
@@ -174,13 +184,14 @@ export async function openWindow(
 }
 
 /**
- * 38.166 — what the menu bar extra is drawn from: the public `/icon-menubar.png` as a template the
- * platform tints, else `/icon.png` as it is, else nothing.
+ * 38.166 — what the menu bar extra is drawn from: the first of `icons` the app publishes — the public
+ * `/icon-menubar.png` as a template the platform tints, else `/icon.png` as it is — else nothing.
  */
 export async function menuBarIcon(
     published: Map<string, string>,
+    icons: MenuBarIcons = MENU_BAR_ICONS,
 ): Promise<MenuBarIcon | undefined> {
-    for (const [address, template] of MENU_BAR_ICONS) {
+    for (const [address, template] of icons) {
         const path = published.get(address.slice(1))
         if (path !== undefined)
             return { bytes: await Bun.file(path).bytes(), template }

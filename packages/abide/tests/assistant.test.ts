@@ -126,7 +126,7 @@ export const askingFull = rpc(() => (async (o) => { for await (const status of p
 
 export const asking = rpc(() => provider.claudeCode.bridge({ tools: ['WebSearch', 'mcp__calendar__meetings'] }), { ...HIDDEN, timeout: Infinity })
 
-export const permit = rpc.POST(({ id, allow }: { id: string; allow: boolean }) => provider.claudeCode.permit(id, allow), { ...HIDDEN })
+export const permit = rpc.POST(({ id, allow, answers }: { id: string; allow: boolean; answers?: Record<string, string> }) => provider.claudeCode.permit(id, allow, { answers }), { ...HIDDEN })
 
 // Its transcript unchecked by any schema of its own, so what reaches \`assistant\` is what was sent.
 export const askLoose = rpc.POST(
@@ -998,11 +998,12 @@ function permitAs(
     caller: string,
     id: string,
     allow: boolean,
+    answers?: Record<string, string>,
 ): Promise<Response> {
     return Bun.fetch(`${base}/permit`, {
         method: 'POST',
         headers: { ...asPage(caller), 'content-type': 'application/json' },
-        body: JSON.stringify({ id, allow }),
+        body: JSON.stringify({ id, allow, answers }),
     })
 }
 
@@ -1068,6 +1069,71 @@ test('a permission prompt is answered by the paired page alone — 44.81, 44.83'
     const denied = await answeringPrompt('prompted', false)
     expect(said(denied.events)).toContain('permission {"behavior":"deny"')
 })
+
+// 44.129 — A QUESTION'S ANSWER GOES BACK IN ITS INPUT, AND INTO NO OTHER TOOL'S: `Bash` is refused the
+// answers and still waits to be allowed. THE REVERTS: drop `answers` from the `permit` frame, and the
+// question runs with none; drop the 400, and `Bash` is answered 204.
+test('a question runs with the answers the page gave it, and no other tool takes any — 44.129', async () => {
+    await pairBridge('questioned')
+    const answers = { 'Which day?': 'Monday' }
+    const answering = async (
+        prompt: string,
+    ): Promise<{ statuses: number[]; said: string }> => {
+        const answer = await ask('questioned', 'code', prompt)
+        const statuses: number[] = []
+        let said = ''
+        for await (const line of readLines(
+            answer.body as ReadableStream<Uint8Array>,
+        )) {
+            if (line === '') continue
+            const event = JSON.parse(line) as AssistantEvent
+            if (event.type === 'permission') {
+                const given = await permitAs(
+                    'questioned',
+                    event.id,
+                    true,
+                    answers,
+                )
+                statuses.push(given.status)
+                if (given.status !== 204)
+                    statuses.push(
+                        (await permitAs('questioned', event.id, true)).status,
+                    )
+            } else if (
+                event.type === 'content_block_delta' &&
+                event.delta.type === 'text_delta'
+            )
+                said += event.delta.text
+        }
+        return { statuses, said }
+    }
+    const question = await answering('permission AskUserQuestion, who am I?')
+    expect(question.statuses).toEqual([204])
+    expect(question.said).toContain(
+        `"updatedInput":${JSON.stringify({ questions: [{ question: 'Which day?' }], answers })}`,
+    )
+    const command = await answering('permission, who am I?')
+    expect(command.statuses).toEqual([400, 204])
+    expect(command.said).toContain('"updatedInput":{"command":"ls"}}')
+}, 30_000)
+
+// 44.128 — A CLAUDE CODE WITH NO AUTO MODE SAYS TO UPDATE IT, and runs where the visitor named a mode it
+// has. THE REVERTS: drop `lacksAutoMode`, and the turn fails with the flag's own error; lay `auto` on
+// whatever the visitor named, and the second turn fails too.
+test('a Claude Code too old for auto mode fails saying to update it, and runs in a mode the visitor named — 44.81, 44.128', async () => {
+    const old = { FAKE_NO_AUTO: '1' }
+    await pairBridge('old', undefined, [], old)
+    const failed = await (await ask('old', 'code', 'who am I?')).text()
+    expect(failed).toContain('claude update')
+    await pairBridge(
+        'fallback',
+        undefined,
+        ['--permission-mode', 'acceptEdits'],
+        old,
+    )
+    const told = await events(await ask('fallback', 'code', 'who am I?'))
+    expect(told.at(-1)).toMatchObject({ type: 'message_stop' })
+}, 30_000)
 
 // 44.82 — A BRIDGE RUN `--full` GIVES A TURN EVERYTHING `claude` HAS: no `--tools`, no setting source
 // and no MCP server taken away, the visitor's own options passed as they gave them, whatever the site

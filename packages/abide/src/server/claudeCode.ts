@@ -423,15 +423,21 @@ async function* bridge(
 
 /**
  * Answers the `permission` event `id` a turn of this browser's bridge is waiting on, allowing the call
- * or not. 44.83.
+ * or not. 44.83. `answers` are the person's to a prompt whose `name` is `AskUserQuestion`: under each
+ * question's text, the label chosen — several joined by `, ` — or their own words. 44.129.
  *
- * Throws 404 where no prompt of that id is waiting.
+ * Throws 404 where no prompt of that id is waiting, and 400 for `answers` to any other prompt.
  */
-function permit(id: string, allow: boolean): void {
+function permit(
+    id: string,
+    allow: boolean,
+    { answers }: { answers?: Record<string, string> | undefined } = {},
+): void {
     permitPrompt({
         ...asker(),
         id,
         allow,
+        answers,
     })
 }
 

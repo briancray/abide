@@ -32,7 +32,7 @@ import {
 } from '#shared/ADDRESSES.ts'
 import { type Build, BUILDS, windowed as isWindowed } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
-import { LAUNCHER_PAGE, MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
+import { DEV_MENU_BAR_ICONS, LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
 import { ABIDE_DIRECTORY } from './ABIDE_DIRECTORY.ts'
@@ -459,7 +459,7 @@ export async function serveDev(
         }
         const icons: [string, string][] = []
         const paths = publishedUnder(options.root, published)
-        for (const [address] of MENU_BAR_ICONS) {
+        for (const [address] of DEV_MENU_BAR_ICONS) {
             const path = paths.get(address.slice(1))
             if (path !== undefined) icons.push([address.slice(1), path])
         }
