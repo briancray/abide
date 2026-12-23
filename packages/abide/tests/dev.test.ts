@@ -150,7 +150,7 @@ import { dev } from '@abide/abide'
         return serverSaid
     })()
     base = await addressOf(server, () => told)
-}, 30_000)
+})
 
 afterAll(() => {
     server?.kill()
@@ -453,7 +453,7 @@ test('a save reaches the next request — 38.4, 38.15', async () => {
     await waitUntil(pageChunk, (body) => body.includes('Saved'), 'the bundle')
     await save('index.abide', HOME)
     await waitFor(`${base}/`, (body) => body.includes('Home'))
-}, 30_000)
+})
 
 // THE CHECKER IS KEPT ACROSS SAVES, so what a page's names ARE can be decided by a file the
 // compiler never writes: `total` below is static until a save to a plain `.ts` makes it a
@@ -485,7 +485,7 @@ test('an edit to a plain .ts reaches the types the next compile reads — 31.3, 
     // the wait below is satisfied, and the reload it starts is the next test's socket refused.
     await save('index.abide', HOME)
     await waitFor(`${base}/`, (body) => !body.includes('id="total"'))
-}, 45_000)
+})
 
 // 38.15 — THE FORCE-CLOSE, which is the whole reload protocol: nothing is sent over this socket
 // and its LIFE is the message. THE REVERT: drop the `terminate` loop from `replace` and the
@@ -508,7 +508,7 @@ test('a live socket is force-closed when the worker is replaced — 38.15', asyn
     })
     await save('index.abide', HOME)
     await closed
-}, 30_000)
+})
 
 // 38.4 — KEEP THE APP UP. A source that does not compile is the common case in a dev loop, and a
 // command that exits on one is a command an author restarts by hand every time they typo.
@@ -523,7 +523,7 @@ test('a source that does not compile keeps the server up — 38.4', async () => 
     expect(
         await waitFor(`${base}/`, (body) => body.includes('Home')),
     ).toContain('<h1>Home</h1>')
-}, 30_000)
+})
 
 // 38.14 — AN IMPORT SAVED BEFORE ITS MODULE EXISTS recovers once the module does. Bun's resolver
 // remembers a file it failed to find for the life of the process, so while the app was a worker
@@ -547,7 +547,7 @@ test('an import saved before its module exists recovers when the module is writt
             body.includes('arrived'),
         ),
     ).toBe('"arrived"')
-}, 30_000)
+})
 
 // A SECOND APP, AND IT EARNS THE SECOND BOOT: a client build that fails cannot be provoked in an
 // app whose pages all resolve, and the failure has to be there at BOOT for the clause to be about
@@ -578,7 +578,7 @@ import '#src/lib/nothing-is-here.css'
         stderr: 'pipe',
     })
     brokenBase = await addressOf(broken)
-}, 30_000)
+})
 
 afterAll(() => {
     broken?.kill()
@@ -614,7 +614,7 @@ test('a rejection nobody awaited neither ends the app nor loses its state — 37
         `<main id="served">${count + 1}</main>`,
     )
     expect(serverSaid).toMatch(REPORTED)
-}, 30_000)
+})
 
 // THE REVERT: drop the worker's `close` listener in `serveDev`; the request is never answered and
 // every one after it hangs.
@@ -625,7 +625,7 @@ test('an app that exits is restarted, and the request it held is answered — 38
     expect(
         await waitFor(`${base}/`, (body) => body.includes('Home')),
     ).toContain('<h1>Home</h1>')
-}, 30_000)
+})
 
 // THE REVERT: drop the arm of the worker's `onExit` in `serveDev` for a worker that was never ready;
 // one that dies as it loads is opened again at once, dies the same way, and the restart line repeats
@@ -652,7 +652,7 @@ test('an app that dies before it is ready waits for a save, and says why meanwhi
     expect(
         await waitFor(`${base}/`, (body) => body.includes('Home')),
     ).toContain('<h1>Home</h1>')
-}, 30_000)
+})
 
 test('a client build that fails does not stop the server — 38.17', async () => {
     const response = await Bun.fetch(`${brokenBase}/`)
@@ -691,7 +691,7 @@ beforeAll(async () => {
         stderr: 'pipe',
     })
     collidingBase = await addressOf(colliding)
-}, 30_000)
+})
 
 afterAll(() => {
     colliding?.kill()
@@ -714,7 +714,7 @@ test('a public file claiming a page address is refused by dev too — 36.12', as
     expect(failed).toContain('36.12')
     // The address is NOT the file, which is the whole of what went wrong.
     expect(failed).not.toContain('the file that shadows the page')
-}, 30_000)
+})
 
 // 3000 TAKEN, by this file where nothing else has it — a machine running something there already
 // is the case the clauses are for, so either way the port is held while the command boots.
@@ -750,7 +750,7 @@ test('a dev server given no port takes the next free one from 3000 — 38.63', a
         scanning.kill()
         release?.()
     }
-}, 30_000)
+})
 
 // THE REVERT: drop the guard ahead of the scan; the command moves off the port it was given and
 // prints an address.
@@ -765,7 +765,7 @@ test('a dev server given a taken port does not move off it — 38.64', async () 
     } finally {
         release?.()
     }
-}, 30_000)
+})
 
 // 36.1 — `PORT` IS 3000 WHERE NOTHING NAMES ONE, AND THE FLAG OUTRANKS IT. `PORT` names a port this
 // file holds, so a command that took it would die on EADDRINUSE (38.64); `--port 0` names any free
@@ -790,7 +790,7 @@ test('PORT defaults to 3000, and --port overrides it — 36.1', async () => {
         flagged.kill()
         held.stop(true)
     }
-}, 30_000)
+})
 
 // 38.136 — `abide dev --hostname` LISTENS ON THAT INTERFACE ALONE, as a served build's does
 // (`requestIp.test.ts`). THE REVERT: drop `hostname` from what `serveDev` hands `Bun.serve`; the
@@ -864,7 +864,7 @@ test('abide dev --macos --headless serves the native build and opens no window �
     } finally {
         dev.kill()
     }
-}, 30_000)
+})
 
 // 38.275 — WITH NEITHER FLAG, EVERY BUILD THE APP HAS, each from its own worker on its own port: the
 // web build's, which has no native page, and the native build's above it, which has. 38.276 — each
@@ -909,7 +909,7 @@ test('abide dev serves each build on its own port, each as an app of its own —
     } finally {
         dev.kill()
     }
-}, 60_000)
+})
 
 // 38.324 — `dev()` IS TRUE IN WHAT `abide dev` SERVES: its server reads it from the environment it
 // starts the worker with, and the page's bundle has it written in. THE REVERT: drop `ABIDE_DEV` from
@@ -1007,7 +1007,7 @@ test('abide dev relays the Mac build to the web build it serves, not APP_URL —
     } finally {
         dev.kill()
     }
-}, 60_000)
+})
 
 /**
  * `abide dev` over both builds of the app under `root`, headless, and what it printed of each: its

@@ -205,7 +205,7 @@ import { SECRET } from './lib/secret.server.ts'
     expect(built.exitCode).not.toBe(0)
     expect(built.stderr).toContain('admin-kit/admin/lib/secret.server.ts')
     expect(built.stderr).toContain('RULEBOOK 16.29')
-}, 30_000)
+})
 
 // 16.74, 23.19 — A MOUNTED PAGE IMPORTING ITS OWN RPC FILE IS HANDED THE WRAPPER, as an app's own
 // page is: the rpc file is the app's at its mount, wherever the package lies, so the browser's
@@ -240,7 +240,7 @@ const names = list()
         ).text()
     expect(bundle).toContain('tools/users/list')
     expect(bundle.split('handler-body-marker').length - 1).toBe(0)
-}, 30_000)
+})
 
 // 16.74, 23.19 — AND THE APP'S OWN PAGE IMPORTING A MOUNTED RPC FILE BY ITS PACKAGE'S NAME is handed
 // the wrapper too: the hook finds an rpc file by where the import resolves, and a bare specifier
@@ -271,4 +271,4 @@ const names = list()
         bundle += await Bun.file(`${client}/${chunk}`).text()
     expect(bundle).toContain('tools/users/list')
     expect(bundle.split('handler-body-marker').length - 1).toBe(0)
-}, 30_000)
+})

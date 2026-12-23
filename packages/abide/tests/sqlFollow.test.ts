@@ -34,7 +34,7 @@ beforeAll(async () => {
         'index.abide': '<main>home</main>',
         ...rpcFiles('crm', HANDLERS),
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

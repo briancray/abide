@@ -39,7 +39,7 @@ beforeAll(async () => {
         'written/index.abide': pageCalling('{ page: 1 }'),
         'pages/list.rpc.ts': PAGES,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

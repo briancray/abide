@@ -83,7 +83,7 @@ const { title } = props<{ title: string }>()
         server.kill()
         unlinkSync(linked)
     }
-}, 60_000)
+})
 
 type Message = { method?: string; id?: number; params?: unknown }
 
@@ -166,7 +166,7 @@ onConfig(() => ({ RETRIES: 3 }))
     } finally {
         await checker.close()
     }
-}, 60_000)
+})
 
 // 38.11 — THE SCAN FOR FILES FILING `onConfig` IS KEPT ON THE CHECKER until its watcher hears a move,
 // so a check asked on every keystroke reads nothing on disk again. Asserted on the WORK: a file
@@ -198,7 +198,7 @@ onConfig(() => ({ RETRIES: 3 }))
     } finally {
         await checker.close()
     }
-}, 60_000)
+})
 
 // 30.26 — THE ROUTE TABLE `url` IS HELD TO IS KEPT ON THE CHECKER until its watcher hears a move, so
 // a check asked on every keystroke walks and reads nothing on disk again. Asserted on the WORK: a
@@ -230,7 +230,7 @@ const later = url('/later')
     } finally {
         await checker.close()
     }
-}, 60_000)
+})
 
 // 38.34, 34.20 — WHAT THE TREE REFUSES OF AN OPEN FILE is published for it, as `abide check` reports
 // it (38.33), off the layout the checker keeps — so it goes once the file is saved without what was
@@ -264,7 +264,7 @@ const answer = 42
     } finally {
         await checker.close()
     }
-}, 60_000)
+})
 
 // 38.34 — WHAT THE PARSER REFUSES OF A FILE IS ITS TEXT'S, and the text is the editor's: the layout's
 // parse of the disk is not a tree refusal, so a saved file the parser refuses is published once,
@@ -292,4 +292,4 @@ test('a file the parser refuses is refused once, as the editor holds it — 38.3
     } finally {
         await checker.close()
     }
-}, 60_000)
+})

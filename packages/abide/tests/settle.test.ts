@@ -56,7 +56,7 @@ beforeAll(async () => {
         'invoices/getInvoice.rpc.ts': GET_INVOICE,
         'invoices/getSlow.rpc.ts': GET_SLOW,
     }))
-}, 30_000)
+})
 
 afterAll(async () => {
     stop()

@@ -685,5 +685,4 @@ test.skipIf(process.platform !== 'darwin')(
         )
         expect(await Bun.file(handlerIn(directory)).exists()).toBe(false)
     },
-    60_000,
 )

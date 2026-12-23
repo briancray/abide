@@ -99,4 +99,4 @@ for (const [first, second] of [
                 },
             ),
         ).toEqual({ ...ANSWERS, stopped: [first, second] })
-    }, 90_000)
+    })

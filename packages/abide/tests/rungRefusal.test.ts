@@ -73,7 +73,7 @@ beforeAll(async () => {
         'members/roster.rpc.ts': ROSTER,
         'open/roster.rpc.ts': ROSTER,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

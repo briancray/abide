@@ -4,13 +4,15 @@
 // in what order, under which key — as much as what each call settles to, because a queue that sent
 // twice or out of order still settles every call to the right value.
 
-import { afterAll, afterEach, expect, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, expect, jest, spyOn, test } from 'bun:test'
 
 import { busy, outbox } from '#shared'
 import { reachOf } from '#shared/rpc.ts'
 import { deliver, resetOutbox } from '#ui/outboxQueue.ts'
 import { resetSocketWire } from '#ui/socketWire.ts'
 import { wire } from '#ui/wire.ts'
+
+import { elapse } from './elapse.ts'
 
 type Sent = { method: string; path: string; key: string | null }
 
@@ -44,6 +46,7 @@ afterAll(() => {
     globalThis.fetch = unstubbedFetch
 })
 afterEach(() => {
+    jest.useRealTimers()
     resetOutbox()
     network = true
     answers.clear()
@@ -336,17 +339,19 @@ test('a call refused 429 waits out its retry-after and is sent again — 46.4, 4
     sent.length = 0
     const adds = (): number =>
         sent.filter((send) => send.path === '/rpc/addNote').length
-    await delivered()
+    jest.useFakeTimers()
+    deliver()
+    await elapse(50)
     expect(adds()).toBe(1)
     expect(added.error()).toBe(undefined)
     expect(outbox().length).toBe(1)
     answers.clear()
-    await Bun.sleep(2_300)
+    await elapse(2_900)
     expect(adds()).toBe(1)
-    await Bun.sleep(1_000)
+    await elapse(200)
     expect(adds()).toBe(2)
     expect(outbox()).toEqual([])
-}, 10_000)
+})
 
 // 46.13 — A CALL CAN BE LET GO, and only that one. THE REVERT: keep every call in `discard`; the line
 // still holds two.

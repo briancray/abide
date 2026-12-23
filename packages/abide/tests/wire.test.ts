@@ -163,7 +163,7 @@ beforeAll(async () => {
         'health.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => ({ up: true }))\n`,
         'admin/uptime.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => ({ days: 41 }))\n`,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

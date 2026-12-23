@@ -46,4 +46,4 @@ import Card from 'kit/Card.abide'
     expect(checked.stdout).toContain('TS2322')
     expect(checked.stdout).not.toContain('TS2307')
     expect(checked.exitCode).toBe(1)
-}, 60_000)
+})

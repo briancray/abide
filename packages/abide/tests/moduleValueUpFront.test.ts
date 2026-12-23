@@ -64,7 +64,7 @@ beforeAll(async () => {
         'lib/canEdit.ts': CAN_EDIT,
         ...rpcFiles('who', HANDLERS),
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

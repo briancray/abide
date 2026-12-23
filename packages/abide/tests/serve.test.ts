@@ -152,7 +152,7 @@ beforeAll(async () => {
     // file runs under `--parallel` beside every other one, and a fixed port is the one way a
     // suite that passes alone fails in a batch.
     ;({ base, stop } = await startApp(app))
-}, 30_000)
+})
 
 afterAll(() => {
     stop?.()
@@ -631,7 +631,7 @@ beforeAll(async () => {
             include: ['**/*'],
         }),
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stopBare?.()
@@ -692,7 +692,7 @@ test('a public file claiming a page address is a build error naming both — 36.
     expect(said).toContain('public/about')
     expect(said).toContain('/about')
     expect(said).toContain('36.12')
-}, 30_000)
+})
 
 // 38.100 OVER 38.6 — A BUILD THAT FAILED LEAVES NO BUILD BEHIND, so a served build builds again and
 // says why rather than booting the half a refusal left. THE REVERT: write `compilation.json` ahead
@@ -706,4 +706,4 @@ test('a build that fails leaves no build for start to boot — 38.100', async ()
     expect(
         await Bun.file(buildFiles(`${app}/.abide`, 'web').compilation).exists(),
     ).toBe(false)
-}, 30_000)
+})

@@ -8,7 +8,7 @@ peer = false
 # Registers the DOM the framework's own tests render into. Run `bun test` from the
 # REPO ROOT or this path does not resolve, and the suites measure a different code
 # path while still passing — see CLAUDE.md, "checks".
-preload = ["./packages/harness/src/measure/preload.ts"]
+preload = ["./packages/harness/src/measure/preload.ts", "./scripts/testDeadline.ts"]
 # A path filter is a substring match, so the repo checkout zed builds the grammar from
 # (`editors/zed/grammars/abide`) would otherwise run its own stale copy of every suite.
 pathIgnorePatterns = ["editors/**"]

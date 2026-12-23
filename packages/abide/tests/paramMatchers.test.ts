@@ -38,7 +38,7 @@ export default rpc(({ symbol }: { symbol: string }) => symbol)
         'docs/[name=WORD].abide': PAGE('word', 'name'),
         'docs/[...rest].abide': PAGE('rest', 'rest'),
     }))
-}, 60_000)
+})
 
 afterAll(() => {
     stop()
@@ -159,7 +159,7 @@ const other = url('/tabs/[tab=TAB]', { tab: 'view' })
     })
     const found = await checkApp(app)
     expect(found.map(({ line, code }) => `${line} ${code}`)).toEqual(['4 2322'])
-}, 60_000)
+})
 
 const refusedBuild = async (files: Record<string, string>): Promise<string> => {
     const built = await buildApp(appFixture(files))
@@ -173,7 +173,7 @@ test('a segment naming no param file is refused — 23.26', async () => {
     expect(await refusedBuild({ 'a/[x=NOPE].abide': '<p>x</p>' })).toContain(
         'RULEBOOK 23.26',
     )
-}, 30_000)
+})
 
 // 23.26, 23.34 — A FILE UNDER A PLATFORM DIRECTORY NAMES THE PARAM FILE BESIDE IT THERE, and above
 // it up to the root, not at the position it is placed at. THE REVERT: drop `directories` from the
@@ -190,7 +190,7 @@ export default rpc(({ token, file }: { token: string; file: string }) => token +
     })
     const found = await checkApp(app)
     expect(found.map(({ message }) => message)).toEqual([])
-}, 60_000)
+})
 
 // THE REVERT: drop the `other.found !== found` refusal from `matchersOf`; a page under `/a/[x=WORD]`
 // and one under `/a/[y]/b` decide one position two ways, and the build passes.
@@ -202,7 +202,7 @@ test('two routes deciding one position by two matchers are refused — 23.27', a
             'a/[y]/b.abide': '<p>b</p>',
         }),
     ).toContain('RULEBOOK 23.27')
-}, 30_000)
+})
 
 // THE REVERT: skip the `matcher instanceof Error` refusal in `matchersOf`; a flagged matcher builds.
 test('a param file the build cannot read as a matcher is refused — 23.24', async () => {
@@ -212,4 +212,4 @@ test('a param file the build cannot read as a matcher is refused — 23.24', asy
             'a/[x=WORD].abide': '<p>x</p>',
         }),
     ).toContain('RULEBOOK 23.24')
-}, 30_000)
+})

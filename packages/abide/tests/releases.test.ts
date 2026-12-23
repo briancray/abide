@@ -95,7 +95,7 @@ beforeAll(async () => {
         ...process.env,
         APP_DATA_DIR: openData,
     }))
-}, 60_000)
+})
 
 afterAll(async () => {
     stop()
@@ -182,7 +182,7 @@ test('a build sent is kept, answered, and refused older or torn — 38.289, 38.2
     await rm(first.directory, { recursive: true, force: true })
     await rm(older.directory, { recursive: true, force: true })
     await rm(torn.directory, { recursive: true, force: true })
-}, 30_000)
+})
 
 // 25.8 — THE HEALTH ACCOUNT SAYS WHETHER A RELEASE IS KEPT, which the Mac build reads before
 // checking `APP_URL` for updates (38.330). THE REVERT: report `releases` as `false` in
@@ -214,7 +214,7 @@ test('a release is kept only from a caller onRelease lets send one, and nowhere 
     })
     expect(theo.status).toBe(404)
     await rm(sent.directory, { recursive: true, force: true })
-}, 30_000)
+})
 
 // 38.331 — WHO MAY INSTALL OR UPDATE IS THE APP'S, OPEN WHERE IT FILES NO `onInstall`: a `curl … | sh`
 // and an installed copy that never logged in read the feed of an app filing none. THE REVERT: drop the
@@ -242,7 +242,7 @@ test('the feed, the zip and the install script answer a caller onInstall lets in
         '/__abide/install',
     ])
         expect((await fetch(`${openBase}${address}`)).status).toBe(200)
-}, 30_000)
+})
 
 // 38.332 — THE SCRIPT CARRIES THE QUERY IT WAS ASKED WITH onto the feed and the zip it fetches, so a
 // pass `onInstall` reads in the address reaches both. THE REVERT: drop `$query` from the script's
@@ -273,7 +273,7 @@ test('a release is refused unsigned, or signed by another key than APP_RELEASE_K
     expect((await kept.json()).version).toBe('1.1.0')
     await rm(unsigned.directory, { recursive: true, force: true })
     await rm(other.directory, { recursive: true, force: true })
-}, 30_000)
+})
 
 // 38.290 — ONE KEEP AT A TIME. Two releases sent at once each passed the version check against the
 // same kept feed, and whichever finished second removed the zip the other's feed names, leaving a feed
@@ -299,7 +299,7 @@ test('releases sent at once are kept one at a time, so the feed always names a k
         for (const { directory } of pair)
             await rm(directory, { recursive: true, force: true })
     }
-}, 60_000)
+})
 
 // 38.292 — `onLauncher`'s `update`, ELSE THE RELEASES `APP_URL` KEEPS. THE REVERT: answer `named`
 // alone; an app with only `APP_URL` checks for no update.

@@ -608,7 +608,6 @@ onConfig(() => ({ APP_NAME: 'Faster' }), {
         ).toBe(true)
         expect(await Bun.file(`${app}/dist/web/faster-app`).exists()).toBe(true)
     },
-    120_000,
 )
 
 // 38.218 — THE IDENTITY NAMED IS THE ONE SIGNED WITH: one no keychain holds fails the build, naming
@@ -638,7 +637,6 @@ test.skipIf(process.platform !== 'darwin')(
         expect(built.exitCode).toBe(1)
         expect(built.stderr).toContain('abide no such identity')
     },
-    120_000,
 )
 
 const PROFILE = `${import.meta.dir}/fixtures/native/acme.provisionprofile`
@@ -743,7 +741,6 @@ test.skipIf(process.platform !== 'darwin')(
         ).toBe(0)
         expect(await Bun.file(`${out}.entitlements`).exists()).toBe(false)
     },
-    120_000,
 )
 
 // 38.226, 38.227, 38.230, 38.231 — WHAT abide CANNOT SIGN IS REFUSED, naming what is wrong, and
@@ -885,7 +882,6 @@ test.skipIf(process.platform !== 'darwin')(
         ])
         expect(zipped).toContain('plist-app.app/Contents/stapled')
     },
-    120_000,
 )
 
 // 38.241 — A REJECTED SUBMISSION FAILS THE BUILD, naming the submission and how to read why, and no
@@ -912,7 +908,6 @@ test.skipIf(process.platform !== 'darwin')(
         expect(await Bun.file(tools.log).text()).not.toContain('stapler')
         expect(await isDirectory(`${dirname(out)}/updates`)).toBe(false)
     },
-    120_000,
 )
 
 // 38.243 — UNSIGNED, FOR A SIGNER OF THE AUTHOR'S OWN: the bundle carries no signature of its own,
@@ -931,7 +926,6 @@ test.skipIf(process.platform !== 'darwin')(
         )
         expect(await isDirectory(`${dirname(out)}/updates`)).toBe(false)
     },
-    120_000,
 )
 
 // 38.240, 38.244 — WHAT CANNOT HAPPEN IS REFUSED BEFORE THE BUILD: a notary profile with nothing to
@@ -965,5 +959,4 @@ test.skipIf(process.platform !== 'darwin')(
             expect(await isDirectory(out)).toBe(false)
         }
     },
-    60_000,
 )

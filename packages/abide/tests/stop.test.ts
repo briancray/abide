@@ -56,7 +56,7 @@ export default rpc.POST(() => new Promise(() => {}))
     const built = await buildApp(app)
     if (built.exitCode !== 0)
         throw new Error(`abide build failed: ${built.stderr}`)
-}, 30_000)
+})
 
 afterAll(removeTemporaryModules)
 
@@ -96,7 +96,7 @@ test('SIGTERM stops the app through onStop and exits 0 — 37.11', async () => {
     served.kill('SIGKILL')
     expect(code).toBe(0)
     expect(await Bun.file(mark).text()).toBe('stopped;')
-}, 30_000)
+})
 
 // 37.8, 37.10 — THE REVERT: install `keepServing` in `serveApp` again; the rejection reaches
 // `onError` and the process is `still running` when the bound runs out.
@@ -116,7 +116,7 @@ test('a rejection nobody awaited reaches onError, then stops the app and exits 1
     expect(await Bun.readableStreamToText(served.stderr)).toContain(
         'nobody awaited this',
     )
-}, 30_000)
+})
 
 // 37.28 — AN ABORT NOBODY AWAITED IS WRITTEN, AND THE APP SERVES ON until it is told to go. THE
 // REVERT: drop `isAbort`'s check from `stopOnSignalOrFault`'s `fault`; the process exits 1 inside
@@ -138,7 +138,7 @@ test('an abort nobody awaited is written and does not stop the app — 37.10, 37
     expect(await Bun.readableStreamToText(served.stderr)).toContain(
         'superseded',
     )
-}, 30_000)
+})
 
 // 37.12 — THE REVERT: answer every signal with `stopThenExit(0)`; the second waits on the stop that
 // never finishes, and the process is `still running`.
@@ -152,7 +152,7 @@ test('a second signal while stopping ends the process at once — 37.12', async 
     served.kill('SIGKILL')
     expect(code).toBe(1)
     expect(await Bun.file(mark).exists()).toBe(false)
-}, 30_000)
+})
 
 // 42.15 — THE REVERT: make `stop` call `stopOnce` every time; `onStop` runs twice and the mark
 // reads `stopped;stopped;`.
@@ -175,7 +175,7 @@ console.log(first === second)
     })
     expect(ran.stdout.trim()).toBe('true')
     expect(await Bun.file(mark).text()).toBe('stopped;')
-}, 30_000)
+})
 
 // 42.17 — A DRAIN PAST `ABIDE_STOP_TIMEOUT` IS CUT: a request that never finishes is still in flight
 // when the app stops, and the stop closes its connection once the deadline passes and runs `onStop`
@@ -210,7 +210,7 @@ process.exit(0)
     })
     expect(ran.stdout.trim()).toBe('aborted')
     expect(await Bun.file(mark).text()).toBe('stopped;')
-}, 30_000)
+})
 
 // 42.11 — A STREAM STILL BEING WRITTEN WHEN THE APP STOPS IS ENDED, in process (`inMemoryApp.ts`): a
 // handler that streams forever, read through `App.fetch`, hands its reader the end of the stream once

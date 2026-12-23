@@ -52,7 +52,7 @@ const wrong: number = config.LABEL
     found = (await checkApp(app)).filter(
         (diagnosis) => diagnosis.category === 'error',
     )
-}, 60_000)
+})
 
 test('two rpc files type Config for every file that reads it — 27.13', () => {
     const at: string[] = []

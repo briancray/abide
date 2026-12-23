@@ -74,7 +74,7 @@ const { params } = props<{ params: { id: string } }>()
         stderr: 'pipe',
     })
     base = await addressOf(server)
-}, 30_000)
+})
 
 afterAll(() => {
     server?.kill()

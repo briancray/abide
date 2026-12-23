@@ -99,5 +99,4 @@ console.log(JSON.stringify({ spawner: process.pid, said: JSON.parse(said), stder
             rmSync(directory, { recursive: true, force: true })
         }
     },
-    60_000,
 )

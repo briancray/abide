@@ -27,7 +27,7 @@ export default rpc(() => process.env.NODE_ENV ?? null)
     })
     const built = await buildApp(app)
     if (built.exitCode !== 0) throw new Error(built.stderr)
-}, 30_000)
+})
 
 afterAll(() => {
     for (const stop of stops) stop()
@@ -70,4 +70,4 @@ test('abide dev names the environment development where none was given — 36.3'
     )
     stops.push(() => server.kill())
     expect(await nameFrom(await addressOf(server))).toBe('development')
-}, 30_000)
+})

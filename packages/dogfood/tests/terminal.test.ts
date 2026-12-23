@@ -13,7 +13,7 @@ test('a command the terminal does not list is refused, and runs nothing — 40.4
         `${base}/__abide/handlers/lib/Terminal/transcript?command=${encodeURIComponent('abide --version')}`,
     )
     expect(answer.status).toBe(404)
-}, 30_000)
+})
 
 // 40.45 — A LISTED COMMAND RUNS, answering what it printed and exited with, through the memo that
 // keeps it per process. THE REVERT: return the memo's entry rather than calling it, and the answer
@@ -30,4 +30,4 @@ test('a command the terminal lists runs and answers its transcript — 40.45', a
     expect(`${answer.status} ${typeof code} ${output.length > 0}`).toBe(
         '200 number true',
     )
-}, 60_000)
+})

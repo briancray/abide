@@ -85,7 +85,7 @@ beforeAll(async () => {
     found = (await checkApp(app)).filter((diagnosis) =>
         diagnosis.message.includes('38.214'),
     )
-}, 60_000)
+})
 
 afterAll(removeTemporaryModules)
 

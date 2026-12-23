@@ -80,7 +80,7 @@ beforeAll(async () => {
     if (built.exitCode !== 0)
         throw new Error(`abide build --web failed: ${built.stderr}`)
     web = await startApp(`${app}/src`, process.env, undefined, ['--web'])
-}, 90_000)
+})
 
 afterAll(() => {
     web?.stop()
@@ -117,7 +117,7 @@ test('the native build reaches an rpc file of src/web at APP_URL, from its serve
     expect(seen.relayed).toEqual([200, { name: 'b', ran: 'web', size: 7 }])
     expect(seen.refused).toEqual([401, 'log in first'])
     expect(seen.streamed).toEqual([200, [1, 2, 3]])
-}, 90_000)
+})
 
 // 16.138 — WITH NO `APP_URL` THERE IS NO WEB BUILD TO REACH, and the call is refused naming it.
 // THE REVERT: have the stand-in's send go on to `sendTo('')`; the call reaches no server and is
@@ -126,7 +126,7 @@ test('a stand-in of src/web refuses where no APP_URL is set — 16.138', async (
     const seen = await native({ APP_URL: '' })
     expect(seen.refused[0]).toBe(503)
     expect(seen.refused[1]).toContain('RULEBOOK 16.138')
-}, 90_000)
+})
 
 // 16.139 — UNDER `bun test` A STAND-IN REACHES NO SERVER OFF THIS MACHINE: an `APP_URL` the app
 // defaults to its deployed web build is refused rather than called. THE REVERT: drop the test arm
@@ -138,7 +138,7 @@ test('under bun test a stand-in of src/web refuses an APP_URL off this machine �
     })
     expect(seen.refused[0]).toBe(503)
     expect(seen.refused[1]).toContain('RULEBOOK 16.139')
-}, 90_000)
+})
 
 // 16.139 — AND UNDER `abide dev` SERVING NO WEB BUILD (`--macos` alone): no web build of its own to
 // reach, a dev session refuses the deployed one rather than writing to it. THE REVERT: drop the
@@ -152,7 +152,7 @@ test('under abide dev with no web build a stand-in of src/web refuses an APP_URL
     expect(seen.refused[0]).toBe(503)
     expect(seen.refused[1]).toContain('under abide dev')
     expect(seen.refused[1]).toContain('RULEBOOK 16.139')
-}, 90_000)
+})
 
 // 23.39 — A SHARED FILE'S IMPORT OF A WEB RPC FILE IS THE FILE ITSELF IN THE WEB BUILD, and a stand-in
 // in the native one: both answer `web` for the body that ran, and each says which build it is.
@@ -173,4 +173,4 @@ test('a shared rpc file reaches a web rpc file in both builds — 23.39', async 
         here: 'web',
         there: { name: 'd', ran: 'web', size: null },
     })
-}, 90_000)
+})

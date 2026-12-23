@@ -63,7 +63,7 @@ test('a build removes the stale chunks and keeps a concurrent build’s — 38.6
             onlyFiles: false,
         }),
     ]).toEqual([])
-}, 60_000)
+})
 
 // A SMOKE TEST, NOT A GATE: the emptying revert above passes it too, both builds landing the same
 // bytes last. It is here for the staging — two builds' directories and partial names never collide.
@@ -73,7 +73,7 @@ test('two builds of one tree into one out both finish, and what the manifest nam
     const both = await Promise.all([buildApp(app), buildApp(app)])
     expect(both.map((build) => build.exitCode)).toEqual([0, 0])
     expect(await manifestNamesExist(out)).toBe(true)
-}, 60_000)
+})
 
 // THE REVERT: drop the `pruneStale` call from `copyPublic`; `gone.txt` stays in the output, and
 // a served build answers it after the app removed it.
@@ -96,7 +96,7 @@ test('a public file the app removed leaves the output with it — 38.66', async 
     expect(
         await Bun.file(`${buildFiles(out, 'web').published}/kept.txt`).text(),
     ).toBe('kept')
-}, 60_000)
+})
 
 // 38.269 — EACH BUILD IN A DIRECTORY OF ITS OWN: building the native build after the web one leaves
 // the web build's compilation as it was, so the web build and the native one never serve
@@ -124,7 +124,7 @@ test('building one build leaves the other in place — 38.269', async () => {
         ).filter((path) => path.includes('/'))
     expect(await filesOf('web')).toEqual(['web/About.abide'])
     expect(await filesOf('macos')).toEqual(['macos/Card.abide'])
-}, 60_000)
+})
 
 // 38.323 — SWIFT'S LIBRARIES LOAD FROM A `.app` ALONE, so the Mac build refuses to be an executable
 // where the app has a Swift package, before writing anything.
@@ -149,4 +149,4 @@ test('the Mac build is no executable where the app has Swift — 38.323', async 
     ])
     expect(built.exitCode).toBe(1)
     expect(built.stderr).toContain('RULEBOOK 38.323')
-}, 60_000)
+})

@@ -64,7 +64,7 @@ import { unfiledRuns } from './lib/held.server.ts'
 export default rpc(unfiledRuns)
 `,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

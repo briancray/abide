@@ -315,4 +315,4 @@ export const made = Counter({ start: 'one' })
         "2:Type 'string' is not assignable to type 'number | __Reactive<number>'.",
     ])
     expect(hover).toStartWith('(alias) const Counter: (record: ')
-}, 60_000)
+})

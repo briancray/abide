@@ -469,7 +469,7 @@ test('`abide format --check` writes nothing and fails where a file would change 
     const written = await spawned(['bun', BIN, 'format', '--root', app])
     expect(written.exitCode).toBe(0)
     expect(await Bun.file(`${app}/index.abide`).text()).toBe('<p>{a + 1}</p>\n')
-}, 30_000)
+})
 
 // THE REVERT: take every path named for a directory; a file named throws ENOTDIR out of the glob
 // and the command crashes with a stack instead of formatting it.
@@ -498,7 +498,7 @@ test('a .abide named on the command line is formatted, beside a directory named 
         '<p>{a + 1}</p>\n',
     )
     expect(await Bun.file(`${app}/other.abide`).text()).toBe(source)
-}, 30_000)
+})
 
 // A SOLIDUS THAT CLOSES NOTHING IS A SPACE, as HTML reads it. THE REVERT: end the tag there, as an empty
 // attribute name did; the rest of each tag, ` >` or `b>`, is the page's text.

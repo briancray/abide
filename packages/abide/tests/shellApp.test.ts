@@ -175,7 +175,6 @@ test.skipIf((await appleSdk('iphonesimulator')) === undefined)(
         ])
         expect(described.stdout).toContain('IOSSIMULATOR')
     },
-    120_000,
 )
 
 // 38.316 — `abide build --visionos` IS THE SAME BUILD FOR ITS OWN SDK. Skipped where Xcode carries no
@@ -230,7 +229,6 @@ test.skipIf((await appleSdk('xrsimulator')) === undefined)(
         ])
         expect(described.stdout).toContain('VISIONOSSIMULATOR')
     },
-    120_000,
 )
 
 // 38.319 — A DEVICE BUILD IS SIGNED WITH THE IDENTIFIER, THE TEAM AND THE DEBUGGING ITS PROFILE
@@ -316,5 +314,4 @@ for (const platform of ['visionos', 'ios'] as const)
             expect(refused.exitCode).toBe(1)
             expect(refused.stderr).toContain('RULEBOOK 38.320')
         },
-        60_000,
     )

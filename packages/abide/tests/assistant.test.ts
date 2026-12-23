@@ -197,7 +197,7 @@ beforeAll(async () => {
         },
         environment,
     ))
-}, 30_000)
+})
 
 afterEach(() => {
     for (const running of bridges.splice(0)) running.kill()
@@ -401,7 +401,7 @@ test('both providers play one conversation as one event sequence, tools called a
     expect(await events(await ask('one', 'code', 'who am I?'))).toEqual(
         expected,
     )
-}, 30_000)
+})
 
 // 44.2, 44.11 — CLAUDE CODE'S ANSWER IS THE API'S EVENTS, through the bridge: its partial messages
 // forwarded as they came, the usage of each run — cache counts and all — and a cited run's citation
@@ -412,7 +412,7 @@ test('Claude Code’s answer is the API’s own events, usage and citations with
     expect(await events(await ask('one', 'code', 'cite it'))).toEqual(
         CITED_EVENTS,
     )
-}, 30_000)
+})
 
 // 44.35 — AN IMAGE A TOOL ANSWERS IS SHOWN THE MODEL AS ONE: the call's `tool_result` carries it as an
 // image block, base64 with its type, which the scripted API answers back, and the event carries the
@@ -436,7 +436,7 @@ test('provider.claudeApi shows a tool answered image to the model as one — 44.
         index: 0,
         delta: { type: 'text_delta', text: `saw ${JSON.stringify(image)}` },
     })
-}, 30_000)
+})
 
 // 44.49, 44.50, 44.51 — AN ANSWER CARRIES THE VALUE IT SPELLS, read off the app's own surface whichever
 // provider ran it — here one the app wrote — and `resultsOf` finds the handler's calls by the tool name
@@ -462,7 +462,7 @@ test('an answer carries its value, and resultsOf finds a handler’s calls by it
     expect(
         resultsOf(assistantMessage('assistant', seen), WHOAMI),
     ).toStrictEqual(['ada'])
-}, 30_000)
+})
 
 // 44.51 — ANY HANDLER IS ONE `resultsOf` TAKES, whatever it is called with: it reads the handler's
 // tool (20.23), and its value's type off the call. Types only: `setHome` takes args, and the
@@ -554,7 +554,7 @@ test('a tool call is seen before its input is written — 44.28', async () => {
     expect(await eventsUntilTool(await ask('one', 'code', 'writing'))).toEqual(
         started,
     )
-}, 30_000)
+})
 
 // 44.20 — THE PAGE SEES THE PAIRING LAND. The status stream says not ready, with the command, and then
 // ready once a bridge connects with that command's code. THE REVERT: drop `wakeWatchers` from `pair`;
@@ -572,7 +572,7 @@ test('the bridge status turns ready the moment the bridge connects — 44.20', a
     await pairBridge('two', first.command.split(' ').at(-1))
     expect((await lines.next()).value).toMatchObject({ paired: true })
     await lines.return(undefined)
-}, 30_000)
+})
 
 // 44.13, 44.14 — a page with no bridge paired is told so, and a code pairs once.
 test('nothing paired refuses 409, and a pairing code pairs only once — 44.13, 44.14', async () => {
@@ -594,7 +594,7 @@ test('nothing paired refuses 409, and a pairing code pairs only once — 44.13, 
     )
     expect(again.exitCode).toBe(1)
     expect(again.stderr).toContain('403')
-}, 30_000)
+})
 
 // 44.33 — A PAIRING IS TO WHOEVER WAS SIGNED IN WHERE ITS CODE WAS MINTED. Ada pairs her Claude Code
 // through a status stream that stays open while Bo signs in over her at the same browser, with no
@@ -634,7 +634,7 @@ test('a pairing answers only the sign-in that minted its code, and an open statu
     expect(await done(await ask('switch', 'code', 'who am I?'))).toMatchObject({
         type: 'message_stop',
     })
-}, 30_000)
+})
 
 // 44.34, 26.9 — A SIGN-OUT ROTATES THE BROWSER'S CALLER, and an open status stream follows it there:
 // the command it turns to pairs the browser the page is now, signed out. THE REVERT: drop
@@ -665,7 +665,7 @@ test('an open status follows a sign-out to the caller it rotates to — 44.34, 2
     expect(
         (await events(await ask(rotated, 'code', 'who am I?'))).at(-1),
     ).toMatchObject({ type: 'message_stop' })
-}, 30_000)
+})
 
 // 44.33 — A CODE MINTED IN THE REQUEST THAT SIGNS IN is filed under the claims a later request opens
 // from the cookie: `iat` and `exp` are the seal's, not the claims'. THE REVERT: store the claims
@@ -682,7 +682,7 @@ test('a code minted where the sign-in is made pairs the sign-in its cookie carri
     await pairBridge('minted', command.split(' ').at(-1))
     const asked = await events(await ask('minted', 'code', 'who am I?'))
     expect(asked.at(-1)).toMatchObject({ type: 'message_stop' })
-}, 30_000)
+})
 
 // 44.5, 44.15, 44.16, 44.81 — CLAUDE CODE RUNS ALONE on the visitor's machine where they gave it nothing:
 // its own tools off, no settings read, only the bridge's MCP servers, in a directory of its own that is
@@ -719,7 +719,7 @@ test('Claude Code runs alone, over the whole transcript as one message — 44.5,
     ])
     expect(record.config.mcpServers.app.url).toStartWith('http://127.0.0.1:')
     expect(await Bun.file(record.configPath).exists()).toBe(false)
-}, 30_000)
+})
 
 // 44.15, 44.29 — THE SITE ASKS, THE VISITOR GRANTS: a built-in tool is the turn's only where both named
 // it, left to auto mode to approve rather than approved as granted, and the bridge says once what it
@@ -750,7 +750,7 @@ test('a built-in tool runs only where the site asked and the visitor granted —
     expect(
         await Promise.race([second, Bun.sleep(200).then(() => 'nothing')]),
     ).toBe('nothing')
-}, 30_000)
+})
 
 // 44.32 — A SITE CAN WRITE THE GRANT INTO ITS COMMAND: the visitor running that command as shown gives the
 // turn the tools, and a command minted without them grants nothing. THE REVERT: drop the `--` the
@@ -776,7 +776,7 @@ test('a pairing command minted with tools grants them to the bridge it starts �
     )
     const { args } = (await Bun.file(RECORD).json()) as { args: string[] }
     expect(args[args.indexOf('--tools') + 1]).toBe('WebSearch,WebFetch')
-}, 30_000)
+})
 
 // 44.40, 44.41 — THE LINK IS THE COMMAND'S PAIRING: the bridge reads from it the site, code, release and
 // tools the command beside it carries, and its code pairs. THE REVERT: mint the link a code of its
@@ -806,7 +806,7 @@ test('a pairing link carries what its command does, and its code pairs — 44.40
     const lines = await statusOf('nine')
     expect((await lines.next()).value).toMatchObject({ paired: true })
     await lines.return(undefined)
-}, 30_000)
+})
 
 // 44.85, 44.40 — A SITE ASKS FOR FULL ACCESS in its command, as the visitor's own `--full` ahead of any
 // `--`, and in its link. THE REVERT: drop the `--full` `commandFor` writes, and the command reads as
@@ -824,7 +824,7 @@ test('a pairing minted with full asks for it in its command and its link — 44.
     expect(pairingOf(full?.link ?? '')?.full).toBe(true)
     expect(plain?.command).not.toContain('--full')
     expect(pairingOf(plain?.link ?? '')?.full).toBe(false)
-}, 30_000)
+})
 
 // 44.91 — THE APP'S NOTE TRAVELS WITH ITS CODE, never in the link, and reaches the question as one line:
 // a control character a space, and anything past 200 characters cut. THE REVERT: drop the note from
@@ -854,7 +854,7 @@ test('a code carries the note it was minted with to the question — 44.91', asy
     expect(
         (await askerOf({ site: base, code: await codeAt('command') })).note,
     ).toBeUndefined()
-}, 30_000)
+})
 
 // 44.16 — AN OPTION THAT REACHES THE VISITOR'S MACHINE IS NOT THE SITE'S TO SET: the turn fails naming
 // it, before Claude Code runs. THE REVERT: lay every option on as its flag, and the fake runs with
@@ -869,7 +869,7 @@ test('a site setting an option it may not fails the turn — 44.16', async () =>
     } as ClaudeCodeConfig)
     expect(await answer.text()).toContain('takes no `addDir` from a site')
     expect(await Bun.file(RECORD).exists()).toBe(false)
-}, 30_000)
+})
 
 // 44.18 — A CALLER WHO HANGS UP ENDS THE RUN on the visitor's machine: the page's answer canceled once
 // the first event is in. THE REVERT: drop the `cancel` frame `provider.claudeCode` sends on abort; the fake
@@ -891,7 +891,7 @@ test('a caller hanging up kills the Claude Code run — 44.18', async () => {
         }
     }
     expect(alive).toBe(false)
-}, 30_000)
+})
 
 // 44.30 — A BRIDGE STOPPED BY A SIGNAL TAKES ITS RUN WITH IT: the bridge is sent SIGTERM mid-turn. THE
 // REVERT: drop the bridge's signal handlers; it exits without reaching `claudeTurn`'s `finally`, and the
@@ -922,7 +922,7 @@ test('a bridge stopped by a signal kills its Claude Code run — 44.30', async (
     if (alive) process.kill(pid, 'SIGKILL')
     await reader.cancel()
     expect(alive).toBe(false)
-}, 30_000)
+})
 
 /** A directory of the test's own, holding `files`, removed once the file's tests are done. */
 async function scratch(files: Record<string, unknown>): Promise<string> {
@@ -991,7 +991,7 @@ test('a turn gets the MCP servers of the tools it was given, and no other — 44
     ])
     expect(args[args.indexOf('--tools') + 1]).toBe('')
     expect(args).not.toContain(`${directory}/sources.json`)
-}, 30_000)
+})
 
 /** `caller`'s answer to the permission prompt `id`, through the app's `permit` handler. */
 function permitAs(
@@ -1067,7 +1067,7 @@ test('a permission prompt is answered by the paired page alone — 44.81, 44.83'
     expect(allowed.events.at(-1)).toMatchObject({ type: 'message_stop' })
     const denied = await answeringPrompt('prompted', false)
     expect(said(denied.events)).toContain('permission {"behavior":"deny"')
-}, 30_000)
+})
 
 // 44.82 — A BRIDGE RUN `--full` GIVES A TURN EVERYTHING `claude` HAS: no `--tools`, no setting source
 // and no MCP server taken away, the visitor's own options passed as they gave them, whatever the site
@@ -1100,7 +1100,7 @@ test('a bridge run --full gives a turn everything claude has — 44.82', async (
         'abide_bridge',
         'app',
     ])
-}, 30_000)
+})
 
 // 44.58, 44.60, 44.61 — WHAT THE PAIRING ASKED FOR AND CANNOT BE GIVEN REACHES THE PAGE, and a server added
 // since is found at the next turn: the visitor's Claude Code configuration — read where they passed no
@@ -1153,7 +1153,7 @@ test('the status says what the pairing asked for that the bridge cannot give —
         await statusWhere(lines, (status) => status.missing.length === 0),
     ).toMatchObject({ paired: true, missing: [] })
     await lines.return(undefined)
-}, 30_000)
+})
 
 // 44.59 — A PAIRED PAGE STILL OFFERS A PAIRING, and the bridge it pairs takes the standing one's place
 // at once: no waiting out the old one's grace (44.22, 44.26). THE REVERT: mint no code while a bridge
@@ -1178,7 +1178,7 @@ test('a paired status carries a command that replaces the paired bridge — 44.5
         (await events(await ask('again', 'code', 'who am I?'))).at(-1),
     ).toMatchObject({ type: 'message_stop' })
     await lines.return(undefined)
-}, 30_000)
+})
 
 // 44.63 — WHO A CODE WAS MINTED FOR, without spending it: the same for every code one browser mints signed
 // out, and for every code one sign-in mints at any browser, and different for anyone else. THE REVERT:
@@ -1217,7 +1217,7 @@ test('a code names who it was minted for, without being spent — 44.63', async 
     const spent = await Bun.fetch(`${base}${BRIDGE_ADDRESS}?holder=${code}`)
     expect(spent.status).toBe(403)
     await spent.text()
-}, 30_000)
+})
 
 // 44.62, 44.88 — AN ALLOWED SITE PAIRS UNASKED ONLY FOR WHOEVER IT WAS ALLOWED FOR. The visitor allows
 // a link minted for their browser; the next link minted there pairs unasked, while one minted at
@@ -1285,7 +1285,7 @@ test('an allowed site pairs unasked only for the holder it was allowed for — 4
     expect(await consent(unminted)).toBeDefined()
     expect(await consent(unminted)).toBeDefined()
     expect(asked).toEqual([false, false, true, true, false, false])
-}, 30_000)
+})
 
 // 44.3 — a transcript ending on the model's own turn is refused before any provider is reached.
 test('a transcript that does not end on a user turn is refused — 44.3', async () => {
@@ -1299,7 +1299,7 @@ test('a transcript that does not end on a user turn is refused — 44.3', async 
     })
     expect(answer.status).toBe(400)
     expect(await answer.text()).toContain('44.3')
-}, 30_000)
+})
 
 // 44.39 — ONE SHAPE FOR EVERY PROVIDER: a turn written as a string reaches a `Provider` as the one text
 // piece it stands for, and a turn written as pieces as those pieces. A provider an app wrote records
@@ -1439,7 +1439,7 @@ test("an image or document a model cannot take, or one in a turn not the user's,
             { role: 'user', content: 'well?' },
         ]),
     ).toBe('400 44.37')
-}, 30_000)
+})
 
 // 44.36 — A SOURCE ABIDE CARRIES NO BYTES OF IS THE API'S TO JUDGE: an image at a URL, a document
 // uploaded to the Files API, and a search result reach the model as written, in their place. THE
@@ -1469,7 +1469,7 @@ test('an image at a URL, an uploaded document and a search result reach the mode
         index: 0,
         delta: { type: 'text_delta', text: `saw ${JSON.stringify(content)}` },
     })
-}, 30_000)
+})
 
 // 44.103 — CLAUDE CODE CACHES FOR AN HOUR AFTER THE TRANSCRIPT, and the API refuses a five-minute
 // breakpoint ahead of an hour's, so one is refused here by name rather than by Claude Code's 400. THE
@@ -1498,7 +1498,7 @@ test('provider.claudeCode refuses a block cached for less than an hour, a search
             ],
         }),
     ).toBe('400 44.103')
-}, 30_000)
+})
 
 // 44.38 — AN IMAGE OR A DOCUMENT IN THE TRANSCRIPT REACHES THE MODEL AS ITS BLOCK, unchanged, in its
 // place in its turn: the scripted API answers the last turn's content back as it came. THE REVERT:
@@ -1517,7 +1517,7 @@ test('provider.claudeApi shows a transcript image and document to the model in t
             ])}`,
         },
     })
-}, 30_000)
+})
 
 // 44.5 — CLAUDE CODE IS SENT ONE MESSAGE, earlier turns folded above the last and the image and the
 // document in their place, as Messages API blocks. THE REVERT: fold the pieces to text and both are
@@ -1534,7 +1534,7 @@ test('Claude Code is sent a transcript image and document in their place in the 
         SNAPSHOT,
         STATEMENT,
     ])
-}, 30_000)
+})
 
 // An answer as the API streamed it, with what its own tools wrote and a field `AssistantContent` names
 // for no block: a call's `caller`.
@@ -1596,7 +1596,7 @@ test('a transcript holding what the API streamed passes the AssistantMessage sch
     const answer = await askWith('one', 'api', SEARCHED)
     expect(answer.status).toBe(200)
     await answer.text()
-}, 30_000)
+})
 
 // 44.5 — WHAT THE API'S OWN TOOLS WROTE IS ANOTHER RUN'S, and Claude Code is handed none of it. THE
 // REVERT: hand on every block but words, calls and reasoning in `foldedContent`, and the search's two
@@ -1612,7 +1612,7 @@ test('Claude Code is sent none of what the API’s own tools wrote — 44.5', as
         },
         SNAPSHOT,
     ])
-}, 30_000)
+})
 
 // 44.6, 42.12 — A TOOL IS CALLED THROUGH THE APP ANSWERING THE CONVERSATION, not whichever `App` the
 // process built last: two held in one process, the second stopped, and the first still lists and
@@ -1644,7 +1644,7 @@ console.log(JSON.stringify({ status: answer.status, text: await answer.text() })
     )
     expect(printed.status).toBe(200)
     expect(printed.text).toContain('"text":"saw \\"ada\\""')
-}, 30_000)
+})
 
 // 44.77, 44.78, 44.79 — THE NATIVE APP'S OWN BRIDGE: a request carrying the window's credential is
 // paired with no code spent and no bridge running, its turn is given everything `claude` has (44.82),
@@ -1749,7 +1749,7 @@ process.exit(0)
         'abide_bridge',
         'app',
     ])
-}, 30_000)
+})
 
 // 44.100 — A CONVERSATION NOBODY ASKED FOR, from a timer or `onStart`: in the native app it runs as the
 // window's person, on this machine's Claude Code, its tools answered as the window's last request
@@ -1810,7 +1810,7 @@ process.exit(0)
     expect(printed.before).toContain('saw "nobody"')
     expect(printed.after).toContain('saw "ada"')
     expect(printed.laundered).toBe('threw 409')
-}, 30_000)
+})
 
 // THE PIN IS THE ONE PLACE THE BRIDGE'S VERSION IS WRITTEN: abide names the bridge it is published
 // beside, and the pairing command reads that one's own `package.json`. A pin that drifts from the
@@ -1907,7 +1907,7 @@ test('a bridge ends a turn the site did not take a report of — 44.46', async (
     expect(failed).toContain('missed part of this turn')
     const { pid } = (await Bun.file(RECORD).json()) as { pid: number }
     expect(() => process.kill(pid, 0)).toThrow()
-}, 30_000)
+})
 
 // 44.45 — A SITE THAT WENT AWAY MID-TURN IS SAID AS THE REDIAL, not as every report that then fails:
 // the stream drops with the first report, and every post after it is refused. THE REVERT: drop
@@ -1917,7 +1917,7 @@ test('a bridge says nothing of a report it posts while it redials — 44.45', as
     expect(saw.filter((line) => line === 'refused').length).toBeGreaterThan(1)
     expect(stderr).toContain('Reconnecting…')
     expect(stderr).not.toContain('didn’t take Claude Code’s reply')
-}, 30_000)
+})
 
 // 44.24 — A REPLY THAT NEVER COMES IS A FAILED TOOL CALL once the deadline passes. THE REVERT: drop
 // the `deadline` timer; the call waits for good, and the bridge outlives the wait here.
@@ -1937,7 +1937,7 @@ test('a tool call the site never replies to fails at the deadline — 44.24', as
             isError: true,
         },
     })
-}, 30_000)
+})
 
 // 44.84 — A PROMPT THE PAGE NEVER ANSWERS IS DENIED once the deadline passes, by the bridge's own server,
 // which lists the one tool it is asked through. THE REVERT: answer an unanswered prompt as a failed
@@ -1955,7 +1955,7 @@ test('a permission prompt the site never answers is denied at the deadline — 4
         behavior: 'deny',
         message: expect.stringContaining('no reply within 300 ms'),
     })
-}, 30_000)
+})
 
 // 44.25 — A DROPPED STREAM IS REDIALED with the pairing's token. THE REVERT: end where the stream ends
 // (`redial` answering `undefined`); the site never sees the redial.
@@ -1964,7 +1964,7 @@ test('a bridge redials a dropped stream with its token — 44.25', async () => {
     expect(exitCode).toBe(0)
     expect(saw).toContain('resumed Bearer token-1')
     expect(stderr).toContain('Reconnected')
-}, 30_000)
+})
 
 // 44.25 — A REDIAL NOTHING ANSWERS IS GIVEN UP FOR THE NEXT. THE REVERT: drop the `hung` timer; the first
 // redial waits for good, and the bridge outlives the 15-second wait here.
@@ -1972,7 +1972,7 @@ test('a bridge gives up a redial nothing answers — 44.25', async () => {
     const { exitCode, saw } = await againstFakeSite('hang', 60_000, 300)
     expect(exitCode).toBe(0)
     expect(saw.filter((line) => line.startsWith('resumed'))).toHaveLength(2)
-}, 30_000)
+})
 
 // 44.27 — A STREAM THAT GOES SILENT WITHOUT ENDING IS REDIALED once the silence passes the bound: the
 // site says `paired` and then nothing, holding the connection open. THE REVERT: drop the `silence`
@@ -1982,7 +1982,7 @@ test('a bridge redials a stream gone silent — 44.27', async () => {
     expect(exitCode).toBe(0)
     expect(saw).toContain('resumed Bearer token-1')
     expect(stderr).toContain('Reconnected')
-}, 30_000)
+})
 
 // 16.57 — A PAIRING'S STREAM CARRIES A COMMENT WHILE A READ HAS WAITED A HEARTBEAT on it, answered
 // through `App.fetch`, which beats every event stream. THE REVERT: return `stamp(answered)` bare in
@@ -2074,7 +2074,7 @@ test('a dropped pairing is held, and resumed by its token with what it missed �
     })
     await (await asked).text()
     await frames.return(undefined)
-}, 30_000)
+})
 
 // The bridge spells the site's resume window out rather than importing it, so this holds the two to
 // one length — apart, a bridge gives up on a pairing the site still holds, or dials one it dropped.

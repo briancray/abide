@@ -7,8 +7,6 @@ import { spawned } from '@abide/harness/gate'
 
 const WINDOW = `${import.meta.dir}/fixtures/updateChecker/window.ts`
 const CHECKING = { text: 'Checking for Updates…', buttons: ['Cancel'], bars: 1 }
-// Each step waits out a sheet opening or closing: longer than a test's default.
-const TIMEOUT_MILLISECONDS = 45000
 
 // THE REVERTS: the answer told whatever `checking` is, or told where any check is open, shows the
 // cancelled read's answer as `staged`; no return where one is open reads the feed twice
@@ -52,5 +50,4 @@ test.skipIf(process.platform !== 'darwin')(
             mostVisible: 0,
         })
     },
-    TIMEOUT_MILLISECONDS,
 )

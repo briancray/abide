@@ -26,7 +26,7 @@ beforeAll(async () => {
         'index.abide': PAGE,
         'lib/visits.ts': `import { reactive } from '@abide/abide'\n\nexport const visits = reactive(0)\n`,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

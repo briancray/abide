@@ -59,7 +59,7 @@ export default rpc(() => \`\${GREETING} \${count('handler')}\`)
     } finally {
         stop()
     }
-}, 60_000)
+})
 
 // A PAGE READS ANOTHER `.abide`'S CHECKED MODULE ITSELF; a `.ts` reads the `.abide.d.ts` stand-in.
 // THE REVERT: drop the `export * from` line in `ShadowHost`'s stand-in; the `.ts`'s import of
@@ -83,7 +83,7 @@ export const tally: number = count('ts')
     const errors = found.filter((diagnosis) => diagnosis.category === 'error')
     expect(errors.map((diagnosis) => diagnosis.code)).toEqual([2322])
     expect(errors[0]?.path).toEndWith('index.abide')
-}, 60_000)
+})
 
 // A `Reactive` A `<script module>` EXPORTS IS READ BY NAME IN THE FILE IMPORTING IT, whichever of the
 // two the build types first: a stand-in for a `.abide` not yet lowered carries its module blocks.
@@ -117,4 +117,4 @@ const shown = sharedCount()
     expect(built.stderr).toBe('')
     expect(built.exitCode).toBe(0)
     expect(JSON.stringify(await builtCompilation(app))).toContain('shown.get()')
-}, 60_000)
+})

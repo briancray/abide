@@ -47,7 +47,7 @@ test('abide check warns at each paragraph AGENTS.md restates of abide — 38.196
         warned.push(Number(match[1]))
     expect(warned).toEqual(RESTATED_LINES)
     expect(checked.exitCode).toBe(0)
-}, 30_000)
+})
 
 // 38.196 — WHAT THE SCAFFOLD WRITES NOW, AND THE APP'S OWN LINES, draw no warning: the pointer to
 // `ABIDE.md` is in an earlier scaffold's notes too. THE REVERT: add a scaffold paragraph to `restated`
@@ -62,7 +62,7 @@ test('abide check warns at nothing in the AGENTS.md abide scaffold writes — 38
     const checked = await abide(app, 'check')
     expect(checked.stdout).not.toContain('AGENTS.md')
     expect(checked.exitCode).toBe(0)
-}, 30_000)
+})
 
 // 38.195 — THE STARTER'S NOTES HOLD THE POINTER AND THE APP'S OWN LINES, and no paragraph `ABIDE.md`
 // holds. THE REVERT: paste a bullet of `ABIDE.md` into `scaffold/AGENTS.md`, and it is named here.

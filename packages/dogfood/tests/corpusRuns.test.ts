@@ -350,4 +350,4 @@ test('every example renders on the server and mounts on the client', async () =>
 
     expect(broken).toEqual([])
     expect(mismatched).toEqual([])
-}, 120_000)
+})

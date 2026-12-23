@@ -4,7 +4,7 @@
 // one that lost applies its change over the other's and writes the result whole. A log shared in
 // memory, answering every read a turn later, stands for the server two processes share.
 
-import { expect, test } from 'bun:test'
+import { afterEach, expect, jest, test } from 'bun:test'
 
 import { RedisClient } from 'bun'
 
@@ -23,7 +23,12 @@ import {
 import { keyedOf } from '#shared/reactive/createMemo.ts'
 import type { Reactive } from '#shared/reactive/Reactive.ts'
 
+import { elapse } from './elapse.ts'
 import { inMemoryApp } from './inMemoryApp.ts'
+
+afterEach(() => {
+    jest.useRealTimers()
+})
 
 const entryOf = (made: unknown): Reactive<unknown> =>
     (keyedOf(made) as () => Reactive<unknown>)()
@@ -252,7 +257,7 @@ test('a change after the request a value was first versioned in is recorded — 
     addTo(shelf, 'emma')
     await until(() => records.length === 2)
     expect(records.length).toBe(2)
-}, 10_000)
+})
 
 // THE REVERT: call the store outside `settle`'s `try`; the throw is the patch's, and nothing is written
 // again: 1 record where 3 are due.
@@ -267,7 +272,7 @@ test('a log that throws as it is appended to is written to again — 18.46', asy
     addTo(shelf, 'clay')
     await until(() => records.length === 3)
     expect(records.length).toBe(3)
-}, 10_000)
+})
 
 // THE REVERT: only clear `busy` where a look fails; what was named while it read is never written, and
 // the log holds 1 record where 2 are due.
@@ -284,12 +289,13 @@ test('a change made while a look that fails is in flight is written — 18.46', 
     const deadline = Date.now() + 4_000
     while (records.length < 2 && Date.now() < deadline) await Bun.sleep(20)
     expect(records.length).toBe(2)
-}, 10_000)
+})
 
 // 47.10 — A STOP CLOSES THE DATABASE AND RENEWS THE SIGNAL, within a tick of the clock. Until the value is used
 // again nothing asks its log — neither the clock, nor the retry of an append that failed, nor the watch. THE
 // REVERT: look wherever the signal is not aborted; the log is asked 2 times and appended to once, where 0 are due.
 test('a log is not asked once the app has stopped, until it is used again — 47.10', async () => {
+    jest.useFakeTimers()
     const { kept, records, asked, broken } = failingLog()
     const watching = new Set<() => void>()
     const shelf = shelfOver({
@@ -308,16 +314,14 @@ test('a log is not asked once the app has stopped, until it is used again — 47
     broken.on = undefined
     const before = { since: asked.since, records: records.length }
     for (const changed of watching) changed()
-    await Bun.sleep(2_200)
+    await elapse(2_200)
     expect(
         `asked ${asked.since - before.since}, appended ${records.length - before.records}`,
     ).toBe('asked 0, appended 0')
     versionOf(entryOf(shelf))
-    const deadline = Date.now() + 4_000
-    while (records.length === before.records && Date.now() < deadline)
-        await Bun.sleep(20)
+    await elapse(2_200)
     expect(records.length - before.records).toBe(1)
-}, 10_000)
+})
 
 // 18.45 — THE REVERT: hand `log.watch` the chain itself, or arm the clock inside `chainOf`; 20 of the
 // 20 entries dropped are still held, where a few a stack scan finds are the most that may be.
@@ -349,11 +353,12 @@ test('an entry let go is asked nothing more, and is held by neither its clock no
     }
     expect(alive()).toBeLessThanOrEqual(3)
     expect(watching.size).toBeLessThanOrEqual(3)
-}, 15_000)
+})
 
 // 47.10, 18.45 — AN APP BOOTED AGAIN HEARS ITS LOGS, whether or not anything asks a value's version first. THE
 // REVERT: ask only what was used since the stop; the record is never heard, 0 looks.
 test('a log is asked again once an app boots, read or not — 47.10, 18.45', async () => {
+    jest.useFakeTimers()
     const { kept, asked } = failingLog()
     const shelf = shelfOver(kept)
     await shelf()
@@ -361,19 +366,20 @@ test('a log is asked again once an app boots, read or not — 47.10, 18.45', asy
     abortStopSignal()
     renewStopSignal()
     const stopped = asked.since
-    await Bun.sleep(1_200)
+    await elapse(1_200)
     expect(asked.since - stopped).toBe(0)
     appBoots()
-    await Bun.sleep(1_200)
+    await elapse(1_200)
     expect(asked.since - stopped).toBeGreaterThan(0)
     // The memo is an app's module export, alive for as long as the app is: held here to the end, or
     // the engine lets the local go after its last use and the chain heard weakly goes with it.
     expect(keyedOf(shelf)).toBeDefined()
-}, 10_000)
+})
 
 // 47.11 — THE REVERT: arm a retry for each look that fails; one more stands each second, 14 tries where 5 is
 // the most the second apart they are due.
 test('an append that keeps failing is tried once a second — 47.11', async () => {
+    jest.useFakeTimers()
     const { kept, asked, broken } = failingLog()
     const shelf = shelfOver(kept)
     await shelf()
@@ -381,10 +387,10 @@ test('an append that keeps failing is tried once a second — 47.11', async () =
     broken.on = 'appendAt'
     addTo(shelf, 'ada')
     const from = asked.appendAt
-    await Bun.sleep(4_300)
+    await elapse(4_300)
     broken.on = undefined as never
     expect(asked.appendAt - from).toBeLessThan(6)
-}, 10_000)
+})
 
 // 47.10 — THE REVERTS: boot without saying so; what the last app's stop closed stays so for this one, `after true`.
 // Say so before booting; a boot that throws opens what the stop closed, `refused false`.

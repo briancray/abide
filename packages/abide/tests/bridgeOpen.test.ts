@@ -62,7 +62,7 @@ beforeAll(async () => {
         },
         environment,
     ))
-}, 30_000)
+})
 
 afterEach(() => {
     for (const running of bridges.splice(0)) running.kill()
@@ -192,7 +192,7 @@ test('an open Claude Code is handed each next message alone — 44.117', async (
     expect([second.pid, third.pid]).toEqual([first.pid, first.pid])
     expect([second.heard, third.heard]).toEqual(['two', 'three'])
     expect(third.taken).toBe(3)
-}, 30_000)
+})
 
 // EACH CHANGE MISSES: the turn is answered by another process, from the whole transcript. THE REVERT
 // of each: leave the transcript's comparison out, and what the first process holds answers it.
@@ -228,7 +228,7 @@ test('a transcript that is not what it holds starts another — 44.118', async (
         expect((await chat.ask('three')).pid).toBe(second.pid)
         expect(await becomes(() => gone(first.pid))).toBe(true)
     }
-}, 30_000)
+})
 
 // Neither conversation's words reach the other's answer, whichever asked last. THE REVERT: compare the
 // turns' count alone, and `b two` is answered by the process holding `a one`.
@@ -243,7 +243,7 @@ test('two conversations on one are never mixed — 44.118', async () => {
     expect(a2.heard).toContain('a one')
     expect(a2.heard).not.toContain('b one')
     expect((await b.ask('b two')).heard).not.toContain('a ')
-}, 30_000)
+})
 
 // THE REVERT: wait on the busy one, and the second is answered after the first, by its process.
 test('a turn asked while it answers is run on another — 44.119', async () => {
@@ -256,7 +256,7 @@ test('a turn asked while it answers is run on another — 44.119', async () => {
     const answered = await first
     expect(other.pid).not.toBe(answered.pid)
     expect((await slow.ask('next')).pid).toBe(answered.pid)
-}, 30_000)
+})
 
 // THE REVERT of each: leave the caller's config, `maxTurns` or the tools out of the key.
 test('one launched otherwise than a turn asks is not handed it — 44.120', async () => {
@@ -267,7 +267,7 @@ test('one launched otherwise than a turn asks is not handed it — 44.120', asyn
     const tools = conversation('launched', 'launched-tools')
     const offered = await tools.ask('one', { tools: true })
     expect((await tools.ask('two', { tools: false })).pid).not.toBe(offered.pid)
-}, 30_000)
+})
 
 // A site tool is answered as whoever asks the turn it is called in, not the one its process began with.
 // THE REVERT: address the process by the turn that started it, and the second is answered 404.
@@ -278,7 +278,7 @@ test('a kept one’s site tools are answered as each turn’s asker — 44.17', 
     const second = await chat.ask('site', { who: 'eve' })
     expect(second.pid).toBe(first.pid)
     expect([first.site, second.site]).toEqual(['"ada"', '"eve"'])
-}, 30_000)
+})
 
 // THE REVERT of each: call every tool settled; ignore `task_`; drop the kill of one that speaks unasked;
 // leave `tasks` out of `reusable`, and `helper unfinished` is handed the next. And with `Agent` left out
@@ -311,7 +311,7 @@ test('one that left something running is not handed another — 44.121', async (
         const first = await chat.ask(told)
         expect([told, (await chat.ask('next')).pid]).toEqual([told, first.pid])
     }
-}, 30_000)
+})
 
 // THE REVERT: report a helper's lines as the parent's, and its result reaches the page; weigh them, and
 // its call in the background ends the process with the turn.
@@ -321,7 +321,7 @@ test('what a helper agent says of its own work is not the turn’s — 44.124', 
     const first = await chat.ask('helper')
     expect(JSON.stringify(first.events)).not.toContain('HELPER')
     expect((await chat.ask('next')).pid).toBe(first.pid)
-}, 30_000)
+})
 
 // THE REVERT: drop `budgeted`, and the second turn is the first's process.
 test('one with a budget is run for each turn — 44.122', async () => {
@@ -331,7 +331,7 @@ test('one with a budget is run for each turn — 44.122', async () => {
     const first = await chat.ask('one', { config })
     expect(await becomes(() => gone(first.pid))).toBe(true)
     expect((await chat.ask('two', { config })).pid).not.toBe(first.pid)
-}, 30_000)
+})
 
 // THE REVERT: drop `stop`'s kill, and the stopped turn's process lives on; keep `holds` through a turn
 // cut short, and the next is handed to it.
@@ -352,7 +352,7 @@ test('a turn stopped or failed ends its process — 44.18, 44.121', async () => 
     const failed = await chat.ask('fail').catch((thrown) => String(thrown))
     expect(failed).toContain('it failed')
     expect(await becomes(() => gone(next.pid))).toBe(true)
-}, 30_000)
+})
 
 // Seen gone before the message is written, or only once it has been. THE REVERT: rethrow an
 // `ExitedClaude`, and `doomed`'s second ask fails.
@@ -365,7 +365,7 @@ test('one gone between two turns is replaced — 44.117', async () => {
         expect(second.pid).not.toBe(first.pid)
         expect(second.heard).toContain(told)
     }
-}, 30_000)
+})
 
 // THE REVERT: drop `closeChat` from the dispose, and the process waits out its five minutes. The one at
 // the turn's end is for a dispose the bridge heard before the turn it was of (the test below).
@@ -382,7 +382,7 @@ test('disposing one ends its process, once a turn it runs ends — 44.117', asyn
     const answered = await answering
     expect(await becomes(() => gone(answered.pid))).toBe(true)
     await expect(busy.ask('two')).rejects.toThrow()
-}, 30_000)
+})
 
 // THE REVERT: drop `closeAll` from `cancelAll`, and the process outlives its bridge's signal.
 test('a bridge stopped by a signal ends every one it keeps — 44.30', async () => {
@@ -397,7 +397,7 @@ test('a bridge stopped by a signal ends every one it keeps — 44.30', async () 
     await running.exited
     expect(await becomes(() => gone(pid))).toBe(true)
     expect(await Bun.file(`${line?.cwd}/mcp.json`).exists()).toBe(false)
-}, 30_000)
+})
 
 /** A bridge's core with no site at its other end, its Claude Codes idle for `idleMilliseconds`. */
 function bridgeCore(idleMilliseconds: number) {
@@ -449,7 +449,7 @@ test('one asked nothing for a while is ended — 44.123', async () => {
     } finally {
         core.stop()
     }
-}, 30_000)
+})
 
 // A caller that stopped reading leaves its turn running on the bridge, and the site asks again. THE
 // REVERT: drop the bridge's own busy check, and one process is asked both at once.
@@ -465,7 +465,7 @@ test('a bridge asked a turn of a chat it is answering runs it on another — 44.
     } finally {
         core.stop()
     }
-}, 30_000)
+})
 
 // THE REVERT: end only what is open as the first close lands, and the process waits on.
 test('a chat closed ahead of its turn is closed again after it — 44.117', async () => {
@@ -479,4 +479,4 @@ test('a chat closed ahead of its turn is closed again after it — 44.117', asyn
     } finally {
         core.stop()
     }
-}, 30_000)
+})

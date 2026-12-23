@@ -105,7 +105,7 @@ beforeAll(async () => {
         'index.abide': '<main>home</main>',
         ...rpcFiles('library', HANDLERS),
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()
@@ -577,7 +577,7 @@ await until((frames) => frames.some((frame) => frame.id === 2))
         ['patch', 1],
         ['invalidate', 2],
     ])
-}, 15_000)
+})
 
 // 13.12 — NO PATTERN IS EVERY ENTRY, so the same trigger with none reaches every browser following the
 // `GET`, whatever args each named. THE REVERT: have `matchesPattern` answer `false` for no pattern;
@@ -622,4 +622,4 @@ await until((frames) => frames.length >= 3)
     expect((patched(fed, frames[2]) as { priced: number }).priced).not.toBe(
         fed.priced,
     )
-}, 15_000)
+})

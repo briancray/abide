@@ -140,7 +140,7 @@ test("abide routes --json lists every route, the private handler marked, each ha
             },
         ],
     })
-}, 30_000)
+})
 
 // The same map as text: one line an address, the private one marked, then the hooks.
 test('abide routes prints the same map as text — 38.108', async () => {
@@ -191,7 +191,7 @@ test('abide routes prints the same map as text — 38.108', async () => {
             /^ {2}middleware\s+\/media\/getGrid\s+media\/getGrid\.rpc\.ts$/,
         ),
     ])
-}, 30_000)
+})
 
 // 38.267, 38.329 — EACH BUILD'S OWN MAP, its platform directory's routes in it and the other's out, and
 // the native build's stand-in for a web rpc file marked as relayed rather than listed as its own.
@@ -244,4 +244,4 @@ export default rpc.POST(() => 'saved')
         ['POST', '/notes/save', 'web/notes/save.rpc.ts'],
         ['GET', '/signIn', 'web/signIn.abide'],
     ])
-}, 60_000)
+})

@@ -41,7 +41,7 @@ beforeAll(async () => {
         'index.abide': '<main>home</main>',
         ...rpcFiles('things', HANDLERS),
     }))
-}, 30_000)
+})
 
 // THE APP `--root` NAMES, UNDER `src/`, so the build it gets with no `--out` lands beside that `src/`
 // in this fixture's own directory (38.25). `serveApp`'s fixture sits directly under `.test-modules/`, where every
@@ -225,7 +225,7 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
     expect(typed.exitCode).toBe(0)
     for (const page of ['src/index.abide', 'src/todos/[id].abide'])
         expect(typed.stdout).toContain(`${app}/${page}`)
-}, 90_000)
+})
 
 // 38.220 — THE LEAST AN APP IS, by default: a root layout, a page, its stylesheet and the test that
 // mounts it, in the project 38.1's writes — and no handler. THE REVERT: write `scaffold-todo/` whatever
@@ -280,7 +280,7 @@ test('scaffold writes a layout, a page and its test by default, builds and passe
     expect(typed.exitCode).toBe(0)
     for (const page of ['src/index.abide', 'src/layout.abide'])
         expect(typed.stdout).toContain(`${app}/${page}`)
-}, 90_000)
+})
 
 // 38.104, 38.105, 38.106 — WHAT AN INSTALL CARRIES BESIDE THE CODE: the instructions a scaffolded
 // CLAUDE.md imports, and the docs they name, written by `prepack` into a directory `files` ships.
@@ -402,7 +402,7 @@ console.log(html.includes('<h1>Hopper &amp; Co</h1>') ? 'rendered' : html)
         out: 'rendered',
         err: '',
     })
-}, 60_000)
+})
 
 // 38.57 — A SCRIPT READS THE DEFAULTS THE APP'S `onConfig` FILES, though no layout rendered and no
 // boot ran: the one in the layout's server block and the one in an rpc file, and the layout's
@@ -430,7 +430,7 @@ console.log(JSON.stringify([config.get().SHEET_DIR, config.get().LIMIT]))
         out: '["sheets",7]',
         err: '',
     })
-}, 60_000)
+})
 
 // 38.8 — ONE CALL, AND ITS EXIT CODE SAYS HOW IT WENT: 0 answered, 7 refused, 8 faulted.
 test('call answers with the value, and exits 7 on a refusal and 8 on a fault — 38.8', async () => {
@@ -517,7 +517,7 @@ test('a call naming no running app is answered by the build booted here — 38.2
     )
     expect(answered.stdout).toBe('5\n')
     expect(answered.exitCode).toBe(0)
-}, 60_000)
+})
 
 // 38.279 — `--url` GIVEN NO VALUE IS `APP_URL`, at the end of the line or before another flag, and is
 // refused naming it where none is set. THE REVERT: drop `withBareUrl` from `runCommands`; the parser
@@ -575,7 +575,7 @@ onConfig(() => ({ APP_URL: '${base}' }))
     )
     expect(call.stderr).not.toContain('APP_URL')
     expect(call.stdout).toBe('5\n')
-}, 30_000)
+})
 
 // 38.278 — A SPLIT APP'S COMMAND LINE REFUSES THE OTHER BUILD'S SERVER, by the build its health
 // account names (25.6), and talks to its own. An app with a page in `macos/` is split. THE REVERT:
@@ -625,7 +625,7 @@ test("mcp under the app's own bridge relays nothing — 44.126", async () => {
     expect(answered.exitCode).toBe(0)
     expect(answered.stdout).toBe('')
     expect(answered.stderr).toContain('RULEBOOK 44.126')
-}, 60_000)
+})
 
 // 38.9, 38.111 — the document from the running app, printed rather than served.
 test('openapi prints the document the app serves — 38.9, 38.111', async () => {

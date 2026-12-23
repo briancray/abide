@@ -35,7 +35,7 @@ test('an {#if} narrows the arm it opens, its {:else}, and a row inside a {#for}'
     const found = await checkApp(app)
     const errors = found.filter((one) => one.category === 'error')
     expect(errors.map((one) => one.message)).toEqual([])
-}, 60_000)
+})
 
 // AND NOTHING WIDER: a read outside the guard is still the union it was.
 test('a read outside the {#if} is not narrowed', async () => {
@@ -53,7 +53,7 @@ let contact = reactive<{ name: string } | undefined>(undefined)
     const errors = found.filter((one) => one.category === 'error')
     expect(errors).toHaveLength(1)
     expect(errors[0]?.message).toContain('possibly')
-}, 60_000)
+})
 
 // 38.138 — A BRANCH-LOCAL VALUE NARROWS AS THE PAGE'S OWN DOES. Read by name, it lowered to a call
 // on the name — a branch-local name is out of scope where the page's record is declared — and a
@@ -92,7 +92,7 @@ test('a branch-local value narrows under a nested {#if}, an {:else if} and a {#f
     const found = await checkApp(app)
     const errors = found.filter((one) => one.category === 'error')
     expect(errors.map((one) => one.message)).toEqual([])
-}, 60_000)
+})
 
 // AND NOTHING WIDER: outside the guard, after a write that undoes it, and in a listener — run after
 // the value may have changed, as a page's own is — it is still the union.
@@ -123,4 +123,4 @@ let open = reactive(true)
         "'proposal' is possibly 'undefined'.",
         "'proposal' is possibly 'undefined'.",
     ])
-}, 60_000)
+})

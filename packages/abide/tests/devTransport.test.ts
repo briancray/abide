@@ -120,7 +120,7 @@ beforeAll(async () => {
         stderr: 'pipe',
     })
     base = await addressOf(server)
-}, 30_000)
+})
 
 afterAll(() => {
     server?.kill()
@@ -135,7 +135,7 @@ test('a GET is followed over the mux under abide dev', async () => {
     const frames = await followed(base)
     expect(frames.map((frame) => frame.op)).toEqual(['patch'])
     expect(shelfAfter(frames[0])).toEqual(['dune', 'emma'])
-}, 20_000)
+})
 
 // 16.10 — THE MUX STANDS UNDER THE MOUNT, which only the worker's configuration knows. THE REVERT:
 // compare the pathname itself rather than `unmounted`'s in `admitsMux`; the worker says the upgrade
@@ -153,7 +153,7 @@ test('a GET is followed over the mux under abide dev on a sub-path', async () =>
     const frames = await followed(mountedBase, '/docs')
     expect(frames.map((frame) => frame.op)).toEqual(['patch'])
     expect(shelfAfter(frames[0])).toEqual(['dune', 'emma'])
-}, 30_000)
+})
 
 // 37.3 — THE MUX OPENS ONLY AT ITS OWN ADDRESS, whatever status some other address answered an upgrade
 // with: the listener cannot read the mount, so the worker says whether an answer `admitsMux`. THE
@@ -161,7 +161,7 @@ test('a GET is followed over the mux under abide dev on a sub-path', async () =>
 // opens a mux connection at its address, and this reads ['open', 'open'].
 test('an upgrade some other address answers 204 opens nothing under abide dev — 37.3', async () => {
     expect(await upgrades(base)).toEqual(['open', 'refused'])
-}, 20_000)
+})
 
 // 37.3 — AN APP WITH NO SOCKET AND NO HANDLER HAS NO MUX, whatever a rung answers its upgrade with,
 // under `abide dev` as under a served build. THE REVERT: drop the tables from `admitsMux`; the rung's
@@ -197,7 +197,7 @@ middleware(async (next, { request }) =>
     } finally {
         bareServer.kill()
     }
-}, 30_000)
+})
 
 // 18.28 UNDER `abide dev` — THE FRAME LIMIT IS THE APP'S CONFIGURATION, `onConfig` included, which
 // only the worker resolves: it reports the limit on `ready` and the listener is reloaded with it.
@@ -251,7 +251,7 @@ process.exit(0)
     } finally {
         limitedServer.kill()
     }
-}, 30_000)
+})
 
 // 21.1, 21.3 — THE LISTENER'S OWN ANSWERS carry what every answer does, though no app stamps them.
 // THE REVERT: build `serveDev`'s 400 as a bare `Response`; this reads null for both headers.
@@ -265,7 +265,7 @@ console.log(JSON.stringify([answer.status, answer.headers.get('x-content-type-op
     expect(
         await lastLinePrinted<unknown[]>(['bun', `${dir}/bad.ts`, base]),
     ).toEqual([400, 'nosniff', 'private, no-store'])
-}, 20_000)
+})
 
 /** The shelf a follower answered `['dune']` holds once it applies `frame`'s ops — 18.41. */
 function shelfAfter(frame: { ops?: unknown } | undefined): string[] {
@@ -349,7 +349,7 @@ say(first)
 `)
     expect(String(said)).toContain('first')
     expect(String(said)).not.toContain('second')
-}, 20_000)
+})
 
 // 38.36 — A READER THAT STOPS STOPS THE HANDLER: an endless body, read once, is pulled only as far as
 // the socket's buffers take it — 21 to 31 chunks of 64 KB over three runs on macOS, 71 on a
@@ -364,7 +364,7 @@ say(await (await fetch(rpc + 'howFar')).json())
 reader.cancel()
 `)
     expect(Number(said)).toBeLessThan(256)
-}, 20_000)
+})
 
 // 38.96 — A HANDLER'S CHILD GOES WITH ITS REQUEST: the listener holds the connection, so a hang-up
 // reaches the worker as a message, and the request the app reads has to abort on it as bun's would.
@@ -390,7 +390,7 @@ await reader.cancel()
 say(\`child gone: \${await gone()}\`)
 `)
     expect(said).toBe('child gone: true')
-}, 20_000)
+})
 
 // THE REVERT: drop `process.on('SIGTERM', hangUpAndExit)` in `devWorker`. Run: `child gone: false` —
 // the worker replaced on a reload, and the child it spawned left running.
@@ -402,7 +402,7 @@ say(\`child gone: \${await gone()}\`)
 reader.cancel().catch(() => {})
 `)
     expect(said).toBe('child gone: true')
-}, 20_000)
+})
 
 // A CTRL-C REACHES THE WORKER TOO, being the whole process group's. THE REVERT: drop
 // `process.on('SIGINT', hangUpAndExit)` in `devWorker`. Run: `child gone: false`.
@@ -414,7 +414,7 @@ say(\`child gone: \${await gone()}\`)
 reader.cancel().catch(() => {})
 `)
     expect(said).toBe('child gone: true')
-}, 20_000)
+})
 
 // 16.23 UNDER `abide dev` — THE CONNECTION IS THE LISTENER'S, and the worker answering the call has no
 // server to set its idle timeout on: it asks the listener to, naming the request by its ask — off as
@@ -455,7 +455,7 @@ process.exit(0)
         status: 200,
         set: [0, 10],
     })
-}, 30_000)
+})
 
 // Opens a web socket at each address in turn, and says which opened.
 async function upgrades(

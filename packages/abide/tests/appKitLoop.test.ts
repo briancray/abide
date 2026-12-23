@@ -9,8 +9,6 @@ import { spawned } from '@abide/harness/gate'
 const SLEEPER = `${import.meta.dir}/fixtures/appKitLoop/sleeper.ts`
 const SOURCE = `${import.meta.dir}/../src/`
 const ON_MAC = process.platform === 'darwin'
-// A second to settle, a second idle, and the late wake three after: longer than a test's default.
-const TIMEOUT_MILLISECONDS = 15000
 
 async function slept(mode: 'message' | 'signal'): Promise<unknown> {
     const ran = await spawned(['bun', SLEEPER, mode], { deadline: 15000 })
@@ -27,7 +25,6 @@ test.skipIf(!ON_MAC)(
         const { idleCalls } = (await slept('message')) as { idleCalls: number }
         expect(idleCalls).toBeLessThan(200)
     },
-    TIMEOUT_MILLISECONDS,
 )
 
 // THE REVERT: `onSignal` as a `process.on` handler runs only once the late wake ends the wait —
@@ -37,7 +34,6 @@ test.skipIf(!ON_MAC)(
     async () => {
         expect(await slept('signal')).toEqual({ beforeLateWake: true })
     },
-    TIMEOUT_MILLISECONDS,
 )
 
 // What waits on bun's own loop — a timer, the network, the disk, a child, a signal handler — waits on

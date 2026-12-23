@@ -45,7 +45,7 @@ const native: number = 'macos'
         'label.abide:3',
         'macos/settings.abide:2',
     ])
-}, 60_000)
+})
 
 // 38.328 — A `.ts` UNDER A PLATFORM DIRECTORY IS CHECKED IN THAT BUILD ALONE: the native build's test
 // is held to the props of the component beside it. THE REVERT: drop the `isBuild(platform) && platform !== app.build` skip from `diagnoseSources`;
@@ -85,7 +85,7 @@ test('saves', async () => {
             `${finding.path.slice(app.length + 1)}:${finding.line} ${finding.code}`,
         )
     expect(found).toEqual([])
-}, 60_000)
+})
 
 // 30.26 — A LINK NAMES A PAGE OF ANY BUILD OF THE APP: a shared file's `url('/download')`, a page only
 // `web/` has, typechecks in the Mac build's pass as in the web build's, and a literal no build files
@@ -115,4 +115,4 @@ export const downloadLink = url('/download')
             `${finding.path.slice(app.length + 1)}:${finding.line} ${finding.code}`,
         )
     expect(found).toEqual(['index.abide:4 2345'])
-}, 60_000)
+})

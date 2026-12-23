@@ -157,7 +157,7 @@ beforeAll(async () => {
 ${SIGN_OUT}</script>
 `,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

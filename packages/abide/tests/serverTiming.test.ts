@@ -86,7 +86,7 @@ ${APP}</script>
 `,
         ...rpcFiles('timed', HANDLERS),
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

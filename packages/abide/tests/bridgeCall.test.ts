@@ -46,7 +46,7 @@ beforeAll(async () => {
         },
         environment,
     ))
-}, 30_000)
+})
 
 afterEach(() => {
     for (const running of bridges.splice(0)) running.kill()
@@ -181,7 +181,7 @@ test('a call answers what the tool answered, with no Claude Code run — 44.93, 
             () => 'gone',
         ),
     ).toBe('gone')
-}, 30_000)
+})
 
 // 44.93 — NOTHING PAIRED IS REFUSED 409, before any bridge is asked.
 test('a call with nothing paired is refused 409 — 44.93', async () => {
@@ -236,7 +236,7 @@ test('a call of a tool the visitor did not give is refused 403 — 44.94', async
         await refused('whole', ['--tools', 'mcp__calendar'], 'mcp__calendar'),
     ).toBe(403)
     expect(await readdir(`${directory}/started`)).toEqual([])
-}, 60_000)
+})
 
 // 44.94 — THE GRANT ALONE MAKES A CALL: a server's every tool, given by `mcp__<server>`, with no
 // `--allowedTools`, since a turn's prompt is the site's to answer (44.83) and a call asks nothing
@@ -257,7 +257,7 @@ test('a call of a tool whose server the visitor gave is made — 44.94', async (
             )
         ).input,
     ).toEqual({})
-}, 30_000)
+})
 
 // 44.97 — CALLS ARE MADE SIDE BY SIDE: each `meetings` answers only once both servers have started, so
 // a bridge making one call at a time answers the first after its wait with one server started.
@@ -279,7 +279,7 @@ test('a bridge makes each call as it is sent — 44.97', async () => {
         ),
     ])
     expect(both.map((answered) => answered.started)).toEqual([2, 2])
-}, 30_000)
+})
 
 // 44.98 — A CALLER WHO HANGS UP ENDS THE CALL: the server of a call that never answers is ended once
 // the page's request is. THE REVERT: drop the `cancel` frame `runCall` sends on abort, and the
@@ -321,7 +321,7 @@ test('a caller hanging up ends the call — 44.98', async () => {
         }
     }
     expect(alive).toBe(false)
-}, 30_000)
+})
 
 // 44.95 — A SERVER AT AN HTTP ADDRESS is sent the headers its configuration names and nothing of the
 // page's, its session carried, and its answer read out of an event stream; a call it answers 401 is
@@ -437,7 +437,7 @@ test('a call reaches an http server with its own headers alone — 44.95', async
     } finally {
         server.stop(true)
     }
-}, 30_000)
+})
 
 // 44.96, 44.99 — A BRIDGE THAT NEVER SAID IT MAKES CALLS — an older release — is sent a turn that
 // makes it at once, rather than a call it would never answer. Paired here by hand, as such a bridge
@@ -482,7 +482,7 @@ test('a call to a bridge that never said it makes calls is sent as a turn — 44
         await answer
         await reader.cancel()
     }
-}, 30_000)
+})
 
 // 44.99 — A CALL THE BRIDGE COULD NOT MAKE IS MADE BY A TURN, and answers the tool's answer, not the
 // model's: a server that cannot be started, called through the scripted Claude Code, which answers
@@ -522,7 +522,7 @@ test('a call the bridge could not make is made by a turn, ended at its answer �
         }
     }
     expect(alive).toBe(false)
-}, 30_000)
+})
 
 // 44.107 — A CALL ITS SERVER MAY HAVE RUN IS NOT MADE AGAIN: the server exits once it has read the
 // call, and no turn makes it a second time. THE REVERT: report every failed call as one the bridge
@@ -540,7 +540,7 @@ test('a call its server was sent is not made again by a turn — 44.107', async 
     expect(answer.status).toBe(502)
     await answer.text()
     expect(await Bun.file(RECORD).exists()).toBe(false)
-}, 30_000)
+})
 
 // 44.107 — nor one lost with its bridge, where another bridge has taken the pairing meanwhile. THE
 // REVERT: drop `sent` from what `dropBridge` tells a call, and the second bridge makes it, 200.
@@ -559,4 +559,4 @@ test('a call lost with its bridge is not made again on the next — 44.107', asy
     expect(answered.status).toBe(502)
     await answered.text()
     expect(await Bun.file(RECORD).exists()).toBe(false)
-}, 30_000)
+})

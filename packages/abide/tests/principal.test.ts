@@ -53,7 +53,7 @@ beforeAll(async () => {
 import { onPrincipal } from '@abide/abide/server'\nimport { RESOLVED } from '#src/lib/RESOLVED.server.ts'\n\nonPrincipal((claims) => {\n    RESOLVED.count += 1\n    return { name: (claims as { name: string }).name, role: 'admin', authenticated: 'spoofed' }\n})\n</script>
 `,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

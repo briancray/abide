@@ -121,7 +121,7 @@ onError(() => {
 </script>
 `,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()
@@ -442,7 +442,7 @@ console.log(JSON.stringify({
         inMemory: 200,
         rewrittenDiffers: true,
     })
-}, 30_000)
+})
 
 // 16.36 — a `Response` the handler built is the answer.
 test('a returned Response is answered as it stands — 16.36', async () => {
@@ -541,7 +541,7 @@ test('a GET over a global value answers the life its production has left — 21.
     await Bun.sleep(1_100)
     for (const [index, name] of names.entries())
         expect(await maxAge(name)).toBeLessThan(firsts[index] as number)
-}, 10_000)
+})
 
 // 16.63 — A CLIENT THAT LEFT IS NOT A FAULT. A handler waiting on work the request's signal cancels
 // throws once the client goes, and that throw is the cancellation arriving rather than something

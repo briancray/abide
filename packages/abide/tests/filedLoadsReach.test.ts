@@ -66,7 +66,7 @@ stop = true
 await render()
 console.log(JSON.stringify({ runs, failed }))`),
     ).toEqual({ runs: 2, failed: 'ReferenceError' })
-}, 60_000)
+})
 
 // THE REVERT: drop `&& !settingUp()` from the provider's `filed` in `requestScope.ts`. The value the
 // setup built is filed, and the render builds a request instance of it: 2 runs.
@@ -88,7 +88,7 @@ void copy.peek()
 await render()
 console.log(JSON.stringify(runs))`),
     ).toBe(1)
-}, 60_000)
+})
 
 // THE REVERT: hold `LOADING`'s values strongly in `filedLoads.ts`. Every value the callback built is
 // still filed after the collection, and the render builds a request instance of each: 200 runs where
@@ -109,4 +109,4 @@ Bun.gc(true)
 await render()
 console.log(JSON.stringify(runs))`)) as number
     expect(runs).toBeLessThan(150)
-}, 60_000)
+})

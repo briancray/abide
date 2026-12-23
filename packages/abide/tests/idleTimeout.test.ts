@@ -84,7 +84,7 @@ beforeAll(async () => {
         'index.abide': '<main>home</main>',
         ...rpcFiles('prices', HANDLERS),
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()
@@ -178,7 +178,7 @@ test('the idle timeout ends what is idle and nothing being answered — 16.23, 1
         expect(held).toBeGreaterThan(reaped.min)
         expect(held).toBeLessThan(reaped.max)
     }
-}, 40_000)
+})
 
 // 16.57 OVER 18.20 — a follow quiet past a heartbeat, then sent the change that ends the quiet.
 async function followQuietly(): Promise<{

@@ -127,7 +127,7 @@ beforeAll(async () => {
     })
     stop = () => served.kill('SIGKILL')
     base = await addressOf(served)
-}, 60_000)
+})
 
 afterAll(() => {
     stop()
@@ -166,7 +166,7 @@ test('the executable serves a page through start, and start reads no input — 3
     } finally {
         started.kill('SIGKILL')
     }
-}, 30_000)
+})
 
 test('the executable serves its pages, bundle and public files with no build on disk — 38.10', async () => {
     const page = await Bun.fetch(`${base}/`)
@@ -357,7 +357,7 @@ test('the executable alone opens a shell on the app it serves, and exit stops it
     const printed = await Bun.readableStreamToText(started.stdout)
     expect(printed).toContain('"@acme/ledger"')
     expect(printed.split('\n')[1]).toBe('  ledger  @acme/ledger')
-}, 30_000)
+})
 
 // 38.56, 38.57 — A SCRIPT RUN BY THE EXECUTABLE imports abide and the app's handlers out of it, and
 // reads the configuration as the app it holds. THE REVERT: drop `config.invalidate()` from `run`;
