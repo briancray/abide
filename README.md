@@ -28,7 +28,7 @@ does not read them.
     packages/abide      the framework
     packages/harness    @abide/harness: the measurement lanes everything is tested and measured with
     packages/dogfood    the documentation app, and the app abide is dogfooded on
-    packages/bridge     @abide/bridge: abide-bridge, the CLI that connects Claude Code to an abide site
+    packages/bridge     @abide/bridge: abide-bridge, the CLI that connects Claude Code, Codex or Antigravity to an abide site
 
 `abide` is split by seam — `#shared`, `#ui`, `#server` — and those seams are what
 framework-internal code imports through. An app resolves `@abide/abide`, `@abide/abide/server` and
@@ -77,7 +77,7 @@ the single executable `abide build --web` writes.
 - THE EXAMPLE APP is a CRM at `packages/dogfood/examples/crm`, the world the examples are set in,
   which `/examples/crm.tar.gz` serves as a download (40.26). The docs app mounts each of its feature
   directories at the address the CRM serves it at, answered by the CRM's own handlers (40.24).
-- THE PROMPT AT THE TOP asks the visitor's own Claude Code, paired through `@abide/bridge` (and
+- THE PROMPT AT THE TOP asks the visitor's own agent, paired through `@abide/bridge` (and
   paired already in the native app), with the docs as its only tools — `src/ask/tools/*` search the
   pages, REGISTRY and RULEBOOK, and read a page, a clause or a CRM file (40.27). Its
   answer streams through `src/ask/answer.server.ts`, which renders the markdown block by block, and

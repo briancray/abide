@@ -1,4 +1,4 @@
-// 44.69 — THIS BROWSER'S PAIRING WITH A CLAUDE CODE BRIDGE, and the click that pairs one, read off
+// 44.69 — THIS BROWSER'S PAIRING WITH A BRIDGE, and the click that pairs one, read off
 // `/__abide/pairing`, the handler abide mounts (44.67), so an app writes neither the handler nor the
 // click.
 //
@@ -59,7 +59,7 @@ type PairingStatus = Reactive<
     Failed<'HttpError', undefined>
 >
 
-/** This browser's pairing with a Claude Code bridge, and the click that pairs one. */
+/** This browser's pairing with a bridge, and the click that pairs one. */
 export function pairing(
     options: {
         /** 53.48 — milliseconds of connecting before the step is `slow`. `8000` by default. */
@@ -74,6 +74,8 @@ export function pairing(
     copied: Reactive<boolean>
     /** 44.70 — opens the bridge's pairing link, where `status` holds one. */
     start: () => void
+    /** 44.131 — opens the link as `start` does, asking the visitor which agent to pair again. */
+    change: () => void
     /** 44.102 — reads the pairing again, over a read in flight. */
     retry: () => void
     /** 44.72 — copies the bridge's install command to the clipboard. */
@@ -117,31 +119,32 @@ export function pairing(
         for (const stopOne of stops) stopOne()
     }
     owned(stop)
+    // 44.70, 44.71.
+    const open = (asking: string): void => {
+        const link = status.peek()?.link
+        if (link === undefined || disposed) return
+        stopWaiting()
+        asked.set('waiting')
+        let blurred = false
+        const blur = (): void => {
+            blurred = true
+        }
+        onBlur = blur
+        window.addEventListener('blur', blur, { once: true })
+        location.assign(`${link}${asking}`)
+        waiting = setTimeout(() => {
+            stopWaiting()
+            // Paired already: a reconnect that opened no app leaves the old bridge answering.
+            asked.set(blurred || status.peek()?.paired ? 'click' : 'install')
+        }, PAIR_WAIT)
+    }
     return {
         status,
         step,
         copied,
-        // 44.70, 44.71.
-        start() {
-            const link = status.peek()?.link
-            if (link === undefined || disposed) return
-            stopWaiting()
-            asked.set('waiting')
-            let blurred = false
-            const blur = (): void => {
-                blurred = true
-            }
-            onBlur = blur
-            window.addEventListener('blur', blur, { once: true })
-            location.assign(link)
-            waiting = setTimeout(() => {
-                stopWaiting()
-                // Paired already: a reconnect that opened no app leaves the old bridge answering.
-                asked.set(
-                    blurred || status.peek()?.paired ? 'click' : 'install',
-                )
-            }, PAIR_WAIT)
-        },
+        start: () => open(''),
+        // 44.131.
+        change: () => open('&choose=1'),
         // 44.102 — the pairing asked for again, over a read in flight that is taking too long.
         retry() {
             slow.set(false)

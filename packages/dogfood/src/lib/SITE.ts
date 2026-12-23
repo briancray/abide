@@ -320,16 +320,16 @@ const WRITTEN: readonly {
         group: 'AI',
         section: 'App',
         description:
-            "A visitor's Claude Code paired with the site, and an assistant inside the app calling the app's handlers as the person who asked.",
+            "A visitor's own agent paired with the site, and an assistant inside the app calling the app's handlers as the person who asked.",
         form: 'reference',
         pages: [
             {
                 route: '/cli/bridge',
                 title: '`abide-bridge`',
                 description:
-                    "Pair your own Claude Code with an abide site's assistant, register its pairing links, and make allowed sites ask again.",
+                    "Pair your own Claude Code, Codex or Antigravity with an abide site's assistant, register its pairing links, and make allowed sites ask again.",
                 where: 'terminal',
-                tagline: 'Your Claude Code, paired with a site.',
+                tagline: 'Your agent, paired with a site.',
             },
             {
                 route: '/ai/assistant',
@@ -367,25 +367,25 @@ const WRITTEN: readonly {
                 route: '/ai/provider',
                 title: '`provider`',
                 description:
-                    "Run the conversation on the Claude API, or on the visitor's own Claude Code through the bridge.",
+                    "Run the conversation on the Claude API, or on the visitor's own Claude Code, Codex or Antigravity through the bridge.",
                 where: 'server',
-                tagline: "The Claude API, or the visitor's Claude Code.",
+                tagline: "The Claude API, or the visitor's agent.",
             },
             {
                 route: '/ai/pairing',
                 title: '`pairing`',
                 description:
-                    "Pair this browser with the visitor's Claude Code with a click, and follow the pairing's status.",
+                    "Pair this browser with the visitor's own agent with a click, and follow the pairing's status.",
                 where: 'browser',
-                tagline: 'This browser paired with Claude Code.',
+                tagline: 'This browser paired with an agent.',
             },
             {
                 route: '/app/on-pairing',
                 title: '`onPairing`',
                 description:
-                    "Set, per person, the Claude Code arguments a pairing's command and install carry after `--`.",
+                    "Set, per person, the agent arguments a pairing's command and install carry after `--`.",
                 where: 'serverHook',
-                tagline: 'The Claude Code arguments a pairing carries.',
+                tagline: 'The agent arguments a pairing carries.',
             },
         ],
     },
@@ -592,7 +592,7 @@ const WRITTEN: readonly {
                 title: 'Putting an assistant in the app',
                 nav: 'Assistant setup',
                 description:
-                    "Put a model behind the app's handlers as tools, choose its provider, pair it with a person's own Claude Code and keep its transcript.",
+                    "Put a model behind the app's handlers as tools, choose its provider, pair it with a person's own agent and keep its transcript.",
                 where: 'server',
                 tagline: 'A model with your handlers as its tools.',
                 guide: true,

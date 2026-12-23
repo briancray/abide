@@ -42,6 +42,17 @@ for await (const line of readLines(Bun.stdin.stream())) {
                 serverInfo: { name: 'calendar', version: '1' },
             },
         })
+    else if (message.method === 'tools/list')
+        print({
+            jsonrpc: '2.0',
+            id: message.id,
+            result: {
+                tools: [
+                    { name: 'meetings', inputSchema: { type: 'object' } },
+                    { name: 'invite', inputSchema: { type: 'object' } },
+                ],
+            },
+        })
     else if (message.method === 'notifications/cancelled')
         await Bun.write(`${directory}/${process.pid}.cancelled`, '')
     else if (message.method === 'tools/call') {

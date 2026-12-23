@@ -1,4 +1,4 @@
-// 44.117-44.124 — `provider.claudeCode.open` over a served app, through a real `abide-bridge` paired with
+// 44.117-44.124 — `provider.bridge.open` over a served app, through a real `abide-bridge` paired with
 // it: which turns a kept Claude Code is handed (`fixtures/assistant/fakeOpenClaude.ts`), and what ends it.
 
 import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test'
@@ -25,14 +25,14 @@ const HANDLERS = `import { assistant, provider, request, rpc, type AssistantMess
 
 const HIDDEN = { publish: { mcp: false } }
 
-export const command = rpc(() => (async (o) => { for await (const status of provider.claudeCode.bridge(o)) return status })(), HIDDEN)
+export const command = rpc(() => (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })(), HIDDEN)
 
 export const whoami = rpc.POST(() => /who=(\\w+)/.exec(request().headers.get('cookie') ?? '')?.[1] ?? 'nobody', { publish: { mcp: true } })
 
-const held = new Map<string, ReturnType<typeof provider.claudeCode.open>>()
+const held = new Map<string, ReturnType<typeof provider.bridge.open>>()
 
-export const talk = rpc.POST(({ on, messages, config, maxTurns, tools }: { on: string; messages: AssistantMessage[]; config?: { appendSystemPrompt?: string; maxBudgetUsd?: number }; maxTurns?: number; tools?: boolean }) => {
-    const chat = held.get(on) ?? provider.claudeCode.open(config)
+export const talk = rpc.POST(({ on, messages, config, maxTurns, tools }: { on: string; messages: AssistantMessage[]; config?: { appendSystemPrompt?: string; claudeCode?: { maxBudgetUsd?: number } }; maxTurns?: number; tools?: boolean }) => {
+    const chat = held.get(on) ?? provider.bridge.open(config)
     held.set(on, chat)
     return assistant(messages, chat, { tools: tools ?? true, maxTurns })
 }, { ...HIDDEN })
@@ -99,7 +99,10 @@ async function pair(caller: string): Promise<Bun.Subprocess> {
 }
 
 type Asked = {
-    config?: { appendSystemPrompt?: string; maxBudgetUsd?: number }
+    config?: {
+        appendSystemPrompt?: string
+        claudeCode?: { maxBudgetUsd?: number }
+    }
     maxTurns?: number
     tools?: boolean
     who?: string
@@ -329,7 +332,7 @@ test('what a helper agent says of its own work is not the turn’s — 44.124', 
 test('one with a budget is run for each turn — 44.122', async () => {
     await pair('budget')
     const chat = conversation('budget')
-    const config = { maxBudgetUsd: 1 }
+    const config = { claudeCode: { maxBudgetUsd: 1 } }
     const first = await chat.ask('one', { config })
     expect(await becomes(() => gone(first.pid))).toBe(true)
     expect((await chat.ask('two', { config })).pid).not.toBe(first.pid)
@@ -357,7 +360,7 @@ test('a turn stopped or failed ends its process — 44.18, 44.121', async () => 
 }, 30_000)
 
 // Seen gone before the message is written, or only once it has been. THE REVERT: rethrow an
-// `ExitedClaude`, and `doomed`'s second ask fails.
+// `ExitedAgent`, and `doomed`'s second ask fails.
 test('one gone between two turns is replaced — 44.117', async () => {
     await pair('died')
     const chat = conversation('died')
@@ -407,8 +410,8 @@ function bridgeCore(idleMilliseconds: number) {
     process.env.FAKE_STARTS = STARTS
     const core = serveTurns({
         site: 'http://127.0.0.1:1',
-        claude: FAKE,
-        claudeArgs: () => [],
+        agent: () => ({ name: 'claudeCode', command: FAKE }),
+        args: () => [],
         full: false,
         report: (report) => reports.push(report),
         say: () => {},

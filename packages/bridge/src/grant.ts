@@ -3,6 +3,7 @@
 // a server's as `mcp__<server>` — and of those, the MCP tools whose server the visitor's own Claude Code
 // configuration holds. A site names tools and never a server: a server is a command this machine runs.
 
+import { type AgentName, AGENTS } from './AGENTS.ts'
 import { messageOf } from './messageOf.ts'
 import { pluginServers } from './pluginServers.ts'
 
@@ -30,6 +31,8 @@ export type Grant = {
     ungranted: string[]
     /** Granted, of a server the visitor's configuration does not hold. */
     unserved: string[]
+    /** Built-in, and of an agent that gives all of its own or none. 44.132. */
+    allOrNone: string[]
 }
 
 /**
@@ -85,39 +88,101 @@ function toolNameOf(server: string): string {
     return server.replace(/[^A-Za-z0-9_-]/g, '_')
 }
 
-/**
- * Where the visitor's Claude Code configuration is: the file whose user scope holds the servers
- * `claude mcp add --scope user` adds, and the directory of its settings and plugins.
- */
-function userConfiguration(): { file: string; directory: string } {
-    const directory = Bun.env.CLAUDE_CONFIG_DIR
-    if (directory !== undefined && directory !== '')
-        return { file: `${directory}/.claude.json`, directory }
-    const home = Bun.env.HOME ?? Bun.env.USERPROFILE ?? ''
-    return { file: `${home}/.claude.json`, directory: `${home}/.claude` }
+/** A directory of the visitor's home, or the one `variable` names in its place. */
+function homeDirectory(variable: string, underHome: string): string {
+    const named = Bun.env[variable]
+    return named === undefined || named === ''
+        ? `${Bun.env.HOME ?? Bun.env.USERPROFILE ?? ''}${underHome}`
+        : named
+}
+
+/** An MCP server as Codex or Antigravity writes one, beside the fields an MCP config names alike. */
+type NamedServer = Record<string, unknown> & {
+    url?: string
+    serverUrl?: string
+    enabled?: boolean
+    disabled?: boolean
+    headers?: Record<string, string>
+    http_headers?: Record<string, string>
+    env_http_headers?: Record<string, string>
+    bearer_token_env_var?: string
+}
+
+/** `servers` as an MCP config's `mcpServers` holds them, each the visitor turned off left out. */
+function asMcpServers(
+    servers: Record<string, NamedServer>,
+): Record<string, unknown> {
+    const configured: Record<string, unknown> = {}
+    for (const [name, server] of Object.entries(servers)) {
+        if (server.enabled === false || server.disabled === true) continue
+        const url = server.serverUrl ?? server.url
+        if (url === undefined) {
+            const { command, args, env } = server
+            configured[name] = { type: 'stdio', command, args, env }
+            continue
+        }
+        const headers = { ...server.headers, ...server.http_headers }
+        for (const [header, variable] of Object.entries(
+            server.env_http_headers ?? {},
+        ))
+            headers[header] = Bun.env[variable] ?? ''
+        if (server.bearer_token_env_var !== undefined)
+            headers.authorization = `Bearer ${Bun.env[server.bearer_token_env_var] ?? ''}`
+        configured[name] = { type: 'http', url, headers }
+    }
+    return configured
+}
+
+/** The MCP servers `agent` holds for the visitor wherever it runs, as an MCP config's `mcpServers`. */
+async function userServers(
+    agent: AgentName,
+): Promise<Record<string, unknown> | undefined> {
+    if (agent === 'codex') {
+        const { mcp_servers } = Bun.TOML.parse(
+            await Bun.file(
+                `${homeDirectory('CODEX_HOME', '/.codex')}/config.toml`,
+            ).text(),
+        ) as { mcp_servers?: Record<string, NamedServer> }
+        return asMcpServers(mcp_servers ?? {})
+    }
+    if (agent === 'antigravity') {
+        const { mcpServers } = (await Bun.file(
+            `${homeDirectory('', '/.gemini')}/config/mcp_config.json`,
+        ).json()) as { mcpServers?: Record<string, NamedServer> }
+        return asMcpServers(mcpServers ?? {})
+    }
+    const directory = homeDirectory('CLAUDE_CONFIG_DIR', '/.claude')
+    const servers = await pluginServers(directory)
+    try {
+        // What `claude mcp add --scope user` writes, beside that directory where none is named.
+        const { mcpServers } = await Bun.file(
+            `${homeDirectory('CLAUDE_CONFIG_DIR', '')}/.claude.json`,
+        ).json()
+        Object.assign(servers, mcpServers)
+    } catch {}
+    return servers
 }
 
 /**
- * The MCP servers the visitor's Claude Code is configured with, by the name its tools carry: those of
- * each `--mcp-config` they passed — a file, or JSON written out — and the user scope of their Claude
- * Code configuration, its enabled plugins' servers among them, where `userScope` says, by default
- * where they passed none. Read each time, so a server added since is found. 44.58.
+ * The MCP servers the visitor's `agent` is configured with, by the name its tools carry: those of each
+ * `--mcp-config` they passed — a file, or JSON written out — and the user scope of the agent's own
+ * configuration, a Claude Code's enabled plugins' servers among them, where `userScope` says, by
+ * default where they passed none. Read each time, so a server added since is found. 44.58.
  *
  * Throws where a source they named cannot be read.
  */
 export async function visitorServers(
     sources: string[] | undefined,
+    agent: AgentName,
     userScope: boolean = sources === undefined,
 ): Promise<Map<string, unknown>> {
     const servers = new Map<string, unknown>()
     const read: { mcpServers?: Record<string, unknown> }[] = []
     if (userScope) {
-        const { file, directory } = userConfiguration()
-        read.push({ mcpServers: await pluginServers(directory) })
-        // Claude Code rewrites this file while it runs, so a read caught mid-write is no servers rather
+        // An agent rewrites this file while it runs, so a read caught mid-write is no servers rather
         // than a failed turn — the visitor named no source to be told about.
         try {
-            read.push(await Bun.file(file).json())
+            read.push({ mcpServers: (await userServers(agent)) ?? {} })
         } catch {}
     }
     if (sources !== undefined)
@@ -151,6 +216,7 @@ export function grantOf(
     asked: readonly string[],
     granted: ReadonlySet<string>,
     configured: ReadonlyMap<string, unknown>,
+    agent: AgentName = 'claudeCode',
 ): Grant {
     const grant: Grant = {
         builtIn: [],
@@ -158,11 +224,15 @@ export function grantOf(
         servers: {},
         ungranted: [],
         unserved: [],
+        allOrNone: [],
     }
     for (const tool of asked) {
         const server = serverOf(tool)
         if (server === undefined) {
-            ;(granted.has(tool) ? grant.builtIn : grant.ungranted).push(tool)
+            // 44.132 — Claude Code alone is run with some of its own tools and not the rest.
+            if (!granted.has(tool)) grant.ungranted.push(tool)
+            else if (agent === 'claudeCode') grant.builtIn.push(tool)
+            else grant.allOrNone.push(tool)
             continue
         }
         if (!granted.has(tool) && !granted.has(`mcp__${server}`)) {
@@ -181,7 +251,7 @@ export function grantOf(
 }
 
 /**
- * What a site asking for `asked` is given by a visitor who passed `claudeArgs`, beside those args with
+ * What a site asking for `asked` is given by a visitor who passed `visitorArgs`, beside those args with
  * `--tools` and `--mcp-config` taken out — every tool asked, and the args untouched, where the bridge
  * runs `full` (44.82). The visitor's servers are read only where an MCP tool is asked.
  *
@@ -190,11 +260,12 @@ export function grantOf(
  */
 export async function grantFor(
     asked: readonly string[],
-    claudeArgs: readonly string[],
+    visitorArgs: readonly string[],
     full: boolean,
+    agent: AgentName,
     unreadable?: (message: string) => void,
 ): Promise<{ grant: Grant; args: string[] }> {
-    const args = [...claudeArgs]
+    const args = [...visitorArgs]
     const given = takeFlag(args, ['--tools'])
     const granted = grantedOf(full ? asked : given)
     const sources = takeFlag(args, ['--mcp-config'])
@@ -206,6 +277,7 @@ export async function grantFor(
             // 44.58 — run full, the turn reads the user scope beside each `--mcp-config` (44.82).
             configured = await visitorServers(
                 sources,
+                agent,
                 full || sources === undefined,
             )
         } catch (thrown) {
@@ -213,8 +285,14 @@ export async function grantFor(
             unreadable(messageOf(thrown))
         }
     return {
-        grant: grantOf(asked, granted, configured),
-        args: full ? [...claudeArgs] : args,
+        grant: grantOf(
+            asked,
+            granted,
+            configured,
+            // Run full, an agent has every tool of its own.
+            full ? 'claudeCode' : agent,
+        ),
+        args: full ? [...visitorArgs] : args,
     }
 }
 
@@ -226,7 +304,8 @@ export function serversNamed(unserved: readonly string[]): string {
 }
 
 /** What the bridge says of each tool `grant` withholds, a line per reason. */
-export function withheldNotices(grant: Grant): string[] {
+export function withheldNotices(grant: Grant, agent: AgentName): string[] {
+    const { label, addServer } = AGENTS[agent]
     const notices: string[] = []
     if (grant.ungranted.length > 0)
         notices.push(
@@ -234,13 +313,22 @@ export function withheldNotices(grant: Grant): string[] {
         )
     if (grant.unserved.length > 0)
         notices.push(
-            `The site asked for ${grant.unserved.join(', ')}, but your Claude Code has no ${serversNamed(grant.unserved)} MCP server. Add it with \`claude mcp add --scope user\`.`,
+            `The site asked for ${grant.unserved.join(', ')}, but your ${label} has no ${serversNamed(grant.unserved)} MCP server. Add it with \`${addServer}\`.`,
+        )
+    if (grant.allOrNone.length > 0)
+        notices.push(
+            `The site asked for ${grant.allOrNone.join(', ')}, and ${label} can’t be given some of its own tools without the rest. Use Claude Code for this site, or add \`--full\`.`,
         )
     return notices
 }
 
+/** The tools `grant` withholds, for whichever reason. 44.60. */
+export function withheld(grant: Grant): string[] {
+    return [...grant.ungranted, ...grant.unserved, ...grant.allOrNone]
+}
+
 /** Whether `values` of a tools flag name `tool` of `server`, the server's every tool, or the server. */
-function namesTool(
+export function namesTool(
     values: readonly string[] | undefined,
     tool: string,
     server: string,
@@ -254,7 +342,7 @@ function namesTool(
 }
 
 /**
- * How a call of `tool` reaches this machine for a visitor who passed `claudeArgs` — the server it is
+ * How a call of `tool` reaches this machine for a visitor who passed `visitorArgs` — the server it is
  * of, that server's configuration and the tool's name on it — or why it is refused: it is not an MCP
  * tool, a turn whose `tools` named it alone would not be given it (44.29), or the visitor's
  * `--disallowedTools` names it. 44.94.
@@ -263,8 +351,9 @@ function namesTool(
  */
 export async function callGrant(
     tool: string,
-    claudeArgs: readonly string[],
+    visitorArgs: readonly string[],
     full: boolean,
+    agent: AgentName,
 ): Promise<
     | {
           server: string
@@ -284,9 +373,9 @@ export async function callGrant(
         return {
             refused: `A call is of one MCP tool, named mcp__<server>__<tool>, and ${tool} is not one.`,
         }
-    const { grant, args } = await grantFor([tool], claudeArgs, full)
+    const { grant, args } = await grantFor([tool], visitorArgs, full, agent)
     if (grant.mcp.length === 0)
-        return { refused: withheldNotices(grant).join(' ') }
+        return { refused: withheldNotices(grant, agent).join(' ') }
     const denied = takeFlag(args, ['--disallowedTools', '--disallowed-tools'])
     if (namesTool(denied, tool, server))
         return {

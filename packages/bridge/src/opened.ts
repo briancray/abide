@@ -5,13 +5,15 @@
 // link names, as the command a site shows would — so a site is answered by the bridge that speaks its
 // relay, while what asks is the one the visitor installed.
 //
-// RUN BY THE DESKTOP, NOT A SHELL: nothing of the visitor's login is here, so `bun`, `claude` and the
-// `PATH` are what install found (`settings.json`) — an npm-installed `claude` is a `node` script, and
+// RUN BY THE DESKTOP, NOT A SHELL: nothing of the visitor's login is here, so `bun` and the `PATH`
+// each agent is looked for on are what install found (`settings.json`) — an npm-installed `claude` is a `node` script, and
 // finds `node` only on the PATH it was installed from. Every line the bridge says is written to the
 // log in the install directory and shown as a notification.
 
 import { appendFile } from 'node:fs/promises' // bun has no append of its own
 
+import { type Agent, installedAgents } from './agent.ts'
+import { type AgentName, AGENTS } from './AGENTS.ts'
 import {
     allowAlways,
     allowedAs,
@@ -20,7 +22,7 @@ import {
 } from './allowedSites.ts'
 import { BRIDGE_PATH } from './BRIDGE_PATH.ts'
 import { namesPermissionMode } from './claudeTurn.ts'
-import { type Answer, ask, notify, type Question } from './desktop.ts'
+import { type Answer, ask, choose, notify, type Question } from './desktop.ts'
 import { grantFor, serversNamed } from './grant.ts'
 import { messageOf } from './messageOf.ts'
 import { type Pairing, pairingOf, withoutScheme } from './pairingLink.ts'
@@ -29,14 +31,14 @@ import { requestedLines } from './requestedLines.ts'
 import { siteTls } from './siteTls.ts'
 
 /**
- * What install found, kept beside this file: `bun`, `claude`, and the `PATH` it was run on — and what
- * the visitor gave it for every link (44.44): the Claude Code options after its `--` and each `--env`.
+ * What install found, kept beside this file: `bun` and the `PATH` it was run on — and what the visitor
+ * gave it for every link (44.44): the agent its `--agent` named, the Claude Code options after its `--` and each `--env`.
  */
 export type HandlerSettings = {
     bun: string
-    claude: string
+    agent?: Agent
     path: string
-    claudeArgs: string[]
+    args: string[]
     /** `abide-bridge install --full`: every link's bridge is run `--full` (44.82). */
     full: boolean
     /** The bridge package install was run from, where it is a checkout rather than a release (44.89). */
@@ -44,13 +46,45 @@ export type HandlerSettings = {
     env: Record<string, string>
 }
 
+/** What a release that knew Claude Code alone kept in place of `args`, with where it found `claude`. */
+type EarlierSettings = Omit<HandlerSettings, 'args'> & {
+    claude: string
+    claudeArgs: string[]
+}
+
+/**
+ * The settings `kept` holds and the agents they run, looked for as the link opens so one installed
+ * since is offered (44.137) — and where an earlier release found `claude`, that one still.
+ */
+export function agentsOf(kept: HandlerSettings | EarlierSettings): {
+    settings: HandlerSettings
+    agents: Agent[]
+} {
+    const earlier = 'claude' in kept
+    const settings = earlier ? { ...kept, args: kept.claudeArgs } : kept
+    if (settings.agent !== undefined)
+        return { settings, agents: [settings.agent] }
+    const agents = installedAgents(settings.env.PATH ?? settings.path)
+    if (!earlier || Bun.which(kept.claude) === null) return { settings, agents }
+    return {
+        settings,
+        agents: [
+            { name: 'claudeCode', command: kept.claude },
+            ...agents.filter(({ name }) => name !== 'claudeCode'),
+        ],
+    }
+}
+
+/** Whether the bridge a link runs knows every agent: a checkout's, or a release whose site said so. 44.136. */
+function runsEveryAgent(pairing: Pairing, settings: HandlerSettings): boolean {
+    return pairing.agents || settings.checkout !== undefined
+}
+
 /** Whether the visitor's options leave Claude Code in auto mode (44.81). */
-function inAutoMode(claudeArgs: readonly string[]): boolean {
+function inAutoMode(args: readonly string[]): boolean {
     return !(
-        namesPermissionMode(claudeArgs) ||
-        claudeArgs.some((arg) =>
-            arg.startsWith('--dangerously-skip-permissions'),
-        )
+        namesPermissionMode(args) ||
+        args.some((arg) => arg.startsWith('--dangerously-skip-permissions'))
     )
 }
 
@@ -79,22 +113,28 @@ export function question(
         name,
         note,
     }: { name?: string | undefined; note?: string | undefined } = {},
+    agent: AgentName = 'claudeCode',
 ): Question {
+    const { label, addServer } = AGENTS[agent]
     const site = withoutScheme(pairing.site)
     // The name is the site's to choose, so the site it is served from is always beside it.
     const asker = name === undefined ? site : `${name} (${site})`
     const owner = name ?? site
-    const auto = inAutoMode(settings.claudeArgs)
-        ? 'Claude Code will run with permissions in auto mode: it will do safe steps on its own and ask you before anything risky.'
-        : ''
+    // Held to the site's tools and the visitor's MCP servers, another agent asks before each of those.
+    const auto =
+        agent !== 'claudeCode'
+            ? `${label} will ask you before anything risky.`
+            : inAutoMode(settings.args)
+              ? 'Claude Code will run with permissions in auto mode: it will do safe steps on its own and ask you before anything risky.'
+              : ''
     // One headline at every level, and what is asked for read in the body, each level alike.
-    const headline = `${asker} is requesting access to Claude Code.`
+    const headline = `${asker} is requesting access to ${label}.`
     // 44.92 — what it asks of this machine, as what that lets it do, never a list of tool names.
     const said = [
         settings.full
             ? 'Requested from this computer: full access, which you gave every site when you installed the bridge.'
             : pairing.full
-              ? 'Requested from this computer: full access to everything Claude Code can do.'
+              ? `Requested from this computer: full access to everything ${label} can do.`
               : pairing.tools.length === 0
                 ? 'Requested from this computer: nothing. It uses only its own tools.'
                 : `Requested from this computer:\n• ${requestedLines(pairing.tools).join('\n• ')}`,
@@ -104,7 +144,7 @@ export function question(
         said.push(auto)
     if (unserved.length > 0 && !pairing.full && !settings.full)
         said.push(
-            `You don’t have a ${serversNamed(unserved)} MCP server, so its tools won’t work. Add it with \`claude mcp add --scope user\` first.`,
+            `You don’t have a ${serversNamed(unserved)} MCP server, so its tools won’t work. Add it with \`${addServer}\` first.`,
         )
     if (offersSiteTools(pairing, settings))
         said.push(
@@ -113,7 +153,7 @@ export function question(
     // 44.91 — the app's own words, said to be its own, ahead of what the bridge says.
     if (note !== undefined) said.unshift(`From ${owner}: ${note}`)
     // A variable's value is only named, never shown: it is as likely a token as a host.
-    const kept = [...settings.claudeArgs, ...Object.keys(settings.env)]
+    const kept = [...settings.args, ...Object.keys(settings.env)]
     if (kept.length > 0)
         said.push(
             `It also gets what you gave install for every site: ${kept.join(' ')}.`,
@@ -132,8 +172,9 @@ export function question(
 export function bridgeArguments(
     pairing: Pairing,
     settings: HandlerSettings,
+    agent: Agent,
 ): string[] {
-    const claudeArgs = claudeArgsOf(pairing, settings)
+    const args = argsOf(pairing, settings)
     return [
         settings.bun,
         ...(settings.checkout === undefined
@@ -141,31 +182,35 @@ export function bridgeArguments(
             : [`${settings.checkout}/bin/abideBridge.ts`]),
         pairing.site,
         pairing.code,
-        '--claude',
-        settings.claude,
+        ...(runsEveryAgent(pairing, settings)
+            ? [
+                  '--agent',
+                  `${AGENTS[agent.name].flag}=${agent.command}`,
+                  '--from-link',
+              ]
+            : ['--claude', agent.command]),
         ...(settings.full || pairing.full ? ['--full'] : []),
-        ...(claudeArgs.length === 0 ? [] : ['--', ...claudeArgs]),
+        ...(args.length === 0 ? [] : ['--', ...args]),
     ]
 }
 
 /** The Claude Code options the bridge for `pairing` is run with: install's, then the link's tools. */
-function claudeArgsOf(pairing: Pairing, settings: HandlerSettings): string[] {
-    const claudeArgs = [...settings.claudeArgs]
-    if (pairing.tools.length > 0)
-        claudeArgs.push('--tools', pairing.tools.join(','))
-    return claudeArgs
+function argsOf(pairing: Pairing, settings: HandlerSettings): string[] {
+    const args = [...settings.args]
+    if (pairing.tools.length > 0) args.push('--tools', pairing.tools.join(','))
+    return args
 }
 
 /**
- * The `PATH` the bridge runs on: the directories of `bun` and `claude`, then the one install was run
+ * The `PATH` the bridge runs on: the directories of `bun` and `agent`, then the one install was run
  * on, joined by the platform's separator — `;` on Windows.
  */
-export function searchPath(settings: HandlerSettings): string {
+export function searchPath(settings: HandlerSettings, agent: Agent): string {
     const separator = process.platform === 'win32' ? ';' : ':'
     const directories: string[] = []
     for (const directory of [
         directoryOf(settings.bun),
-        directoryOf(settings.claude),
+        directoryOf(agent.command),
         ...settings.path.split(separator),
     ])
         if (directory !== '' && !directories.includes(directory))
@@ -274,12 +319,14 @@ export async function iconOf(site: string): Promise<Uint8Array | undefined> {
 export async function unservedOf(
     pairing: Pairing,
     settings: HandlerSettings,
+    agent: AgentName,
 ): Promise<string[]> {
     // An unreadable config is no server here: the bridge says why when it runs.
     const { grant } = await grantFor(
         pairing.tools,
-        claudeArgsOf(pairing, settings),
+        argsOf(pairing, settings),
         settings.full,
+        agent,
         () => {},
     )
     return grant.unserved
@@ -299,39 +346,92 @@ function siteToolsOnly(pairing: Pairing): Pairing {
 export async function consented(
     pairing: Pairing,
     settings: HandlerSettings,
+    installed: readonly Agent[],
     allowedFile: string,
     askVisitor: (
         question: Question,
         offerSiteTools: boolean,
     ) => Promise<Answer>,
+    askAgent: (
+        site: Pick<Question, 'title' | 'icon'>,
+        agents: readonly Agent[],
+    ) => Promise<Agent | undefined>,
     say: (line: string) => void,
-): Promise<Pairing | undefined> {
+): Promise<{ pairing: Pairing; agent: Agent } | undefined> {
     // None waits on another, and the asker and the icon are each a round trip to the site.
-    const [asker, icon, allowed, unserved] = await Promise.all([
+    const [asker, icon, allowed] = await Promise.all([
         askerOf(pairing),
         iconOf(pairing.site),
         allowedSites(allowedFile),
-        unservedOf(pairing, settings),
     ])
+    const owner = asker.name ?? withoutScheme(pairing.site)
+    const every = runsEveryAgent(pairing, settings)
+    const agents = every
+        ? installed
+        : installed.filter(({ name }) => name === 'claudeCode')
+    if (agents.length === 0) {
+        say(
+            every
+                ? 'No agent is installed here. Install Claude Code, Codex or Antigravity, sign in, and open the link again.'
+                : `${owner} runs an older release, which works with Claude Code alone. It is not installed here.`,
+        )
+        return undefined
+    }
+    // 44.130 — picked once, before what it may do is asked: what each may be given is its own.
+    const kept = allowed.find(
+        (site) =>
+            site.site === pairing.site &&
+            site.holder === asker.holder &&
+            site.agent !== undefined,
+    )?.agent
+    const picked = pairing.choose
+        ? undefined
+        : agents.find(({ name }) => name === kept)
+    const agent =
+        picked ??
+        (agents.length > 1
+            ? await askAgent({ title: owner, icon }, agents)
+            : agents[0])
+    if (agent === undefined) return undefined
     // An install run `--full` gives full access to every link, so a link's ask for it is moot.
     const asksFull = pairing.full && !settings.full
     const { holder } = asker
     const before =
         holder === undefined
             ? undefined
-            : allowedAs(allowed, pairing.site, holder, {
-                  tools: pairing.tools,
-                  full: asksFull,
-              })
-    if (before !== undefined) {
-        say(
-            `Pairing with ${asker.name ?? withoutScheme(pairing.site)}, which you always allow.`,
-        )
-        return before.granted === 'siteTools' ? siteToolsOnly(pairing) : pairing
+            : allowedAs(
+                  allowed,
+                  pairing.site,
+                  holder,
+                  {
+                      tools: pairing.tools,
+                      full: asksFull,
+                  },
+                  agent.name,
+              )
+    if (before !== undefined && holder !== undefined) {
+        say(`Pairing with ${owner}, which you always allow.`)
+        if (agent.name !== kept)
+            await allowAlways(
+                allowedFile,
+                pairing.site,
+                holder,
+                [],
+                undefined,
+                agent.name,
+            )
+        return {
+            pairing:
+                before.granted === 'siteTools'
+                    ? siteToolsOnly(pairing)
+                    : pairing,
+            agent,
+        }
     }
+    const unserved = await unservedOf(pairing, settings, agent.name)
     const answer = await askVisitor(
         {
-            ...question(pairing, settings, unserved, asker),
+            ...question(pairing, settings, unserved, asker, agent.name),
             icon,
         },
         offersSiteTools(pairing, settings),
@@ -350,8 +450,9 @@ export async function consented(
                 : asksFull
                   ? 'full'
                   : undefined,
+            agent.name,
         )
-    return allowedAsAnswered
+    return { pairing: allowedAsAnswered, agent }
 }
 
 /**
@@ -426,24 +527,33 @@ async function pairWith(
         say('That link isn’t one this bridge can pair with.')
         return 1
     }
-    const settings = (await Bun.file(
-        `${directory}/settings.json`,
-    ).json()) as HandlerSettings
+    const { settings, agents } = agentsOf(
+        await Bun.file(`${directory}/settings.json`).json(),
+    )
     record(`${pairing.site} asks for @abide/bridge ${pairing.version}.`)
     const allowed = await consented(
         pairing,
         settings,
+        agents,
         allowedIn(directory),
         ask,
+        choose,
         say,
     )
     if (allowed === undefined) return 0
-    const running = Bun.spawn(bridgeArguments(allowed, settings), {
-        stdout: 'ignore',
-        stderr: 'pipe',
-        // The visitor's own `--env` last, so a `PATH` they gave install wins over the one it found.
-        env: { ...Bun.env, PATH: searchPath(settings), ...settings.env },
-    })
+    const running = Bun.spawn(
+        bridgeArguments(allowed.pairing, settings, allowed.agent),
+        {
+            stdout: 'ignore',
+            stderr: 'pipe',
+            // The visitor's own `--env` last, so a `PATH` they gave install wins over the one it found.
+            env: {
+                ...Bun.env,
+                PATH: searchPath(settings, allowed.agent),
+                ...settings.env,
+            },
+        },
+    )
     for await (const line of readLines(
         running.stderr as ReadableStream<Uint8Array>,
     )) {

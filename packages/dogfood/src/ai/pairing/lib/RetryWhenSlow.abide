@@ -4,7 +4,7 @@ const { step, retry } = pairing({ slowAfter: 5000 })
 </script>
 
 {#if step === 'slow'}
-    <p>Still connecting to Claude Code.</p>
+    <p>Still connecting to your agent.</p>
     <button onclick={retry}>Try again</button>
 {:else if step === 'offline'}
     <p>You are offline. Pairing resumes once you are back.</p>

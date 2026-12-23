@@ -1,6 +1,6 @@
 <script>
 // THE PROMPT AT THE TOP OF EVERY PAGE: a `commandPalette` over every page of the docs, and, past the
-// pages, a question to the visitor's own Claude Code, answered from the docs' tools and rendered as it
+// pages, a question to the visitor's own agent, answered from the docs' tools and rendered as it
 // is written — prose, code, and the live things a `show` block names. Unpaired, a search nothing
 // matches offers the pairing; paired, the palette's last command asks what was typed, in the answers.
 // `pairing`'s step says what pairing still needs, and `Conversation` is the conversation: its
@@ -14,7 +14,7 @@
 // press outside closes them as the Close button does.
 //
 // THE TRANSCRIPT IS THE WORDS, the rendering is not: each turn sends every earlier question and the
-// text Claude wrote for it (44.4), and what was rendered from that text stays here.
+// text the agent wrote for it (44.4), and what was rendered from that text stays here.
 import {
     type AssistantMessage,
     type Command,
@@ -42,7 +42,21 @@ import { openedIn } from './showFence.ts'
 import { groupOf, PAGES } from './sitePages.ts'
 
 // Whether the composer can ask yet, and the steps that get it there.
-const { status, step, copied, start, retry, copyInstall } = pairing()
+const { status, step, copied, start, change, retry, copyInstall } = pairing()
+
+// `status.agent` as its maker writes it.
+const AGENTS = {
+    claudeCode: 'Claude Code',
+    codex: 'Codex',
+    antigravity: 'Antigravity',
+}
+
+// Pressed, the link asks for another agent, unless what opens it predates the asking.
+let changing = reactive(false)
+function changeAgent() {
+    changing = true
+    change()
+}
 
 const plain = (text: string) => text.replaceAll('`', '')
 
@@ -154,7 +168,7 @@ function ranked(text: string): Command[] {
     return commands
 }
 const ASK_DESCRIPTION =
-    'Answered by your own Claude Code, from these docs, in the panel under the bar.'
+    'Answered by your own agent, from these docs, in the panel under the bar.'
 
 let open = reactive(false)
 let messages = reactive<AssistantMessage[]>([])
@@ -167,9 +181,9 @@ let query = reactive('')
 watch(() => {
     if (searching) query = ''
 })
-const ASK_PREFIX = 'Ask Claude Code: '
+const ASK_PREFIX = 'Ask your agent: '
 const palette = commandPalette({
-    label: 'Search the docs or ask Claude Code',
+    label: 'Search the docs or ask your agent',
     open: searching,
     items: () => {
         const question = query.trim()
@@ -180,7 +194,7 @@ const palette = commandPalette({
                   ...pages,
                   {
                       label: ASK_PREFIX + question,
-                      run: () => askClaude(question),
+                      run: () => askAgent(question),
                   },
               ]
     },
@@ -220,7 +234,7 @@ function focusComposer(event: ToggleEvent) {
 
 // The palette has shut by the time a command runs, so the answers open over the page and the
 // composer sends the question as though it had been typed there.
-function askClaude(question: string) {
+function askAgent(question: string) {
     open = true
     draft = { role: 'user', content: [{ type: 'text', text: question }] }
     document
@@ -241,7 +255,7 @@ ASK_ITEM.on(() => {
 })
 </script>
 
-<button type="button" class="ask" aria-label="Search the docs or ask Claude Code"
+<button type="button" class="ask" aria-label="Search the docs or ask your agent"
     {...answers.anchor} onclick={() => (searching = true)}>
     <span>Search the docs or ask how to do anything…</span>
     <kbd>{keyLabel('mod+k')}</kbd>
@@ -265,7 +279,7 @@ ASK_ITEM.on(() => {
     </ul>
     {#if palette.items.length === 0}
         <div {...palette.empty} class="pairing" data-step={step}>
-            <p>Nothing in the docs matches that. Connect your Claude Code to answer any abide
+            <p>Nothing in the docs matches that. Connect Claude Code, Codex or Antigravity to answer any abide
                 question.</p>
             <PairingSteps step={step} command={status?.command} install={status?.install}
                 copied={copied} start={start} retry={retry} copyInstall={copyInstall} />
@@ -275,13 +289,13 @@ ASK_ITEM.on(() => {
 
 <section class="answers" aria-label="Answers" {...answers.popover} ontoggle={focusComposer}>
     <header>
-        <span class="eyebrow">Claude Code · answers from these docs</span>
+        <span class="eyebrow">{status?.agent ? AGENTS[status.agent] : 'Your agent'} · answers from these docs</span>
         {#if messages.length > 0}<button class="quiet" onclick={clear}>New conversation</button>{/if}
         <button class="quiet" aria-label="Close" onclick={() => (open = false)}>Close</button>
     </header>
 
     {#if !status?.paired}
-        <p>The answers come from your own Claude Code, run on your machine. This site asks it for
+        <p>The answers come from your own Claude Code, Codex or Antigravity, run on your machine. This site asks it for
             full access, so it can also build what you ask for, asking you here before anything
             risky; you can allow it only these docs instead. Pair it with this browser once; the
             native app is paired already, with full access.</p>
@@ -293,13 +307,24 @@ ASK_ITEM.on(() => {
             clickMessage={true} />
         {#if step === 'paired'}
             {#if status?.missing.length}
-                <p data-pairing="missing">Claude Code here cannot use
+                <p data-pairing="missing">{status.agent ? AGENTS[status.agent] : 'Your agent'} here cannot use
                     {status.missing.join(', ')}.</p>
             {/if}
             <Conversation ask={answer} permit={permit} bind:messages={messages} bind:draft={draft}
                 placeholder="Ask how to do anything in abide…"
-                label="Ask Claude about abide" />
-            <button type="button" data-pairing="pair" onclick={start}>Reconnect</button>
+                label="Ask about abide" />
+            <div data-pairing="again">
+                <button type="button" onclick={start}>Reconnect</button>
+                <button type="button" onclick={changeAgent}>Change agent</button>
+            </div>
+            {#if changing && !status?.canChange}
+                <div data-pairing="outdated">
+                    <p>Nothing asked you which agent to use? Update the bridge on this computer,
+                        in a terminal, then change agent again:</p>
+                    <pre data-pairing="command">{status?.install}</pre>
+                    <button type="button" onclick={copyInstall}>{copied ? 'Copied' : 'Copy'}</button>
+                </div>
+            {/if}
         {/if}
     </div>
 </section>

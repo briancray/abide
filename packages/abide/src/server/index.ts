@@ -39,7 +39,7 @@ export {
 } from './assistant.ts'
 export type { ClaudeApiConfig } from './claudeApi.ts'
 export type { BridgeStatus } from '#shared/BridgeStatus.ts'
-export type { ClaudeCodeConfig, ToolConnection } from './claudeCode.ts'
+export type { BridgeConfig, ToolConnection } from './bridge.ts'
 export { provider } from './provider.ts'
 // 27 — the resolved configuration.
 export { type Config, config } from './config.ts'

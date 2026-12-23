@@ -7,6 +7,7 @@ import { messageOf } from './messageOf.ts'
 import { readLines } from './readLines.ts'
 import { scratchDirectory } from './scratchDirectory.ts'
 import { SentCall } from './SentCall.ts'
+import type { ListedTool } from './siteServer.ts'
 import { tailOf } from './tailOf.ts'
 
 // The version the bridge PROPOSES as a client to a visitor's MCP server — not abide's
@@ -51,6 +52,8 @@ type Message = { id?: number; method: string; params?: unknown }
 export type OpenServer = {
     /** What `tool` answered `input`, its call cancelled where `signal` aborts. Throws a `SentCall` where it may have run unanswered. */
     call(tool: string, input: unknown, signal: AbortSignal): Promise<ToolAnswer>
+    /** Every tool it lists. */
+    list(signal: AbortSignal): Promise<ListedTool[]>
     lost: Wire['lost']
     close: Wire['close']
 }
@@ -161,6 +164,26 @@ export async function openServer(
                     isError: true,
                 }
             return answerOf(called?.result)
+        },
+        async list(signal) {
+            const tools: ListedTool[] = []
+            let cursor: string | undefined
+            do {
+                const page = (
+                    await wire.send(
+                        {
+                            id: ++asked,
+                            method: 'tools/list',
+                            params: cursor === undefined ? {} : { cursor },
+                        },
+                        signal,
+                    )
+                )?.result as
+                    { tools?: ListedTool[]; nextCursor?: string } | undefined
+                tools.push(...(page?.tools ?? []))
+                cursor = page?.nextCursor
+            } while (cursor !== undefined)
+            return tools
         },
         lost: wire.lost,
         close: wire.close,

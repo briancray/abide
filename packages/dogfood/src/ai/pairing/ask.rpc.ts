@@ -9,12 +9,12 @@ export default rpc.POST(
     async function* ({ messages }: { messages: AssistantMessage[] }) {
         yield* assistant(
             messages,
-            provider.claudeCode({ systemPrompt: 'Answer in one sentence.' }),
+            provider.bridge({ systemPrompt: 'Answer in one sentence.' }),
             { tools: true },
         )
     },
     {
-        description: "Asks the visitor's Claude Code.",
+        description: "Asks the visitor's own agent.",
         publish: { mcp: false },
     },
 )

@@ -360,7 +360,7 @@ export function onLauncher(options: () => LauncherOptions): () => void {
 }
 
 /**
- * Files the Claude Code arguments every pairing's command and install carry after `--`, asked in the
+ * Files the agent arguments every pairing's command and install carry after `--`, asked in the
  * asking request's scope; returns what unfiles it.
  *
  * 44.76 — the site's, per person: a request names none (44.74).

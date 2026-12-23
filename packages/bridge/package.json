@@ -2,7 +2,7 @@
     "name": "@abide/bridge",
     "version": "0.10.6",
     "type": "module",
-    "description": "Connects the Claude Code on your machine to the assistant on an abide site",
+    "description": "Connects the Claude Code, Codex or Antigravity on your machine to the assistant on an abide site",
     "license": "MIT",
     "author": "Brian Cray",
     "homepage": "https://github.com/briancray/abide#readme",
@@ -19,6 +19,8 @@
         "provenance": true
     },
     "exports": {
+        "./AGENTS": "./src/AGENTS.ts",
+        "./agent": "./src/agent.ts",
         "./serveTurns": "./src/serveTurns.ts",
         "./grant": "./src/grant.ts",
         "./package.json": "./package.json"

@@ -10,17 +10,17 @@ import { SYSTEM_PROMPT } from './lib/SYSTEM_PROMPT.server.ts'
 
 // The docs' own tools, `src/ask/tools/*`: the app's MCP surface also lists the examples' handlers, which
 // the examples call and a question about abide never needs. What the visitor's machine offers besides
-// is theirs to grant: a pairing they allowed full access hands the turn everything their Claude Code
+// is theirs to grant: a pairing they allowed full access hands the turn everything their agent
 // has (44.82, 44.85).
 const DOCS_TOOL = /_ask_tools_/
 
-const claudeCode = provider.claudeCode({ systemPrompt: SYSTEM_PROMPT })
+const agent = provider.bridge({ systemPrompt: SYSTEM_PROMPT })
 
-// The visitor's Claude Code, handed the docs' tools alone.
+// The visitor's own agent, handed the docs' tools alone.
 const docsOnly: Provider = {
     run(messages, tools, limits) {
         const list = tools.list.filter((tool) => DOCS_TOOL.test(tool.name))
-        return claudeCode.run(messages, { list, call: tools.call }, limits)
+        return agent.run(messages, { list, call: tools.call }, limits)
     },
 }
 
@@ -33,7 +33,7 @@ export default rpc.POST(
     },
     {
         description:
-            "Asks the visitor's Claude Code how to do something in abide.",
+            "Asks the visitor's own agent how to do something in abide.",
         publish: { mcp: false },
     },
 )

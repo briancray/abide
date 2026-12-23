@@ -17,9 +17,8 @@ import type { Pairing } from '../src/pairingLink.ts'
 
 const SETTINGS: HandlerSettings = {
     bun: '',
-    claude: '',
     path: '',
-    claudeArgs: [],
+    args: [],
     full: false,
     env: {},
 }
@@ -61,7 +60,7 @@ const CASES: Record<
     kept: {
         tools: ['Read'],
         settings: {
-            claudeArgs: ['--model', 'opus'],
+            args: ['--model', 'opus'],
             env: { GITHUB_TOKEN: 'hidden' },
         },
     },
@@ -94,6 +93,8 @@ for (const name of names) {
         version: '0.0.0',
         tools: shown.tools ?? [],
         full: shown.full ?? false,
+        choose: false,
+        agents: true,
     }
     const asked = question(pairing, settings, shown.unserved ?? [], {
         name: flags.get('--name') ?? 'abide-docs',

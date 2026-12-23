@@ -20,6 +20,8 @@ afterAll(removeTemporaryModules)
 
 const UNPAIRED: BridgeStatus = {
     paired: false,
+    agent: undefined,
+    canChange: false,
     missing: [],
     command: 'bunx @abide/bridge@1.0.0 http://site one',
     link: 'abide-bridge://pair?code=one',

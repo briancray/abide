@@ -1,5 +1,5 @@
 // SECTION 44 — `assistant` over a served app, with each provider abide ships: `provider.claudeApi` against a
-// scripted Messages API, and `provider.claudeCode` through a real `abide-bridge` paired with the app, running a
+// scripted Messages API, and `provider.bridge` through a real `abide-bridge` paired with the app, running a
 // scripted Claude Code (`fixtures/assistant`). Both play the same conversation: a turn that calls
 // `post_invoices_whoami`, and a turn that says what it answered.
 
@@ -20,8 +20,8 @@ import { PAIRING_SCHEME } from '../../bridge/src/PAIRING_SCHEME.ts'
 import { type Pairing, pairingOf } from '../../bridge/src/pairingLink.ts'
 import { readLines } from '../../bridge/src/readLines.ts'
 import { RESUME_MILLISECONDS as BRIDGE_RESUME_MILLISECONDS } from '../../bridge/src/RESUME_MILLISECONDS.ts'
+import type { BridgeConfig } from '../src/server/bridge.ts'
 import { mintCode } from '../src/server/bridgeRelay.ts'
-import type { ClaudeCodeConfig } from '../src/server/claudeCode.ts'
 import { HEARTBEAT_MILLISECONDS } from '../src/server/HEARTBEAT_MILLISECONDS.ts'
 import { RESUME_MILLISECONDS } from '../src/server/RESUME_MILLISECONDS.ts'
 import { BRIDGE_ADDRESS } from '../src/shared/ADDRESSES.ts'
@@ -48,9 +48,8 @@ const SCRATCH: string[] = []
 // What a visitor gave install, where they gave it nothing.
 const SETTINGS_KEPT_NONE = {
     bun: 'bun',
-    claude: 'claude',
     path: '',
-    claudeArgs: [],
+    args: [],
     full: false,
     env: {},
 }
@@ -85,11 +84,11 @@ import { provider, rpc } from '@abide/abide/server'
 
 export default rpc.POST(async ({ id }: { id: string }) => {
     await principal.set({ id, iat: 1 })
-    return (async (o) => { for await (const status of provider.claudeCode.bridge(o)) return status })()
+    return (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })()
 }, { publish: { mcp: false } })
 `
 
-const ASK = `import { assistant, type AssistantMessage, type ClaudeCodeConfig, type Provider, provider, rpc } from '@abide/abide/server'
+const ASK = `import { assistant, type AssistantMessage, type BridgeConfig, type Provider, provider, rpc } from '@abide/abide/server'
 
 const HIDDEN = { publish: { mcp: false } }
 
@@ -116,17 +115,17 @@ const own: Provider = {
     },
 }
 
-export const bridge = rpc(() => provider.claudeCode.bridge(), { ...HIDDEN, timeout: Infinity })
+export const bridge = rpc(() => provider.bridge.pairing(), { ...HIDDEN, timeout: Infinity })
 
-export const command = rpc(() => (async (o) => { for await (const status of provider.claudeCode.bridge(o)) return status })(), HIDDEN)
+export const command = rpc(() => (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })(), HIDDEN)
 
-export const granting = rpc(() => (async (o) => { for await (const status of provider.claudeCode.bridge(o)) return status })({ tools: ['WebSearch', 'WebFetch'] }), HIDDEN)
-export const noting = rpc(() => (async (o) => { for await (const status of provider.claudeCode.bridge(o)) return status })({ note: 'one\\ntwo ' + 'a'.repeat(300) }), HIDDEN)
-export const askingFull = rpc(() => (async (o) => { for await (const status of provider.claudeCode.bridge(o)) return status })({ full: true, note: 'So it can build what you ask for.' }), HIDDEN)
+export const granting = rpc(() => (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })({ tools: ['WebSearch', 'WebFetch'] }), HIDDEN)
+export const noting = rpc(() => (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })({ note: 'one\\ntwo ' + 'a'.repeat(300) }), HIDDEN)
+export const askingFull = rpc(() => (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })({ full: true, note: 'So it can build what you ask for.' }), HIDDEN)
 
-export const asking = rpc(() => provider.claudeCode.bridge({ tools: ['WebSearch', 'mcp__calendar__meetings'] }), { ...HIDDEN, timeout: Infinity })
+export const asking = rpc(() => provider.bridge.pairing({ tools: ['WebSearch', 'mcp__calendar__meetings'] }), { ...HIDDEN, timeout: Infinity })
 
-export const permit = rpc.POST(({ id, allow, answers }: { id: string; allow: boolean; answers?: Record<string, string> }) => provider.claudeCode.permit(id, allow, { answers }), { ...HIDDEN })
+export const permit = rpc.POST(({ id, allow, answers }: { id: string; allow: boolean; answers?: Record<string, string> }) => provider.bridge.permit(id, allow, { answers }), { ...HIDDEN })
 
 // Its transcript unchecked by any schema of its own, so what reaches \`assistant\` is what was sent.
 export const askLoose = rpc.POST(
@@ -148,7 +147,7 @@ export const ask = rpc.POST(
                 : via === 'api'
                 ? provider.claudeApi({ apiKey: 'key', baseURL: process.env.FAKE_API, model: 'claude-opus-5', max_tokens: 1000 })
                 // Loose, so an option no site may set reaches the bridge to be refused there.
-                : provider.claudeCode((config ?? { model: 'sonnet', appendSystemPrompt: 'Be brief.' }) as ClaudeCodeConfig),
+                : provider.bridge((config ?? { claudeCode: { model: 'sonnet' }, appendSystemPrompt: 'Be brief.' }) as BridgeConfig),
             { tools: true, maxTurns },
         )
     },
@@ -292,7 +291,7 @@ function ask(
     via: 'api' | 'code' | 'own',
     content: string,
     maxTurns?: number,
-    config?: ClaudeCodeConfig,
+    config?: BridgeConfig,
 ): Promise<Response> {
     return Bun.fetch(`${base}/ask`, {
         method: 'POST',
@@ -734,7 +733,10 @@ test('a built-in tool runs only where the site asked and the visitor granted —
         '--model',
         'opus',
     ])
-    const config = { model: 'sonnet', tools: ['WebSearch', 'WebFetch'] }
+    const config = {
+        claudeCode: { model: 'sonnet' },
+        tools: ['WebSearch', 'WebFetch'],
+    }
     await events(await ask('six', 'code', 'who am I?', undefined, config))
     const { args } = (await Bun.file(RECORD).json()) as { args: string[] }
     expect(args[args.indexOf('--tools') + 1]).toBe('WebSearch')
@@ -801,11 +803,31 @@ test('a pairing link carries what its command does, and its code pairs — 44.40
         version: BRIDGE_VERSION,
         tools: claudeArgs.split(' ')[1]?.split(',') ?? [],
         full: false,
+        choose: false,
+        agents: true,
     })
     await pairBridge('nine', read?.code)
     const lines = await statusOf('nine')
     expect((await lines.next()).value).toMatchObject({ paired: true })
     await lines.return(undefined)
+}, 30_000)
+
+// 44.134, 44.138 — THE PAGE KNOWS WHICH AGENT IT HAS, and whether its link can ask for another. THE REVERT:
+// drop `changes` from the bridge's dial, and a link's own bridge reads as one that cannot.
+test('a status names the agent paired, and whether a link can change it — 44.134, 44.138', async () => {
+    for (const [caller, flags, canChange] of [
+        ['typed', [], false],
+        ['linked', ['--from-link'], true],
+    ] as const) {
+        await pairBridge(caller, undefined, [], {}, [...flags])
+        const lines = await statusOf(caller)
+        expect((await lines.next()).value).toMatchObject({
+            paired: true,
+            agent: 'claudeCode',
+            canChange,
+        })
+        await lines.return(undefined)
+    }
 }, 30_000)
 
 // 44.85, 44.40 — A SITE ASKS FOR FULL ACCESS in its command, as the visitor's own `--full` ahead of any
@@ -866,13 +888,13 @@ test('a site setting an option it may not fails the turn — 44.16', async () =>
         .catch(() => {})
     const answer = await ask('seven', 'code', 'who am I?', undefined, {
         addDir: ['/'],
-    } as ClaudeCodeConfig)
+    } as BridgeConfig)
     expect(await answer.text()).toContain('takes no `addDir` from a site')
     expect(await Bun.file(RECORD).exists()).toBe(false)
 }, 30_000)
 
 // 44.18 — A CALLER WHO HANGS UP ENDS THE RUN on the visitor's machine: the page's answer canceled once
-// the first event is in. THE REVERT: drop the `cancel` frame `provider.claudeCode` sends on abort; the fake
+// the first event is in. THE REVERT: drop the `cancel` frame `provider.bridge` sends on abort; the fake
 // waits forever and its pid still answers a signal 0.
 test('a caller hanging up kills the Claude Code run — 44.18', async () => {
     await pairBridge('five')
@@ -1311,9 +1333,21 @@ test('an allowed site pairs unasked only for the holder it was allowed for — 4
         version: BRIDGE_VERSION,
         tools,
         full,
+        choose: false,
+        agents: true,
     })
-    const consent = (pairing: Pairing): Promise<Pairing | undefined> =>
-        consented(pairing, SETTINGS_KEPT_NONE, allowed, visitor, () => {})
+    const consent = async (pairing: Pairing): Promise<Pairing | undefined> =>
+        (
+            await consented(
+                pairing,
+                SETTINGS_KEPT_NONE,
+                [{ name: 'claudeCode', command: 'claude' }],
+                allowed,
+                visitor,
+                async () => undefined,
+                () => {},
+            )
+        )?.pairing
     expect(await consent(await link('victim'))).toBeDefined()
     expect(await consent(await link('victim'))).toBeDefined()
     expect(await consent(await link('attacker'))).toBeUndefined()
@@ -1346,6 +1380,8 @@ test('an allowed site pairs unasked only for the holder it was allowed for — 4
         version: BRIDGE_VERSION,
         tools: [],
         full: false,
+        choose: false,
+        agents: true,
     }
     answers.push('allow', 'allow')
     expect(await consent(unminted)).toBeDefined()
@@ -1539,9 +1575,9 @@ test('an image at a URL, an uploaded document and a search result reach the mode
 
 // 44.103 — CLAUDE CODE CACHES FOR AN HOUR AFTER THE TRANSCRIPT, and the API refuses a five-minute
 // breakpoint ahead of an hour's, so one is refused here by name rather than by Claude Code's 400. THE
-// REVERT: drop the check in `provider.claudeCode`'s `run`, and the turn is handed on to a bridge
+// REVERT: drop the check in `provider.bridge`'s `run`, and the turn is handed on to a bridge
 // nobody paired — `409` where `400 44.103` is due.
-test('provider.claudeCode refuses a block cached for less than an hour, a search result’s inner text too — 44.103', async () => {
+test('provider.bridge refuses a block cached for less than an hour, a search result’s inner text too — 44.103', async () => {
     const refusal = async (piece: unknown) => {
         const answer = await askWith('one', 'code', [
             { role: 'user', content: [{ type: 'text', text: 'well?' }, piece] },
@@ -1844,7 +1880,7 @@ await serveLocally('window-secret')
 const talk = async () => {
     try {
         let text = ''
-        for await (const event of assistant([{ role: 'user', content: 'who am I?' }], provider.claudeCode(), { tools: true }))
+        for await (const event of assistant([{ role: 'user', content: 'who am I?' }], provider.bridge(), { tools: true }))
             if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') text += event.delta.text
         return text
     } catch (thrown) {

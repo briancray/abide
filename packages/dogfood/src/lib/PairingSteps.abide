@@ -25,12 +25,12 @@ const {
 
 const WORDS = {
     connecting: 'Connecting…',
-    slow: 'Still connecting to Claude Code.',
+    slow: 'Still connecting to your agent.',
     offline: 'You are offline. Pairing resumes once you are back.',
-    unavailable: 'Claude Code is unavailable here.',
-    click: 'Pair your Claude Code with this page with a click, or run this in a terminal:',
+    unavailable: 'Pairing is unavailable here.',
+    click: 'Pair your own agent with this page with a click, or run this in a terminal:',
     waiting:
-        'Pair your Claude Code with this page with a click, or run this in a terminal:',
+        'Pair your own agent with this page with a click, or run this in a terminal:',
     install:
         'No bridge app opened. Install it once, in a terminal, then pair again:',
     paired: '',

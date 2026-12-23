@@ -12,8 +12,16 @@
 // A TOOL OF THIS MACHINE IS APPROVED AS AUTO MODE DECIDES, and what it would ask is asked of the page
 // (44.81): the site's own tools alone are approved without asking.
 
-import type { ClaudeCodeConfig, ProviderEvent } from '@abide/abide/server'
+import type { BridgeConfig, ProviderEvent } from '@abide/abide/server'
 
+import {
+    type AgentOptions,
+    type AgentProcess,
+    type Driver,
+    ExitedAgent,
+    type Launch,
+    type TurnRequest,
+} from './agent.ts'
 import { disclaimed } from './disclaimed.ts'
 import {
     type Grant,
@@ -32,27 +40,6 @@ const SERVER_TOOLS = `mcp__${SERVER_NAME}`
 const TOOL_PREFIX = `${SERVER_TOOLS}__`
 /** The tool each permission prompt is asked of, as `--permission-prompt-tool` names it. 44.81. */
 const PERMISSION_TOOL = `mcp__${PERMISSION_SERVER}__ask`
-
-/** What the site asks of one turn: its one message, as Messages API blocks. */
-export type TurnRequest = {
-    id: string
-    prompt: unknown[]
-    config: ClaudeCodeConfig
-    maxTurns: number
-    chat?: ChatRequest
-}
-
-/**
- * The open chat a turn is of (44.117): what else has to be as it was for its Claude Code to be handed
- * this turn, the turn that Claude Code ran last where the transcript goes on from it, and the message
- * that goes on — the turn's `prompt` being the whole transcript, for a Claude Code that holds none of it.
- */
-export type ChatRequest = {
-    id: string
-    key: string
-    continues?: string
-    next?: unknown[]
-}
 
 /** What a tool answered, as a `user` line carries it: its words, or blocks — an image as the API's or as MCP's. */
 type Answered = {
@@ -95,47 +82,30 @@ type CodeLine = {
 
 type ResultContent = Extract<ProviderEvent, { type: 'tool_result' }>['content']
 
-// 44.16 — the options a site may set: each only shapes the answer, and reaches nothing of this machine.
-// Keyed by `ClaudeCodeConfig`'s own keys, so a key added on abide's side is a compile error here
-// until it is decided whether a site may set it.
-const SITE_OPTIONS = new Set(
-    Object.keys({
-        model: true,
-        fallbackModel: true,
-        systemPrompt: true,
-        appendSystemPrompt: true,
-        effort: true,
-        maxBudgetUsd: true,
-        betas: true,
-        disallowedTools: true,
-    } satisfies Record<keyof Omit<ClaudeCodeConfig, 'tools'>, true>),
-)
-
 /** Claude Code's flag for an option named in camelCase: `fallbackModel` is `--fallback-model`. */
 function flagOf(option: string): string {
     return `--${option.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
 }
 
-/**
- * The flags carrying what a site set, in Claude Code's own spelling, a list's values comma-joined.
- *
- * Throws where the site set an option it may not (44.16).
- */
-function siteFlags(config: Omit<ClaudeCodeConfig, 'tools'>): string[] {
+/** The flags carrying what a site set, in Claude Code's own spelling, a list's values comma-joined. 44.16. */
+function siteFlags({
+    systemPrompt,
+    appendSystemPrompt,
+    effort,
+    claudeCode,
+}: BridgeConfig): string[] {
     const flags: string[] = []
-    for (const option in config) {
-        // Read as it arrived: the site's config is JSON, whatever its type said.
-        const value: unknown = config[option as keyof typeof config]
-        if (value === undefined) continue
-        if (!SITE_OPTIONS.has(option))
-            throw new Error(
-                `This bridge takes no \`${option}\` from a site (44.16): what reaches the visitor's machine is theirs to pass to abide-bridge.`,
+    for (const [option, value] of Object.entries({
+        systemPrompt,
+        appendSystemPrompt,
+        effort,
+        ...claudeCode,
+    }))
+        if (value !== undefined)
+            flags.push(
+                flagOf(option),
+                Array.isArray(value) ? value.join(',') : String(value),
             )
-        flags.push(
-            flagOf(option),
-            Array.isArray(value) ? value.join(',') : String(value),
-        )
-    }
     return flags
 }
 
@@ -167,17 +137,21 @@ function lacksAutoMode(stderr: string): string | undefined {
  * Beside them, what the site was given of this machine (`grantFor`).
  */
 async function launchFlags(
-    config: ClaudeCodeConfig,
+    config: BridgeConfig,
     visitor: string[],
     full: boolean,
-): Promise<{ flags: string[]; grant: Grant }> {
-    const { tools: asked, ...options } = config
+): Promise<{ flags: string[]; grant: Grant; allowed: string[] }> {
     // 44.82 — the visitor's options as they gave them, and Claude Code's own settings and servers.
-    const { grant, args: given } = await grantFor(asked ?? [], visitor, full)
+    const { grant, args: given } = await grantFor(
+        config.tools ?? [],
+        visitor,
+        full,
+        'claudeCode',
+    )
     const allowed = takeFlag(given, ['--allowedTools', '--allowed-tools'])
     const sources = full ? [] : takeFlag(given, ['--setting-sources'])
     const flags = [
-        ...siteFlags(options),
+        ...siteFlags(config),
         ...(namesPermissionMode(given) ? [] : ['--permission-mode', 'auto']),
         ...given,
         '--allowedTools',
@@ -192,7 +166,7 @@ async function launchFlags(
             (sources ?? []).join(','),
             '--strict-mcp-config',
         )
-    return { flags, grant }
+    return { flags, grant, allowed: allowed ?? [] }
 }
 
 /** What a tool answered, as the Messages API's blocks for a `tool_result`: its words, and its images. */
@@ -234,57 +208,27 @@ function siteNamed(event: NonNullable<CodeLine['event']>): ProviderEvent {
     } as ProviderEvent
 }
 
-/** A Claude Code running, handed one message at a time. */
-export type ClaudeProcess = {
-    /**
-     * Runs `prompt`, reporting each event, until Claude Code ends it. Throws where it fails, with what
-     * it said — an `ExitedClaude` where it exited first. `signal` aborting ends the process.
-     */
-    turn(
-        prompt: unknown[],
-        signal: AbortSignal,
-        report: (event: ProviderEvent) => void,
-    ): Promise<void>
-    /** Whether it can be handed another: alive, its last turn ended well, and nothing left running. 44.121. */
-    reusable(): boolean
-    /** Nothing more is asked of it, so it ends with the turn it was handed. */
-    endInput(): void
-    /** Ends it, its directory removed by the time this returns. */
-    endNow(): void
-    end(): Promise<void>
-}
-
-/** Claude Code gone before it ended a turn. */
-export class ExitedClaude extends Error {}
-
-/** What every Claude Code of a bridge is run with, and by. */
-export type ClaudeOptions = {
-    claude: string
-    claudeArgs: string[]
-    /** Everything `claude` has is given, as by the native app's own bridge. 44.78, 44.82. */
-    full: boolean
-    say: (line: string) => void
-}
-
-/** What a turn's Claude Code is launched with, and whether a budget caps the whole of its run. */
-export type Launch = { flags: string[]; servers: unknown; budgeted: boolean }
-
-/** How `turn` is launched, each tool it asked for and was not given said. */
-export async function launchOf(
+async function launchOf(
     turn: TurnRequest,
-    options: ClaudeOptions,
+    options: AgentOptions,
 ): Promise<Launch> {
-    const { flags, grant } = await launchFlags(
+    const { flags, grant, allowed } = await launchFlags(
         turn.config,
-        options.claudeArgs,
+        options.args,
         options.full,
     )
     if (!options.full)
-        for (const notice of withheldNotices(grant)) options.say(notice)
+        for (const notice of withheldNotices(grant, 'claudeCode'))
+            options.say(notice)
     const budgeted = takeFlag([...flags], ['--max-budget-usd']) !== undefined
     return {
         flags: [...flags, '--max-turns', String(turn.maxTurns)],
-        servers: grant.servers,
+        config: turn.config,
+        grant,
+        allowed,
+        // Its command line holds it to them.
+        denied: [],
+        maxTurns: turn.maxTurns,
         budgeted,
     }
 }
@@ -311,12 +255,11 @@ const ENDED_TASKS = new Set(['completed', 'failed', 'killed'])
 // 44.124 — how often a turn is told its helper agents are at work, at most: a helper streams every token.
 const HELPER_PING_MILLISECONDS = 1_000
 
-/** Starts Claude Code as `launch` says, its site's MCP server at `mcpUrl`. */
-export async function startClaude(
+async function start(
     launch: Launch,
     mcpUrl: string,
-    { claude, full }: ClaudeOptions,
-): Promise<ClaudeProcess> {
+    { agent, full }: AgentOptions,
+): Promise<AgentProcess> {
     const { directory, remove, removeNow } = scratchDirectory()
     const config = `${directory}/mcp.json`
     let child: Bun.Subprocess<'pipe', 'pipe', 'pipe'>
@@ -326,7 +269,7 @@ export async function startClaude(
             JSON.stringify({
                 mcpServers: {
                     // 44.82 — a full bridge's Claude Code reads the visitor's servers where `claude` would.
-                    ...(full ? {} : (launch.servers as object)),
+                    ...(full ? {} : launch.grant.servers),
                     [SERVER_NAME]: { type: 'http', url: mcpUrl },
                     [PERMISSION_SERVER]: {
                         type: 'http',
@@ -339,7 +282,7 @@ export async function startClaude(
         // `PATH` the process started with, where a native app assigns the login shell's after.
         const { cmd, env } = disclaimed(
             [
-                claude,
+                agent.command,
                 ...launch.flags,
                 // The protocol's own, last so that nothing before them overrides one.
                 '-p',
@@ -466,7 +409,7 @@ export async function startClaude(
         const exited = await child.exited
         await stderr.read
         reading?.fail(
-            new ExitedClaude(
+            new ExitedAgent(
                 lacksAutoMode(stderr.said()) ??
                     `claude exited ${exited} with no result\n${stderr.said()}`,
             ),
@@ -493,10 +436,10 @@ export async function startClaude(
                         )
                     } catch {
                         // Its stdin is closed because it is gone.
-                        fail(new ExitedClaude('claude exited with no result'))
+                        fail(new ExitedAgent('claude exited with no result'))
                     }
                     if (!alive)
-                        fail(new ExitedClaude('claude exited with no result'))
+                        fail(new ExitedAgent('claude exited with no result'))
                 })
             } catch (thrown) {
                 if (!signal.aborted) throw thrown
@@ -532,29 +475,5 @@ function settles(block: { name?: string; input?: unknown }): boolean {
     )
 }
 
-/**
- * Runs `turn` on a Claude Code of its own, ended with it.
- *
- * Throws where Claude Code fails, with what it said.
- */
-export async function claudeTurn(
-    turn: TurnRequest,
-    launch: Launch,
-    mcpUrl: string,
-    options: ClaudeOptions,
-    signal: AbortSignal,
-    report: (event: ProviderEvent) => void,
-): Promise<void> {
-    const claude = await startClaude(launch, mcpUrl, options)
-    // 44.30 — a signal exits past the `finally` below, and the directory holds the visitor's configuration.
-    signal.addEventListener('abort', claude.endNow, { once: true })
-    if (signal.aborted) claude.endNow()
-    try {
-        const running = claude.turn(turn.prompt, signal, report)
-        claude.endInput()
-        await running
-    } finally {
-        signal.removeEventListener('abort', claude.endNow)
-        await claude.end()
-    }
-}
+/** Claude Code, run with its command line. */
+export const claudeDriver: Driver = { launchOf, start }

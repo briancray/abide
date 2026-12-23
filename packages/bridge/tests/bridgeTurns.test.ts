@@ -11,8 +11,8 @@ test('a turn and a call whose readying fails are each reported failed — 44.21'
     const reports: TurnReport[] = []
     const core = serveTurns({
         site: 'http://127.0.0.1:1',
-        claude: 'claude',
-        claudeArgs: () => [],
+        agent: () => ({ name: 'claudeCode', command: 'claude' }),
+        args: () => [],
         full: false,
         report: (report) => reports.push(report),
         say: () => {},
@@ -62,7 +62,7 @@ test('a signal removes a directory nothing holds yet — 44.30', async () => {
         `import { bridge } from ${source('bridge')}
 import { scratchDirectory } from ${source('scratchDirectory')}
 const { directory } = scratchDirectory()
-void bridge({ site: ${JSON.stringify(site.url.origin)}, code: 'a', claude: 'claude' })
+void bridge({ site: ${JSON.stringify(site.url.origin)}, code: 'a', agent: { name: 'claudeCode', command: 'claude' } })
 while (process.listenerCount('SIGTERM') === 0) await Bun.sleep(5)
 await Bun.write(Bun.stdout, directory)
 process.kill(process.pid, 'SIGTERM')`,

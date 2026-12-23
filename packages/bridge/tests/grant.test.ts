@@ -32,6 +32,7 @@ async function grantedWith(
             ASKED,
             ['--tools', ASKED.join(','), '--mcp-config', passed],
             full,
+            'claudeCode',
         )
         return { mcp: grant.mcp, unserved: grant.unserved }
     } finally {
@@ -116,7 +117,7 @@ test('an enabled plugin’s servers are found, named and filled in as Claude Cod
     const kept = Bun.env.CLAUDE_CONFIG_DIR
     Bun.env.CLAUDE_CONFIG_DIR = directory
     try {
-        const servers = await visitorServers(undefined)
+        const servers = await visitorServers(undefined, 'claudeCode')
         expect([...servers.keys()].sort()).toEqual([
             'calendar',
             'plugin_bare_api',
@@ -133,7 +134,9 @@ test('an enabled plugin’s servers are found, named and filled in as Claude Cod
             },
         })
         // An `--mcp-config` passed is all a bridge not run full reads.
-        expect([...(await visitorServers([passed])).keys()]).toEqual(['notes'])
+        expect([
+            ...(await visitorServers([passed], 'claudeCode')).keys(),
+        ]).toEqual(['notes'])
     } finally {
         if (kept === undefined) delete Bun.env.CLAUDE_CONFIG_DIR
         else Bun.env.CLAUDE_CONFIG_DIR = kept

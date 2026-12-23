@@ -11,8 +11,12 @@ export type Pairing = {
     code: string
     version: string
     tools: string[]
-    /** The site asks for everything the visitor's Claude Code has, as `--full` gives it. 44.85. */
+    /** The site asks for everything the visitor's agent has, as `--full` gives it. 44.85. */
     full: boolean
+    /** The visitor asked, at the page, to pick the agent again. 44.131. */
+    choose: boolean
+    /** The bridge release it names runs Codex and Antigravity too. 44.136. */
+    agents: boolean
 }
 
 // A release on npm, never a range, a tag or a path: the version is laid into `bun x`'s package spec.
@@ -71,6 +75,9 @@ export function pairingOf(link: string): Pairing | undefined {
         version,
         tools,
         full: full === '1',
+        // Only ever one more question, so nothing it could be is refused.
+        choose: url.searchParams.has('choose'),
+        agents: url.searchParams.has('agents'),
     }
 }
 

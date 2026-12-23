@@ -611,7 +611,7 @@ async function allSettled<T>(promises: Promise<T>[]): Promise<T[]> {
 
 /**
  * What a handler's function returns, a promise's value in place of the promise: declared
- * `async function*`, an arrow, or a member naming one (`provider.claudeCode.bridge`).
+ * `async function*`, an arrow, or a member naming one (`provider.bridge.pairing`).
  */
 async function awaitedReturnOf(
     checker: Checker,

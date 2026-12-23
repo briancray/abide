@@ -7,6 +7,8 @@
 // 44.64 — A QUESTION THAT CANNOT BE SHOWN IS A NO: a Linux desktop with neither `zenity` nor `kdialog`
 // pairs nothing from a link.
 
+import type { Agent } from './agent.ts'
+import { AGENTS } from './AGENTS.ts'
 import { APP_NAME } from './APP_NAME.ts'
 import { macAlert } from './macAlert.ts'
 import { scratchDirectory } from './scratchDirectory.ts'
@@ -34,7 +36,7 @@ const SITE_TOOLS = 'Only Site Tools'
 
 // A Windows Forms dialog: the icon at the left, the headline in bold over the body, and the buttons in
 // `ABIDE_BRIDGE_BUTTONS` in order from the left, as Windows lays OK before Cancel, the first pressed by Enter and the last by Escape. It prints the
-// index of the button pressed; closing it is the first.
+// index of the button pressed; closing it is the last.
 const WINDOWS_DIALOG = `
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
@@ -84,8 +86,8 @@ $row.Anchor = 'Right'
 $row.AutoSize = $true
 $row.Margin = New-Object System.Windows.Forms.Padding(0, 18, 0, 0)
 $grid.Controls.Add($row, 1, 2)
-$script:pressed = 0
 $labels = $env:ABIDE_BRIDGE_BUTTONS -split [char]10
+$script:pressed = $labels.Length - 1
 for ($at = 0; $at -lt $labels.Length; $at++) {
     $button = New-Object System.Windows.Forms.Button
     $button.Text = $labels[$at]
@@ -146,16 +148,18 @@ export function answerAt(index: number, offerSiteTools: boolean): Answer {
 }
 
 /**
- * The command that shows `question` on a Linux desktop, by the first of `zenity` and `kdialog` it
- * `has`, or `undefined` where it has neither — with the app's icon from the file `icon` where there is
- * one, and offering the site's own tools alone as a third button where `offerSiteTools`.
+ * The command that shows `question` with `buttons` — the default first, the one Escape presses last —
+ * on a Linux desktop, by the first of `zenity` and `kdialog` it `has`, or `undefined` where it has
+ * neither, with the app's icon from the file `icon` where there is one.
  */
 export function linuxQuestion(
     question: Question,
-    offerSiteTools: boolean,
+    buttons: readonly string[],
     has: (tool: string) => boolean,
     icon?: string,
 ): string[] | undefined {
+    const [first, ...others] = buttons as [string, ...string[]]
+    const last = others.pop() as string
     if (has('zenity'))
         return [
             'zenity',
@@ -167,44 +171,72 @@ export function linuxQuestion(
             // Pango markup, so all a site names is escaped.
             `<b>${Bun.escapeHTML(question.headline)}</b>\n\n${Bun.escapeHTML(question.body)}`,
             '--ok-label',
-            ALLOW,
+            first,
             '--cancel-label',
-            DENY,
-            ...(offerSiteTools ? ['--extra-button', SITE_TOOLS] : []),
+            last,
+            ...others.flatMap((other) => ['--extra-button', other]),
         ]
-    if (has('kdialog'))
+    if (!has('kdialog')) return undefined
+    const shown = [
+        'kdialog',
+        '--title',
+        question.title,
+        ...(icon === undefined ? [] : ['--icon', icon]),
+    ]
+    const said = `${question.headline}\n\n${question.body}`
+    // It has three buttons at most, and past them a list, whose own Cancel is the last.
+    if (others.length > 1)
         return [
-            'kdialog',
-            '--title',
-            question.title,
-            ...(icon === undefined ? [] : ['--icon', icon]),
-            offerSiteTools ? '--yesnocancel' : '--yesno',
-            `${question.headline}\n\n${question.body}`,
-            '--yes-label',
-            ALLOW,
-            ...(offerSiteTools
-                ? ['--no-label', SITE_TOOLS, '--cancel-label', DENY]
-                : ['--no-label', DENY]),
+            ...shown,
+            '--menu',
+            said,
+            ...[first, ...others].flatMap((label, at) => [String(at), label]),
         ]
-    return undefined
+    const [middle] = others
+    return [
+        ...shown,
+        middle === undefined ? '--yesno' : '--yesnocancel',
+        said,
+        '--yes-label',
+        first,
+        ...(middle === undefined
+            ? ['--no-label', last]
+            : ['--no-label', middle, '--cancel-label', last]),
+    ]
 }
 
-/**
- * Asks the visitor `question`, offering the site's own tools alone where `offerSiteTools`; closing it
- * is a no.
- */
-export async function ask(
+/** The index of the button of `buttons` that `command`, `linuxQuestion`'s, was answered with. */
+export function linuxAnswer(
+    command: readonly string[],
+    buttons: readonly string[],
+    { code, printed }: { code: number; printed: string },
+): number {
+    const last = buttons.length - 1
+    if (command.includes('--menu')) return code === 0 ? Number(printed) : last
+    if (code === 0) return 0
+    // zenity prints the extra button it closed with; kdialog's no is the middle of three.
+    if (command[0] === 'zenity') {
+        const pressed = buttons.indexOf(printed)
+        return pressed === -1 ? last : pressed
+    }
+    return code === 1 ? 1 : last
+}
+
+/** Shows `question` with `buttons`, answering the index of the one pressed: closing it presses the last. */
+async function pressed(
     question: Question,
-    offerSiteTools: boolean,
-): Promise<Answer> {
+    buttons: readonly string[],
+): Promise<number> {
+    const last = buttons.length - 1
     const platform = process.platform
-    const buttons = buttonsOf(offerSiteTools)
     if (platform === 'darwin')
-        return answerAt(
-            macAlert(question.headline, question.body, question.icon, buttons),
-            offerSiteTools,
+        return macAlert(
+            question.headline,
+            question.body,
+            question.icon,
+            buttons,
         )
-    if (platform !== 'win32' && platform !== 'linux') return 'deny'
+    if (platform !== 'win32' && platform !== 'linux') return last
     const icon = await iconFile(question.icon)
     try {
         if (platform === 'win32') {
@@ -214,6 +246,7 @@ export async function ask(
                     '-NoProfile',
                     '-NonInteractive',
                     '-Command',
+                    // Closed by its corner, it is answered as its last button.
                     WINDOWS_DIALOG,
                 ],
                 {
@@ -224,28 +257,53 @@ export async function ask(
                     ABIDE_BRIDGE_BUTTONS: buttons.join('\n'),
                 },
             )
-            return shown?.code === 0
-                ? answerAt(Number(shown.printed), offerSiteTools)
-                : 'deny'
+            return shown?.code === 0 ? Number(shown.printed) : last
         }
         const command = linuxQuestion(
             question,
-            offerSiteTools,
+            buttons,
             (tool) => Bun.which(tool) !== null,
             icon?.file,
         )
-        if (command === undefined) return 'deny'
+        if (command === undefined) return last
         const shown = await ran(command)
-        if (shown === undefined) return 'deny'
-        if (shown.code === 0) return 'allow'
-        if (!offerSiteTools) return 'deny'
-        // zenity prints the extra button it closed with; kdialog's no is the middle of three.
-        if (command[0] === 'zenity')
-            return shown.printed === SITE_TOOLS ? 'siteTools' : 'deny'
-        return shown.code === 1 ? 'siteTools' : 'deny'
+        return shown === undefined ? last : linuxAnswer(command, buttons, shown)
     } finally {
         await icon?.remove()
     }
+}
+
+/**
+ * Asks the visitor `question`, offering the site's own tools alone where `offerSiteTools`; closing it
+ * is a no.
+ */
+export async function ask(
+    question: Question,
+    offerSiteTools: boolean,
+): Promise<Answer> {
+    return answerAt(
+        await pressed(question, buttonsOf(offerSiteTools)),
+        offerSiteTools,
+    )
+}
+
+/** Asks the visitor which of `agents` the site `title` names runs, or `undefined` where they pick none. 44.130. */
+export async function choose(
+    { title, icon }: Pick<Question, 'title' | 'icon'>,
+    agents: readonly Agent[],
+): Promise<Agent | undefined> {
+    const buttons = agents.map(({ name }) => AGENTS[name].label as string)
+    return agents[
+        await pressed(
+            {
+                title,
+                headline: `Which agent should ${title} use?`,
+                body: 'You can change it later from the page.',
+                icon,
+            },
+            [...buttons, 'Cancel'],
+        )
+    ]
 }
 
 /** Shows `line` as a notification, where this desktop has a way to. */

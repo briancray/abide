@@ -4,7 +4,7 @@ const { status, step, start } = pairing()
 </script>
 
 {#if step === 'paired'}
-    <p>Your Claude Code is paired.</p>
+    <p>Your agent is paired.</p>
 {:else if step === 'click' || step === 'waiting'}
     <pre>{status?.command}</pre>
     <button disabled={step === 'waiting'} onclick={start}>Pair</button>

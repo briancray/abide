@@ -1,18 +1,18 @@
 // SECTION 44 — A CONVERSATION WITH A MODEL, piped through a handler the app wrote. `assistant` is what
 // every provider shares: the transcript's check, the app's MCP tools as a `Toolbox`, and the turn cap.
 // A `Provider` runs the conversation — `provider.claudeApi` by looping over the Messages API itself,
-// `provider.claudeCode` by handing it to a Claude Code on the visitor's own machine — and yields the one
+// `provider.bridge` by handing it to an agent on the visitor's own machine — and yields the one
 // `AssistantEvent` stream either way (44.2).
 //
 // THE TOOLS ARE THE APP'S OWN MCP SURFACE (44.6), called in process through the app answering this
 // request as the asker — their claims and their caller, however this request came to hold them, and
 // their credentials (44.7) — so a tool does what the person asking could do and nothing more. Both are CAPTURED when the conversation starts: a provider may call a tool from
-// another request's scope — `provider.claudeCode` answers one from the bridge's — and the call is still this
+// another request's scope — `provider.bridge` answers one from the bridge's — and the call is still this
 // asker's.
 //
 // 44.100 — OUTSIDE A REQUEST, IN THE NATIVE APP, THE ASKER IS THE WINDOW: a timer's or `onStart`'s
 // conversation runs in a scope over the window's latest request as 44.7 carries it, so the principal,
-// the caller and the window's credential all read as they did there, and `provider.claudeCode` finds
+// the caller and the window's credential all read as they did there, and `provider.bridge` finds
 // the app's own bridge (44.77) by the same check a request from the window passes.
 //
 // 44.101 — OUTSIDE A REQUEST ANYWHERE ELSE, NO ONE ASKS: a `global` value's run among them, which
@@ -342,7 +342,7 @@ async function* traced(
 /** Where an MCP request is answered, as JSON-RPC's `result` or `error`. */
 type McpForward = (method: string, params: unknown) => Promise<McpReply>
 
-// WHAT A `Toolbox` FORWARDS AN MCP REQUEST TO, for a provider that speaks MCP itself (`provider.claudeCode`):
+// WHAT A `Toolbox` FORWARDS AN MCP REQUEST TO, for a provider that speaks MCP itself (`provider.bridge`):
 // the app's own surface, verbatim, rather than a second server rebuilt over `list` and `call`. Beside
 // the type rather than on it, since a `Toolbox` is public and this is not.
 const FORWARDS = new WeakMap<Toolbox, McpForward>()

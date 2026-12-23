@@ -1,16 +1,17 @@
-// 44.13 — THE RELAY BETWEEN A PAGE AND THE CLAUDE CODE ON ITS VISITOR'S MACHINE. A browser cannot reach
+// 44.13 — THE RELAY BETWEEN A PAGE AND THE AGENT ON ITS VISITOR'S MACHINE. A browser cannot reach
 // a process on its own machine from an https page — Safari refuses it as mixed content, and Chrome
 // asks a local-network permission of every site — so the bridge dials OUT, to this address:
 //
 //   GET  /__abide/bridge?code=…   the pairing, answered by a server-sent stream of what the bridge is
 //                                 to do: the token it posts with, each turn, each call, each tool
-//                                 reply, a cancel. `&calls=1` says the bridge makes calls (44.96),
+//                                 reply, a cancel. `&agent=…` names the agent it runs
+//                                 (44.134), `&calls=1` says the bridge makes calls (44.96),
 //                                 `&connects=1` that it keeps a server open for them (44.112).
 //   GET  /__abide/bridge?holder=… who a code was minted for, as an opaque string, without spending it, the app's name and the note it was minted with
 //                                 (44.63): what a bridge always allowing a site checks a link against.
 //   GET  /__abide/bridge          the same stream, resumed by the token after it dropped (44.26).
 //   POST /__abide/bridge          what the bridge reports, one frame per line: a turn's events, the
-//                                 MCP requests and permission prompts its Claude Code made, the turn's
+//                                 MCP requests and permission prompts its agent made, the turn's
 //                                 end or failure, a call's answer or refusal, and the tools the
 //                                 pairing asked for that it cannot give (44.61).
 //
@@ -26,6 +27,8 @@
 // read in this process by the same core a bridge runs (`@abide/bridge/serveTurns`), and its reports
 // land here as a post's would. It stands in for any pairing a request from the window asks after.
 
+import { type Agent, installedAgents } from '@abide/bridge/agent'
+import { type AgentName, AGENTS } from '@abide/bridge/AGENTS'
 import {
     QUESTION_TOOL,
     serverOf,
@@ -44,7 +47,7 @@ import { framed } from './answerValue.ts'
 import type { ProviderEvent, ToolAnswer } from './assistant.ts'
 import { bearerOf } from './bearerOf.ts'
 import { callerOf } from './callerOf.ts'
-import { APP_PACKAGE } from './config.ts'
+import { APP_PACKAGE, config } from './config.ts'
 import { fileIn } from './fileIn.ts'
 import { HOOKS, inOrder } from './hooks.ts'
 import { Inbox } from './Inbox.ts'
@@ -88,14 +91,24 @@ type Bridge = {
     // What its code asked for of the visitor's machine, and of that what it reported it cannot give.
     asked: string[]
     missing: string[]
+    // 44.134 — the agent it said, as it paired, that it runs.
+    agent: AgentName
+    // 44.138 — whether it said the link that started it can ask for another.
+    canChange: boolean
     // 44.96 — whether it said, as it paired, that it makes calls.
     calls: boolean
     // 44.112 — and that it keeps a server open for a connection's.
     connects: boolean
 }
 
-/** A pairing as a status stream says it: whether a bridge is paired, the code that pairs one, and what it cannot give. */
-type PairingState = { paired: boolean; code: string; missing: string[] }
+/** A pairing as a status stream says it: whether a bridge is paired, the agent it runs, the code that pairs one, and what it cannot give. */
+type PairingState = {
+    paired: boolean
+    agent: AgentName | undefined
+    canChange: boolean
+    code: string
+    missing: string[]
+}
 
 const RELAY_LOG = namedLogger('abide:assistant')
 
@@ -143,7 +156,7 @@ const LOCAL: {
 export type Asker = { caller: string; signedIn: string; local: boolean }
 
 /**
- * Lends this machine's Claude Code to every request carrying `secret` in `NATIVE_COOKIE` — the
+ * Lends this machine's agent to every request carrying `secret` in `NATIVE_COOKIE` — the
  * native app's window onto the app it started. 44.77, 44.79. Settles once the user scope's MCP
  * servers are read (44.58); a page watching before then is told when they are.
  */
@@ -152,16 +165,22 @@ export function serveLocally(secret: string): Promise<void> {
     return refreshLocalServers()
 }
 
-/** Whether the native app's own bridge stands for a request `local` says is from its window: Claude Code is found. */
-function localStands(local: boolean): boolean {
-    // `PATH` passed, since `Bun.which` searches the one the process started with and 44.80 assigns
-    // the login shell's after.
-    return local && Bun.which('claude', { PATH: Bun.env.PATH ?? '' }) !== null
+/**
+ * The agent the native app's own bridge runs: the one `ABIDE_BRIDGE_AGENT` names where it is on this
+ * machine, or the first that is — looked for again each time, so one installed since is found. 44.135.
+ */
+function localAgent(): Agent | undefined {
+    const agents = installedAgents()
+    const named = config.peek()?.ABIDE_BRIDGE_AGENT
+    if (typeof named === 'string' && named !== '')
+        for (const agent of agents)
+            if (AGENTS[agent.name].flag === named) return agent
+    return agents[0]
 }
 
-/** Whether a pairing is paired: by a code, or by the native app's own bridge. */
-function pairedFor(key: string, local: boolean): boolean {
-    return BY_KEY.has(key) || localStands(local)
+/** The agent a pairing reaches — of the bridge a code paired, or of the native app's own — or `undefined` where it is not paired. */
+function agentFor(key: string, local: boolean): AgentName | undefined {
+    return BY_KEY.get(key)?.agent ?? (local ? localAgent()?.name : undefined)
 }
 
 /**
@@ -179,7 +198,7 @@ function missingFor(
     const bridge = BY_KEY.get(key)
     if (bridge !== undefined) return missingOf(tools, bridge.missing)
     const outside: string[] = []
-    if (!localStands(local)) return outside
+    if (agentFor(key, local) === undefined) return outside
     // 44.78 — given every tool asked for, it lacks only an MCP tool whose server is neither in the
     // user scope nor in an `--mcp-config` the request's `onPairing` arguments name.
     for (const tool of tools) {
@@ -211,9 +230,14 @@ async function unsourced(
     return missing
 }
 
-/** The names of the MCP servers `source` holds — none where it cannot be read, as Claude Code will say at the turn. */
+/** The agent whose configuration holds the native app's visitor's MCP servers. */
+function localName(): AgentName {
+    return localAgent()?.name ?? 'claudeCode'
+}
+
+/** The names of the MCP servers `source` holds — none where it cannot be read, as the agent will say at the turn. */
 async function serversOf(source: string): Promise<ReadonlySet<string>> {
-    const servers = await visitorServers([source]).catch(
+    const servers = await visitorServers([source], localName()).catch(
         () => new Map<string, unknown>(),
     )
     return new Set(servers.keys())
@@ -225,7 +249,9 @@ async function serversOf(source: string): Promise<ReadonlySet<string>> {
  */
 async function refreshLocalServers(): Promise<void> {
     const before = serversSaid()
-    LOCAL.servers = new Set((await visitorServers(undefined)).keys())
+    LOCAL.servers = new Set(
+        (await visitorServers(undefined, localName())).keys(),
+    )
     for (const source of LOCAL.sourced.keys())
         LOCAL.sourced.set(source, await serversOf(source))
     if (serversSaid() === before) return
@@ -252,20 +278,27 @@ async function localBridge(): Promise<Bridge> {
     if (LOCAL.bridge !== undefined) return LOCAL.bridge
     const { serveTurns } = await import('@abide/bridge/serveTurns')
     if (LOCAL.bridge !== undefined) return LOCAL.bridge
-    // 44.126 — Claude Code inherits it, and so does the app's own `mcp` it finds in the user scope.
+    // 44.126 — the agent inherits it, and so does the app's own `mcp` it finds in the user scope.
     process.env[OWN_BRIDGE_APP] = APP_PACKAGE.current.name ?? ''
     const bridge = newBridge('', '', {
         watched: false,
         asked: [],
+        agent: localName(),
+        canChange: false,
         calls: true,
         connects: true,
     })
     LOCAL.bridge = bridge
     const core = serveTurns({
         site: 'this app',
-        claude: 'claude',
+        agent: () => {
+            const agent = localAgent()
+            if (agent === undefined)
+                throw new Error('No agent is installed on this machine now.')
+            return agent
+        },
         // 44.78 — what the turn's own request answered, held from when it was sent.
-        claudeArgs: (turn) => LOCAL.args.get(turn.id) ?? [],
+        args: (turn) => LOCAL.args.get(turn.id) ?? [],
         full: true,
         report: (report) => delivered(bridge, report),
         say: (line) => RELAY_LOG.debug(line),
@@ -328,7 +361,7 @@ export function mintCode(
 
 /**
  * One turn on the bridge paired to `caller` signed in as `signedIn`: sent `prompt` under `config`,
- * yielding the events its Claude Code reports, each MCP request it makes handed to `answer` and the
+ * yielding the events its agent reports, each MCP request it makes handed to `answer` and the
  * reply sent back. 44.13, 44.17, 44.21.
  */
 export async function* runTurn({
@@ -407,7 +440,7 @@ export async function* runTurn({
                     input: item.params,
                 }
             } else if (item.kind === 'end') return
-            else throw refuse(502, `Claude Code failed: ${item.message}`)
+            else throw refuse(502, `${labelOf(bridge)} failed: ${item.message}`)
         }
     } finally {
         signal.removeEventListener('abort', cancel)
@@ -432,14 +465,19 @@ async function pairedBridge(
 ): Promise<Bridge> {
     const bridge =
         BY_KEY.get(pairingKey(caller, signedIn)) ??
-        (localStands(local) ? await localBridge() : undefined)
+        (local && localAgent() !== undefined ? await localBridge() : undefined)
     // 44.13, 44.33 — nothing paired by this sign-in is the page's cue to show the command.
     if (bridge === undefined)
         throw refuse(
             409,
-            'No Claude Code is paired with this browser as the one signed in. provider.claudeCode.bridge() answers the command that pairs one.',
+            'No agent is paired with this browser as the one signed in. provider.bridge.pairing() answers the command that pairs one.',
         )
     return bridge
+}
+
+/** The name a person reads for the agent `bridge` runs: the native app's own is whichever it runs now. */
+function labelOf(bridge: Bridge): string {
+    return AGENTS[bridge === LOCAL.bridge ? localName() : bridge.agent].label
 }
 
 /** A fresh turn or call on `bridge`: its id, and the inbox what the bridge reports of it lands in. */
@@ -536,7 +574,7 @@ export type OpenChat = {
     continuing: { continues: string; next: unknown[] } | undefined
 }
 
-/** Ends the Claude Code `chat` keeps open on its bridge, once the turn it is running ends. 44.117. */
+/** Ends the agent `chat` keeps open on its bridge, once the turn it is running ends. 44.117. */
 export function closeChat(chat: OpenChat): void {
     chat.bridge?.frames.push({ type: 'close', chat: chat.id })
 }
@@ -560,7 +598,7 @@ function bind(connection: CallConnection, bridge: Bridge): void {
     throw refuse(
         409,
         connection.bridge === undefined
-            ? `The Claude Code paired with this browser keeps no connection open: its bridge is an older release.`
+            ? `The agent paired with this browser keeps no connection open: its bridge is an older release.`
             : `This connection to ${connection.server} was opened on another bridge. Connect again.`,
     )
 }
@@ -595,12 +633,12 @@ export function permit({
 }): void {
     const bridge =
         BY_KEY.get(pairingKey(caller, signedIn)) ??
-        (localStands(local) ? LOCAL.bridge : undefined)
+        (local ? LOCAL.bridge : undefined)
     const prompt = bridge?.prompts.get(id)
     if (bridge === undefined || prompt === undefined)
         throw refuse(
             404,
-            'No permission prompt of that id is waiting on the Claude Code paired with this browser.',
+            'No permission prompt of that id is waiting on the agent paired with this browser.',
         )
     if (answers !== undefined && prompt.tool !== QUESTION_TOOL)
         throw refuse(
@@ -667,13 +705,16 @@ export async function* pairingStatus(
                 standingCode(pairing.code) === undefined
             )
                 pairing = mintCode(caller, signedIn, tools, note)
+            const agent = agentFor(key, local)
             const state: PairingState = {
-                paired: pairedFor(key, local),
+                paired: agent !== undefined,
+                agent,
+                canChange: BY_KEY.get(key)?.canChange === true,
                 code: pairing.code,
                 // 44.60 — of what this stream's code asks for: two on one page may ask for different tools.
                 missing: await missingFor(key, local, tools),
             }
-            const saying = `${state.paired} ${state.code} ${state.missing.join(',')}`
+            const saying = `${state.agent} ${state.canChange} ${state.code} ${state.missing.join(',')}`
             if (saying !== said) {
                 said = saying
                 yield state
@@ -725,8 +766,11 @@ export function pairingNow(
         standing = { code, expires, expiry }
         STANDING.set(at, standing)
     }
+    const agent = agentFor(key, local)
     return {
-        paired: pairedFor(key, local),
+        paired: agent !== undefined,
+        agent,
+        canChange: BY_KEY.get(key)?.canChange === true,
         code: standing.code,
         missing: missingFor(key, local, tools),
     }
@@ -811,7 +855,7 @@ function dropBridge(bridge: Bridge): void {
     for (const turn of bridge.turns.values()) {
         turn.push(
             item('fail', {
-                message: 'the Claude Code bridge disconnected',
+                message: 'the bridge disconnected',
                 sent: true,
             }),
         )
@@ -848,6 +892,8 @@ function pair(request: Request): Response {
     const bridge = newBridge(pairing.key, randomToken(24, 'base64url'), {
         watched: WATCHERS.has(pairing.key),
         asked: pairing.tools,
+        agent: agentNamed(query.get('agent')),
+        canChange: query.has('changes'),
         calls: query.get('calls') === '1',
         connects: query.get('connects') === '1',
     })
@@ -880,7 +926,10 @@ function holderAnswer(code: string): Response {
 function newBridge(
     key: string,
     token: string,
-    opened: Pick<Bridge, 'watched' | 'asked' | 'calls' | 'connects'>,
+    opened: Pick<
+        Bridge,
+        'watched' | 'asked' | 'agent' | 'canChange' | 'calls' | 'connects'
+    >,
 ): Bridge {
     return {
         key,
@@ -893,9 +942,18 @@ function newBridge(
         held: undefined,
         asked: opened.asked,
         missing: [],
+        agent: opened.agent,
+        canChange: opened.canChange,
         calls: opened.calls,
         connects: opened.connects,
     }
+}
+
+/** The agent a bridge said it runs: Claude Code where it named none, as a release before 44.134 does. */
+function agentNamed(said: string | null): AgentName {
+    return said !== null && Object.hasOwn(AGENTS, said)
+        ? (said as AgentName)
+        : 'claudeCode'
 }
 
 /** What `code` was minted with, while it is unspent and unexpired. */

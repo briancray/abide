@@ -117,11 +117,11 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
 
     <Section title="Swap the model by swapping the provider">
         <p><a href={url('/ai/provider')}><code>provider</code></a> picks where a turn runs:
-            <code>provider.claudeApi</code> on your key, or <code>provider.claudeCode</code> on
-            the visitor's own Claude Code and their plan. A recorded
+            <code>provider.claudeApi</code> on your key, or <code>provider.bridge</code> on
+            the visitor's own Claude Code, Codex or Antigravity and their plan. A recorded
             <a href={url('/ai/assistant')}><code>Provider</code></a> with fixed lines is what this page
             and its tests run. Every one yields the same events, so the page asking
-            does not change. A Claude Code handler:</p>
+            does not change. A handler on the visitor's agent:</p>
         <Code language="ts" caption="server" code={`
             // ask.rpc.ts
             import {
@@ -137,25 +137,25 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
                 async function* ({ messages }: Asked) {
                     yield* assistant(
                         messages,
-                        provider.claudeCode({
+                        provider.bridge({
                             systemPrompt: 'Answer in one sentence.',
                         }),
                         { tools: true },
                     )
                 },
                 {
-                    description: "Asks the visitor's Claude Code.",
+                    description: "Asks the visitor's own agent.",
                     publish: { mcp: false },
                 },
             )
         `} />
     </Section>
 
-    <Section title="Pair the visitor's Claude Code before the first question">
+    <Section title="Pair the visitor's own agent before the first question">
         <p><a href={url('/ai/pairing')}><code>pairing</code></a> runs in the browser, and connects
-            this browser to the visitor's Claude Code through
+            this browser to the visitor's own agent through
             <a href={url('/cli/bridge')}><code>abide-bridge</code></a>. Until they pair,
-            <code>provider.claudeCode</code> refuses the turn <code>409</code>, so show the chat
+            <code>provider.bridge</code> refuses the turn <code>409</code>, so show the chat
             only in the <code>paired</code> step.</p>
         <Code language="abide" caption="abide" code={`
             <script>
@@ -175,17 +175,18 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
         `} />
     </Section>
 
-    <Section title="Claude Code on the visitor's machine uses only the tools both sides name">
+    <Section title="The visitor's agent uses only the tools both sides name">
         <p>A paired turn runs in an empty directory, with the app's tools. A tool of the
             visitor's machine joins them only where the site's <code>tools</code> and the
             visitor's own <code>--tools</code> both name it, so asking cannot reach their files.
-            A visitor who runs the bridge <code>--full</code> grants everything.
+            Codex and Antigravity take a machine's MCP tools this way, and none of their own, such
+            as web search. A visitor who runs the bridge <code>--full</code> grants everything.
             <a href={url('/app/on-pairing')}><code>onPairing</code></a> sets what the pairing
             command passes.</p>
         <Code language="ts" caption="server" code={`
             import { provider } from '@abide/abide/server'
 
-            const claudeCode = provider.claudeCode({ tools: ['WebSearch'] })
+            const agent = provider.bridge({ tools: ['WebSearch'] })
         `} />
         <p>A tool the site asked for and the visitor did not grant is in the pairing's
             <code>status.missing</code>:</p>
@@ -196,7 +197,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
             </script>
 
             {#if status?.missing.length}
-                <p>Claude Code here cannot use {status.missing.join(', ')}.</p>
+                <p>Your agent here cannot use {status.missing.join(', ')}.</p>
             {/if}
         `} />
     </Section>

@@ -5012,8 +5012,8 @@ directory under its own `bunfig.toml`.
 40.26 The handler an exchange asks, the directory a page lists and the directory a command runs in
 MUST be the documentation site's own.
 
-40.27 The documentation site MUST put above every page a prompt that asks the visitor's Claude Code
-through `provider.claudeCode`, with the site's own documentation tools as its only tools.
+40.27 The documentation site MUST put above every page a prompt that asks the visitor's agent
+through `provider.bridge`, with the site's own documentation tools as its only tools.
 
 40.28 A `show` block in an answer — a fence whose info is `show` and what it names — MUST render, once
 its fence closes, from the documentation tool that answers the model the same thing.
@@ -5558,7 +5558,7 @@ that run made, the same sequence for one conversation whichever `Provider` ran i
 44.4 `assistant` MUST hold no conversation between calls, and MUST take the whole transcript with
 each one.
 
-44.5 `provider.claudeCode` MUST send a transcript to Claude Code as one message, its earlier turns
+44.5 `provider.bridge` MUST send a transcript to the agent as one message, its earlier turns
 folded above the last, each `tool_use` and `tool_result` block written out in words, each image,
 document and search result in its place, and every other block — a thinking block, and one the
 API's own tools wrote — left out.
@@ -5585,43 +5585,44 @@ tool call pending MUST end after the run that called it, and MUST NOT run that c
 
 44.12 `provider.claudeApi` MUST send the results of one turn's tool calls back in one message.
 
-44.13 `provider.claudeCode` MUST run a turn on the Claude Code of the bridge paired with the asking
+44.13 `provider.bridge` MUST run a turn on the agent of the bridge paired with the asking
 browser, or of the native app's own bridge where 44.77 pairs it, and MUST refuse 409 where neither
 is paired.
 
-44.14 A code `provider.claudeCode.bridge` mints MUST pair one bridge with the browser that
+44.14 A code `provider.bridge.pairing` mints MUST pair one bridge with the browser that
 asked for it, once, and MUST NOT pair once it has expired.
 
-44.15 A bridge MUST run Claude Code in an empty directory removed when the run ends, and, save where
+44.15 A bridge MUST run its agent in an empty directory removed when the run ends, and, save where
 44.82 runs it full, with no MCP server but the bridge's own and the visitor's servers of the MCP tools
 44.29 makes available to the turn, and with no built-in tool and no setting source the visitor did not
-pass it after `--`.
+pass it after `--`; it MUST fail a turn whose agent does not take being held so, before the agent is
+asked anything, and one whose agent runs a tool it was not given.
 
-44.16 A bridge MUST lay each option a site sets but `tools` (44.29) on as Claude Code's flag of that
-name, MUST fail a turn whose config sets any option `ClaudeCodeConfig` does not name, and MUST lay
-an option the visitor passed after `--` over the site's.
+44.16 A bridge MUST lay each option a site sets but `tools` (44.29) on its agent, MUST leave unread
+those set under another agent's name, MUST fail a turn whose config sets any option `BridgeConfig`
+does not name, and MUST lay an option the visitor passed after `--` over the site's.
 
-44.17 An MCP request a bridge's Claude Code makes MUST be answered from the `Toolbox` of the turn it
+44.17 An MCP request a bridge's agent makes MUST be answered from the `Toolbox` of the turn it
 was made in.
 
-44.18 `provider.claudeCode` MUST end a turn's run on the bridge when the caller hangs up.
+44.18 `provider.bridge` MUST end a turn's run on the bridge when the caller hangs up.
 
-44.19 `/__abide/bridge` MUST be closed until `provider.claudeCode` has minted a pairing code in that
+44.19 `/__abide/bridge` MUST be closed until `provider.bridge` has minted a pairing code in that
 process.
 
-44.20 `provider.claudeCode.bridge` MUST yield a `BridgeStatus` whenever the asking browser's pairing
+44.20 `provider.bridge.pairing` MUST yield a `BridgeStatus` whenever the asking browser's pairing
 changes, and MUST yield a fresh command where the standing one's code expires or pairs.
 
 44.21 A failure the Messages API reports to `provider.claudeApi`, or a bridge reports to
-`provider.claudeCode`, MUST refuse 502.
+`provider.bridge`, MUST refuse 502.
 
-44.22 A bridge a `provider.claudeCode.bridge` stream or a subscription to `/__abide/pairing` has
+44.22 A bridge a `provider.bridge.pairing` stream or a subscription to `/__abide/pairing` has
 watched MUST be sent away once neither watches it and it has run no turn for 30 seconds.
 
 44.23 A post to `/__abide/bridge` carrying a line that is not JSON MUST be refused 400, and none of
 its lines MUST be relayed.
 
-44.24 A bridge MUST answer an MCP request its Claude Code made with a failure where
+44.24 A bridge MUST answer an MCP request its agent made with a failure where
 `/__abide/bridge` sent no reply within 120 seconds.
 
 44.25 A bridge whose stream from `/__abide/bridge` ends unasked MUST redial it with its pairing's
@@ -5641,9 +5642,9 @@ its input is written, and its `input_json_delta` events as they are.
 names it or, for an MCP tool, `mcp__<server>`, and an MCP tool only where 44.58 finds its server, save
 where 44.82 runs the bridge full; it MUST NOT be approved without asking unless the visitor's
 `--allowedTools` names it, and the bridge MUST say once each tool the site asked for that it cannot make
-available.
+available, one whose name its agent does not take among them.
 
-44.30 A bridge stopped by `SIGTERM`, `SIGINT` or `SIGHUP` MUST end every Claude Code run and every MCP
+44.30 A bridge stopped by `SIGTERM`, `SIGINT` or `SIGHUP` MUST end every agent's run and every MCP
 server's process it started, and remove each such run's and server's directory, before it exits.
 
 44.31 A conversation MUST write one `debug` line on `abide:assistant` when its events end, naming
@@ -5653,15 +5654,15 @@ ended before they did, followed by why — `aborted` where the signal 44.57 hand
 aborted, else `failed` where its provider threw, with the throw's message ending the line, else
 `stopped` where its caller stopped reading.
 
-44.32 A command `provider.claudeCode.bridge` mints with
+44.32 A command `provider.bridge.pairing` mints with
 `tools` MUST grant those tools after its `--` as `--tools`, and one minted without `tools` MUST
 carry no `--`.
 
 44.33 A pairing MUST be to the claims the principal was sealed with (26.11), or to none, where its
-code was minted, and `provider.claudeCode` and `provider.claudeCode.bridge` MUST read it as absent
+code was minted, and `provider.bridge` and `provider.bridge.pairing` MUST read it as absent
 to a request from that browser carrying any other.
 
-44.34 A `provider.claudeCode.bridge` stream MUST yield the pairing of whoever a `principal.set` or a
+44.34 A `provider.bridge.pairing` stream MUST yield the pairing of whoever a `principal.set` or a
 `principal.clear` made at its browser since it opened signs in, at the caller 26.9 rotates it to,
 and the command it yields MUST pair that one.
 
@@ -5686,7 +5687,7 @@ included.
 44.39 `assistant` MUST hand a `Provider` each turn as its `AssistantContent` pieces, a turn's string
 as one text piece.
 
-44.40 A pairing `provider.claudeCode.bridge` mints MUST
+44.40 A pairing `provider.bridge.pairing` mints MUST
 carry, beside its command, a link in the `abide-bridge` scheme naming the same site, code, bridge
 release and tools, and whether it asks for full access (44.85).
 
@@ -5704,9 +5705,8 @@ Support on macOS, `XDG_DATA_HOME` on Linux, `LOCALAPPDATA` on Windows — and re
 desktop for the visitor alone, and `abide-bridge uninstall` MUST unregister it and remove all install
 wrote.
 
-44.44 `abide-bridge install` MUST keep the Claude Code options after its `--`, each `--env
-NAME=VALUE` and the `--full` it is given, and a bridge opening an `abide-bridge` link MUST run Claude
-Code with those options ahead of the link's tools and with those variables set, and run `--full` where
+44.44 `abide-bridge install` MUST keep the agent its `--agent` names, the options after its `--`, each `--env NAME=VALUE` and the `--full` it is given, and a bridge opening an `abide-bridge`
+link MUST run the agent with those options ahead of the link's tools and with those variables set, and run `--full` where
 install was, and a link MUST NOT set any of them, save as 44.87 runs it `--full`.
 
 44.45 A bridge MUST say that `/__abide/bridge` did not take a report once, and not again until a
@@ -5749,7 +5749,7 @@ where it has one, a URL whose path ends `.pdf` as a document and one ending `.pn
 `.gif` or `.webp` as an image, each of that URL, and a block as it is written — and MUST throw,
 naming the file or the URL, on any other.
 
-44.56 The `install` of a pairing `provider.claudeCode.bridge`
+44.56 The `install` of a pairing `provider.bridge.pairing`
 mints MUST run `abide-bridge install` at the bridge release its command runs.
 
 44.57 `assistant` MUST hand its `Provider` a `limits.signal` that aborts once the `signal` its caller
@@ -5760,8 +5760,8 @@ and once that signal aborts MUST end the conversation without waiting for the pr
 with `refuse.aborted` at status 499.
 
 44.58 A bridge MUST find the visitor's MCP servers, at each turn, in each `--mcp-config` the visitor
-passed after `--`, and in the user scope of their Claude Code configuration — the servers of each
-plugin installed and enabled there among them, named `plugin_<plugin>_<server>` — where they passed
+passed after `--`, and in the user scope of its agent's own configuration — the servers of each
+plugin installed and enabled in Claude Code's among them, named `plugin_<plugin>_<server>` — where they passed
 none or the bridge runs `--full` (44.82), and MUST NOT find the bridge's own server's name there. A
 plugin's server whose configuration names a variable set nowhere the bridge can read MUST NOT be found.
 
@@ -5825,14 +5825,14 @@ and `step` where they stand.
 pairing changes, and where the code it was last answered with expires or pairs.
 
 44.76 The command and the install of every pairing `/__abide/pairing`,
-`provider.claudeCode.bridge` answers MUST carry after a `--`,
+`provider.bridge.pairing` answers MUST carry after a `--`,
 behind the command's `--tools`, the arguments every `onPairing` answers in the asking request's
 scope, each quoted where a shell would split or expand it, and the link MUST carry none of them.
 
 44.77 A request from the window the native app's executable opens onto the app it started, by the
-credential 44.79 hands it, MUST read as paired with the native app's own bridge — this machine's
-Claude Code, run in the app's process — whatever browser and sign-in it carries, with no code spent
-and no question asked, wherever `claude` is on the `PATH` it runs with; a bridge paired by a code
+credential 44.79 hands it, MUST read as paired with the native app's own bridge — the agent 44.135
+names, run on this machine by the app's process — whatever browser and sign-in it carries, with no code spent
+and no question asked, wherever 44.135 names one; a bridge paired by a code
 MUST run the turn where both are.
 
 44.78 The native app's own bridge MUST run every turn as 44.82 runs a bridge `--full`, with the
@@ -5848,16 +5848,17 @@ agent (38.141) included.
 one within 3 seconds.
 
 44.81 A bridge MUST run Claude Code in its `auto` permission mode, save where the visitor's options
-after `--` set another, which MUST be the only one Claude Code is given, with each permission prompt
-asked of an MCP server the bridge answers itself, and `provider.claudeCode` MUST yield each prompt as a
-`permission` `AssistantEvent` naming the tool and the input it asks to run; the tools of the bridge's
+after `--` set another, which MUST be the only one Claude Code is given, and MUST have each permission
+prompt of its agent, and each call Codex or Antigravity makes of an MCP tool of the visitor's no
+`--allowedTools` names where 44.82 does not run it full, answered by the page: `provider.bridge` MUST
+yield each as a `permission` `AssistantEvent` naming the tool and the input it asks to run; the tools of the bridge's
 own relayed server MUST be approved without asking.
 
-44.82 A bridge run `--full` MUST run Claude Code with every built-in tool, setting source and MCP server
-that `claude` run in the directory 44.15 names would read, and with the visitor's options after `--` as
-they gave them, whatever `tools` the turn names.
+44.82 A bridge run `--full` MUST run its agent with every built-in tool, setting source and MCP server
+that the agent's own command run in the directory 44.15 names would read, and with the visitor's
+options after `--` as they gave them, save as 44.133 fails the turn, whatever `tools` the turn names.
 
-44.83 `provider.claudeCode.permit` MUST answer a `permission` event only for a request from the
+44.83 `provider.bridge.permit` MUST answer a `permission` event only for a request from the
 browser and sign-in its turn's bridge is paired to (44.33), only while it waits, and once, and MUST
 refuse 404 otherwise; a prompt it allows MUST run with the input the event named, save as 44.129
 answers a question.
@@ -5865,7 +5866,7 @@ answers a question.
 44.84 A bridge MUST deny a permission prompt `/__abide/bridge` sent no answer to within 120 seconds,
 or whose turn ended first.
 
-44.85 A pairing `provider.claudeCode.bridge` mints with `full`
+44.85 A pairing `provider.bridge.pairing` mints with `full`
 MUST carry `--full` in its command ahead of any `--`, and one minted without it MUST NOT.
 
 44.86 A bridge opening an `abide-bridge` link that asks for full access or for any tool of the
@@ -5896,32 +5897,32 @@ characters, and MUST NOT show it in the headline.
 the link asks for by what they let the site do, one line per capability, and every MCP tool it asks for
 on one line naming each server with how many of its tools are asked for, or all of them.
 
-44.93 `provider.claudeCode.callTool` MUST call the MCP tool it names on the bridge paired with the
-asking browser, or on the native app's own bridge where 44.77 pairs it, with no Claude Code run, and
+44.93 `provider.bridge.callTool` MUST call the MCP tool it names on the bridge paired with the
+asking browser, or on the native app's own bridge where 44.77 pairs it, with no agent run, and
 MUST answer what the tool answered as a `Toolbox` call answers it (44.35), refusing 409 where neither
 is paired.
 
 44.94 A bridge MUST make a call only of an MCP tool 44.29 makes available to a turn whose `tools`
 names that tool alone, and only where the visitor's `--disallowedTools` names none of the tool,
 `mcp__<server>` or `mcp__<server>__*`, MUST NOT ask anything past that grant, and
-`provider.claudeCode.callTool` MUST refuse 403 any other call, with what the bridge said of it.
+`provider.bridge.callTool` MUST refuse 403 any other call, with what the bridge said of it.
 
 44.95 A bridge MUST make a call on the server 44.58 finds for its tool, started for that call alone,
 save as 44.108 keeps one — its command run in an empty directory removed when the server ends, or its
 http address sent the headers its configuration names, overridden by those its `headersHelper` writes
 as it is started, and no other credential — and ended with the call, and MUST report
-to `provider.claudeCode.callTool` a call it could not make, for 44.99 to make.
+to `provider.bridge.callTool` a call it could not make, for 44.99 to make.
 
 44.96 A bridge MUST say, as it pairs with `/__abide/bridge`, that it makes calls, and
-`provider.claudeCode.callTool` MUST NOT send a call to a paired bridge that did not, making it as
+`provider.bridge.callTool` MUST NOT send a call to a paired bridge that did not, making it as
 44.99 does instead.
 
 44.97 A bridge MUST make each call as `/__abide/bridge` sends it, without waiting on any other call or
 turn.
 
-44.98 `provider.claudeCode.callTool` MUST end its call on the bridge when the caller hangs up.
+44.98 `provider.bridge.callTool` MUST end its call on the bridge when the caller hangs up.
 
-44.99 `provider.claudeCode.callTool` MUST make a call the paired bridge could not (44.95, 44.96), save
+44.99 `provider.bridge.callTool` MUST make a call the paired bridge could not (44.95, 44.96), save
 one 44.107 refuses, by a turn granted that tool alone, telling the model the input and allowing the permission prompt for that
 tool as 44.94 allows the call, MUST answer what the tool answered in that turn rather than what the
 model said of it, MUST end the turn on the bridge once the tool has answered, and MUST refuse 502
@@ -5938,7 +5939,7 @@ run it, MUST run its conversation carrying no asker's credentials, and MUST thro
 
 44.102 `pairing`'s `retry` MUST read the pairing again, over a read in flight.
 
-44.103 `provider.claudeCode` MUST refuse 400, before the bridge is asked, a transcript holding an
+44.103 `provider.bridge` MUST refuse 400, before the bridge is asked, a transcript holding an
 `AssistantContent` block, or a block inside one, whose `cache_control` is not of `ttl` `'1h'`.
 
 44.104 A `Provider` MUST NOT hold back a cited run of words: its citations reach a page as the
@@ -5960,7 +5961,7 @@ folded from (44.49), kept beside the block, which MUST carry nothing the Message
 for a block no event was folded into, its words read as JSON, and `undefined` where they spell none;
 and a call that failed, or that nothing has answered, MUST have none.
 
-44.107 `provider.claudeCode.callTool` MUST refuse 502, and MUST NOT make again, a call lost with its
+44.107 `provider.bridge.callTool` MUST refuse 502, and MUST NOT make again, a call lost with its
 bridge, or one the bridge's server was sent and did not answer, save where an http server answered it
 401, 403 or 404.
 
@@ -5979,52 +5980,52 @@ MUST send that call once more with what it writes.
 44.112 A bridge MUST say, as it pairs with `/__abide/bridge`, that it keeps a `ToolConnection`'s server,
 and a `ToolConnection` MUST refuse 409 a call that reaches a paired bridge that did not.
 
-44.113 `provider.claudeCode.callTool` and a `ToolConnection` called outside a request, or in the run of
+44.113 `provider.bridge.callTool` and a `ToolConnection` called outside a request, or in the run of
 a `global` value, MUST call as the request 44.100 runs a conversation as, and MUST throw where 44.100
 runs none.
 
 44.114 A `ToolConnection` whose server exited, answered its session 404, or is configured otherwise than
 when it was started MUST refuse 502 every call after, and MUST NOT start another.
 
-44.115 A `ToolConnection` MUST be granted each call as 44.94 grants `provider.claudeCode.callTool`'s, and
+44.115 A `ToolConnection` MUST be granted each call as 44.94 grants `provider.bridge.callTool`'s, and
 MUST refuse 502, and make by no turn, a call the bridge could not make.
 
-44.116 `provider.claudeCode.callTool` and a `ToolConnection` MUST end a call once the `signal` it was
+44.116 `provider.bridge.callTool` and a `ToolConnection` MUST end a call once the `signal` it was
 given aborts.
 
-44.117 `provider.claudeCode.open` MUST answer each turn as `provider.claudeCode` would, and where
-44.118 to 44.122 allow it on the Claude Code its turn before ran on, handed the last message alone; that
-Claude Code MUST end once its `[Symbol.asyncDispose]` is called and any turn it is running ends, and a
+44.117 `provider.bridge.open` MUST answer each turn as `provider.bridge` would, and where
+44.118 to 44.122 allow it on the agent its turn before ran on, handed the last message alone; that
+agent MUST end once its `[Symbol.asyncDispose]` is called and any turn it is running ends, and a
 turn asked after MUST throw.
 
-44.118 A bridge MUST hand `provider.claudeCode.open`'s Claude Code a turn only where the transcript
+44.118 A bridge MUST hand `provider.bridge.open`'s agent a turn only where the transcript
 before its last message is, role for role and block for block, the transcript of the turn it answered
 last followed by what `assistantMessage` makes of that answer's events (44.105), and MUST start another
 from the whole transcript otherwise.
 
-44.119 `provider.claudeCode.open` asked a turn while it answers one MUST run it as `provider.claudeCode`
+44.119 `provider.bridge.open` asked a turn while it answers one MUST run it as `provider.bridge`
 does, without waiting.
 
-44.120 A bridge MUST NOT hand `provider.claudeCode.open`'s Claude Code a turn asked by another browser or
-sign-in, or of another `ClaudeCodeConfig`, `maxTurns` or list of `Toolbox` tools, or where the visitor's
+44.120 A bridge MUST NOT hand `provider.bridge.open`'s agent a turn asked by another browser or
+sign-in, or of another `BridgeConfig`, `maxTurns` or list of `Toolbox` tools, or where the visitor's
 options or the MCP servers it was started with have changed.
 
-44.121 A bridge MUST NOT hand `provider.claudeCode.open`'s Claude Code another turn once a turn on it
+44.121 A bridge MUST NOT hand `provider.bridge.open`'s agent another turn once a turn on it
 failed, was stopped or reached `maxTurns`, ended with a task it started still running, or called a
-built-in tool that may leave something running, or once it wrote anything between two turns.
+tool of the agent's own that may leave something running, or once it wrote anything between two turns.
 
-44.122 A bridge MUST NOT keep a Claude Code run with a budget, the site's `maxBudgetUsd` or the visitor's
+44.122 A bridge MUST NOT keep an agent run with a budget, the site's `maxBudgetUsd` or the visitor's
 own.
 
-44.123 A bridge MUST end `provider.claudeCode.open`'s Claude Code once it has been handed no turn for 5
+44.123 A bridge MUST end `provider.bridge.open`'s agent once it has been handed no turn for 5
 minutes.
 
-44.124 A bridge MUST NOT report as a `provider.claudeCode` turn's answer, nor weigh under 44.121,
-anything a helper agent its Claude Code started says of its own work — the helper's calls, their
+44.124 A bridge MUST NOT report as a `provider.bridge` turn's answer, nor weigh under 44.121,
+anything a helper agent Claude Code started says of its own work — the helper's calls, their
 results, its words; the helper's answer reaches the turn as the result of the call that started it. It
 MUST report the Messages API's `ping` event, at most once a second, as the helper says anything.
 
-44.125 On macOS, a bridge MUST run each `claude` it starts as the process it spawns, with the
+44.125 On macOS, a bridge MUST run each agent it starts, `claude` included, as the process it spawns, with the
 responsibility of the process running the bridge disclaimed for it.
 
 44.126 `abide mcp`, and the executable's, run under the native app's own bridge (44.77) for that same
@@ -6036,9 +6037,41 @@ window, whatever credential it carries.
 44.128 A bridge whose Claude Code exits refusing the `auto` permission mode MUST fail the turn saying
 to update Claude Code.
 
-44.129 `provider.claudeCode.permit` given `answers` MUST run an `AskUserQuestion` prompt it allows with
+44.129 `provider.bridge.permit` given `answers` MUST run an `AskUserQuestion` prompt it allows with
 them added to the input the event named as its `answers`, and MUST refuse 400 for a prompt of any
 other tool; a bridge MUST NOT add them to any other tool's input.
+
+44.130 Where several agents are installed, a bridge opening an `abide-bridge` link MUST ask the visitor
+which to run before it asks what 44.42 does, save where they picked one before for that site and holder,
+and `abide-bridge` run in a terminal MUST ask it save where `--agent` names one; where one is installed
+neither MUST ask it, and a site 44.88 keeps allowed for one agent MUST NOT be read as allowed for another.
+
+44.131 `pairing`'s `change` MUST do as its `start` does (44.70, 44.71) with a link asking for the agent
+to be picked again, and a bridge opening such a link MUST ask 44.130's question whatever was picked
+before.
+
+44.132 A bridge whose agent is Codex or Antigravity, not run `--full`, MUST give it no built-in tool,
+and MUST count each built-in tool the site's `tools` names as one it cannot make available (44.29).
+
+44.133 A bridge whose agent is Codex or Antigravity MUST read of the options after `--` only `--tools`,
+`--mcp-config`, `--allowedTools` and `--disallowedTools`, MUST say once any other it is given, and, run
+`--full`, MUST fail each turn where it is given `--disallowedTools` or any other.
+
+44.134 A bridge MUST name its agent as it pairs with `/__abide/bridge`, and a `BridgeStatus` MUST carry
+as `agent` the agent of the bridge paired, and `undefined` while none is.
+
+44.135 The native app's own bridge MUST run the agent `ABIDE_BRIDGE_AGENT` names where it is installed,
+and otherwise the first installed of Claude Code, Codex and Antigravity, on the `PATH` the app runs with.
+
+44.136 A link 44.40 mints MUST say that its bridge release runs each agent 44.130 names, and a bridge
+opening a link that does not say so MUST offer and run Claude Code alone, save where 44.89 runs a
+checkout.
+
+44.137 A bridge opening an `abide-bridge` link MUST look for each agent as the link opens, on the `PATH`
+`abide-bridge install` was run on, save where install's `--agent` named one, which it MUST run alone.
+
+44.138 A `BridgeStatus` MUST carry as `canChange` whether the bridge paired was started from a link by a
+bridge that asks 44.130's question, and `false` while none is paired.
 
 # 45. Offline
 

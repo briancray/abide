@@ -15,7 +15,7 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Give each person's Claude Code the MCP servers of their role">
+    <Section level={3} title="Give each person's agent the MCP servers of their role">
         <p>The function runs in the scope of the request asking for the pairing, so it reads who
             is asking. What it returns follows <code>--</code> in the command and the install,
             quoted for a shell.</p>

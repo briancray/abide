@@ -104,7 +104,7 @@ async function launch(
     }: NativeBuild,
 ): Promise<void> {
     const { tell, listen } = windowChannel()
-    // 44.80 — what a terminal would find, for the app and for the Claude Code its own bridge runs.
+    // 44.80 — what a terminal would find, for the app and for the agent its own bridge runs.
     const path = loginShellPath()
     // 37.1 — ENTERED ONCE, before the window: the start form reads `onConfig` and the launcher's
     // `onLauncher` is filed. Every start after it boots in what this entered (`bootEntered`).

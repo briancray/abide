@@ -250,7 +250,7 @@ export function mcpFailure(code: number, message: string): McpReply {
  * The app's MCP surface: what it publishes off the route table, and the protocol answered over it.
  *
  * ONE PER APP, held by every scope that app answers (`AnsweringApp`), so the endpoint, a `Toolbox`
- * and a bridge's Claude Code all answer from it in process — the JSON-RPC envelope is only the
+ * and a bridge's agent all answer from it in process — the JSON-RPC envelope is only the
  * endpoint's to frame. A call is still a request through the app's own `fetch`, so its rungs run
  * and refuse as they would for anyone (20.9), and in the app it was made to (42.12).
  */

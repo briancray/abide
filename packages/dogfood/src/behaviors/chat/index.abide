@@ -189,8 +189,8 @@ import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' 
         `} />
     </Section>
 
-    <Section level={3} title="Let a person allow or deny a tool Claude Code asks for">
-        <p>Pass <code>permit</code> a handler calling <code>provider.claudeCode.permit</code>:
+    <Section level={3} title="Let a person allow or deny a tool the agent asks for">
+        <p>Pass <code>permit</code> a handler calling <code>provider.bridge.permit</code>:
             each of <code>permissions</code> is a prompt Allow and Deny answer.</p>
         <Code language="abide" caption="abide" code={`
             <script>

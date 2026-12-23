@@ -4,15 +4,23 @@ import { pairing } from '@abide/abide'
 import ask from '../ask.rpc.ts'
 import Chat from './Chat.abide'
 
-const { status, step, start } = pairing()
+const AGENTS = {
+    claudeCode: 'Claude Code',
+    codex: 'Codex',
+    antigravity: 'Antigravity',
+}
+
+const { status, step, start, change } = pairing()
 </script>
 
-{#if step === 'paired'}
-    {#if status?.missing.length}
-        <p>Claude Code here cannot use {status.missing.join(', ')}.</p>
+{#if step === 'paired' && status?.agent}
+    <p>Connected to {AGENTS[status.agent]}.</p>
+    {#if status.missing.length}
+        <p>It cannot use {status.missing.join(', ')}.</p>
     {/if}
     <Chat ask={ask} />
     <button onclick={start}>Reconnect</button>
+    <button onclick={change}>Change agent</button>
 {:else}
     <button disabled={step === 'waiting'} onclick={start}>Pair</button>
 {/if}

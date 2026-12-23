@@ -24,6 +24,8 @@ const statusOf = (failure: unknown): number | string =>
 const LINK = 'abide-bridge://pair?code=one'
 const UNPAIRED: BridgeStatus = {
     paired: false,
+    agent: undefined,
+    canChange: false,
     missing: [],
     command: 'bunx @abide/bridge@1.0.0 http://site one',
     link: LINK,
@@ -309,6 +311,15 @@ test('a click with a bridge already paired offers the click again — 44.71, 53.
     dispose()
 })
 
+// 44.131 — THE REVERT: navigate to the link alone, as `start` does, and the visitor is asked nothing new.
+test('change opens the link asking which agent again — 44.131', async () => {
+    const { pair, dispose } = built()
+    await landed(pair, { ...UNPAIRED, paired: true, agent: 'codex' })
+    pair.change()
+    expect(location.assign).toHaveBeenLastCalledWith(`${LINK}&choose=1`)
+    dispose()
+})
+
 test('copyInstall copies the install command and holds copied — 44.72', async () => {
     const { pair, dispose } = built()
     await landed(pair, UNPAIRED)
@@ -443,7 +454,7 @@ test('/__abide/pairing answers the asking browser’s pairing, granting ABIDE_BR
 })
 
 // 44.74 — THE TOOLS ARE THE SERVER'S TO DECIDE: a request naming some is granted none of them. THE
-// REVERT: have the handler in `claudeCode.ts` split `args.tools` into `bridge`'s `tools` again; this
+// REVERT: have the handler in `bridge.ts` split `args.tools` into `bridge`'s `tools` again; this
 // reports `command: --tools WebSearch, link: WebSearch`.
 test('/__abide/pairing grants no tool a request names — 44.74', async () => {
     const status = await firstStatus(
@@ -457,7 +468,7 @@ test('/__abide/pairing grants no tool a request names — 44.74', async () => {
 // 44.76 — THE SITE SHAPES WHAT ITS VISITOR RUNS, PER PERSON: what `onPairing` answers in the asking
 // request's scope follows `--` in the command and in the install, after the tools, quoted for a shell —
 // and a request naming arguments of its own reaches neither. THE REVERT: drop `pairingArgs()` from
-// `commandFor` in `claudeCode.ts`; this reports the command with `--tools WebSearch` alone and the
+// `commandFor` in `bridge.ts`; this reports the command with `--tools WebSearch` alone and the
 // install with no `--` — `install: undefined`.
 test('onPairing’s arguments follow -- in the command and the install, per principal — 44.76, 44.74', async () => {
     const unfile = onPairing(() => {

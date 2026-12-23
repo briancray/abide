@@ -8,13 +8,19 @@ import { tmpdir } from 'node:os' // bun exposes no temporary directory of its ow
 
 import { spawned } from '@abide/harness/gate'
 
+import type { Agent } from '../src/agent.ts'
 import {
     allowAlways,
     allowedAs,
     allowedSites,
     forget,
 } from '../src/allowedSites.ts'
-import { answerAt, buttonsOf, linuxQuestion } from '../src/desktop.ts'
+import {
+    answerAt,
+    buttonsOf,
+    linuxAnswer,
+    linuxQuestion,
+} from '../src/desktop.ts'
 import { grantOf, visitorServers } from '../src/grant.ts'
 import {
     appIn,
@@ -29,7 +35,10 @@ import {
     withoutDefault,
 } from '../src/install.ts'
 import {
+    agentsOf,
     bridgeArguments,
+    consented,
+    type HandlerSettings,
     iconOf,
     question,
     searchPath,
@@ -45,6 +54,8 @@ const PAIRING: Pairing = {
     version: '0.4.0',
     tools: ['WebSearch', 'WebFetch'],
     full: false,
+    choose: false,
+    agents: true,
 }
 
 /** What the visitor reads of a question: its headline, then its body. */
@@ -57,14 +68,17 @@ function linkOf(fields: Record<string, string>): string {
 }
 
 // A link asks for full access only by naming it, so the plain one names nothing of it.
-const { full: _full, ...LINKED } = PAIRING
-const GOOD = { ...LINKED, tools: PAIRING.tools.join(',') }
+const { full: _full, choose: _choose, agents: _agents, ...LINKED } = PAIRING
+const GOOD = { ...LINKED, tools: PAIRING.tools.join(','), agents: '1' }
 
-const SETTINGS = {
+const CLAUDE: Agent = { name: 'claudeCode', command: '/opt/claude/claude' }
+const CODEX: Agent = { name: 'codex', command: '/opt/codex/codex' }
+const ANTIGRAVITY: Agent = { name: 'antigravity', command: '/opt/agy/agy' }
+
+const SETTINGS: HandlerSettings = {
     bun: '/opt/bun/bin/bun',
-    claude: '/opt/claude/claude',
     path: '/opt/node/bin:/opt/bun/bin:/usr/bin',
-    claudeArgs: [],
+    args: [],
     full: false,
     env: {},
 }
@@ -72,7 +86,7 @@ const SETTINGS = {
 // What a visitor gave install for every link: their own MCP servers, and a host one of them reads.
 const KEPT = {
     ...SETTINGS,
-    claudeArgs: ['--mcp-config', '/Users/me/sources.mcp.json'],
+    args: ['--mcp-config', '/Users/me/sources.mcp.json'],
     env: { GH_HOST: 'github.example', GH_TOKEN: 'secret-token' },
 }
 
@@ -134,7 +148,7 @@ test('the question names the site and every tool it asks for — 44.42', () => {
     expect(
         question(PAIRING, {
             ...SETTINGS,
-            claudeArgs: ['--permission-mode', 'acceptEdits'],
+            args: ['--permission-mode', 'acceptEdits'],
         }).body,
     ).not.toContain('auto mode')
 })
@@ -228,23 +242,24 @@ test('the question names the options and variables install kept, and no value �
 // 44.41, 44.32 — THE RELEASE THE LINK NAMES, run as the command beside it would be.
 test('a link runs the release it names, granting its tools after the --', () => {
     const settings = SETTINGS
-    expect(bridgeArguments(PAIRING, settings)).toEqual([
+    expect(bridgeArguments(PAIRING, settings, CLAUDE)).toEqual([
         '/opt/bun/bin/bun',
         'x',
         '@abide/bridge@0.4.0',
         PAIRING.site,
         PAIRING.code,
-        '--claude',
-        '/opt/claude/claude',
+        '--agent',
+        'claude=/opt/claude/claude',
+        '--from-link',
         '--',
         '--tools',
         'WebSearch,WebFetch',
     ])
-    expect(bridgeArguments({ ...PAIRING, tools: [] }, settings)).not.toContain(
-        '--',
-    )
+    expect(
+        bridgeArguments({ ...PAIRING, tools: [] }, settings, CLAUDE),
+    ).not.toContain('--')
     // An npm-installed `claude` runs `env node`, so the PATH install was run on comes after.
-    expect(searchPath(settings)).toBe(
+    expect(searchPath(settings, CLAUDE)).toBe(
         '/opt/bun/bin:/opt/claude:/opt/node/bin:/usr/bin',
     )
 })
@@ -252,18 +267,16 @@ test('a link runs the release it names, granting its tools after the --', () => 
 // 44.44 — WHAT INSTALL KEPT RUNS WITH EVERY LINK, ahead of the link's tools, so the bridge reads both
 // as the visitor's command line; a link with no tools still carries them.
 test('a link runs with the options install kept, ahead of its tools — 44.44', () => {
-    expect(bridgeArguments(PAIRING, KEPT).slice(7)).toEqual([
+    expect(bridgeArguments(PAIRING, KEPT, CLAUDE).slice(8)).toEqual([
         '--',
         '--mcp-config',
         '/Users/me/sources.mcp.json',
         '--tools',
         'WebSearch,WebFetch',
     ])
-    expect(bridgeArguments({ ...PAIRING, tools: [] }, KEPT).slice(7)).toEqual([
-        '--',
-        '--mcp-config',
-        '/Users/me/sources.mcp.json',
-    ])
+    expect(
+        bridgeArguments({ ...PAIRING, tools: [] }, KEPT, CLAUDE).slice(8),
+    ).toEqual(['--', '--mcp-config', '/Users/me/sources.mcp.json'])
 })
 
 // 44.82 — AN INSTALL RUN `--full` RUNS EVERY LINK'S BRIDGE `--full`, and the question says so in
@@ -271,9 +284,10 @@ test('a link runs with the options install kept, ahead of its tools — 44.44', 
 // arguments read as the plain link's.
 test('an install run --full runs every link full, and asks saying so — 44.42, 44.82', () => {
     const full = { ...SETTINGS, full: true }
-    expect(bridgeArguments(PAIRING, full).slice(5)).toEqual([
-        '--claude',
-        '/opt/claude/claude',
+    expect(bridgeArguments(PAIRING, full, CLAUDE).slice(5)).toEqual([
+        '--agent',
+        'claude=/opt/claude/claude',
+        '--from-link',
         '--full',
         '--',
         '--tools',
@@ -292,10 +306,12 @@ test('an install run --full runs every link full, and asks saying so — 44.42, 
 // allowed ask runs with the link's tools alone.
 test('a link whose ask for full access was allowed runs full — 44.87', () => {
     expect(
-        bridgeArguments({ ...PAIRING, tools: [], full: true }, SETTINGS).slice(
-            5,
-        ),
-    ).toEqual(['--claude', '/opt/claude/claude', '--full'])
+        bridgeArguments(
+            { ...PAIRING, tools: [], full: true },
+            SETTINGS,
+            CLAUDE,
+        ).slice(5),
+    ).toEqual(['--agent', 'claude=/opt/claude/claude', '--from-link', '--full'])
 })
 
 // 44.89 — A CHECKOUT RUNS ITSELF: an install from a copy outside any `node_modules` opens links with that
@@ -315,7 +331,7 @@ test('an install from a checkout runs the checkout, whatever release a link name
     )
     const checkout = `${import.meta.dir}/../../bridge`
     expect(
-        bridgeArguments(PAIRING, { ...SETTINGS, checkout }).slice(0, 4),
+        bridgeArguments(PAIRING, { ...SETTINGS, checkout }, CLAUDE).slice(0, 4),
     ).toEqual([
         '/opt/bun/bin/bun',
         `${checkout}/bin/abideBridge.ts`,
@@ -414,6 +430,7 @@ test('an MCP tool is given only where granted and its server configured — 44.2
         },
         ungranted: ['WebFetch', 'mcp__calendar__invite'],
         unserved: ['mcp__drive__files'],
+        allOrNone: [],
     })
 })
 
@@ -425,14 +442,17 @@ test('the visitor’s MCP servers are read from what they passed — 44.58', asy
         `${directory}/sources.json`,
         JSON.stringify({ mcpServers: { 'my.calendar': { command: 'c' } } }),
     )
-    const servers = await visitorServers([
-        `${directory}/sources.json`,
-        JSON.stringify({ mcpServers: { app: { command: 'x' }, mail: {} } }),
-    ])
-    expect([...servers.keys()]).toEqual(['my_calendar', 'mail'])
-    await expect(visitorServers([`${directory}/none.json`])).rejects.toThrow(
-        'none.json',
+    const servers = await visitorServers(
+        [
+            `${directory}/sources.json`,
+            JSON.stringify({ mcpServers: { app: { command: 'x' }, mail: {} } }),
+        ],
+        'claudeCode',
     )
+    expect([...servers.keys()]).toEqual(['my_calendar', 'mail'])
+    await expect(
+        visitorServers([`${directory}/none.json`], 'claudeCode'),
+    ).rejects.toThrow('none.json')
 })
 
 // 44.65 — THE QUESTION NAMES WHAT CANNOT BE GIVEN: an MCP tool the link asks for whose server the visitor's
@@ -443,10 +463,14 @@ test('the question names the server of each MCP tool the visitor lacks — 44.65
         tools: ['WebSearch', 'mcp__calendar__meetings', 'mcp__mail'],
     }
     const sources = JSON.stringify({ mcpServers: { mail: {} } })
-    const unserved = await unservedOf(pairing, {
-        ...SETTINGS,
-        claudeArgs: ['--mcp-config', sources],
-    })
+    const unserved = await unservedOf(
+        pairing,
+        {
+            ...SETTINGS,
+            args: ['--mcp-config', sources],
+        },
+        'claudeCode',
+    )
     expect(unserved).toEqual(['mcp__calendar__meetings'])
     const asked = said(question(pairing, SETTINGS, unserved))
     expect(asked).toContain('don’t have a calendar MCP server')
@@ -459,12 +483,47 @@ test('the question names the server of each MCP tool the visitor lacks — 44.65
 test('a site is allowed per holder, and forgotten — 44.62, 44.66, 44.88', async () => {
     const file = `${scratch()}/allowed.json`
     expect(await allowedSites(file)).toEqual([])
-    await allowAlways(file, 'https://a.example', 'h1', ['WebSearch'])
-    await allowAlways(file, 'https://a.example', 'h1', ['mcp__calendar'])
-    await allowAlways(file, 'https://b.example', 'h2', [])
-    await allowAlways(file, 'http://localhost:3000/app', 'h3', [])
-    await allowAlways(file, 'https://c.example', 'h4', [], 'siteTools')
-    await allowAlways(file, 'https://d.example', 'h5', [], 'full')
+    await allowAlways(
+        file,
+        'https://a.example',
+        'h1',
+        ['WebSearch'],
+        undefined,
+        'claudeCode',
+    )
+    await allowAlways(
+        file,
+        'https://a.example',
+        'h1',
+        ['mcp__calendar'],
+        undefined,
+        'claudeCode',
+    )
+    await allowAlways(
+        file,
+        'https://b.example',
+        'h2',
+        [],
+        undefined,
+        'claudeCode',
+    )
+    await allowAlways(
+        file,
+        'http://localhost:3000/app',
+        'h3',
+        [],
+        undefined,
+        'claudeCode',
+    )
+    await allowAlways(
+        file,
+        'https://c.example',
+        'h4',
+        [],
+        'siteTools',
+        'claudeCode',
+    )
+    await allowAlways(file, 'https://d.example', 'h5', [], 'full', 'claudeCode')
     const sites = await allowedSites(file)
     const asking = (tools: string[], full = false) => ({ tools, full })
     expect(
@@ -473,25 +532,49 @@ test('a site is allowed per holder, and forgotten — 44.62, 44.66, 44.88', asyn
             'https://a.example',
             'h1',
             asking(['mcp__calendar', 'WebSearch']),
+            'claudeCode',
         ),
     ).toBeDefined()
     expect(
-        allowedAs(sites, 'https://a.example', 'h2', asking([])),
+        allowedAs(sites, 'https://a.example', 'h2', asking([]), 'claudeCode'),
     ).toBeUndefined()
     expect(
-        allowedAs(sites, 'https://a.example', 'h1', asking(['WebFetch'])),
+        allowedAs(
+            sites,
+            'https://a.example',
+            'h1',
+            asking(['WebFetch']),
+            'claudeCode',
+        ),
     ).toBeUndefined()
     // An ask for full access never answered is asked; one answered pairs as it was answered.
     expect(
-        allowedAs(sites, 'https://a.example', 'h1', asking([], true)),
+        allowedAs(
+            sites,
+            'https://a.example',
+            'h1',
+            asking([], true),
+            'claudeCode',
+        ),
     ).toBeUndefined()
     expect(
-        allowedAs(sites, 'https://c.example', 'h4', asking(['Bash'], true))
-            ?.granted,
+        allowedAs(
+            sites,
+            'https://c.example',
+            'h4',
+            asking(['Bash'], true),
+            'claudeCode',
+        )?.granted,
     ).toBe('siteTools')
     // Full access allowed covers whatever a narrower link asks for.
     expect(
-        allowedAs(sites, 'https://d.example', 'h5', asking(['Bash'])),
+        allowedAs(
+            sites,
+            'https://d.example',
+            'h5',
+            asking(['Bash']),
+            'claudeCode',
+        ),
     ).toBeDefined()
     expect(await forget(file, 'c.example')).toBe(1)
     expect(await forget(file, 'd.example')).toBe(1)
@@ -499,10 +582,174 @@ test('a site is allowed per holder, and forgotten — 44.62, 44.66, 44.88', asyn
     // A bare name is the site kept under either scheme.
     expect(await forget(file, 'localhost:3000/app/')).toBe(1)
     expect(await allowedSites(file)).toEqual([
-        { site: 'https://b.example', holder: 'h2', tools: [] },
+        {
+            site: 'https://b.example',
+            holder: 'h2',
+            tools: [],
+            agent: 'claudeCode',
+        },
     ])
     expect(await forget(file)).toBe(1)
     expect(await allowedSites(file)).toEqual([])
+})
+
+// 44.130, 44.131 — THE VISITOR PICKS ONCE where several agents are installed, and what they allowed is that
+// agent's: another picked is asked about anew. THE REVERT: match `allowedAs` whatever the agent, and
+// Codex pairs with the full access Claude Code was given, the last `asked` one short.
+test('the visitor picks an agent once, and is asked anew for another — 44.130, 44.131', async () => {
+    const site = Bun.serve({
+        port: 0,
+        fetch: () => Response.json({ holder: 'me', name: 'CRM' }),
+    })
+    const allowed = `${scratch()}/allowed.json`
+    const picks: (Agent | undefined)[] = [CLAUDE, CODEX, undefined]
+    const offered: string[][] = []
+    const asked: string[] = []
+    const consent = async (
+        choose: boolean,
+        agents: Agent[] = [CLAUDE, CODEX, ANTIGRAVITY],
+    ): Promise<string | undefined> => {
+        const answered = await consented(
+            {
+                ...PAIRING,
+                site: `http://localhost:${site.port}`,
+                full: true,
+                choose,
+            },
+            SETTINGS,
+            agents,
+            allowed,
+            async ({ headline }) => {
+                asked.push(headline)
+                return 'allow'
+            },
+            async (_site, among) => {
+                offered.push(among.map(({ name }) => name))
+                return picks.shift()
+            },
+            () => {},
+        )
+        return answered?.agent.name
+    }
+    try {
+        expect(await consent(false)).toBe('claudeCode')
+        expect(await consent(false)).toBe('claudeCode')
+        expect(offered).toEqual([['claudeCode', 'codex', 'antigravity']])
+        expect(asked.length).toBe(1)
+        expect(asked[0]).toEndWith('is requesting access to Claude Code.')
+        // Asked again at the page: another agent, and what it may do.
+        expect(await consent(true)).toBe('codex')
+        expect(asked.length).toBe(2)
+        expect(asked[1]).toEndWith('is requesting access to Codex.')
+        expect(await consent(false)).toBe('codex')
+        // Closed with none picked, nothing pairs and the one kept stands.
+        expect(await consent(true)).toBeUndefined()
+        expect(await consent(false)).toBe('codex')
+        expect([offered.length, asked.length]).toEqual([3, 2])
+        // One agent installed is nobody's question.
+        expect(await consent(true, [ANTIGRAVITY])).toBe('antigravity')
+        expect(offered.length).toBe(3)
+    } finally {
+        await site.stop(true)
+    }
+})
+
+test('a link asking for the agent again is read so, and runs the one picked — 44.130, 44.131', () => {
+    expect(pairingOf(linkOf({ ...GOOD, choose: '1' }))?.choose).toBe(true)
+    expect(bridgeArguments(PAIRING, SETTINGS, CODEX).slice(5, 7)).toEqual([
+        '--agent',
+        'codex=/opt/codex/codex',
+    ])
+})
+
+// 44.137 — LOOKED FOR AS THE LINK OPENS: an agent installed since is offered, and settings an earlier release
+// kept still run the `claude` it found. THE REVERT: answer the agents install kept, and `codex` is missing.
+test('the agents a link may run are looked for as it opens — 44.137', async () => {
+    const directory = scratch()
+    const executable = async (name: string): Promise<string> => {
+        const file = `${directory}/${name}`
+        await Bun.write(file, '#!/bin/sh\n')
+        await spawned(['chmod', '+x', file])
+        return file
+    }
+    const settings = { ...SETTINGS, path: directory }
+    expect(agentsOf(settings).agents).toEqual([])
+    const codex = { name: 'codex' as const, command: await executable('codex') }
+    expect(agentsOf(settings).agents).toEqual([codex])
+    // One `--agent` named at install is the only one.
+    expect(agentsOf({ ...settings, agent: CLAUDE }).agents).toEqual([CLAUDE])
+    const { args: _args, ...rest } = settings
+    const claude = await executable('elsewhere')
+    const earlier = agentsOf({
+        ...rest,
+        claude,
+        claudeArgs: ['--model', 'opus'],
+    })
+    expect(earlier.agents).toEqual([
+        { name: 'claudeCode', command: claude },
+        codex,
+    ])
+    expect(earlier.settings.args).toEqual(['--model', 'opus'])
+})
+
+// 44.136 — A SITE ON AN EARLIER RELEASE RUNS CLAUDE CODE ALONE: its bridge reads no `--agent`, so Codex picked
+// there would be Claude Code run. THE REVERT: read `runsEveryAgent` true, and Codex is asked about.
+test('a link whose release knows one agent offers and runs that one — 44.136', async () => {
+    const older = { ...PAIRING, agents: false }
+    expect(bridgeArguments(older, SETTINGS, CLAUDE).slice(5, 7)).toEqual([
+        '--claude',
+        '/opt/claude/claude',
+    ])
+    expect(
+        bridgeArguments(older, { ...SETTINGS, checkout: '/c' }, CODEX),
+    ).toContain('codex=/opt/codex/codex')
+    const site = Bun.serve({
+        port: 0,
+        fetch: () => Response.json({ holder: 'me', name: 'CRM' }),
+    })
+    const said: string[] = []
+    const consent = (agents: Agent[]) =>
+        consented(
+            { ...older, site: `http://localhost:${site.port}` },
+            SETTINGS,
+            agents,
+            `${scratch()}/allowed.json`,
+            async () => 'allow',
+            async () => CODEX,
+            (line) => said.push(line),
+        )
+    try {
+        expect((await consent([CLAUDE, CODEX]))?.agent).toEqual(CLAUDE)
+        expect(await consent([CODEX])).toBeUndefined()
+        expect(said.join()).toContain('works with Claude Code alone')
+    } finally {
+        await site.stop(true)
+    }
+})
+
+// 44.130 — ONE BUTTON AN AGENT, on a desktop whose dialogs have three at most too: kdialog lists them.
+test('each agent is offered by name on a Linux desktop, and closing picks none — 44.130', () => {
+    const buttons = ['Claude Code', 'Codex', 'Antigravity', 'Cancel']
+    const asked = {
+        title: 'CRM',
+        headline: 'Which?',
+        body: '',
+        icon: undefined,
+    }
+    const zenity = linuxQuestion(asked, buttons, (tool) => tool === 'zenity')
+    const kdialog = linuxQuestion(asked, buttons, (tool) => tool === 'kdialog')
+    const pressed = (
+        command: string[] | undefined,
+        code: number,
+        printed: string,
+    ): string | undefined =>
+        buttons[linuxAnswer(command ?? [], buttons, { code, printed })]
+    expect(pressed(zenity, 0, '')).toBe('Claude Code')
+    expect(pressed(zenity, 1, 'Antigravity')).toBe('Antigravity')
+    expect(pressed(zenity, 1, '')).toBe('Cancel')
+    expect(kdialog).toContain('--menu')
+    expect(pressed(kdialog, 0, '1')).toBe('Codex')
+    expect(pressed(kdialog, 1, '')).toBe('Cancel')
 })
 
 // 44.43 — UNINSTALL UNSETS THE DEFAULT `xdg-mime` SET, which it has no command for: the entry is taken
@@ -565,7 +812,7 @@ test('a Linux desktop asks with zenity or kdialog, or not at all — 44.64, 44.8
     }
     const zenity = linuxQuestion(
         asked,
-        true,
+        buttonsOf(true),
         (tool) => tool === 'zenity',
         '/tmp/icon.png',
     )
@@ -582,15 +829,15 @@ test('a Linux desktop asks with zenity or kdialog, or not at all — 44.64, 44.8
         '<b>&lt;i&gt;a.example&lt;/i&gt; asks</b>\n\nb &amp; c',
     )
     expect(
-        linuxQuestion(asked, false, (tool) => tool === 'zenity'),
+        linuxQuestion(asked, buttonsOf(false), (tool) => tool === 'zenity'),
     ).not.toContain('--extra-button')
-    expect(linuxQuestion(asked, true, (tool) => tool === 'kdialog')).toContain(
-        '--yesnocancel',
-    )
-    expect(linuxQuestion(asked, false, (tool) => tool === 'kdialog')).toContain(
-        '--yesno',
-    )
-    expect(linuxQuestion(asked, true, () => false)).toBeUndefined()
+    expect(
+        linuxQuestion(asked, buttonsOf(true), (tool) => tool === 'kdialog'),
+    ).toContain('--yesnocancel')
+    expect(
+        linuxQuestion(asked, buttonsOf(false), (tool) => tool === 'kdialog'),
+    ).toContain('--yesno')
+    expect(linuxQuestion(asked, buttonsOf(true), () => false)).toBeUndefined()
 })
 
 // 44.86 — EACH BUTTON ANSWERS WHAT IT SAYS, whatever order they are laid in: Allow first, Only Site

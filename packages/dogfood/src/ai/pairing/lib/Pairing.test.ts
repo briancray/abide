@@ -39,6 +39,8 @@ function answered(status: Record<string, unknown>) {
 
 const UNPAIRED = {
     paired: false,
+    agent: undefined,
+    canChange: false,
     missing: [],
     command: 'bunx @abide/bridge http://docs.invalid one',
     link: 'abide-bridge://pair?code=one',
@@ -64,11 +66,16 @@ test('unpaired: the command and the click, and no chat yet', async () => {
     expect(document.querySelector('textarea')).toBeNull()
 })
 
-test('paired: the chat, and the tools it cannot use', async () => {
-    answered({ ...UNPAIRED, paired: true, missing: ['WebSearch'] })
+test('paired: the agent by name, the chat, and the tools it cannot use', async () => {
+    answered({
+        ...UNPAIRED,
+        paired: true,
+        agent: 'codex',
+        missing: ['WebSearch'],
+    })
     using _chat = await mount(ChatOncePaired({}))
     await settled()
-    expect(text()).toContain('Claude Code here cannot use WebSearch.')
+    expect(text()).toContain('Connected to Codex. It cannot use WebSearch.')
     expect(document.querySelector('textarea')).not.toBeNull()
 })
 
@@ -87,7 +94,7 @@ test('a connection that takes too long offers to try again, and trying again ask
     expect(text()).toBe('connecting')
     jest.advanceTimersByTime(5000)
     flushSync()
-    expect(text()).toBe('Still connecting to Claude Code. Try again')
+    expect(text()).toBe('Still connecting to your agent. Try again')
     const before = asked
     document.querySelector('button')?.click()
     flushSync()

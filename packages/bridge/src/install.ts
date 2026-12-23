@@ -127,7 +127,7 @@ function appletSource(bun: string, directory: string): string {
 end open location
 
 on run
-\tdisplay dialog "${APP_NAME} opens the pairing links abide sites show, so your Claude Code can be their assistant. There is nothing to do here." buttons {"OK"} default button "OK" with title "${APP_NAME}"
+\tdisplay dialog "${APP_NAME} opens the pairing links abide sites show, so an agent on this Mac can be their assistant. There is nothing to do here." buttons {"OK"} default button "OK" with title "${APP_NAME}"
 end run
 `
 }
@@ -215,7 +215,7 @@ async function installMac(
         [
             'NSLocalNetworkUsageDescription',
             '-string',
-            'Pairs your Claude Code with sites on your local network.',
+            'Pairs an agent on this Mac with sites on your local network.',
         ],
         [
             'CFBundleURLTypes',

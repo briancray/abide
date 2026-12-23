@@ -1773,7 +1773,7 @@ html:has(> body > .site)::view-transition-new(root) {
 
     /* The pairing in `Ask.abide`, styled by what it writes: `pairing`'s step on the root and a
        `data-pairing` on each piece. Until paired, the command and its buttons sit as one row under
-       the message; paired, it is the conversation, with Reconnect as quiet as the header's buttons. */
+       the message; paired, it is the conversation, with Reconnect and Change agent as quiet as the header's buttons. */
     .pairing {
         @apply flex flex-wrap items-center gap-snug;
     }
@@ -1786,8 +1786,20 @@ html:has(> body > .site)::view-transition-new(root) {
         @apply min-h-0 flex-1 flex-col flex-nowrap items-stretch gap-section;
     }
 
-    .pairing[data-step="paired"] > [data-pairing="pair"] {
-        @apply self-end border-0 bg-transparent px-2 py-1 text-chrome text-muted shadow-none hover:text-ink;
+    .pairing > [data-pairing="outdated"] {
+        @apply flex flex-wrap items-center gap-snug;
+    }
+
+    .pairing > [data-pairing="outdated"] > p {
+        @apply basis-full;
+    }
+
+    .pairing > [data-pairing="again"] {
+        @apply flex self-end;
+    }
+
+    .pairing > [data-pairing="again"] > button {
+        @apply border-0 bg-transparent px-2 py-1 text-chrome text-muted shadow-none hover:text-ink;
     }
 
     /* `Conversation.abide`, styled by what `chat`'s parts write. The question is the visitor's

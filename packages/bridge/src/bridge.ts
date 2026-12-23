@@ -1,11 +1,13 @@
-// THE BRIDGE: this machine's Claude Code, lent to one browser on one abide site. It dials OUT — a page
+// THE BRIDGE: an agent of this machine, lent to one browser on one abide site. It dials OUT — a page
 // cannot reach a process on its own machine from https — and holds a server-sent stream open to the
 // site, which sends it turns; what it reports goes back as posts. A turn's tools are relayed, as
 // `serveTurns` says: no credential of the person at the page reaches this machine, and none of this
 // machine's reaches the site.
 
+import type { Agent } from './agent.ts'
+import { AGENTS } from './AGENTS.ts'
 import { BRIDGE_PATH } from './BRIDGE_PATH.ts'
-import { grantFor, withheldNotices } from './grant.ts'
+import { grantFor, withheld, withheldNotices } from './grant.ts'
 import { HEARTBEAT_MILLISECONDS } from './HEARTBEAT_MILLISECONDS.ts'
 import { messageOf } from './messageOf.ts'
 import { siteOf } from './pairingLink.ts'
@@ -34,9 +36,12 @@ type Report = TurnReport | { type: 'missing'; tools: string[] }
 export async function bridge(options: {
     site: string
     code: string
-    claude: string
-    claudeArgs?: string[]
-    /** Everything `claude` has is the site's to use, prompts asked of its page. 44.82. */
+    agent: Agent
+    /** Started by a link's handler that can ask the visitor to pick another agent. 44.138. */
+    fromLink?: boolean
+    /** The visitor's options after `--`. */
+    args?: string[]
+    /** Everything the agent has is the site's to use, prompts asked of its page. 44.82. */
     full?: boolean
     replyMilliseconds?: number
     silenceMilliseconds?: number
@@ -44,10 +49,11 @@ export async function bridge(options: {
     const site = siteOf(new URL(options.site))
     const tls = siteTls()
     // WHAT IS SAID IS READ AS A NOTIFICATION, where a link opened the bridge (`opened.ts`): one short
-    // sentence naming the site by its host. The detail goes to Claude Code, in the failure it is answered.
+    // sentence naming the site by its host. The detail goes to the agent, in the failure it is answered.
     const host = new URL(site).host
     const say = (line: string): void => console.error(line)
     const full = options.full ?? false
+    const { label } = AGENTS[options.agent.name]
     const silenceMilliseconds =
         options.silenceMilliseconds ?? SILENCE_MILLISECONDS
     // What cuts the stream being read, where it went silent.
@@ -63,10 +69,10 @@ export async function bridge(options: {
             tls,
         })
     }
-    // 44.96 — `calls` says, as it pairs, that this bridge makes a call of one tool with no model,
-    // and `connects` that it keeps a server open for a connection's (44.112).
+    // 44.134 — `agent` names what it runs, and `changes` that its link can ask for another (44.138).
+    // 44.96 — `calls` says, as it pairs, that this bridge makes a call of one tool with no model, and `connects` that it keeps a server open for a connection's (44.112).
     let stream = await dial(
-        `?code=${encodeURIComponent(options.code)}&calls=1&connects=1`,
+        `?code=${encodeURIComponent(options.code)}&agent=${options.agent.name}&calls=1&connects=1${options.fromLink === true ? '&changes=1' : ''}`,
         {},
     )
     if (!stream.ok || stream.body === null)
@@ -101,11 +107,11 @@ export async function bridge(options: {
             })
             if (!posted.ok) {
                 failure = `${site} refused a report (${posted.status}): ${await posted.text()}`
-                notice = `${host} didn’t take Claude Code’s reply (${posted.status}), so it stopped.`
+                notice = `${host} didn’t take ${label}’s reply (${posted.status}), so it stopped.`
             } else await posted.body?.cancel()
         } catch (thrown) {
             failure = `${site} could not be reached: ${messageOf(thrown)}`
-            notice = `Can’t reach ${host}, so Claude Code stopped its reply.`
+            notice = `Can’t reach ${host}, so ${label} stopped its reply.`
         }
         if (failure === undefined) {
             if (link === 'failing') link = 'up'
@@ -151,22 +157,24 @@ export async function bridge(options: {
     const reportMissing = async (): Promise<void> => {
         const { grant } = await grantFor(
             pairingAsked,
-            options.claudeArgs ?? [],
+            options.args ?? [],
             full,
+            options.agent.name,
             sayOnce,
         )
-        const missing = [...grant.ungranted, ...grant.unserved]
+        const missing = withheld(grant)
         const key = missing.join(',')
         if (key === reported) return
         reported = key
-        for (const notice of withheldNotices(grant)) sayOnce(notice)
+        for (const notice of withheldNotices(grant, options.agent.name))
+            sayOnce(notice)
         report({ type: 'missing', tools: missing })
     }
 
     const core = serveTurns({
         site,
-        claude: options.claude,
-        claudeArgs: () => options.claudeArgs ?? [],
+        agent: () => options.agent,
+        args: () => options.args ?? [],
         full,
         report,
         say: sayOnce,
@@ -254,8 +262,8 @@ export async function bridge(options: {
                         pairingAsked = frame.tools ?? []
                         say(
                             full
-                                ? `Connected to ${host}, which can use everything your Claude Code can. Close the page to disconnect.`
-                                : `Connected to ${host}. Close the page to disconnect.`,
+                                ? `Connected ${label} to ${host}, which can use everything your ${label} can. Close the page to disconnect.`
+                                : `Connected ${label} to ${host}. Close the page to disconnect.`,
                         )
                         void reportMissing()
                     } else if (frame.type === 'bye') {

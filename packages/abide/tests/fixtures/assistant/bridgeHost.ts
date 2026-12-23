@@ -14,7 +14,7 @@ const [site, code, claude, reply, silence] = process.argv.slice(2) as [
 await bridge({
     site,
     code,
-    claude,
+    agent: { name: 'claudeCode', command: claude },
     replyMilliseconds: Number(reply),
     ...(silence === undefined ? {} : { silenceMilliseconds: Number(silence) }),
 })

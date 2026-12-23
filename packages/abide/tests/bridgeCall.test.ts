@@ -1,4 +1,4 @@
-// 44.93-44.98 — `provider.claudeCode.callTool` over a served app, through a real `abide-bridge` paired
+// 44.93-44.98 — `provider.bridge.callTool` over a served app, through a real `abide-bridge` paired
 // with it: one MCP tool of the visitor's machine called with no Claude Code run, on a server the
 // bridge starts for that call alone (`fixtures/assistant/fakeMcpServer.ts`), and only where the
 // visitor's own options give the site the tool and approve it.
@@ -23,9 +23,9 @@ const HANDLERS = `import { provider, rpc } from '@abide/abide/server'
 
 const HIDDEN = { publish: { mcp: false } }
 
-export const command = rpc(() => (async (o) => { for await (const status of provider.claudeCode.bridge(o)) return status })(), HIDDEN)
+export const command = rpc(() => (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })(), HIDDEN)
 
-export const call = rpc.POST(({ tool, input }: { tool: string; input: unknown }) => provider.claudeCode.callTool(tool, input), { ...HIDDEN })
+export const call = rpc.POST(({ tool, input }: { tool: string; input: unknown }) => provider.bridge.callTool(tool, input), { ...HIDDEN })
 `
 
 let base = ''
@@ -473,7 +473,7 @@ test('a call to a bridge that never said it makes calls is sent as a turn — 44
         }
         expect(sent?.type).toBe('turn')
         expect(sent?.config).toEqual({
-            model: 'haiku',
+            claudeCode: { model: 'haiku' },
             effort: 'low',
             tools: ['mcp__calendar__meetings'],
         })

@@ -1,13 +1,14 @@
-// 44.13 — THE CLAUDE CODE ON THE VISITOR'S OWN MACHINE AS A `Provider`, reached through the bridge they
-// paired (`bridgeRelay.ts`), or in the native app's window, through its own (44.77). Claude Code runs its own loop there; what this side does is hand it the
+// 44.13 — THE AGENT ON THE VISITOR'S OWN MACHINE AS A `Provider` — Claude Code, Codex or Antigravity,
+// whichever they paired — reached through the bridge they
+// paired (`bridgeRelay.ts`), or in the native app's window, through its own (44.77). It runs its own loop there; what this side does is hand it the
 // turn and answer the MCP requests it makes from the `Toolbox` — in this request's scope, as this
 // asker (44.7) — so its tools are the site's and nothing of the visitor's machine is one.
 //
-// CONFIGURED BY CLAUDE CODE'S OWN OPTION NAMES, which the bridge lays on as their flags, and only the ones
-// that shape the answer. What would give a site power over the visitor's machine — permissions,
+// THE VISITOR PICKS THE AGENT, so a site sets what every one of them reads, and under an agent's name what
+// it alone does — and only options that shape the answer. What would give a site power over the visitor's machine — permissions,
 // directory, settings, an MCP server — is not an option here at all, and its `tools`, built-in or of
 // the visitor's own MCP servers, are a request the visitor grants or does not: the bridge decides
-// (44.15, 44.16, 44.29, 44.82). What auto mode would ask the visitor is a `permission` event, which the
+// (44.15, 44.16, 44.29, 44.82). What the agent would ask the visitor is a `permission` event, which the
 // page answers through `permit` (44.81, 44.83).
 //
 // 44.93 — ONE TOOL OF THE VISITOR'S MACHINE CAN BE CALLED WITH NO MODEL, through `callTool`: the bridge
@@ -72,44 +73,64 @@ import {
 import { shellQuoted } from './shellQuoted.ts'
 
 /**
- * The Claude Code options a site may set for a turn, and the tools of the visitor's machine it asks
- * for: built-in by name, or of the visitor's own MCP servers as `mcp__<server>__<tool>`.
+ * What a site sets for a turn on the visitor's own agent, whichever that is, and the tools of the
+ * visitor's machine it asks for: built-in by name, or of the visitor's own MCP servers as
+ * `mcp__<server>__<tool>`. What one agent alone reads is under its name, and the others never see it.
  */
-export type ClaudeCodeConfig = {
-    /** The model that answers, laid on as `--model`. The visitor's Claude Code default where none is given. */
-    model?: string | undefined
-    /** The model used where `model` is overloaded, laid on as `--fallback-model`. */
-    fallbackModel?: string | undefined
-    /** A system prompt in place of Claude Code's own, laid on as `--system-prompt`. */
+export type BridgeConfig = {
+    /** A system prompt in place of the agent's own. */
     systemPrompt?: string | undefined
-    /** Words added after Claude Code's system prompt, laid on as `--append-system-prompt`. */
+    /** Words added after the system prompt. */
     appendSystemPrompt?: string | undefined
-    /** How hard the model thinks, laid on as `--effort`. */
+    /** How hard the model thinks: the hardest it offers that is no harder than this. */
     effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | undefined
-    /** The most a turn may spend, in US dollars, laid on as `--max-budget-usd`. A run with a budget is never kept between turns (44.122). */
-    maxBudgetUsd?: number | undefined
-    /** Beta headers the API is sent, laid on comma-joined as `--betas`. */
-    betas?: string[] | undefined
-    /** Tools the model may not call, laid on comma-joined as `--disallowedTools`. */
-    disallowedTools?: string[] | undefined
     /** 44.29 — the tools of the visitor's machine the turn asks for, built-in by name or `mcp__<server>__<tool>`; one is available only where the visitor's own `--tools` grants it too. None by default. */
     tools?: string[] | undefined
+    /** What Claude Code alone reads. */
+    claudeCode?:
+        | {
+              /** The model that answers, laid on as `--model`. The visitor's default where none is given. */
+              model?: string | undefined
+              /** The model used where `model` is overloaded, laid on as `--fallback-model`. */
+              fallbackModel?: string | undefined
+              /** The most a turn may spend, in US dollars, laid on as `--max-budget-usd`. A run with a budget is never kept between turns (44.122). */
+              maxBudgetUsd?: number | undefined
+              /** Beta headers the API is sent, laid on comma-joined as `--betas`. */
+              betas?: string[] | undefined
+              /** Tools the model may not call, laid on comma-joined as `--disallowedTools`. */
+              disallowedTools?: string[] | undefined
+          }
+        | undefined
+    /** What Codex alone reads. */
+    codex?:
+        | {
+              /** The model that answers. The visitor's default where none is given. */
+              model?: string | undefined
+          }
+        | undefined
+    /** What Antigravity alone reads. */
+    antigravity?:
+        | {
+              /** The model that answers. The visitor's default where none is given. */
+              model?: string | undefined
+          }
+        | undefined
 }
 
 /**
  * The tools a pairing command grants, as the visitor would after its `--` (44.32), whether it asks for
- * everything the visitor's Claude Code has, as their `--full` (44.85), and the app's note on why, which
+ * everything the visitor's agent has, as their `--full` (44.85), and the app's note on why, which
  * the question a link asks shows as its own words (44.91).
  */
-type PairingOptions = Pick<ClaudeCodeConfig, 'tools'> & {
-    /** 44.85 — asks for everything the visitor's Claude Code has, as their `--full` grants it. */
+type PairingOptions = Pick<BridgeConfig, 'tools'> & {
+    /** 44.85 — asks for everything the visitor's agent has, as their `--full` grants it. */
     full?: boolean | undefined
     /** 44.91 — the app's note on why, shown in the question the pairing link asks. */
     note?: string | undefined
 }
 
-/** The visitor's own Claude Code, reached through the bridge paired to their browser. */
-function claudeCodeProvider(config: ClaudeCodeConfig = {}): Provider {
+/** The visitor's own agent, reached through the bridge paired to their browser. */
+function bridgeProvider(config: BridgeConfig = {}): Provider {
     return {
         async *run(messages, tools, limits) {
             yield* turnOf(asker(), messages, tools, limits, config, undefined)
@@ -117,13 +138,13 @@ function claudeCodeProvider(config: ClaudeCodeConfig = {}): Provider {
     }
 }
 
-/** A turn answering `messages` on the Claude Code `asking` reaches, of `chat` where one is open. */
+/** A turn answering `messages` on the agent `asking` reaches, of `chat` where one is open. */
 async function* turnOf(
     asking: Asker,
     messages: Parameters<Provider['run']>[0],
     tools: Toolbox,
     { maxTurns, signal }: Parameters<Provider['run']>[2],
-    config: ClaudeCodeConfig,
+    config: BridgeConfig,
     chat: OpenChat | undefined,
 ): AsyncGenerator<ProviderEvent> {
     // 44.103 — refused before the bridge is asked, rather than answered by Claude Code's 400.
@@ -132,7 +153,7 @@ async function* turnOf(
             if (!cachedAnHour(piece))
                 throw refuse(
                     400,
-                    `A ${piece.type} in the transcript is cached for five minutes, and Claude Code caches for an hour after it — name ttl: '1h'. RULEBOOK 44.103.`,
+                    `A ${piece.type} in the transcript is cached for five minutes, and Claude Code, which may answer it, caches for an hour after it — name ttl: '1h'. RULEBOOK 44.103.`,
                 )
     yield* runTurn({
         ...asking,
@@ -150,14 +171,14 @@ async function* turnOf(
 }
 
 /**
- * The visitor's own Claude Code as a provider, kept running between the turns of one conversation, so
+ * The visitor's own agent as a provider, kept running between the turns of one conversation, so
  * each after the first starts no process: until it is disposed, its life its holder's and no
  * request's. 44.117.
  *
  * A turn it cannot take — another conversation's, an edited transcript's, one asked while it answers —
- * is run as `provider.claudeCode`'s is, so sharing one is never wrong, and only slower.
+ * is run as `provider.bridge`'s is, so sharing one is never wrong, and only slower.
  */
-function open(config: ClaudeCodeConfig = {}): Provider & AsyncDisposable {
+function open(config: BridgeConfig = {}): Provider & AsyncDisposable {
     const chat: OpenChat = {
         id: randomToken(9, 'base64url'),
         key: '',
@@ -165,7 +186,7 @@ function open(config: ClaudeCodeConfig = {}): Provider & AsyncDisposable {
         turn: '',
         continuing: undefined,
     }
-    // What its Claude Code holds, as a page sends it back, and the turn that left it so.
+    // What its agent holds, as a page sends it back, and the turn that left it so.
     let holds: { turn: string; transcript: unknown } | undefined
     let busy = false
     let closed = false
@@ -173,7 +194,7 @@ function open(config: ClaudeCodeConfig = {}): Provider & AsyncDisposable {
         async *run(messages, tools, limits) {
             if (closed)
                 throw new Error(
-                    'abide: a provider.claudeCode.open was asked to run after it was disposed. RULEBOOK 44.117.',
+                    'abide: a provider.bridge.open was asked to run after it was disposed. RULEBOOK 44.117.',
                 )
             const asking = asker()
             // 44.119 — one answering already takes no other.
@@ -290,9 +311,9 @@ function cachedAnHour(piece: AssistantContent): boolean {
 const HANDED_ON = new Set(['image', 'document', 'search_result'])
 
 /**
- * The transcript as the one message Claude Code is sent, as Messages API blocks: earlier turns folded
+ * The transcript as the one message the agent is sent, as Messages API blocks: earlier turns folded
  * above the last, each image in its place, and each tool call and what it answered written out in
- * words, since a call this Claude Code did not make is none it can be handed as one. 44.5.
+ * words, since a call this agent did not make is none it can be handed as one. 44.5.
  */
 function foldedContent(
     messages: (AssistantMessage & { content: AssistantContent[] })[],
@@ -357,7 +378,7 @@ function askingCaller(): string {
     if (caller === undefined)
         throw refuse(
             400,
-            'A Claude Code bridge pairs with a browser, and this request carries none: it has to come from a page.',
+            'A bridge pairs with a browser, and this request carries none: it has to come from a page.',
         )
     return caller
 }
@@ -376,6 +397,8 @@ function commandFor(
         site,
         code,
         version: bridgePackage.version,
+        // 44.136 — this release runs each agent, which a handler cannot tell of an earlier one.
+        agents: '1',
     })
     if (granted !== undefined) query.set('tools', granted)
     if (full === true) query.set('full', '1')
@@ -407,10 +430,16 @@ function afterDashes(words: readonly string[]): string {
  * unpaired again if it goes — following whoever signs in at the browser since — each status with the
  * command to run and the link to open. 44.20, 44.34, 44.59, 44.60.
  */
-async function* bridge(
+async function* pairing(
     options: PairingOptions = {},
 ): AsyncGenerator<BridgeStatus> {
-    for await (const { paired, code, missing } of pairingStatus(
+    for await (const {
+        paired,
+        agent,
+        canChange,
+        code,
+        missing,
+    } of pairingStatus(
         askingCaller(),
         signedInAs(),
         options.tools ?? [],
@@ -418,7 +447,13 @@ async function* bridge(
         request().signal,
         fromNativeWindow(),
     ))
-        yield { paired, missing, ...commandFor(code, options) }
+        yield {
+            paired,
+            agent,
+            canChange,
+            missing,
+            ...commandFor(code, options),
+        }
 }
 
 /**
@@ -565,7 +600,11 @@ async function calledByTurn(
                 text: `Call the tool ${tool} once, with exactly this input, and do nothing else.\n\n${JSON.stringify(input ?? {})}`,
             },
         ],
-        config: { model: 'haiku', effort: 'low', tools: [tool] },
+        config: {
+            claudeCode: { model: 'haiku' },
+            effort: 'low',
+            tools: [tool],
+        },
         maxTurns: 2,
         answer: () => Promise.resolve(mcpFailure(-32601, 'no tools')),
         signal,
@@ -592,7 +631,7 @@ async function calledByTurn(
     }
     throw refuse(
         502,
-        `The call failed: the bridge could not reach ${tool}, and Claude Code did not call it.`,
+        `The call failed: the bridge could not reach ${tool}, and the agent did not call it.`,
     )
 }
 
@@ -613,18 +652,18 @@ function mcpContentOf(
     return pieces
 }
 
-/** The visitor's own Claude Code as a provider, with the pairing that reaches it. */
-export const claudeCode: typeof claudeCodeProvider & {
-    bridge: typeof bridge
+/** The visitor's own agent as a provider, with the pairing that reaches it. */
+export const bridge: typeof bridgeProvider & {
     callTool: typeof callTool
     connect: typeof connect
     open: typeof open
+    pairing: typeof pairing
     permit: typeof permit
-} = Object.assign(claudeCodeProvider, {
-    bridge,
+} = Object.assign(bridgeProvider, {
     callTool,
     connect,
     open,
+    pairing,
     permit,
 })
 
@@ -640,7 +679,7 @@ export const claudeCode: typeof claudeCodeProvider & {
 const pairingHandler = rpc((): BridgeStatus | Promise<BridgeStatus> => {
     const tools = listSetting('ABIDE_BRIDGE_TOOLS')
     const noted = config.peek()?.ABIDE_BRIDGE_NOTE
-    const { paired, code, missing } = pairingNow(
+    const { paired, agent, canChange, code, missing } = pairingNow(
         askingCaller(),
         signedInAs(),
         tools,
@@ -653,6 +692,8 @@ const pairingHandler = rpc((): BridgeStatus | Promise<BridgeStatus> => {
     })
     const status = (found: string[]): BridgeStatus => ({
         paired,
+        agent,
+        canChange,
         missing: found,
         ...command,
     })

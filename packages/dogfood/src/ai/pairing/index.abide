@@ -21,7 +21,9 @@ import retryWhenSlow from './lib/RetryWhenSlow.abide' with { type: 'text' }
         },
         {
             path: 'packages/dogfood/src/ai/pairing/lib/Pairing.test.ts',
-            from: ["test('paired: the chat, and the tools it cannot use'"],
+            from: [
+                "test('paired: the agent by name, the chat, and the tools it cannot use'",
+            ],
         },
         {
             path: 'packages/dogfood/src/ai/pairing/lib/Pairing.test.ts',
@@ -44,6 +46,12 @@ import retryWhenSlow from './lib/RetryWhenSlow.abide' with { type: 'text' }
         {
             path: 'packages/abide/tests/pairing.test.ts',
             from: [
+                "test('change opens the link asking which agent again — 44.131'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/pairing.test.ts',
+            from: [
                 "test('copyInstall copies the install command and holds copied — 44.72'",
             ],
         },
@@ -55,8 +63,9 @@ import retryWhenSlow from './lib/RetryWhenSlow.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Pair the visitor's Claude Code with a click">
-        <p><code>start</code> opens the pairing link, and <code>status</code> follows the pairing
+    <Section level={3} title="Pair the visitor's own agent with a click">
+        <p>The agent is whichever the visitor has: Claude Code, Codex or Antigravity.
+            <code>start</code> opens the pairing link, and <code>status</code> follows the pairing
             as it changes. <code>step</code> is where it stands, one arm of the page per step:
             <code>connecting</code>, <code>slow</code>, <code>offline</code>,
             <code>unavailable</code>, <code>click</code>, <code>waiting</code>,
@@ -81,11 +90,16 @@ import retryWhenSlow from './lib/RetryWhenSlow.abide' with { type: 'text' }
         `} />
     </Section>
 
-    <Section level={3} title="Show the chat once the visitor's Claude Code is paired">
+    <Section level={3} title="Show the chat once the visitor's agent is paired">
         <p>Render the conversation in the <code>paired</code> arm, and a Reconnect calling
-            <code>start</code> beside it. <code>status.missing</code> names the tools the visitor's
-            Claude Code cannot use here.</p>
+            <code>start</code> beside it. <code>status.agent</code> is the agent that answers, and
+            <code>status.missing</code> names the tools it cannot use here. A visitor with several
+            agents installed picked one on their own machine, and <code>change</code> asks them
+            again.</p>
         <Example code={chatOncePaired}><ChatOncePaired /></Example>
+        <p>A visitor who installed the bridge before it knew several agents is never asked.
+            <code>status.canChange</code> is <code>false</code> for them, so show
+            <code>status.install</code>, which updates it.</p>
     </Section>
 
     <Section level={3} title="Offer a retry when connecting takes too long">

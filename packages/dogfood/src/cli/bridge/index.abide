@@ -16,24 +16,44 @@ import Terminal from '#src/lib/Terminal.abide'
         },
         {
             path: 'packages/bridge/tests/bridgeLink.test.ts',
+            from: [
+                "test('the visitor picks an agent once, and is asked anew for another",
+            ],
+        },
+        {
+            path: 'packages/bridge/tests/bridgeLink.test.ts',
             from: ["test('a site is allowed per holder, and forgotten"],
         },
     ]}
 >
-    <Section level={3} title="Pair your Claude Code with the site you are on">
+    <Section level={3} title="Pair your own agent with the site you are on">
         <p>Run the command the site shows, which names the bridge release the site was built
-            with. Your Claude Code answers the site's assistant in an empty directory, with only
-            the tools the site asked for.</p>
+            with. Claude Code, Codex or Antigravity answers the site's assistant in an empty
+            directory, with only the tools the site asked for.</p>
         <Code code={`bunx @abide/bridge https://app.example kV3x9QpL2mZt8aRw`} />
     </Section>
 
+    <Section level={3} title="Pick which of your agents a site gets">
+        <p>With several installed, the bridge asks. <code>--agent</code> picks without asking:
+            <code>claude</code>, <code>codex</code> or <code>antigravity</code>, with
+            <code>=</code> and a path where it is not on yours.</p>
+        <Code code={`
+            bunx @abide/bridge https://app.example kV3x9QpL2mZt8aRw --agent codex
+            bunx @abide/bridge https://app.example kV3x9QpL2mZt8aRw \\
+              --agent claude=~/.local/bin/claude
+        `} />
+        <p>A pairing link asks the same question the first time a site opens one, and keeps your
+            answer for that site.</p>
+    </Section>
+
     <Section level={3} title="Run Claude Code with your own options and variables">
-        <p><code>--claude</code> names the executable where <code>claude</code> is not on your
-            path, each <code>--env</code> sets a variable, and what follows <code>--</code> is laid
-            over the site's options.</p>
+        <p>Each <code>--env</code> sets a variable, and what follows <code>--</code> is laid
+            over the site's options. Codex and Antigravity take <code>--tools</code>,
+            <code>--allowedTools</code>, <code>--disallowedTools</code> and
+            <code>--mcp-config</code> there, and no other.</p>
         <Code code={`
             bunx @abide/bridge https://app.example kV3x9QpL2mZt8aRw \\
-              --claude ~/.local/bin/claude --env ANTHROPIC_BASE_URL=$PROXY \\
+              --env ANTHROPIC_BASE_URL=$PROXY \\
               -- --model sonnet
         `} />
         <p>The bridge's usage, which it prints where a site or its code is missing, run when

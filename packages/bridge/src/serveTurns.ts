@@ -1,13 +1,15 @@
-// WHAT A BRIDGE DOES WITH WHAT A SITE SENDS IT, apart from how it is sent: each turn run with this
-// machine's Claude Code, each MCP request and permission prompt it makes reported for the site to
+// WHAT A BRIDGE DOES WITH WHAT A SITE SENDS IT, apart from how it is sent: each turn run with an
+// agent of this machine, each MCP request and permission prompt it makes reported for the site to
 // answer, and each reply handed back to it — and each call of one MCP tool, made with no model (44.93). `bridge.ts` carries it over a server-sent stream and posts; the native app's own
 // bridge (44.77) carries it in its own process — one core, so a frame either learns is one both learn.
 
 import type { ProviderEvent, ToolAnswer } from '@abide/abide/server'
 
+import type { Agent, TurnRequest } from './agent.ts'
 import { chats } from './chats.ts'
-import { claudeTurn, launchOf, type TurnRequest } from './claudeTurn.ts'
+import { checkSiteConfig } from './checkSiteConfig.ts'
 import { connections } from './connections.ts'
+import { DRIVERS, runTurn } from './drivers.ts'
 import { callGrant, PERMISSION_SERVER, QUESTION_TOOL } from './grant.ts'
 import { messageOf } from './messageOf.ts'
 import { openServer } from './openServer.ts'
@@ -148,17 +150,16 @@ function permissionServer(method: string, params: unknown): unknown {
 /**
  * Serves the turns `site` sends, reporting each through `report`.
  *
- * `claudeArgs` answers what each turn runs `claude` with after the protocol's own flags — the visitor's,
- * or for the native app's own bridge, the app's `onPairing` arguments in the turn's request (44.78) —
+ * `agent` answers which agent a turn runs, and `args` what the visitor gave it after `--` — or for the native app's own bridge, the app's `onPairing` arguments in the turn's request (44.78) —
  * and what each call is granted by (44.94).
- * `full` gives a turn everything `claude` has, as the visitor running the native app has (44.78,
- * 44.82); otherwise the visitor's `--tools` in `claudeArgs` narrows what a turn asks for (44.29).
+ * `full` gives a turn everything the agent has, as the visitor running the native app has (44.78,
+ * 44.82); otherwise the visitor's `--tools` in `args` narrows what a turn asks for (44.29).
  * `beforeTurn` runs ahead of each turn and call.
  */
 export function serveTurns(options: {
     site: string
-    claude: string
-    claudeArgs: (asked: { id: string }) => readonly string[]
+    agent: (asked: { id: string }) => Agent
+    args: (asked: { id: string }) => readonly string[]
     full: boolean
     report: (report: TurnReport) => void
     say: (line: string) => void
@@ -346,22 +347,26 @@ export function serveTurns(options: {
         served(
             turn.id,
             async (signal) => {
-                const claude = {
-                    claude: options.claude,
-                    claudeArgs: [...options.claudeArgs(turn)],
+                const agent = {
+                    agent: options.agent(turn),
+                    args: [...options.args(turn)],
                     full: options.full,
                     say: options.say,
                 }
-                const launch = await launchOf(turn, claude)
+                checkSiteConfig(turn.config)
+                const launch = await DRIVERS[agent.agent.name].launchOf(
+                    turn,
+                    agent,
+                )
                 const said = (event: ProviderEvent): void =>
                     report({ type: 'event', turn: turn.id, event })
                 // 44.117 — on the Claude Code its chat keeps open, or one of its own.
                 if (turn.chat === undefined)
-                    await claudeTurn(
+                    await runTurn(
                         turn,
                         launch,
                         mcpUrl(turn.id),
-                        claude,
+                        agent,
                         signal,
                         said,
                     )
@@ -370,7 +375,7 @@ export function serveTurns(options: {
                         turn,
                         turn.chat,
                         launch,
-                        claude,
+                        agent,
                         signal,
                         said,
                     )
@@ -390,8 +395,9 @@ export function serveTurns(options: {
         served(asked.id, async (signal) => {
             const granted = await callGrant(
                 asked.name,
-                options.claudeArgs(asked),
+                options.args(asked),
                 options.full,
+                options.agent(asked).name,
             )
             if (granted.refused !== undefined) {
                 options.say(granted.refused)

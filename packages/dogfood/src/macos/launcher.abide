@@ -1,6 +1,6 @@
 <script server>
 // THE DOCS AS A NATIVE APP (`bun run --filter abide-docs bundle`): served in the app's own process,
-// so every page and every example works with no network, and paired with this machine's Claude Code
+// so every page and every example works with no network, and paired with this machine's own agent
 // (44.77), so the prompt answers with no pairing step. A window drawn under its titlebar, which the
 // site bar stands in for (`SiteBar.abide`), and a menu bar extra whose panel is the prompt alone.
 import { onLauncher } from '@abide/abide/server'

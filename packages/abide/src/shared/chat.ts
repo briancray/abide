@@ -40,7 +40,7 @@ type Thinking = Extract<
     { type: 'thinking' | 'redacted_thinking' }
 >
 
-/** A permission prompt Claude Code asks the page, and the visitor's answer, `undefined` while it waits. */
+/** A permission prompt the visitor's agent asks the page, and the visitor's answer, `undefined` while it waits. */
 export type ChatPermission = {
     id: string
     name: string
@@ -58,7 +58,7 @@ export type ChatOptions = {
         options: { signal: AbortSignal },
     ) => AsyncIterable<AssistantEvent>
     /**
-     * Answers a `permission` prompt: the app's handler calling `provider.claudeCode.permit`. Without
+     * Answers a `permission` prompt: the app's handler calling `provider.bridge.permit`. Without
      * it a prompt's buttons are disabled. `answers` is there where `reply` answered a question.
      */
     permit?:

@@ -320,7 +320,7 @@ export async function handedSeal(): Promise<string | undefined> {
  * synchronously, off the cookie, so the pairing command stays a plain call.
  */
 export function signedInAs(): string {
-    return identityOf(openedSeal(within('provider.claudeCode')))
+    return identityOf(openedSeal(within('provider.bridge')))
 }
 
 /**
