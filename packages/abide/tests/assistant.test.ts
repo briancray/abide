@@ -1115,7 +1115,7 @@ test('a question runs with the answers the page gave it, and no other tool takes
     const command = await answering('permission, who am I?')
     expect(command.statuses).toEqual([400, 204])
     expect(command.said).toContain('"updatedInput":{"command":"ls"}}')
-}, 30_000)
+})
 
 // 44.128 — A CLAUDE CODE WITH NO AUTO MODE SAYS TO UPDATE IT, and runs where the visitor named a mode it
 // has. THE REVERTS: drop `lacksAutoMode`, and the turn fails with the flag's own error; lay `auto` on
@@ -1133,7 +1133,7 @@ test('a Claude Code too old for auto mode fails saying to update it, and runs in
     )
     const told = await events(await ask('fallback', 'code', 'who am I?'))
     expect(told.at(-1)).toMatchObject({ type: 'message_stop' })
-}, 30_000)
+})
 
 // 44.82 — A BRIDGE RUN `--full` GIVES A TURN EVERYTHING `claude` HAS: no `--tools`, no setting source
 // and no MCP server taken away, the visitor's own options passed as they gave them, whatever the site

@@ -7,7 +7,8 @@
     ],
     "scripts": {
         "typecheck": "bun check -p packages/abide && bun check -p packages/harness && bun run --cwd packages/dogfood check && bun check -p packages/bridge && bun check -p tsconfig.scripts.json",
-        "test": "bun run build && bun test packages/abide/tests packages/harness/tests packages/bridge/tests packages/dogfood/tests --parallel --timings=test-timings.json",
+        "test": "bun run build && bun test packages/abide/tests packages/harness/tests packages/bridge/tests packages/dogfood/tests --parallel --timings=test-timings.json --path-ignore-patterns='**/*.native.test.ts' --path-ignore-patterns='editors/**'",
+        "test:native": "bun test .native.test.ts --parallel --timings=test-timings.json",
         "test:timings": "bun run build && bun test packages/abide/tests packages/harness/tests packages/bridge/tests packages/dogfood/tests --parallel --timings=test-timings.json --update-timings",
         "test:serial": "bun run build && bun test packages/abide/tests packages/harness/tests packages/bridge/tests packages/dogfood/tests --isolate",
         "test:changed": "bun test --changed",
@@ -19,7 +20,7 @@
         "e2e": "bunx --bun playwright test",
         "e2e:changed": "bunx --bun playwright test --only-changed",
         "e2e:failed": "bunx --bun playwright test --last-failed",
-        "verify": "bun run typecheck && bun run format:check && bun run test",
+        "verify": "bun run typecheck && bun run format:check && bun run test && bun run test:native",
         "bench": "bun packages/abide/bench/bench.ts",
         "test:gates": "bun run build && HARNESS_VERIFY_GATES=1 bun test packages/abide/tests packages/harness/tests packages/bridge/tests packages/dogfood/tests --isolate",
         "bench:reactive": "bun packages/abide/bench/benchReactive.ts",

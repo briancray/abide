@@ -1,9 +1,9 @@
 {
   "version": 1,
   "files": {
-    "packages/abide/tests/swiftLibraries.test.ts": 145615,
-    "packages/abide/tests/nativeUpdater.test.ts": 100225,
-    "packages/abide/tests/rustLibrary.test.ts": 71211,
+    "packages/abide/tests/swiftLibraries.native.test.ts": 145615,
+    "packages/abide/tests/nativeUpdater.native.test.ts": 100225,
+    "packages/abide/tests/rustLibrary.native.test.ts": 71211,
     "packages/dogfood/tests/markdown.test.ts": 62857,
     "packages/abide/tests/testPreload.test.ts": 52663,
     "packages/dogfood/tests/examples.test.ts": 52081,
@@ -13,7 +13,7 @@
     "packages/abide/tests/assistant.test.ts": 26101,
     "packages/abide/tests/cliCommands.test.ts": 25774,
     "packages/abide/tests/dev.test.ts": 24540,
-    "packages/abide/tests/shellApp.test.ts": 22556,
+    "packages/abide/tests/shellApp.native.test.ts": 22556,
     "packages/abide/tests/formatIdempotent.test.ts": 20352,
     "packages/dogfood/tests/coverage.test.ts": 18833,
     "packages/abide/tests/idleTimeout.test.ts": 17858,
