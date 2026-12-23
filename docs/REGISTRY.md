@@ -84,9 +84,9 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `src/macos/lib/entitlements.plist` | The entitlements the native app is signed with over abide's own. | 38.227, 38.228, 38.264, 38.265 |
 | `src/macos/lib/Contents/**` | The files copied into the native app's bundle, at their path below that directory. | 38.232, 38.233, 38.237, 38.264, 38.265 |
 | `src/macos/lib/Package.swift` | A Swift package whose dynamic libraries the native app carries. | 38.234, 38.235, 38.237, 38.238, 38.264, 38.265 |
-| `src/macos/lib/**/*.swift` | A Swift source of that package, whose public functions a server module imports by name. | 23.40, 38.245, 38.246, 38.247, 38.248, 38.249, 38.250, 38.251, 38.252, 38.253, 38.254, 38.256, 38.257 |
+| `src/macos/lib/**/*.swift` | A Swift source of that package, whose public functions a server module imports by name. | 23.40, 38.245, 38.246, 38.247, 38.248, 38.249, 38.250, 38.251, 38.252, 38.253, 38.254, 38.256, 38.257, 38.350, 38.351 |
 | `src/lib/Cargo.toml` | A Rust crate whose library both builds carry. | 38.306, 38.313, 38.314, 38.315 |
-| `src/lib/**/*.rs` | A Rust source of that crate, whose public functions a server module imports by name. | 38.302, 38.303, 38.304, 38.305, 38.307, 38.308, 38.309, 38.310, 38.311, 38.312 |
+| `src/lib/**/*.rs` | A Rust source of that crate, whose public functions a server module imports by name. | 38.302, 38.303, 38.304, 38.305, 38.307, 38.308, 38.309, 38.310, 38.311, 38.312, 38.350, 38.351 |
 | `src/public/icon-menubar.png` | The file answered at `/icon-menubar.png`, and the menu bar extra's icon. | 36.10, 38.166 |
 | `src/layout.abide` | The root layout, whose `<script server>` is the app's own, and whose `<html>` is the document its pages are served in. | 35.15, 35.16, 35.17, 37.1, 37.3, 39.4 |
 | `**/error.abide` | The page a refusal renders in. | 35.2, 35.3, 35.14, 35.18, 35.25 |
@@ -1781,8 +1781,8 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | `abide openapi [--url [<origin>]]` | The OpenAPI document printed rather than served. | 38.9, 38.25, 38.110, 38.111, 38.123, 38.267, 38.277 |
 | `abide mcp [--url [<origin>]]` | The app's MCP server over stdio. | 38.9, 38.13, 38.25, 38.110, 38.123, 38.277, 44.126 |
 | `abide lsp` | The `.abide` language server, over stdio. | 38.11, 38.34, 38.39, 38.98, 38.116, 38.117, 38.118, 38.130, 38.345 |
-| `abide content-mapper` | TypeScript's content mapper for `.abide`, over stdio, which TypeScript itself starts. | 38.346 |
-| `"contentMappers": [{ "package": "@abide/abide" }]` | The tsconfig entry that has TypeScript, run with `--runExternalCode` or by an editor that runs content mappers, type each `.abide` through abide's content mapper. | 38.346, 38.347, 38.348 |
+| `abide content-mapper` | TypeScript's content mapper for `.abide`, `.swift` and `.rs`, over stdio, which TypeScript itself starts. | 38.346, 38.350, 38.351 |
+| `"contentMappers": [{ "package": "@abide/abide" }]` | The tsconfig entry that has TypeScript, run with `--runExternalCode` or by an editor that runs content mappers, type each `.abide`, `.swift` and `.rs` through abide's content mapper. | 38.346, 38.347, 38.348, 38.350, 38.351 |
 | `--help` · `-h` · `abide help` | Usage, generated from the command list. | 38.12, 38.113, 38.114 |
 | `--version` · `-v` | The version of abide, or of the app a compiled executable holds. | 38.115 |
 

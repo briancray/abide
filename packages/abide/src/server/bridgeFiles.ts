@@ -1,7 +1,7 @@
 // WHAT A BRIDGED FILE'S IMPORT IS, once for every native language: `swiftBridge` and `rustBridge`
 // each read their compiler's account of the code and decide how each function crosses, and hand
 // each function here, where it becomes a line of the module an import loads and a line of the
-// declaration `abide check` types it by.
+// declaration `abide check` and abide's content mapper type it by.
 
 /** What an import of one bridged source file is: its module, its declaration, and why it is refused. */
 export type BridgedFile = {

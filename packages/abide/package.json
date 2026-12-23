@@ -42,8 +42,11 @@
                 "content-mapper"
             ],
             "extensions": [
-                ".abide"
-            ]
+                ".abide",
+                ".swift",
+                ".rs"
+            ],
+            "dynamicConfig": true
         }
     },
     "exports": {

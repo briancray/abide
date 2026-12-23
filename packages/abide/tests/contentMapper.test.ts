@@ -31,10 +31,10 @@ const TSCONFIG = JSON.stringify({
     contentMappers: [{ package: '@abide/abide' }],
 })
 
-/** Every error stock `tsc` reports for `app`, as `file:line`. */
-async function reported(app: string): Promise<string[]> {
+/** Every error stock `tsc` reports for `app`, run with `flags` too, as `file:line`. */
+async function reported(app: string, flags: string[] = []): Promise<string[]> {
     const run = await spawned(
-        [TSC, '-p', `${app}/tsconfig.json`, '--runExternalCode'],
+        [TSC, '-p', `${app}/tsconfig.json`, '--runExternalCode', ...flags],
         { cwd: app },
     )
     const found: string[] = []
@@ -124,6 +124,54 @@ const wrong: number = route.params.path
 <p>{joined}</p>`,
     })
     expect(await reported(app)).toEqual(['files/[...path].abide:4'])
+})
+
+/** What a native build writes beside the build, `file` exporting what `declaration` declares. */
+const bridge = (file: string, declaration: string): string =>
+    JSON.stringify({
+        files: {
+            [file]: { module: '', declaration: `${declaration}\nexport {}\n` },
+        },
+    })
+
+// The manifests are written by hand, so this runs without either toolchain. THE REVERT: drop
+// `.swift` and `.rs` from the manifest's `extensions`; both imports are modules not found, reported
+// at lines 1 and 2. THE REVERT: answer `{ configIdentity: '' }` from `openProject`; the incremental
+// run after the second build keeps the first's types, and reports line 4 alone.
+test('stock tsc types a .swift and a .rs import by what the last native build wrote — 38.350, 38.351', async () => {
+    const swift = 'Sources/Greeter/Map.swift'
+    const app = appFixture({
+        'tsconfig.json': TSCONFIG,
+        'src/macos/lib/Package.swift': '// swift-tools-version:5.9\n',
+        [`src/macos/lib/${swift}`]: 'public func block() -> Int { 1 }\n',
+        // Swift no build bridges, which the config includes all the same.
+        'src/ios/lib/Sources/App/App.swift': 'import SwiftUI\n',
+        'src/lib/Cargo.toml': '[package]\nname = "shapes"\n',
+        'src/lib/src/shapes.rs': 'pub fn area() -> u64 { 0 }\n',
+        '.abide/swift/bridge.json': bridge(
+            swift,
+            'export declare function block(): Promise<number>',
+        ),
+        '.abide/rust/bridge.json': bridge(
+            'src/shapes.rs',
+            'export declare function area(): Promise<number>',
+        ),
+        'src/macos/used.server.ts': `import { block } from './lib/${swift}'
+import { area } from '../lib/src/shapes.rs'
+export const right: Promise<number>[] = [block(), area()]
+export const wrong: Promise<string> = area()
+`,
+    })
+    const incremental = ['--incremental', '--tsBuildInfoFile', `${app}/info`]
+    expect(await reported(app, incremental)).toEqual(['macos/used.server.ts:4'])
+    await Bun.write(
+        `${app}/.abide/swift/bridge.json`,
+        bridge(swift, 'export declare function block(): Promise<string>'),
+    )
+    expect(await reported(app, incremental)).toEqual([
+        'macos/used.server.ts:3',
+        'macos/used.server.ts:4',
+    ])
 })
 
 // THE REVERT: drop `contentMappers: []` from `ShadowHost`'s session config, and abide's own checker

@@ -254,7 +254,7 @@ function commandsOf(host: Host): Row[] {
         fromSource('lsp', 'the .abide language server, over stdio', 'lsp'),
         fromSource(
             'content-mapper',
-            "TypeScript's content mapper for .abide, over stdio — run by tsc --runExternalCode",
+            "TypeScript's content mapper for .abide, .swift and .rs, over stdio — run by tsc --runExternalCode",
             'content-mapper',
         ),
         [

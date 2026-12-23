@@ -1,5 +1,11 @@
 import { API } from 'typescript/async'
 
+import {
+    BRIDGED_FILE,
+    BRIDGED_LANGUAGES,
+    bridgedFileOf,
+    bridgedManifestPath,
+} from '#server/bridgedFileOf.ts'
 import { placement } from '#server/placement.ts'
 import { messageOf } from '#shared/messageOf.ts'
 
@@ -19,7 +25,8 @@ type Message = {
 /**
  * 38.346 — the content mapper TypeScript runs for `.abide` under `--runExternalCode`: each file
  * TypeScript hands it, answered as the module `lowerForTypeScript` makes of its text, until stdin
- * ends. Nothing else is printed: stdout is the protocol.
+ * ends. A `.swift` or `.rs` file is answered as the declaration its native build wrote (38.350).
+ * Nothing else is printed: stdout is the protocol.
  *
  * One message at a time, in order — a transform is a parse and a walk, and TypeScript waits on each.
  */
@@ -63,10 +70,57 @@ async function answer(api: API, message: Message): Promise<unknown> {
             fileName: string
             content: string
         }
-        return await transform(api, fileName, content)
+        return BRIDGED_FILE.test(fileName)
+            ? bridged(fileName)
+            : await transform(api, fileName, content)
     }
-    if (message.method === 'openProject') return {}
+    if (message.method === 'openProject') {
+        const { configFileName } = message.params as { configFileName: string }
+        return await openedProject(configFileName)
+    }
     return null
+}
+
+/**
+ * 38.351 — a bridged file's types are its native build's, not its text's, so what those builds wrote
+ * is the project's identity: TypeScript keeps no file mapped under another one, and asks again when
+ * a watched file is written.
+ */
+async function openedProject(
+    configFileName: string,
+): Promise<{ configIdentity: string; watchedFiles: string[] }> {
+    // An inferred project has no config, and so no app to look beside.
+    const root = configFileName === '' ? undefined : appRootOf(configFileName)
+    const watchedFiles: string[] = []
+    let written = ''
+    if (root !== undefined)
+        for (const { built } of Object.values(BRIDGED_LANGUAGES)) {
+            const path = bridgedManifestPath(root, built)
+            watchedFiles.push(path)
+            const manifest = Bun.file(path)
+            written += `${built}:${(await manifest.exists()) ? Bun.hash(await manifest.bytes()) : ''};`
+        }
+    return { configIdentity: written, watchedFiles }
+}
+
+/**
+ * 38.350 — the module an import of the `.swift` or `.rs` file at `path` is typed as.
+ *
+ * NOTHING IS REPORTED HERE of a file no build bridged: a tsconfig's `include` hands over every such
+ * file under `src`, a `Package.swift` and an iOS app's sources among them, and only an import of one
+ * is a mistake — which TypeScript reports there, as a name the module does not export.
+ */
+function bridged(path: string): {
+    text: string
+    extension: '.ts'
+    mappings: []
+} {
+    const file = bridgedFileOf(path)
+    return {
+        text: file instanceof Error ? 'export {}\n' : file.declaration,
+        extension: '.ts',
+        mappings: [],
+    }
 }
 
 async function transform(

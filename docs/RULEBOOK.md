@@ -4835,6 +4835,13 @@ tsconfig names.
 
 38.349 The executable `abide build` writes MUST NOT carry bun's own command line.
 
+38.350 The content mapper 38.346 names MUST type a `.swift` file as the module 38.245 makes of it and a
+`.rs` file as the module 38.302 makes of it, as the last build of the package or crate holding it
+left them, and a file no such build read as a module exporting nothing.
+
+38.351 A checker that runs the content mapper 38.346 names MUST type a `.swift` or `.rs` file afresh
+where the package or crate of the app its tsconfig stands in has been built since it last did.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

@@ -1166,7 +1166,7 @@ async function lsp({ values }: Given): Promise<number> {
 }
 
 /**
- * `abide content-mapper`: TypeScript's content mapper for `.abide`, over stdio.
+ * `abide content-mapper`: TypeScript's content mapper for `.abide`, `.swift` and `.rs`, over stdio.
  *
  * 38.346 — run by TypeScript itself, which `@abide/abide`'s own `package.json` tells how to start it.
  * Nothing is printed: stdout is the protocol.
