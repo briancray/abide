@@ -10,11 +10,19 @@
 // `writing` starts the tool call and then waits. A prompt holding `record` adds the MCP server's whole
 // reply to the tool call to the record, and ends there. A prompt holding `permission` first asks the
 // server `--permission-prompt-tool` names whether `Bash` may run `ls`, and says what it was answered —
-// or, holding `record` too, records that answer in place of the tool call's, and ends there.
+// or, holding `record` too, records that answer in place of the tool call's, and ends there. Holding
+// `AskUserQuestion` too, it asks for `AskUserQuestion` rather than `Bash`. Run with `FAKE_NO_AUTO` set, it
+// refuses `--permission-mode auto` in the words of a Claude Code older than that mode.
 
 import { calling, said, writing } from './runs.ts'
 
 const args = process.argv.slice(2)
+if (process.env.FAKE_NO_AUTO !== undefined && args.includes('auto')) {
+    console.error(
+        "error: option '--permission-mode <mode>' argument 'auto' is invalid. Allowed choices are acceptEdits, bypassPermissions, default, plan.",
+    )
+    process.exit(1)
+}
 // The bridge's own, last: a visitor's may precede it (44.82).
 const configPath = args[args.lastIndexOf('--mcp-config') + 1] as string
 const config = (await Bun.file(configPath).json()) as {
@@ -122,8 +130,12 @@ if (words.includes('permission')) {
     const asked = await rpc(server, 2, 'tools/call', {
         name: named.slice(named.lastIndexOf('__') + 2),
         arguments: {
-            tool_name: 'Bash',
-            input: { command: 'ls' },
+            ...(words.includes('AskUserQuestion')
+                ? {
+                      tool_name: 'AskUserQuestion',
+                      input: { questions: [{ question: 'Which day?' }] },
+                  }
+                : { tool_name: 'Bash', input: { command: 'ls' } }),
             tool_use_id: 'toolu_0',
         },
     })

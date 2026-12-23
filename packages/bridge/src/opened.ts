@@ -19,6 +19,7 @@ import {
     allowedSites,
 } from './allowedSites.ts'
 import { BRIDGE_PATH } from './BRIDGE_PATH.ts'
+import { namesPermissionMode } from './claudeTurn.ts'
 import { type Answer, ask, notify, type Question } from './desktop.ts'
 import { grantFor, serversNamed } from './grant.ts'
 import { messageOf } from './messageOf.ts'
@@ -45,13 +46,12 @@ export type HandlerSettings = {
 
 /** Whether the visitor's options leave Claude Code in auto mode (44.81). */
 function inAutoMode(claudeArgs: readonly string[]): boolean {
-    for (const arg of claudeArgs)
-        if (
-            arg.startsWith('--permission-mode') ||
-            arg.startsWith('--dangerously-skip-permissions')
+    return !(
+        namesPermissionMode(claudeArgs) ||
+        claudeArgs.some((arg) =>
+            arg.startsWith('--dangerously-skip-permissions'),
         )
-            return false
-    return true
+    )
 }
 
 /**

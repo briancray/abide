@@ -8,7 +8,7 @@ import type { ProviderEvent, ToolAnswer } from '@abide/abide/server'
 import { chats } from './chats.ts'
 import { claudeTurn, launchOf, type TurnRequest } from './claudeTurn.ts'
 import { connections } from './connections.ts'
-import { callGrant, PERMISSION_SERVER } from './grant.ts'
+import { callGrant, PERMISSION_SERVER, QUESTION_TOOL } from './grant.ts'
 import { messageOf } from './messageOf.ts'
 import { openServer } from './openServer.ts'
 import { SentCall } from './SentCall.ts'
@@ -38,7 +38,14 @@ export type TurnFrame =
     | { type: 'cancel'; turn: string }
     | { type: 'disconnect'; connection: string }
     | { type: 'close'; chat: string }
-    | { type: 'permit'; turn: string; id: number; allow: boolean }
+    | {
+          type: 'permit'
+          turn: string
+          id: number
+          allow: boolean
+          /** What the person answered, where the prompt is `QUESTION_TOOL`'s. 44.129. */
+          answers?: Record<string, string>
+      }
 
 /** What a bridge reports of a turn. */
 export type TurnReport =
@@ -69,6 +76,8 @@ type Waiting = {
     method: string
     answer: (reply: Record<string, unknown>) => void
     deadline: ReturnType<typeof setTimeout>
+    /** The tool a prompt asks about. */
+    tool: unknown
     /** A prompt's input, handed back as Claude Code's `updatedInput` where the page allows it. */
     input: unknown
 }
@@ -242,6 +251,7 @@ export function serveTurns(options: {
                     turn,
                     method,
                     answer: done,
+                    tool: tool_name,
                     input,
                     // 44.24 — a reply lost on the way is a failure Claude Code is told of.
                     deadline: setTimeout(
@@ -445,11 +455,20 @@ export function serveTurns(options: {
                     waiter.turn !== frame.turn
                 )
                     return
+                // 44.129 — a question alone takes anything of the page's into its input: every other
+                // tool runs with what was asked about, whatever the site sends.
+                const input =
+                    frame.answers !== undefined && waiter.tool === QUESTION_TOOL
+                        ? {
+                              ...(waiter.input as object),
+                              answers: frame.answers,
+                          }
+                        : waiter.input
                 answer(
                     frame.id,
                     decided(
                         frame.allow,
-                        waiter.input,
+                        input,
                         'The person at the page said no.',
                     ),
                 )

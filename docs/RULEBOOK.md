@@ -5752,8 +5752,10 @@ and once that signal aborts MUST end the conversation without waiting for the pr
 with `refuse.aborted` at status 499.
 
 44.58 A bridge MUST find the visitor's MCP servers, at each turn, in each `--mcp-config` the visitor
-passed after `--`, and in the user scope of their Claude Code configuration where they passed none or
-the bridge runs `--full` (44.82), and MUST NOT find the bridge's own server's name there.
+passed after `--`, and in the user scope of their Claude Code configuration — the servers of each
+plugin installed and enabled there among them, named `plugin_<plugin>_<server>` — where they passed
+none or the bridge runs `--full` (44.82), and MUST NOT find the bridge's own server's name there. A
+plugin's server whose configuration names a variable set nowhere the bridge can read MUST NOT be found.
 
 44.59 A `BridgeStatus` MUST carry a command and a link whether or not a bridge is paired, and a bridge
 pairing by its code MUST take the place of the one paired.
@@ -5838,9 +5840,10 @@ agent (38.141) included.
 one within 3 seconds.
 
 44.81 A bridge MUST run Claude Code in its `auto` permission mode, save where the visitor's options
-after `--` set another, with each permission prompt asked of an MCP server the bridge answers itself,
-and `provider.claudeCode` MUST yield each prompt as a `permission` `AssistantEvent` naming the tool and
-the input it asks to run; the tools of the bridge's own relayed server MUST be approved without asking.
+after `--` set another, which MUST be the only one Claude Code is given, with each permission prompt
+asked of an MCP server the bridge answers itself, and `provider.claudeCode` MUST yield each prompt as a
+`permission` `AssistantEvent` naming the tool and the input it asks to run; the tools of the bridge's
+own relayed server MUST be approved without asking.
 
 44.82 A bridge run `--full` MUST run Claude Code with every built-in tool, setting source and MCP server
 that `claude` run in the directory 44.15 names would read, and with the visitor's options after `--` as
@@ -5848,7 +5851,8 @@ they gave them, whatever `tools` the turn names.
 
 44.83 `provider.claudeCode.permit` MUST answer a `permission` event only for a request from the
 browser and sign-in its turn's bridge is paired to (44.33), only while it waits, and once, and MUST
-refuse 404 otherwise; a prompt it allows MUST run with the input the event named.
+refuse 404 otherwise; a prompt it allows MUST run with the input the event named, save as 44.129
+answers a question.
 
 44.84 A bridge MUST deny a permission prompt `/__abide/bridge` sent no answer to within 120 seconds,
 or whose turn ended first.
@@ -6009,7 +6013,8 @@ minutes.
 
 44.124 A bridge MUST NOT report as a `provider.claudeCode` turn's answer, nor weigh under 44.121,
 anything a helper agent its Claude Code started says of its own work — the helper's calls, their
-results, its words; the helper's answer reaches the turn as the result of the call that started it.
+results, its words; the helper's answer reaches the turn as the result of the call that started it. It
+MUST report the Messages API's `ping` event, at most once a second, as the helper says anything.
 
 44.125 On macOS, a bridge MUST run each `claude` it starts as the process it spawns, with the
 responsibility of the process running the bridge disclaimed for it.
@@ -6027,6 +6032,13 @@ window, whatever credential it carries.
 
 45.2 The worker `ABIDE_OFFLINE` turns on MUST be served below `/__abide`, and MUST be allowed the
 scope of the app's mount.
+
+44.128 A bridge whose Claude Code exits refusing the `auto` permission mode MUST fail the turn saying
+to update Claude Code.
+
+44.129 `provider.claudeCode.permit` given `answers` MUST run an `AskUserQuestion` prompt it allows with
+them added to the input the event named as its `answers`, and MUST refuse 400 for a prompt of any
+other tool; a bridge MUST NOT add them to any other tool's input.
 
 45.3 The worker `ABIDE_OFFLINE` turns on MUST save an answer to a page, or to any other `GET` of the
 app's own origin, only where its `cache-control` lets a private cache store it and names
@@ -8374,6 +8386,9 @@ check.
 `SignedOut`, at status 401, and MUST hand any other caller to `next`.
 
 54.2 `authorize` MUST answer a caller whose `principal.resolved` is not authenticated as
+53.116 `chat` MUST allow a permission prompt `reply` answers, through `permit` with the prompt's id and
+the `answers` given, and MUST do nothing where 53.38 disables the prompt's buttons.
+
 `signedIn` does, before it reads anything else of it.
 
 54.3 `authorize` given an object MUST admit a caller whose `principal.resolved` holds it as 13.12

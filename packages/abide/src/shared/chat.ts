@@ -59,9 +59,15 @@ export type ChatOptions = {
     ) => AsyncIterable<AssistantEvent>
     /**
      * Answers a `permission` prompt: the app's handler calling `provider.claudeCode.permit`. Without
-     * it a prompt's buttons are disabled.
+     * it a prompt's buttons are disabled. `answers` is there where `reply` answered a question.
      */
-    permit?: ((answer: { id: string; allow: boolean }) => unknown) | undefined
+    permit?:
+        | ((answer: {
+              id: string
+              allow: boolean
+              answers?: Record<string, string> | undefined
+          }) => unknown)
+        | undefined
     /**
      * 49.8, 53.47 — the conversation: bind it to load one and to keep it as it grows. Held by the
      * parts, empty, where none is given. Its failures are any refusal — a load through a handler's
@@ -211,6 +217,11 @@ export type ChatParts = {
             readonly disabled: boolean
             readonly onclick: () => void
         }
+        /**
+         * 53.116 — allows an `AskUserQuestion` prompt with the visitor's answers: under each
+         * question's text, the label chosen or their own words. Nothing where the buttons are disabled.
+         */
+        readonly reply: (answers: Record<string, string>) => void
         readonly answer: 'waiting' | 'allowed' | 'denied'
     }
     /** 53.36 — the element saying why the latest answer failed, `role="alert"`. */
@@ -545,7 +556,11 @@ export function chat(options: ChatOptions): ChatParts {
 
     // 53.38 — shown answered as it is pressed, and waiting again where `permit` refuses: an answer
     // nobody heard leaves the turn waiting on one, which only the prompt can give.
-    async function answer(id: string, allow: boolean) {
+    async function answer(
+        id: string,
+        allow: boolean,
+        answers?: Record<string, string>,
+    ) {
         const answered = (to: boolean | undefined) =>
             permissions.patch((all) => {
                 for (const prompt of all)
@@ -553,7 +568,9 @@ export function chat(options: ChatOptions): ChatParts {
             })
         answered(allow)
         try {
-            await options.permit?.({ id, allow })
+            await options.permit?.(
+                answers === undefined ? { id, allow } : { id, allow, answers },
+            )
         } catch (thrown) {
             answered(undefined)
             throw thrown
@@ -738,6 +755,8 @@ export function chat(options: ChatOptions): ChatParts {
                     disabled: closed,
                     onclick: () => answer(prompt.id, false),
                 },
+                reply: (answers) =>
+                    closed ? undefined : answer(prompt.id, true, answers),
                 answer: answered,
             }
         },

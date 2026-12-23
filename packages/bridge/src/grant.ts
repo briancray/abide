@@ -4,6 +4,7 @@
 // configuration holds. A site names tools and never a server: a server is a command this machine runs.
 
 import { messageOf } from './messageOf.ts'
+import { pluginServers } from './pluginServers.ts'
 
 /** What Claude Code names the MCP server the bridge relays to the site, and so the prefix on each of its tools. */
 export const SERVER_NAME = 'app'
@@ -13,6 +14,9 @@ export const SERVER_NAME = 'app'
  * permission prompt — hidden from the model, which never sees a `--permission-prompt-tool`. 44.81.
  */
 export const PERMISSION_SERVER = 'abide_bridge'
+
+/** The tool Claude Code asks the person a question with, whose answer goes back in its input. 44.129. */
+export const QUESTION_TOOL = 'AskUserQuestion'
 
 /** What `asked` is given, and why each tool it is not given is not. */
 export type Grant = {
@@ -81,19 +85,23 @@ function toolNameOf(server: string): string {
     return server.replace(/[^A-Za-z0-9_-]/g, '_')
 }
 
-/** The Claude Code configuration file whose user scope holds the servers `claude mcp add --scope user` adds. */
-function userConfiguration(): string {
+/**
+ * Where the visitor's Claude Code configuration is: the file whose user scope holds the servers
+ * `claude mcp add --scope user` adds, and the directory of its settings and plugins.
+ */
+function userConfiguration(): { file: string; directory: string } {
     const directory = Bun.env.CLAUDE_CONFIG_DIR
-    return directory === undefined || directory === ''
-        ? `${Bun.env.HOME ?? Bun.env.USERPROFILE ?? ''}/.claude.json`
-        : `${directory}/.claude.json`
+    if (directory !== undefined && directory !== '')
+        return { file: `${directory}/.claude.json`, directory }
+    const home = Bun.env.HOME ?? Bun.env.USERPROFILE ?? ''
+    return { file: `${home}/.claude.json`, directory: `${home}/.claude` }
 }
 
 /**
  * The MCP servers the visitor's Claude Code is configured with, by the name its tools carry: those of
  * each `--mcp-config` they passed — a file, or JSON written out — and the user scope of their Claude
- * Code configuration where `userScope` says, by default where they passed none. Read each time, so a
- * server added since is found. 44.58.
+ * Code configuration, its enabled plugins' servers among them, where `userScope` says, by default
+ * where they passed none. Read each time, so a server added since is found. 44.58.
  *
  * Throws where a source they named cannot be read.
  */
@@ -104,10 +112,12 @@ export async function visitorServers(
     const servers = new Map<string, unknown>()
     const read: { mcpServers?: Record<string, unknown> }[] = []
     if (userScope) {
+        const { file, directory } = userConfiguration()
+        read.push({ mcpServers: await pluginServers(directory) })
         // Claude Code rewrites this file while it runs, so a read caught mid-write is no servers rather
         // than a failed turn — the visitor named no source to be told about.
         try {
-            read.push(await Bun.file(userConfiguration()).json())
+            read.push(await Bun.file(file).json())
         } catch {}
     }
     if (sources !== undefined)

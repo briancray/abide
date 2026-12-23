@@ -427,6 +427,37 @@ test('a permission prompt is held waiting, and answered through permit — 53.26
     await ended(talk)
 })
 
+// THE REVERT: drop `answers` from what `answer` hands `permit`, and the app hears an answer with none.
+// Drop `closed` from `reply`, and the second is heard too.
+test('reply answers a question through permit, once — 53.116', async () => {
+    const stream = fed()
+    const heard: unknown[] = []
+    const { talk, type, press } = composed({
+        ask: stream.ask,
+        permit: (answer) => {
+            heard.push(answer)
+        },
+    })
+    type('Plan it.')
+    press()
+    stream.push({
+        type: 'permission',
+        id: 'p1',
+        name: 'AskUserQuestion',
+        input: { questions: [{ question: 'Which day?' }] },
+    })
+    await Bun.sleep(0)
+    const parts = () => talk.permission(talk.permissions[0] as ChatPermission)
+    parts().reply({ 'Which day?': 'Monday' })
+    parts().reply({ 'Which day?': 'Friday' })
+    expect([heard, parts().answer]).toEqual([
+        [{ id: 'p1', allow: true, answers: { 'Which day?': 'Monday' } }],
+        'allowed',
+    ])
+    stream.end()
+    await ended(talk)
+})
+
 // THE REVERT: drop `options.permit === undefined ||` from `chat`'s permission buttons, and a chat
 // handed no `permit` offers buttons that answer nothing — `without permit: false, false` where
 // `true, true` is due.
