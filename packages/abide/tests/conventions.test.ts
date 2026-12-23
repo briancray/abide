@@ -554,3 +554,30 @@ test('an optional property accepts undefined — 59.2', async () => {
     }
     expect(refusing).toEqual([])
 })
+
+// 38.123 — A BUN PINNED IN THIS REPO IS ONE ABIDE RUNS ON: the docs' Dockerfile and each workflow name
+// their own, and one left behind when `engines.bun` rises refuses at build, on the machine that deploys
+// rather than on this one. THE REVERT: put the docs' Dockerfile back on `oven/bun:1.4.4`; it is listed.
+test('every bun this repo pins is one abide runs on — 38.123', async () => {
+    const needed = (await Bun.file(new URL('package.json', ABIDE)).json())
+        .engines.bun as string
+    const pinned: string[] = []
+    const behind: string[] = []
+    for (const path of [
+        'packages/dogfood/Dockerfile',
+        '.github/workflows/ci.yml',
+        '.github/workflows/release.yml',
+    ]) {
+        const text = await Bun.file(new URL(`../${path}`, PACKAGES)).text()
+        for (const [, version] of text.matchAll(
+            /(?:oven\/bun:|bun-version: *)([\w.-]+)/g,
+        )) {
+            pinned.push(path)
+            if (!Bun.semver.satisfies(version as string, needed))
+                behind.push(`${path}: ${version}, and abide needs ${needed}`)
+        }
+    }
+    expect(behind).toEqual([])
+    // Every file read names one, so a pin respelled is not passed over.
+    expect(new Set(pinned).size).toBe(3)
+})
