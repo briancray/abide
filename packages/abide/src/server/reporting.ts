@@ -16,7 +16,7 @@ import {
 import { rpc } from '#shared/rpc.ts'
 import { UNLISTED } from '#shared/UNLISTED.ts'
 
-import { appIdentity, config } from './config.ts'
+import { appIdentity, config, webSeal } from './config.ts'
 import { configFields } from './configFields.ts'
 import { HOOKS, inOrder } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
@@ -37,6 +37,9 @@ function secrets(): [name: string, value: string][] {
     for (const secret of principalSecrets())
         if (secret.length >= SHORTEST_SECRET)
             found.push(['ABIDE_PRINCIPAL_SECRET', secret])
+    const seal = webSeal()
+    if (seal !== undefined && seal.length >= SHORTEST_SECRET)
+        found.push(['ABIDE_WEB_SEAL', seal])
     for (const field of configFields({})) {
         if (field.input !== 'password') continue
         const value = resolved[field.name] ?? process.env[field.name]

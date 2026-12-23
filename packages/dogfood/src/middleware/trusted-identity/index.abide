@@ -29,12 +29,19 @@ import Section from '#src/lib/Section.abide'
                 "test('a predicate decides which peer is a proxy, handed the peer and the request",
             ],
         },
+        {
+            path: 'packages/abide/tests/proxyCheck.test.ts',
+            from: [
+                "test('a host name is looked up, and again only once a minute old",
+                "test('a lookup that fails keeps the last addresses",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Sign in the caller a gateway names">
         <p>File <code>trustedIdentity</code> ahead of the rungs that check a caller. The header is
             believed only on a request whose peer is one of <code>proxies</code>, an address or a
-            subnet, so a caller who writes it themselves is no one. The caller is signed in for
+            subnet here, so a caller who writes it themselves is no one. The caller is signed in for
             that request alone, and no cookie is sealed.</p>
         <Code language="ts" caption="server" code={`
             import { middleware, trustedIdentity } from '@abide/abide/server'
@@ -49,7 +56,23 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section level={3} title="Trust a gateway pod with no fixed address">
+    <Section level={3} title="Trust a gateway by its host name">
+        <p>Name the host where each deployment of the gateway gets a new address. The name is looked
+            up at most once a minute, and keeps its last addresses while DNS is down.</p>
+        <Code language="ts" caption="server" code={`
+            import { middleware, trustedIdentity } from '@abide/abide/server'
+
+            middleware(
+                trustedIdentity({
+                    header: 'x-forwarded-user',
+                    proxies: ['gateway.internal'],
+                    claims: (email) => ({ email }),
+                }),
+            )
+        `} />
+    </Section>
+
+    <Section level={3} title="Trust a gateway only a function can recognize">
         <p>Hand <code>proxies</code> a function instead, and it decides from the peer and the
             request whether this is the proxy. A header is still believed only from a peer it
             answers true for.</p>

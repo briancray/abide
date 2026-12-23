@@ -1,13 +1,12 @@
 // 54.28-54.30 — A CALLER NAMED BY THE PROXY IN FRONT OF THE APP: a single sign-on gateway that has
 // already authenticated whoever it forwards, and says who in a header. The header is believed only
 // on a request whose PEER is one of the proxies — `request.ip`, the socket's address, never a header
-// anyone can write, matched against fixed addresses or by a predicate the app hands — and the claims
+// anyone can write, matched against addresses, names looked up or a predicate the app hands — and the claims
 // are presumed for that request alone, as `App.run`'s are, with no cookie sealed.
-import { BlockList } from 'node:net' // bun has no subnet matcher of its own
-
 import type { Middleware } from '#shared/Middleware.ts'
 
 import { presumePrincipal } from './principal.ts'
+import { proxyCheck } from './proxyCheck.ts'
 import { type ReceivedFrom, request } from './requestScope.ts'
 
 /**
@@ -18,8 +17,8 @@ export function trustedIdentity(options: {
     /** The header the proxy names the caller in: `'x-forwarded-user'`, say. */
     header: string
     /**
-     * The proxies: their addresses, each an address or a subnet — `'10.0.0.0/8'`, `'::1'` — or
-     * whether a peer is one, for a proxy with no fixed address.
+     * The proxies: each an address, a subnet or a host name looked up — `'::1'`, `'10.0.0.0/8'`,
+     * `'gateway.internal'` — or whether a peer is one.
      */
     proxies:
         | readonly string[]
@@ -33,31 +32,21 @@ export function trustedIdentity(options: {
         // 54.29 — a header any caller can write is read only from a peer that is a proxy.
         const peer = request.ip()
         if (
-            value !== null &&
-            value !== '' &&
-            peer !== null &&
-            peer !== 'in-process' &&
-            isProxy(peer, asked)
+            value === null ||
+            value === '' ||
+            peer === null ||
+            peer === 'in-process'
         )
-            void presumePrincipal(options.claims(value), 'trustedIdentity')
-        return next()
+            return next()
+        const entered = (trusted: boolean) => {
+            if (trusted)
+                void presumePrincipal(options.claims(value), 'trustedIdentity')
+            return next()
+        }
+        const trusted = isProxy(peer, asked)
+        // A promise only where a name is being looked up: addresses answer at once.
+        return typeof trusted === 'boolean'
+            ? entered(trusted)
+            : trusted.then(entered)
     }
-}
-
-/** 54.29 — whether a peer is one of `proxies`: the app's predicate, or its addresses matched. */
-function proxyCheck(
-    proxies:
-        | readonly string[]
-        | ((peer: NonNullable<ReceivedFrom>, request: Request) => boolean),
-): (peer: NonNullable<ReceivedFrom>, request: Request) => boolean {
-    if (typeof proxies === 'function') return proxies
-    const trusted = new BlockList()
-    for (const proxy of proxies) {
-        const [address = '', bits] = proxy.split('/')
-        const family = address.includes(':') ? 'ipv6' : 'ipv4'
-        if (bits === undefined) trusted.addAddress(address, family)
-        else trusted.addSubnet(address, Number(bits), family)
-    }
-    return (peer) =>
-        trusted.check(peer.address, peer.family === 'IPv6' ? 'ipv6' : 'ipv4')
 }

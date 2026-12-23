@@ -23,7 +23,7 @@ import { rpc } from '#shared/rpc.ts'
 import { UNLISTED } from '#shared/UNLISTED.ts'
 
 import { reachedWebBuild } from './elsewhere.ts'
-import { logIn, SEALS } from './heldSeals.ts'
+import { logIn, refuseConfigured, SEALS } from './heldSeals.ts'
 import { mountedOwn } from './mountHandlers.ts'
 import { principalDocument } from './principal.ts'
 
@@ -79,7 +79,11 @@ async function forApp(
 export const SERVER_PRINCIPAL_AT: typeof PRINCIPAL_AT = {
     document: documentAt,
     login: (url) => forApp(url, (app) => logIn(app)),
-    clear: (url) => forApp(url, (app) => SEALS.delete(app)),
+    clear: (url) =>
+        forApp(url, async (app) => {
+            refuseConfigured(app, 'forget')
+            await SEALS.delete(app)
+        }),
 }
 
 /** A page's `url`, none for the web build. */

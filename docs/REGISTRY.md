@@ -144,6 +144,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `ABIDE_NOTARY_PROFILE` | `string \| null` | The `notarytool` keychain profile `abide build` notarizes the native app with. | 38.239, 38.240, 38.241, 38.244 |
 | `ABIDE_PRINCIPAL_SECRET` | `string \| null` | What seals the principal cookie. | 26.11, 36.5, 38.120, 38.175 |
 | `ABIDE_PRINCIPAL_TTL` | `number` | The principal cookie's life, in ms. | 26.15, 26.16 |
+| `ABIDE_WEB_SEAL` | `string \| null` | The seal the web build issued this machine with `principal.seal`. | 38.357, 38.358, 38.359, 48.10 |
 | `ABIDE_RPC_TIMEOUT` | `number` | The default ms a call may go without progress. | 16.22, 16.58 |
 | `ABIDE_BRIDGE_TOOLS` | `string` | The tools of the visitor's machine `/__abide/pairing` asks a bridge for, separated by commas. | 44.67 |
 | `ABIDE_BRIDGE_FULL` | `boolean` | Whether `/__abide/pairing` asks a bridge for full access. | 44.67 |
@@ -1086,7 +1087,7 @@ type Reached = { readonly [REACHED]: true }
 | Command | Meaning | Rules |
 | --- | --- | --- |
 | `abide call <address> [args] [--url [<origin>]]` | One call to one handler. | 38.8, 38.61, 38.110, 38.209, 38.277, 38.278, 38.279 |
-| `abide login [--url [<origin>]]` | Logs in to the app in the browser, and keeps the login for the command line's calls to it. | 25.7, 38.287, 38.288 |
+| `abide login [--url [<origin>]]` | Logs in to the app in the browser, and keeps the login for the command line's calls to it. | 25.7, 38.287, 38.288, 38.359 |
 | `abide watch <address> [args] [--url [<origin>]]` | A live subscription to one of the app's followed `GET`s. | 38.69, 38.277 |
 | `abide [--macos] [--linux] [--web] [--url [<origin>]] [--port <n>] [--hostname <host>]` | The interactive shell — on the build it serves, or on the running app it reaches. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.53, 38.54, 38.55, 38.58, 38.326, 38.59, 38.60, 38.62, 38.95, 38.97, 38.100, 38.110, 38.123, 38.136, 38.341, 38.139, 38.267, 38.277, 38.278, 38.279 |
 
@@ -1140,8 +1141,9 @@ type Reached = { readonly [REACHED]: true }
 | `principal.caller` | `Reactive<string>` | Which browser, as against who they are. | 22.10, 26.5, 26.6, 26.7, 26.19, 26.22 |
 | `principal.set` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller. | 18.25, 26.8, 26.12, 26.16, 26.17, 26.18, 26.20, 26.21, 26.24 |
 | `principal.presume` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller for the request being served alone. | 26.27 |
+| `principal.seal` | `(claims: Record<string, unknown>, options: { ttl: number }) => string` | A seal for a machine to send as its bearer. | 26.28, 26.38, 26.39, 26.40, 26.41 |
 | `principal.clear` | `() => void` | Signs this caller out. | 18.25, 26.7, 26.9, 26.24 |
-| `principal.at` | `(url?: string) => { authenticated: Reactive<boolean>; expiresAt: Reactive<string \| undefined>; error: Reactive<Problem \| undefined>; resolved: Reactive<Principal>; login(): Promise<void>; clear(): Promise<void> }` | Who this app is to the app at that URL, its web build where none is named. | 26.31, 26.32, 26.33, 26.34, 26.35, 26.36, 26.37, 38.287, 38.288 |
+| `principal.at` | `(url?: string) => { authenticated: Reactive<boolean>; expiresAt: Reactive<string \| undefined>; error: Reactive<Problem \| undefined>; resolved: Reactive<Principal>; login(): Promise<void>; clear(): Promise<void> }` | Who this app is to the app at that URL, its web build where none is named. | 26.31, 26.32, 26.33, 26.34, 26.35, 26.36, 26.37, 38.287, 38.288, 38.359 |
 | `/__abide/login/native` | `'GET'` | Hands the seal of a browser logged in to the native app or a command logging in, at the loopback address `return` names, sending an anonymous one to `APP_LOGIN_URL` first. | 26.30 |
 | `Principal` | `interface Principal { [claim: string]: unknown; authenticated: boolean; expiresAt?: string; error?: Failed<string, unknown> }` | The wire document. | 26.4, 26.10, 26.13, 26.14, 26.15, 26.25, 26.28 |
 | `authenticated` | `boolean` | Whether this caller presented a seal the server accepted. | 26.10 |
@@ -1158,7 +1160,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `trustedIdentity` | `(options: { header: string; proxies: readonly string[] \| ((peer: { address: string; family: 'IPv4' \| 'IPv6'; port: number }, request: Request) => boolean); claims: (value: string) => Record<string, unknown> }) => Middleware` | A rung signing in the caller a trusted proxy names in a header, from `@abide/abide/server`. | 54.28, 54.29, 54.30 |
+| `trustedIdentity` | `(options: { header: string; proxies: readonly string[] \| ((peer: { address: string; family: 'IPv4' \| 'IPv6'; port: number }, request: Request) => boolean); claims: (value: string) => Record<string, unknown> }) => Middleware` | A rung signing in the caller a trusted proxy names in a header, from `@abide/abide/server`. | 54.28, 54.29, 54.30, 54.46, 54.47, 54.48 |
 
 ## `signedIn`
 
@@ -1406,8 +1408,9 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `abide:request` | `debug` | One line per request. | 24.10, 28.8, 36.18 |
 | `abide:socket` | `debug` | One line per frame on the socket mux. | 28.8 |
 | `abide:lifecycle` | `debug` `error` | A lifecycle hook that ran or threw. | 28.8 |
-| `abide:principal` | `debug` `warning` | A principal set or cleared. | 28.8 |
+| `abide:principal` | `debug` `warning` | A principal set, sealed or cleared, or `ABIDE_WEB_SEAL` unsent. | 28.8, 38.358 |
 | `abide:health` | `warning` | An `onHealth` that threw or answered a non-object. | 25.2, 28.8 |
+| `abide:proxy` | `warning` | A host name among a `trustedIdentity`'s proxies that did not resolve. | 28.8, 54.47 |
 | `abide:mcp` | `debug` `warning` | A handler withheld from MCP, a tool call answered, or a tool published with no description. | 20.3, 20.8, 20.17, 28.8 |
 | `abide:assistant` | `debug` | One line per conversation, once it ends. | 44.31 |
 | `abide:openapi` | `warning` | A handler whose schema had no JSON Schema export. | 20.10, 28.8 |

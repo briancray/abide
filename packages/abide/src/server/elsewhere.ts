@@ -18,7 +18,7 @@ import { declare, type Method } from '#shared/rpc.ts'
 import { UNLISTED } from '#shared/UNLISTED.ts'
 
 import { answered } from './answerFailure.ts'
-import { publicUrl } from './config.ts'
+import { webBuildUrl } from './config.ts'
 import { isLoopbackUrl } from './nativeLogin.ts'
 import { sendTo } from './remote.ts'
 
@@ -49,11 +49,6 @@ export function elsewhere(
     )
     // Its own `at` (16.134) reaches another app as any handler's does.
     return copy
-}
-
-/** 16.137, 16.140 — the web build every other build reaches: the one `abide dev` serves, else `APP_URL`. */
-function webBuildUrl(): string | undefined {
-    return process.env.ABIDE_DEV_WEB_URL ?? publicUrl()
 }
 
 /**

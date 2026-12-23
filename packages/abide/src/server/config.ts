@@ -373,6 +373,16 @@ export function publicUrl(): string | undefined {
     return declared === undefined ? undefined : withoutTrailingSlash(declared)
 }
 
+/** 16.137, 16.140 — the web build every other build reaches: the one `abide dev` serves, else `APP_URL`. */
+export function webBuildUrl(): string | undefined {
+    return process.env.ABIDE_DEV_WEB_URL ?? publicUrl()
+}
+
+/** 38.357 — `ABIDE_WEB_SEAL`, the seal the web build issued this machine: `undefined` where none is set. */
+export function webSeal(): string | undefined {
+    return declaredString('ABIDE_WEB_SEAL')
+}
+
 /**
  * 36.26 — `APP_LOGIN_URL`, the address of the app's login page, as configured: `undefined` where none
  * is set. A path is read below the app's mount by the one sending a browser there.

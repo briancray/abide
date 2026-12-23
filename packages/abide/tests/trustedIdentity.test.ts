@@ -30,6 +30,7 @@ beforeAll(async () => {
         {
             'fromLoopback.rpc.ts': HANDLER(`['127.0.0.0/8', '::1']`),
             'fromGateway.rpc.ts': HANDLER(`['10.0.0.0/8']`),
+            'fromName.rpc.ts': HANDLER(`['localhost']`),
             // 54.29 — a proxy known by what it sends rather than where it is.
             'fromPod.rpc.ts': HANDLER(
                 `(peer, request) => peer.address === '127.0.0.1' && request.headers.get('x-pod') === 'gateway'`,
@@ -59,6 +60,12 @@ test('a header from a trusted proxy signs the caller in, and from anyone else is
     expect([trusted.status, await trusted.json()]).toEqual([200, 'grace'])
     const forged = await asked('fromGateway', 'theo')
     expect(forged.status).toBe(401)
+})
+
+// THE REVERT: drop the `.then(entered)` arm, reading the promise as the answer; Grace is 401.
+test('a proxy listed by its host name signs the caller in — 54.46', async () => {
+    const named = await asked('fromName', 'grace')
+    expect([named.status, await named.json()]).toEqual([200, 'grace'])
 })
 
 test('a trusted proxy naming nobody leaves the caller as they came — 54.30', async () => {

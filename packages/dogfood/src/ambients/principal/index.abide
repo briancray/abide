@@ -43,6 +43,13 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
             ],
         },
         {
+            path: 'packages/abide/tests/principalSeal.test.ts',
+            from: [
+                "test('an issued seal signs its bearer in until the resolver turns it away",
+                "test('an issued seal is never sealed again",
+            ],
+        },
+        {
             path: 'packages/abide/tests/principalAt.test.ts',
             from: [
                 "test('principal.at reads the principal the app at the URL resolves",
@@ -135,6 +142,40 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
             to this machine.</p>
         <Code code={`
             curl -H "Authorization: Bearer $SEAL" https://example.com/notes/notes/listNotes
+        `} />
+    </Section>
+
+    <Section level={3} title="Sign in a machine nobody logs in on">
+        <p><code>principal.seal</code> answers a seal for a server or a NAS to send as its bearer,
+            and signs nobody in here. It lapses after <code>ttl</code> and is never renewed.
+            Nothing is stored, so <code>onPrincipal</code> is where you turn it away sooner, and
+            sealing without one throws. Any <code>signedIn</code> rung admits the machine, so seal
+            a claim of its own and check that.</p>
+        <Code language="ts" caption="server" code={`
+            import {
+                authorize,
+                onPrincipal,
+                principal,
+                refuse,
+                rpc,
+            } from '@abide/abide/server'
+
+            const YEAR = 365 * 24 * 60 * 60 * 1000
+            // Take a machine out, and its seal stops working.
+            const MACHINES = new Set(['nas'])
+
+            onPrincipal((claims) => {
+                const { machine } = claims as { machine?: string }
+                if (machine !== undefined && !MACHINES.has(machine))
+                    throw refuse(401, 'That machine was removed.')
+                return claims
+            })
+
+            export default rpc.POST(
+                ({ machine }: { machine: string }) =>
+                    principal.seal({ machine }, { ttl: YEAR }),
+                { middleware: [authorize({ role: 'owner' })] },
+            )
         `} />
     </Section>
 

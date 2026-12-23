@@ -31,8 +31,15 @@ import type { PageRender } from './PageRender.ts'
 /** The three framings a stream is answered in. 17.6. */
 export type Framing = Framed | 'bytes'
 
-/** A principal cookie's claims, `exp` and `iat` aside, and when it lapses. 26.11. */
-export type Sealed = { claims: Record<string, unknown>; expires: number }
+/**
+ * A principal seal's claims, `exp` and `iat` aside, when it lapses (26.11), and whether
+ * `principal.seal` issued it, which is what is never renewed (26.40).
+ */
+export type Sealed = {
+    claims: Record<string, unknown>
+    expires: number
+    issued: boolean
+}
 
 /** What one request, or one `App.run`, carries across every `await` its work makes. */
 export type RequestScope = Scope & {

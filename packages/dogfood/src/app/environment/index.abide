@@ -27,6 +27,12 @@ import Section from '#src/lib/Section.abide'
             from: ["test('a host listed as https is the own origin of a request"],
         },
         {
+            path: 'packages/abide/tests/webSeal.test.ts',
+            from: [
+                "test('ABIDE_WEB_SEAL is the bearer of a call to the web build alone",
+            ],
+        },
+        {
             path: 'packages/abide/tests/log.test.ts',
             from: ["test('log.enabled answers DEBUG in debug-npm grammar"],
         },
@@ -64,6 +70,15 @@ import Section from '#src/lib/Section.abide'
         <p>List the new secret first and keep the old one after it, so a cookie sealed before the
             change still opens.</p>
         <Code code={`ABIDE_PRINCIPAL_SECRET=$NEW_SECRET,$OLD_SECRET ./dist/web/my-app start`} />
+    </Section>
+
+    <Section level={3} title="Sign a NAS or a server in to the web build">
+        <p>Set the seal the web build issued it with <code>principal.seal</code>, where there is no
+            browser to log in through. Every call to the web build at <code>APP_URL</code> then
+            carries it, over https, or over http to the same machine. No other app is sent it.</p>
+        <Code code={`
+            APP_URL=https://example.com/notes ABIDE_WEB_SEAL=$SEAL ./dist/linux/my-app start
+        `} />
     </Section>
 
     <Section level={3} title="Turn on debug lines for one part of the app">

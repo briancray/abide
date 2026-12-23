@@ -6,13 +6,18 @@
 // OVER HTTPS OR LOOPBACK ALONE: the seal signs its holder in until it lapses, and plain http would
 // show it to every hop between — save http to this machine, which has no hop between, and is where
 // `abide dev` serves the web build. A seal refreshed in an answer (26.29) replaces the one kept.
+//
+// 38.357 — A MACHINE NOBODY LOGS IN ON has no browser and often no keychain: `ABIDE_WEB_SEAL` holds the
+// seal its web build issued it (26.38), sent to that app alone in place of any kept.
 
 import { HEALTH_ADDRESS, LOGIN_ADDRESS } from '#shared/ADDRESSES.ts'
 import { isRecord } from '#shared/isRecord.ts'
+import { namedLogger } from '#shared/log.ts'
 import { randomToken } from '#shared/randomToken.ts'
 import { refuse } from '#shared/refuse.ts'
 import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
+import { webBuildUrl, webSeal } from './config.ts'
 import { LOOPBACK } from './LOOPBACK.ts'
 import { isLoopbackUrl } from './nativeLogin.ts'
 import { opened } from './opened.ts'
@@ -48,12 +53,48 @@ function sealTravels(app: string): boolean {
     return url !== null && (url.protocol === 'https:' || isLoopbackUrl(url))
 }
 
-/** The headers a call to the app at `app` carries: the seal kept for it as the bearer, where it travels. */
+/** 38.357 — the seal `ABIDE_WEB_SEAL` holds, where the app at `app` is the web build it is for. */
+function configuredSeal(app: string): string | undefined {
+    const web = webBuildUrl()
+    return web !== undefined &&
+        withoutTrailingSlash(web) === withoutTrailingSlash(app)
+        ? webSeal()
+        : undefined
+}
+
+/** 38.359 — refuses `action` for an app the machine is signed in to by its settings. */
+export function refuseConfigured(app: string, action: string): void {
+    if (configuredSeal(app) !== undefined)
+        throw refuse(
+            409,
+            `${app} is signed in to with ABIDE_WEB_SEAL, so there is nothing to ${action}. Unset it to log in here. RULEBOOK 38.359.`,
+        )
+}
+
+const PRINCIPAL_LOG = namedLogger('abide:principal')
+let warnedUnsent = false
+
+/**
+ * The headers a call to the app at `app` carries: `ABIDE_WEB_SEAL`, else the seal kept for it, as the
+ * bearer, where it travels.
+ */
 export async function sealedHeaders(
     app: string,
 ): Promise<Record<string, string>> {
-    if (!sealTravels(app)) return {}
-    const seal = await SEALS.get(withoutTrailingSlash(app)).catch(() => null)
+    const configured = configuredSeal(app)
+    if (!sealTravels(app)) {
+        // 38.358 — ONCE: every call to the app would say it again.
+        if (configured !== undefined && !warnedUnsent) {
+            warnedUnsent = true
+            PRINCIPAL_LOG.warning(
+                `ABIDE_WEB_SEAL is not sent to ${app}, which is neither https nor on this machine. RULEBOOK 38.358.`,
+            )
+        }
+        return {}
+    }
+    const seal =
+        configured ??
+        (await SEALS.get(withoutTrailingSlash(app)).catch(() => null))
     return seal === null ? {} : { authorization: `Bearer ${seal}` }
 }
 
@@ -63,7 +104,11 @@ export async function keepRefreshed(
     answer: Response,
 ): Promise<void> {
     const refreshed = answer.headers.get(SEAL_HEADER)
-    if (refreshed !== null && sealTravels(app))
+    if (
+        refreshed !== null &&
+        sealTravels(app) &&
+        configuredSeal(app) === undefined
+    )
         await SEALS.set(withoutTrailingSlash(app), refreshed).catch(() => {})
 }
 
@@ -147,7 +192,12 @@ export function loginLabel(
     app: string | undefined,
     offered: Offered,
 ): string | undefined {
-    if (app === undefined || !sealTravels(app) || !offered.login)
+    if (
+        app === undefined ||
+        !sealTravels(app) ||
+        !offered.login ||
+        configuredSeal(app) !== undefined
+    )
         return undefined
     return `Log In to ${new URL(app).host}…`
 }
@@ -167,6 +217,7 @@ export async function logIn(
     fetcher: typeof fetch = fetch,
 ): Promise<void> {
     const base = withoutTrailingSlash(app)
+    refuseConfigured(base, 'log in to')
     if (!sealTravels(base))
         throw refuse(
             400,

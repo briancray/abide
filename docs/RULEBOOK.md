@@ -2318,7 +2318,7 @@ an anonymous caller.
 
 26.14 A `principal` MUST be resolved at most once per request.
 
-26.15 A `principal` seal MUST be refreshed once half spent.
+26.15 A `principal` seal MUST be refreshed once half spent, save one `principal.seal` issued (26.40).
 
 26.16 An implementation MUST keep no server-side principal store and no revocation list.
 
@@ -2392,6 +2392,19 @@ the page, as that server's `principal.at` is; and where the native app's `login`
 
 26.37 Every member of `principal.at(url)` MUST be `busy` from the call of its `login()` or `clear()`
 until that call settles, and `settled` MUST NOT resolve while one is.
+
+26.38 `principal.seal` MUST answer the claims it is given as a seal a request carries as its bearer
+(26.28), lapsing `ttl` milliseconds after the call, and MUST NOT sign the caller in, write a cookie
+or say so per 26.24.
+
+26.39 `principal.seal` MUST throw, naming this clause, where the build answering files no
+`onPrincipal`.
+
+26.40 A seal `principal.seal` issued MUST NOT be sealed again: neither refreshed (26.15) nor handed
+to a login, `GET /__abide/login/native` answering its caller as one `principal` does not
+authenticate (26.30).
+
+26.41 `principal.seal` MUST throw where its `ttl` is not a positive finite number, and in a browser.
 
 # 27. Configuration
 
@@ -4603,8 +4616,8 @@ app that handed it, MUST be sent as the bearer of each request the command line,
 update check (38.142), `abide build --publish` (38.289), `handler.at` (16.134), `principal.at`
 (26.31) and `abide dev`'s Develop menu (38.301) make of that app over https or over http to a
 loopback address (`127.0.0.1`, `localhost`, `[::1]`), and of none over other http, save a request
-whose caller names an `authorization` of its own, and MUST be replaced by one an answer refreshes
-(26.29).
+whose caller names an `authorization` of its own or that carries `ABIDE_WEB_SEAL` (38.357), and MUST
+be replaced by one an answer refreshes (26.29).
 
 38.288 `login` MUST open, in the browser, `/__abide/login/native` on the app `--url` names, else on
 `APP_URL`, its `return` an address on loopback it listens at, MUST keep the seal sent there
@@ -4632,7 +4645,7 @@ one whose digest is not the feed's, and installs the `.app` it holds into `/Appl
 38.293 `/__abide/releases/**` and `/__abide/install` MUST answer 404 where 38.290 keeps nothing.
 
 38.294 The default application menu MUST carry an item of the `login` role, labelled for the host of
-`APP_URL`, where a seal is sent to `APP_URL` (38.287) and its `Health`, as 38.330 reads it, answers `login` true (25.7),
+`APP_URL`, where a seal 38.287 keeps is sent to `APP_URL` and its `Health`, as 38.330 reads it, answers `login` true (25.7),
 and picking it MUST log in to `APP_URL` as 38.288 does.
 
 38.295 `abide data` MUST act on the data folder `abide dev` runs the build it names with (38.276),
@@ -4874,6 +4887,16 @@ opened at once it MUST show the last.
 
 38.356 A URL 38.355 opens whose path leaves the app's mount, or is under `/__abide` below it, MUST
 show the app's own address instead, and no URL MUST take the window to another origin.
+
+38.357 Where `ABIDE_WEB_SEAL` is set, each request 38.287 sends a seal with to the web build the
+stand-in 16.137 names reaches MUST carry `ABIDE_WEB_SEAL` as its bearer in place of a seal 38.287
+keeps, and a request to any other app MUST NOT carry it.
+
+38.358 `ABIDE_WEB_SEAL` MUST be sent over no http but to a loopback address, as 38.287 sends a seal,
+and a process that does not send it for that MUST warn once, on `abide:principal`.
+
+38.359 Where `ABIDE_WEB_SEAL` is set, `login` (38.288) and `principal.at`'s `login` and `clear`
+(26.35) MUST be refused for the web build 38.357 sends it to, naming this clause.
 
 # 39. Head and view transitions
 
@@ -6492,8 +6515,8 @@ above its send, settling `true` once the draft is sent and `false` once the dial
 and MUST throw outside a browser.
 
 48.10 Neither a `Report` nor a line the server hands a `ReportDraft` MUST hold any secret
-`ABIDE_PRINCIPAL_SECRET` lists (36.5) or the value of a `ConfigField` whose `input` is `password`,
-four characters long or longer, each written in its place as `[redacted <name>]`.
+`ABIDE_PRINCIPAL_SECRET` lists (36.5), the seal `ABIDE_WEB_SEAL` holds or the value of a
+`ConfigField` whose `input` is `password`, four characters long or longer, each written in its place as `[redacted <name>]`.
 
 48.11 A line a browser sends with a `Report` MUST reach `onReport` naming no trace.
 
@@ -8545,7 +8568,7 @@ request from one of its `proxies`, as the claims `claims` makes of the header's 
 `principal` does (42.19).
 
 54.29 `trustedIdentity` MUST read the peer a request came from as `request.ip` answers it, and MUST
-ignore its `header` on a request from a peer none of its `proxies` names — or, where `proxies` is a
+ignore its `header` on a request from a peer none of its `proxies` names, a host name as 54.46 reads it — or, where `proxies` is a
 predicate, one it answers false for, handed the peer and the request — and on one made in process.
 
 54.30 `trustedIdentity` MUST seal no cookie, and MUST pass a request whose `header` is absent or
@@ -8601,6 +8624,15 @@ MUST keep the run from being aborted so.
 
 54.45 A `Job.run` whose signal aborts before the run it started or joined ends MUST reject with that
 signal's reason, and one whose signal has already aborted MUST start no run and join none.
+
+54.46 A host name in `trustedIdentity`'s `proxies` MUST name the addresses it resolves to, looked up
+as a request carrying the `header` arrives and no more than once a minute while it resolves.
+
+54.47 Where a lookup 54.46 makes fails, the name MUST name the addresses it last resolved to, none
+where it never has, and the failure MUST be warned of on `abide:proxy`.
+
+54.48 `trustedIdentity` MUST throw a `TypeError` where an entry of its `proxies` is no address,
+subnet or host name.
 
 # 55. Worker files
 

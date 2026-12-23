@@ -12,11 +12,13 @@ import { inMemoryApp } from './inMemoryApp.ts'
 
 const WINDOW = 'abide-native-credential=window-secret'
 const SECRET = 'sealing-secret-1234'
+const WEB_SEAL = 'issued-seal-5678'
 const saved = process.env.ABIDE_PRINCIPAL_SECRET
 const unfile: (() => void)[] = []
 
 beforeAll(async () => {
     process.env.ABIDE_PRINCIPAL_SECRET = SECRET
+    process.env.ABIDE_WEB_SEAL = WEB_SEAL
     await serveLocally('window-secret')
 })
 
@@ -25,6 +27,7 @@ afterEach(() => {
 })
 
 process.on('exit', () => {
+    delete process.env.ABIDE_WEB_SEAL
     if (saved === undefined) delete process.env.ABIDE_PRINCIPAL_SECRET
     else process.env.ABIDE_PRINCIPAL_SECRET = saved
 })
@@ -94,7 +97,7 @@ test('a sent report reaches every onReport with its secrets taken out, and the w
                 },
                 body: JSON.stringify({
                     summary: 'Sync fails',
-                    description: `I pasted ${SECRET} into the form`,
+                    description: `I pasted ${SECRET} and ${WEB_SEAL} into the form`,
                     route: '/ops',
                     traces: [traced],
                     lines: [
@@ -114,7 +117,7 @@ test('a sent report reaches every onReport with its secrets taken out, and the w
     expect(also).toHaveLength(2)
     const [window, stranger] = reports as [Report, Report]
     expect(window.description).toBe(
-        'I pasted [redacted ABIDE_PRINCIPAL_SECRET] into the form',
+        'I pasted [redacted ABIDE_PRINCIPAL_SECRET] and [redacted ABIDE_WEB_SEAL] into the form',
     )
     expect(window.platform).toBe('abide-native/1.4.0')
     expect(window.lines.map((line) => line.message)).toEqual([

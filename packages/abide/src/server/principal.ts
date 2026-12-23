@@ -61,8 +61,14 @@ function signature(secret: string, signed: string): Bun.CryptoHasher {
     return new Bun.CryptoHasher('sha256', secret).update(signed)
 }
 
-/** The JWT header every seal carries, and the only one a seal is read under: HS256, never `none`. */
+/** The JWT header a sign-in's seal carries. A seal is read under it or `ISSUED_HEADER`: HS256, never `none`. */
 const JWT_HEADER = base64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
+
+// 26.40 — WHAT TELLS AN ISSUED SEAL FROM A SIGN-IN'S, in the signed header rather than the payload,
+// where it would be a claim an app's own could collide with.
+const ISSUED_HEADER = base64url(
+    JSON.stringify({ alg: 'HS256', typ: 'issued+jwt' }),
+)
 
 function base64url(text: string): string {
     return new TextEncoder()
@@ -75,6 +81,7 @@ function seal(
     claims: Record<string, unknown>,
     expires: number,
     secret: string,
+    header: string,
 ): string {
     const payload = base64url(
         JSON.stringify({
@@ -83,7 +90,7 @@ function seal(
             exp: Math.floor(expires / 1000),
         }),
     )
-    const signed = `${JWT_HEADER}.${payload}`
+    const signed = `${header}.${payload}`
     return `${signed}.${signature(secret, signed).digest('base64url')}`
 }
 
@@ -95,8 +102,13 @@ function seal(
 function unseal(sealed: string | null | undefined): Sealed | undefined {
     if (sealed === null || sealed === undefined) return undefined
     const [header, payload, signed, ...rest] = sealed.split('.')
-    // ONE HEADER IS READ, abide's own: a token naming another `alg` — `none` above all — is no seal.
-    if (header !== JWT_HEADER || payload === undefined || rest.length > 0)
+    // ABIDE'S OWN TWO HEADERS ARE READ: a token naming another `alg` — `none` above all — is no seal.
+    const issued = header === ISSUED_HEADER
+    if (
+        (header !== JWT_HEADER && !issued) ||
+        payload === undefined ||
+        rest.length > 0
+    )
         return undefined
     try {
         const given = Uint8Array.fromBase64(signed ?? '', {
@@ -121,23 +133,25 @@ function unseal(sealed: string | null | undefined): Sealed | undefined {
         const { exp, iat: _, ...claims } = opened
         if (typeof exp !== 'number' || exp * 1000 <= Date.now())
             return undefined
-        return { claims, expires: exp * 1000 }
+        return { claims, expires: exp * 1000, issued }
     } catch {
         return undefined
     }
 }
 
-/** `claims` sealed until `expires` under the first principal secret, throwing where there is none. */
+/** `claims` sealed until `expires` under the first principal secret, throwing where there is none, for `name`. */
 function sealedClaims(
     claims: Record<string, unknown>,
     expires: number,
+    name = 'principal.set',
+    header = JWT_HEADER,
 ): string {
     const [secret] = principalSecrets()
     if (secret === undefined)
         throw new Error(
-            'abide: principal.set needs ABIDE_PRINCIPAL_SECRET to seal the cookie with.',
+            `abide: ${name} needs ABIDE_PRINCIPAL_SECRET to seal the claims with.`,
         )
-    return seal(claims, expires, secret)
+    return seal(claims, expires, secret, header)
 }
 
 function writeSeal(claims: Record<string, unknown>, expires: number): void {
@@ -217,7 +231,12 @@ function resolvePrincipal(): Promise<Principal> {
         if (opened === null) return ANONYMOUS
         let expires = opened.expires
         const life = ttl()
-        if (expires - Date.now() < life / 2 && scope.applied === false) {
+        // 26.40 — an issued seal lapses when it was issued to, so whoever took one cannot renew it.
+        if (
+            !opened.issued &&
+            expires - Date.now() < life / 2 &&
+            scope.applied === false
+        ) {
             expires = Date.now() + life
             // 26.29 — A SEAL CARRIED AS A BEARER IS REFRESHED IN A HEADER: its caller keeps it where a
             // cookie jar is not, and a cookie set on it would sign in a browser nobody asked about.
@@ -260,7 +279,7 @@ function presumed(
 ): Promise<Principal> {
     const resolved = documentOf(claims, expires)
     scope.principal = resolved
-    scope.opened = { claims: asSealed(claims), expires }
+    scope.opened = { claims: asSealed(claims), expires, issued: false }
     return resolved
 }
 
@@ -302,13 +321,14 @@ function identityOf(opened: Sealed | null): string {
 
 /**
  * 26.30 — this request's principal sealed again for a full life, to hand to the native app signing in,
- * or `undefined` where the caller is not authenticated.
+ * or `undefined` where the caller is not authenticated, or is by an issued seal, which is not renewed (26.40).
  */
 export async function handedSeal(): Promise<string | undefined> {
     const scope = within('login')
     const resolved = await resolvePrincipal()
     const opened = openedSeal(scope)
-    if (!resolved.authenticated || opened === null) return undefined
+    if (!resolved.authenticated || opened === null || opened.issued)
+        return undefined
     return sealedClaims(opened.claims, Date.now() + ttl())
 }
 
@@ -407,6 +427,39 @@ function clear(): void {
     PRINCIPAL_LOG.debug('clear')
 }
 
+/**
+ * `claims` sealed for `ttl` milliseconds, for a machine to send as its bearer (26.28): this caller is
+ * not signed in with them.
+ *
+ * 26.39 — REFUSED WITHOUT AN `onPrincipal`: nothing is stored and nothing revoked (26.16), so the
+ * app's resolver is the one place a seal that lasts this long can be turned away before it lapses.
+ */
+function issue(
+    claims: Record<string, unknown>,
+    options: { ttl: number },
+): string {
+    if (!isRecord(claims))
+        throw new Error(
+            'abide: principal.seal takes an object of claims, which become the JWT payload. RULEBOOK 26.11.',
+        )
+    const life = options?.ttl
+    if (!Number.isFinite(life) || life <= 0)
+        throw new Error(
+            'abide: principal.seal takes a `ttl`, how long the seal lasts in milliseconds. RULEBOOK 26.41.',
+        )
+    if (inOrder(HOOKS.principal).length === 0)
+        throw new Error(
+            'abide: principal.seal needs an onPrincipal, which is where the app turns a seal away before it lapses: check there that whoever it names is still allowed. RULEBOOK 26.39.',
+        )
+    PRINCIPAL_LOG.debug('seal')
+    return sealedClaims(
+        claims,
+        Date.now() + life,
+        'principal.seal',
+        ISSUED_HEADER,
+    )
+}
+
 // 26.17 — THE DOCUMENT IS A `GET` LIKE ANY OTHER, so it reaches a browser as any handler's value does
 // (41.5): a render's read of it is reported as the call it is, left in the seed buffer (41.13) and
 // started from the head (41.20), and the browser's own read takes that answer rather than asking
@@ -434,5 +487,6 @@ export const SERVER_PRINCIPAL: typeof PRINCIPAL = {
     caller: callerOrMint,
     set,
     presume,
+    seal: issue,
     clear,
 }
