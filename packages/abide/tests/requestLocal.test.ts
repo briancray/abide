@@ -49,7 +49,7 @@ export const trail = reactive<string[]>([])
 export const nested = reactive({ people: new Map([['all', [] as string[]]]), run: () => 1 })
 export const promised = reactive(Promise.resolve([] as string[]))\n`,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

@@ -71,7 +71,7 @@ export default rpc(({ folder }: { folder?: string }) => [folder ?? '/'], {
         // 20.17's lines are `debug`, kept in `log.records` only once `DEBUG` opens them.
         { ...process.env, DEBUG: 'abide:mcp' },
     ))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

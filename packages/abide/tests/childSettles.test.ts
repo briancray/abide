@@ -122,7 +122,7 @@ beforeAll(async () => {
         'lib/Inner.abide': '<head><title>inner</title></head><i>inner</i>',
         ...rpcFiles('totals', TOTALS),
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

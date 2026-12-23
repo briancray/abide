@@ -60,7 +60,7 @@ let count = reactive(0)
         'count',
     ])
     expect(await refusal(session.reads(unseen, after))).toBe('')
-}, 60_000)
+})
 
 // 33.14 — A PROPS PATTERN'S REFUSAL IS HANDLED WHERE IT IS STARTED. `propsReads` runs beside the
 // file's other round trips and is awaited after them, so a nested pattern rejected while nothing
@@ -79,4 +79,4 @@ const { a: { b } } = props<{ a: { b: number } }>()
     expect(
         await refusal(session.reads(`${ROOT}src/NestedProps.abide`, file)),
     ).toContain('33.14')
-}, 60_000)
+})

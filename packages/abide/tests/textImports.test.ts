@@ -65,7 +65,7 @@ test('a .abide imported as text is its text on both sides — 34.21', async () =
         `${root}/demo/lib/Counter.abide${COMPONENT_QUERY}`
     )
     expect(typeof component.default).toBe('function')
-}, 30_000)
+})
 
 test('the checker types a .abide imported as text a string — 34.21', async () => {
     const typed = await checkApp(app('const length: number = source.length'))
@@ -78,7 +78,7 @@ test('the checker types a .abide imported as text a string — 34.21', async () 
                 found.message.includes("'string' is not assignable"),
         ),
     ).toBe(true)
-}, 30_000)
+})
 
 // A FILE WITH NO EXTENSION — a `Dockerfile`, a `LICENSE`, a `Makefile` — is text like any other:
 // bun's runtime asks no plugin's `onResolve` of a specifier whose last segment has no extension, so
@@ -123,7 +123,7 @@ test('a file with no extension imported as text is its text to the runtime — 3
     }
     const page = await import(`${root}/index.abide${COMPONENT_QUERY}`)
     expect(typeof page.default).toBe('function')
-}, 30_000)
+})
 
 test('a file with no extension imported as text is its text built, started and bundled — 34.21', async () => {
     const { app, base, stop } = await serveApp(extensionless())
@@ -143,4 +143,4 @@ test('a file with no extension imported as text is its text built, started and b
     } finally {
         stop()
     }
-}, 60_000)
+})

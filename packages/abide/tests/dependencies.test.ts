@@ -173,4 +173,4 @@ test("abide dev rebuilds when a linked package's .abide changes — 38.99", asyn
     } finally {
         dev.kill()
     }
-}, 30_000)
+})

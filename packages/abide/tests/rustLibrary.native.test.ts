@@ -310,6 +310,72 @@ function abide(command: string[]) {
     })
 }
 
+// 38.311, 38.312 — A `.rs` IMPORT IS TYPED by the declaration the crate's build wrote, and refused to
+// the browser's bundle. THE REVERT: drop the `.rs.d.ts` stand-in from `ShadowHost`; the check
+// reports the module as not found rather than the two type errors. THE REVERT: drop `rs` from
+// `fenceServer`'s filter; the browser's bundle reaches `bun:ffi` through the module and fails there,
+// naming neither the file nor the clause.
+test.skipIf(!RUST)(
+    'abide check types a .rs import, and the browser bundle refuses one — 38.311, 38.312',
+    async () => {
+        // Nothing built: the check builds the crate itself. THE FIRST TEST OF THE FILE, so the build
+        // from nothing it needs is the one the tests after it build on — run later, it is a second. THE REVERT: drop the build from
+        // `check`; the import is a module not found, and neither type error is reported.
+        await rm(`${APP}/.abide/rust`, { recursive: true, force: true })
+        const typed = `${APP}/src/typed.rpc.ts`
+        await Bun.write(
+            typed,
+            `import { rpc } from '@abide/abide/server'
+
+import { receipt, reversed } from './lib/src/receipts.rs'
+
+export const kept = rpc(async () => new Blob([await reversed(new Uint8Array([1]))]))
+
+export default rpc(async () => {
+    const read = await receipt(42)
+    const due: string = read.totalDue
+    return due
+})
+`,
+        )
+        try {
+            const checked = await abide(['check'])
+            const said = `${checked.stdout}${checked.stderr}`
+            expect(said).toContain(
+                "Argument of type 'number' is not assignable to parameter of type 'string'",
+            )
+            expect(said).toContain(
+                "Type 'number' is not assignable to type 'string'",
+            )
+            // THE REVERT: declare bytes as a bare `Uint8Array`, a view of any buffer, which no
+            // `Blob` takes.
+            expect(said).not.toContain('BlobPart')
+        } finally {
+            await rm(typed, { force: true })
+        }
+        const leak = `${APP}/src/leak.abide`
+        await Bun.write(
+            leak,
+            `<script>
+import { reversed } from './lib/src/receipts.rs'
+const shown = reversed
+</script>
+<main>{String(shown)}</main>
+`,
+        )
+        try {
+            const built = await abide(['build', '--web'])
+            expect(built.stderr).toContain(
+                "lib/src/receipts.rs is Rust, which runs on the server, and the browser's bundle imports it",
+            )
+            expect(built.exitCode).not.toBe(0)
+        } finally {
+            await rm(leak, { force: true })
+        }
+    },
+    300_000,
+)
+
 // 38.302-38.306, 38.308-38.310 — THE EXECUTABLE CALLS ITS OWN RUST, with the library the build left
 // beside it moved away: what it calls is the copy embedded in it. THE REVERT: drop the embedded
 // entrypoint from `compileExecutable`; the library does not open, and every step answers 500.
@@ -424,71 +490,6 @@ test.skipIf(!RUST)(
         )
     },
     240_000,
-)
-
-// 38.311, 38.312 — A `.rs` IMPORT IS TYPED by the declaration the crate's build wrote, and refused to
-// the browser's bundle. THE REVERT: drop the `.rs.d.ts` stand-in from `ShadowHost`; the check
-// reports the module as not found rather than the two type errors. THE REVERT: drop `rs` from
-// `fenceServer`'s filter; the browser's bundle reaches `bun:ffi` through the module and fails there,
-// naming neither the file nor the clause.
-test.skipIf(!RUST)(
-    'abide check types a .rs import, and the browser bundle refuses one — 38.311, 38.312',
-    async () => {
-        // Nothing built: the check builds the crate itself. THE REVERT: drop the build from
-        // `check`; the import is a module not found, and neither type error is reported.
-        await rm(`${APP}/.abide/rust`, { recursive: true, force: true })
-        const typed = `${APP}/src/typed.rpc.ts`
-        await Bun.write(
-            typed,
-            `import { rpc } from '@abide/abide/server'
-
-import { receipt, reversed } from './lib/src/receipts.rs'
-
-export const kept = rpc(async () => new Blob([await reversed(new Uint8Array([1]))]))
-
-export default rpc(async () => {
-    const read = await receipt(42)
-    const due: string = read.totalDue
-    return due
-})
-`,
-        )
-        try {
-            const checked = await abide(['check'])
-            const said = `${checked.stdout}${checked.stderr}`
-            expect(said).toContain(
-                "Argument of type 'number' is not assignable to parameter of type 'string'",
-            )
-            expect(said).toContain(
-                "Type 'number' is not assignable to type 'string'",
-            )
-            // THE REVERT: declare bytes as a bare `Uint8Array`, a view of any buffer, which no
-            // `Blob` takes.
-            expect(said).not.toContain('BlobPart')
-        } finally {
-            await rm(typed, { force: true })
-        }
-        const leak = `${APP}/src/leak.abide`
-        await Bun.write(
-            leak,
-            `<script>
-import { reversed } from './lib/src/receipts.rs'
-const shown = reversed
-</script>
-<main>{String(shown)}</main>
-`,
-        )
-        try {
-            const built = await abide(['build', '--web'])
-            expect(built.stderr).toContain(
-                "lib/src/receipts.rs is Rust, which runs on the server, and the browser's bundle imports it",
-            )
-            expect(built.exitCode).not.toBe(0)
-        } finally {
-            await rm(leak, { force: true })
-        }
-    },
-    300_000,
 )
 
 // 38.313, 38.315 — A SAVE THAT MOVED NOTHING IN THE CRATE runs no cargo: the staged library is the
@@ -608,5 +609,4 @@ test.skipIf(!RUST)(
         expect(built.stderr).toContain('rustup target add')
         expect(built.exitCode).toBe(1)
     },
-    120_000,
 )

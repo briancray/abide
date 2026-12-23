@@ -81,7 +81,7 @@ test('a test under the preload imports a .abide and an rpc file of the app, and 
     )
     expect(unloaded.exitCode).not.toBe(0)
     expect(unloaded.stderr).toContain('Badge is not a function')
-}, 90_000)
+})
 
 // 38.109 — A TEST READS THE DEFAULTS THE APP'S `onConfig` FILES, with no layout rendered and no
 // `createApp` run: one the layout's server block files, and one an rpc file files. THE REVERT: drop
@@ -118,7 +118,7 @@ test('the defaults the layout and an rpc file file', () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.119 — A COMPONENT MOUNTED IN A TEST, AND THE WORK A CLICK DOES: rendered as the server writes
 // it, hydrated by its browser module, clicked, and counted. Spawned for the same reason as above,
@@ -168,7 +168,7 @@ test('a click rewrites the count and builds nothing', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.119 — TWO COMPONENTS MOUNTED TOGETHER EACH KEEP THEIR MARKUP: the second is rendered after the
 // first rather than over it, so a click on the first still lands, and each one's stop takes away its
@@ -216,7 +216,7 @@ test('both stand, and each stop removes its own', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.134 — A PROP HANDED AS A GETTER IS LIVE: the mounted component reads it through the getter, so a
 // test drives a read-only prop as a parent would, where a Reactive would bind it. THE REVERT: read
@@ -259,7 +259,7 @@ test('the getter source moves the mounted label', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.201 — A PROP HANDED AS A `Reactive` IS BOUND TO IT, as a tag's `bind:` would be (32.6): the
 // component reads it live and its write by name reaches the caller's value. THE REVERT: hand every
@@ -309,7 +309,7 @@ test('the caller reads what the component wrote, and the component what the call
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.211 — A MOUNTED COMPONENT STANDS AT THE DOCUMENT'S ADDRESS, and navigates through a router the
 // mount installs: its setup reads `route.url` in both halves — the server's without the fragment,
@@ -375,7 +375,7 @@ test('route is the address, and a navigation is the history', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.211 — A NAVIGATION UNDER `mount` ENDS ITS TURN AS THE CLIENT ROUTER'S DOES, at the drain rather
 // than inside the write. The router `mount` stood flushed as it arrived, so every read after a
@@ -433,7 +433,7 @@ test('two path writes in one handler build on each other', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.211 — A MOUNTED PAGE RESOLVES THE ADDRESS AGAINST ITS OWN ROUTE: its params, and its route as
 // the name. THE REVERT: drop `held.pages.set` from `addCompilation`; the page is read as a component
@@ -470,7 +470,7 @@ test('the params are the address', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.212 — A TEST'S CALLS ARE ONE BROWSER'S SESSION: a sign-in one call makes is who the next call
 // is, through a rung that reads the request. THE REVERT: have `within` read `STORAGE` alone again;
@@ -579,7 +579,7 @@ test('the next test is a fresh browser, signed out', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('3 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.215 — A MOUNTED COMPONENT HEARS WHAT A PAGE HEARS: an `rpc.refresh` or a bare `refresh()`
 // made inside an `App.run`, or by a handler answering a request, reaches a page's copies through its
@@ -667,7 +667,7 @@ test('follows a trigger made in a scope', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 41.32, 38.119 — A MOUNT HYDRATES AS A PAGE LOAD DOES: a `media` the server cannot answer reads the
 // server's answer while the component hydrates, so its `{#if}` adopts the arm the server painted and
@@ -714,7 +714,7 @@ test('the painted arm is adopted, and the browser answer swaps it', async () => 
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 12.19, 38.119 — THE SERVER PASS OPENS NO WATCH, AND THE HYDRATION'S RUNS, in a test as at the top
 // level and inside `App.run`, where `isServer` is true (22.11) and a watch guarded by it never ran.
@@ -777,7 +777,7 @@ test('and the same inside App.run', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.133 — EACH TEST STARTS COLD: one test settles a handler's answer, and the next — in the same
 // file, and in the next file in the same process — mounts a component calling it and still finds it
@@ -856,7 +856,7 @@ test('the next file waits for its own answer', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('3 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.213 — EACH TEST ASKS ITS OWN `matchMedia`: the first test asks a query through a fake that does
 // not match, and the second installs one that does and asks the same query. THE REVERT: drop
@@ -910,7 +910,7 @@ test('a dark screen', () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.119 — A MOUNTED COMPONENT'S DYNAMIC `import('#src/…')` resolves as its static one does: from the
 // file its browser module stands for, not from the namespace that module is loaded in. THE REVERT:
@@ -961,7 +961,7 @@ test('the click loads the module', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.121 — A MOUNTED COMPONENT'S CALL TO ITS PRIVATE HANDLER, made by its browser module on a click,
 // is answered by the value its server block exports — the same one the render read — each click
@@ -1026,7 +1026,7 @@ test('each click is answered by the handler', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 15.8, 19.9 — A CALL MADE IN THE TEST'S PROCESS IS HELD TO THE ANNOTATION, with no app booted: an
 // rpc file the test imports, and a private handler a mounted component calls (38.121), each
@@ -1118,7 +1118,7 @@ test('a private handler a mounted component calls', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.198 — A TEST AWAITS `settled` AFTER A CLICK, and reads the page as the call left it: a click's
 // handler awaits a slow call and writes what it answered. 38.199 — AND A CALL THAT NEVER ANSWERS IS
@@ -1189,7 +1189,7 @@ test('a click is settled, past the call the test above left hanging', async () =
     expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 38.200 — NOTHING IS KEPT FOR `settled` WHERE THE TEST ENTRY NEVER LOADED: a page or a server keeps
 // no list of the values that went loading. Taken in a child, since this process loaded the entry.
@@ -1263,7 +1263,7 @@ test('written by a thread inside createApp, and read where the test wrote', asyn
     expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 42.25 — A TEST THAT TIMES OUT WAITING ON A COLD BUILD ENDS ONLY ITSELF: the web build of an app
 // whose default is the Mac one starts in the preload, so the first test's timeout kills no child,
@@ -1300,7 +1300,7 @@ test('boots the web build the first was waiting on', async () => {
         `${ran.stderr.includes('Ran 2 tests')} ${ran.stderr.includes('(fail) boots')}`,
         ran.stderr,
     ).toBe('true false')
-}, 120_000)
+})
 
 // 38.109 — A TEST IMPORTS A `.abide` OF ANY BUILD: an app with both builds tests under the Mac one,
 // and a component under `src/web/` is imported at the top of its test and mounted all the same —
@@ -1346,7 +1346,7 @@ test('the web component mounts under the Mac build', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 120_000)
+})
 
 // 38.334 — A LOGIN UNDER TEST: kept in memory and answered by the app `loginAs` names, opening no
 // browser. The app logs in to itself, served on loopback as its own `APP_URL`, and the keychain is a
@@ -1404,4 +1404,4 @@ test('the keychain is never asked', () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})

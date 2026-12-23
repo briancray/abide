@@ -44,4 +44,4 @@ test('a read inside what is awaited tracks, and one after it warns — 14.14', a
         warned.push(line.slice(warning.column - 1).split(/\W/)[0] as string)
     }
     expect(warned).toEqual(['two', 'name'])
-}, 60_000)
+})

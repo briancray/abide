@@ -26,7 +26,7 @@ import {
 
 // EVERY PAGE, LOADED ONCE AHEAD OF THE TESTS: under the parallel gate the first test to ask would pay
 // for the whole load against the other suites, inside its own five seconds.
-beforeAll(() => renderedMarkdown(), 60_000)
+beforeAll(() => renderedMarkdown())
 
 // Every page with the markdown a reader gets.
 async function written(): Promise<

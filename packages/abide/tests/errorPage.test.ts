@@ -94,7 +94,7 @@ const missing = undefined as unknown as { boom: string }
 
 <p>{missing.boom}</p>`,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

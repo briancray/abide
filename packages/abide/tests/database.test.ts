@@ -557,7 +557,7 @@ export const garage = database('garage', { migrations: [${JSON.stringify(CARS)}]
         ran: `${ran.exitCode} ${ran.stdout.match(/\w+ reads \d+ cars/g)?.join(', ')}`,
         left: existsSync(left),
     }).toEqual({ ran: '0 one reads 1 cars, two reads 1 cars', left: false })
-}, 30_000)
+})
 
 // 47.10 — THE REVERT: drop the `onStop` from `database`; the handle survives the stop and the read
 // after it answers.

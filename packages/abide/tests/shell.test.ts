@@ -30,7 +30,7 @@ export default rpc.POST((args: { a: number; b: number }) => args.a + args.b, { d
     const built = await buildApp(app)
     if (built.exitCode !== 0)
         throw new Error(`abide build failed: ${built.stderr}`)
-}, 30_000)
+})
 
 afterAll(removeTemporaryModules)
 
@@ -74,7 +74,7 @@ test('abide alone serves, prints its address, then help, handlers and a name=val
     // `add` answers "23".
     expect(printed).toContain('\n5\n')
     expect(printed).toContain('"Ada Lovelace"')
-}, 30_000)
+})
 
 // 38.55 — INPUT THAT ENDS LEAVES THE APP SERVING: the process is still serving when the bound runs
 // out. THE REVERT: stop the app when the shell's input ends, and the process exits.
@@ -126,4 +126,4 @@ test('ended input leaves the app serving, and abide --url is a shell on it — 3
     const printed = await Bun.readableStreamToText(connected.stdout)
     expect(printed).toContain('\n5\n')
     expect(printed).not.toContain('Local:')
-}, 30_000)
+})

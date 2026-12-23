@@ -67,7 +67,7 @@ beforeAll(async () => {
     found = (await checkApp(app)).filter((diagnosis) =>
         diagnosis.message.includes('11.30'),
     )
-}, 60_000)
+})
 
 afterAll(removeTemporaryModules)
 
@@ -134,7 +134,7 @@ test('a build warns on an args default the parameter does not write, and compile
         'shared/lib/queries.ts',
         'shared/lib/queries.ts',
     ])
-}, 60_000)
+})
 
 // 11.30 READS ABIDE'S `jsonSchema` BY SYMBOL, as the build's `declaredDocument` does: an aliased import
 // is still a document to read, and an app's own function of that name is not one. THE REVERT: match
@@ -164,4 +164,4 @@ export const own = memo(({ n }: { n?: number }) => n, {
         .filter((diagnosis) => diagnosis.message.includes('11.30'))
         .map(({ path }) => path.slice(path.lastIndexOf('/') + 1))
     expect(warned).toEqual(['aliased.ts'])
-}, 60_000)
+})

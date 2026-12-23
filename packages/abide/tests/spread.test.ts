@@ -62,7 +62,7 @@ beforeAll(async () => {
         'lib/Field.abide': FIELD,
         'lib/Echo.abide': ECHO,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

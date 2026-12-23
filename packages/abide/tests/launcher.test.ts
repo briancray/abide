@@ -410,7 +410,7 @@ onLauncher(() => ({ width: 1200 }))
         width: 1200,
         height: 760,
     })
-}, 30_000)
+})
 
 // 38.82 — A LAUNCHER WITH MARKUP PAINTS, ONE OF SCRIPT BLOCKS ALONE DOES NOT: `abide build` and
 // `abide dev` both read the compile's `launcherPaints` to choose the app's page over the built-in
@@ -437,7 +437,7 @@ onLauncher(() => ({ width: 1200 }))
         true,
         false,
     ])
-}, 30_000)
+})
 
 // 38.107 — A CALL THE LAUNCH NEVER READS IS REFUSED, naming the file. THE REVERT: drop the
 // `refuseStrayLauncher` call in `compileApp`; the build exits 0, and the page's width is never read.
@@ -455,7 +455,7 @@ onLauncher(() => ({ width: 1200 }))
     expect(built.exitCode).not.toBe(0)
     expect(built.stderr).toContain('index.abide calls onLauncher')
     expect(built.stderr).toContain('38.107')
-}, 30_000)
+})
 
 // 38.167 — THE MENU BAR EXTRA'S PAGE IS ANSWERED BY THE APP, OUTSIDE EVERY LAYOUT, at an address in
 // abide's own namespace. THE REVERTS: drop the `MENU_BAR_ADDRESS` arm of `isFrameworkAddress`; the
@@ -482,7 +482,7 @@ test('macos/menubar.abide is a page answered outside every layout — 38.167', a
     } finally {
         stop()
     }
-}, 30_000)
+})
 
 const PAGE: Launch = {
     name: 'ledger',

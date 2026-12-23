@@ -70,7 +70,7 @@ import { url } from '@abide/abide'
         },
         { ...process.env, APP_URL: 'http://example.test/docs/' },
     ))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

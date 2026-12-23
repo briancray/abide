@@ -15,7 +15,7 @@ import Section from '#src/lib/Section.abide'
             ],
         },
         {
-            path: 'packages/abide/tests/nativeUpdater.test.ts',
+            path: 'packages/abide/tests/nativeUpdater.native.test.ts',
             from: ["test('a feed answering 401, 403 or 404 is no update"],
         },
     ]}

@@ -14,4 +14,4 @@ test('a lone request renders the directory, each handler at its address by its v
     // A handler is listed by its verb, at an address with no `.rpc.ts` in it.
     expect(html).toMatch(/load\.rpc\.ts<\/code><\/td>\s*<td>GET<\/td>/)
     expect(html).not.toMatch(/<code>\/[\w/]+\.rpc\.ts<\/code>/)
-}, 60_000)
+})

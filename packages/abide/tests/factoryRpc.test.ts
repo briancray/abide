@@ -70,7 +70,7 @@ beforeAll(async () => {
     for (const diagnosis of await checkApp(app))
         if (diagnosis.message.includes('16.124'))
             found.set(diagnosis.path.slice(app.length + 1), diagnosis)
-}, 60_000)
+})
 
 afterAll(removeTemporaryModules)
 
@@ -92,4 +92,4 @@ test('an Rpc a factory returned, or a member of a face, is refused naming the ex
     const built = await buildApp(app)
     expect(built.exitCode).not.toBe(0)
     expect(built.stderr).toContain('16.124')
-}, 60_000)
+})

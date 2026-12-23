@@ -3,7 +3,7 @@
 // `prompts.alert` and `prompts.prompt` fill (50.5, 50.7, 50.34), and what a server does with both
 // (50.11, 50.16, 11.32). What the components render is the CRM's tests', which mount them.
 
-import { afterEach, expect, test } from 'bun:test'
+import { afterEach, expect, jest, test } from 'bun:test'
 
 import { installServer } from '#server/installServer.ts'
 import { inScope } from '#server/requestScope.ts'
@@ -269,15 +269,19 @@ test('a notice lands at the end of the list and leaves it at its timeout — 50.
 })
 
 // THE REVERT: give an error the 3 s every other tone has, and its notice is gone at 3.5 s.
-test("an error's notice outlasts every other tone's — 50.14", async () => {
-    toasts.notify('Saved')
-    toasts.notify('Not saved', { tone: 'error' })
-    const started = Date.now()
-    while (toasts.list.get().length === 2 && Date.now() - started < 4000)
-        await Bun.sleep(100)
-    await Bun.sleep(500)
-    expect(toasts.list.get().map((toast) => toast.text)).toEqual(['Not saved'])
-}, 6000)
+test("an error's notice outlasts every other tone's — 50.14", () => {
+    jest.useFakeTimers()
+    try {
+        toasts.notify('Saved')
+        toasts.notify('Not saved', { tone: 'error' })
+        jest.advanceTimersByTime(3_500)
+        expect(toasts.list.get().map((toast) => toast.text)).toEqual([
+            'Not saved',
+        ])
+    } finally {
+        jest.useRealTimers()
+    }
+})
 
 // THE REVERT: drop the `at === -1` return, and the second dismiss writes a fresh list.
 test('dismiss takes one notice down, and leaves the list alone for one already gone — 50.15', () => {

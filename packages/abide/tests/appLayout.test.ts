@@ -68,7 +68,7 @@ middleware((next) => next())
         }),
     )
     expect(errorCodes(found)).toEqual([2345])
-}, 60_000)
+})
 
 // 23.9, 23.19 — AN EDITOR'S MOUNTED PAGE IS TYPED BY THE ROUTE ITS MOUNT GIVES IT, as `abide check`
 // types it. THE REVERT: place the file at its own path in `checkSource` (`placement(relative(root,
@@ -88,7 +88,7 @@ test("an editor's mounted page reads route.params by its mount's route — 23.9,
     } finally {
         await checker.close()
     }
-}, 60_000)
+})
 
 // 38.108 — `abide routes` LISTS A MOUNTED HANDLER'S HOOK at the route its mount gives it, as the
 // server files it (37.2). THE REVERT: list the hooks of the app's own rpc files alone in
@@ -102,7 +102,7 @@ test("abide routes lists a mounted rpc file's hooks at its mount — 38.108, 23.
             file: 'node_modules/admin-kit/admin/users/list.rpc.ts',
         },
     ])
-}, 60_000)
+})
 
 // 37.1, 38.108 — A HOOK IS WHAT ABIDE HANDED THE MODULE: `emitter.onError(…)` in an rpc file
 // importing abide for `GET` is the emitter's method, listed nowhere. THE REVERT: count a member call
@@ -121,7 +121,7 @@ export default rpc(() => [1, 2])
         'web',
     )
     expect(hooks).toEqual([])
-}, 60_000)
+})
 
 // 27.13 — AN `onConfig` STANDING AT AN RPC FILE'S TOP LEVEL TYPES `Config`, however it is
 // indented: the statement is read off the tokens, as the checker reads it, not off the start of a
@@ -142,7 +142,7 @@ export default rpc(() => {
         }),
     )
     expect(errorCodes(found)).toEqual([])
-}, 60_000)
+})
 
 function errorCodes(found: readonly Diagnosis[]): number[] {
     const codes: number[] = []

@@ -357,7 +357,7 @@ test('a page importing a server file as text, or a server component, fails the b
         expect(built.stderr).toContain(file)
         expect(built.exitCode).not.toBe(0)
     }
-}, 60_000)
+})
 
 // 23.5 — A PAGE UNDER `[...rest]` BUNDLES: bun refuses a plugin's `file` path holding `[...`, so the
 // browser's component module is answered in a namespace of its own. THE REVERT: answer it as a
@@ -382,7 +382,7 @@ test('an app with a page under a rest directory builds — 23.5', async () => {
             `${buildFiles(`${fixture}/.abide`, 'web').client}/${own}`,
         ).text(),
     ).toContain('rest-page')
-}, 60_000)
+})
 
 // 16.29 — A DEPENDENCY'S SERVER FILE IS FENCED AS THE APP'S OWN IS, its name saying it wherever it
 // lies, and a `server` directory is a directory like any other. THE REVERT: skip a path under
@@ -410,7 +410,7 @@ test("a dependency's server file is fenced, and its server directory is not — 
     expect(named.stderr).toContain('RULEBOOK 16.29')
     expect(named.stderr).toContain('kit/clock.server.ts')
     expect(named.exitCode).not.toBe(0)
-}, 60_000)
+})
 
 // 34.19, 16.70 — THE BROWSER'S MODULE CARRIES A WRAPPER PER PRIVATE HANDLER AND NONE OF THE BLOCK:
 // the same binding, unexported, over the wire — not the secret its body holds, not the hooks it
@@ -773,7 +773,7 @@ const retries: number = policy.retries
     expect(found.filter((diagnosis) => diagnosis.category === 'error')).toEqual(
         [],
     )
-}, 60_000)
+})
 
 // 20.12 — the method, then the route, brackets dropped. THE REVERT: name by the path alone;
 // `post_media_id` reads `media_id`, the GET's name.
@@ -959,7 +959,7 @@ export const draw = () => 'drawn'
     const built = await buildApp(fixture)
     if (built.exitCode !== 0) throw new Error(built.stderr)
     ;({ base, stop } = await startApp(fixture))
-}, 60_000)
+})
 
 afterAll(() => stop())
 
@@ -1325,7 +1325,7 @@ export function either(id: string | number): string | number {
         ),
     )
     expect(two).toContain('34.17')
-}, 60_000)
+})
 
 // 16.2 — AN RPC FILE IS ONE ADDRESS: its default `rpc`, and no other value beside it. THE REVERT:
 // drop the `each.name !== 'default'` refusal in `handlersUnder`; the build succeeds.

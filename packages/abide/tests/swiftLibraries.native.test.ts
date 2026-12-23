@@ -347,6 +347,139 @@ if (SWIFT) {
     await spawned(['codesign', '--remove-signature', plain])
 }
 
+// 38.249, 38.250, 38.251 — A `.swift` IMPORT IS TYPED by what its file declares, and A FILE NO IMPORT
+// CROSSES IS REFUSED where it is imported: a type with no crossing and a name declared twice name the
+// function, and a file outside the package names the package. THE REVERT: answer `undefined` from
+// the `.swift.d.ts` stand-in; the check reports the import has no declaration rather than the
+// argument's type. THE REVERT: drop the `refusal` throw; `compile` builds the refused import. THE
+// REVERT: drop the reserved-name check in `claimedName`; `delete` is exported, and the build fails
+// on the module's syntax rather than naming the function. THE
+// REVERT: roll back nothing when a struct is refused; `Link`, finished while `Ring` was being walked,
+// keeps crossing and `link` is built. THE
+// REVERT: drop `.swift` from `fenceServer`'s filter; the page fails on `bun:ffi` in a browser bundle, naming
+// neither the file nor where Swift runs.
+test.skipIf(!SWIFT)(
+    'abide check types a .swift import, and the build refuses a file no import crosses — 38.249, 38.250, 38.251',
+    async () => {
+        // Nothing built: the check builds the package itself. THE FIRST TEST OF THE FILE, so the build
+        // from nothing it needs is the one the tests after it build on — run later, it is a second. THE REVERT: drop the build from
+        // `check`; the import is a module not found rather than the argument's type.
+        await rm(`${APP}/.abide/swift`, { recursive: true, force: true })
+        await rm(`${APP}/.abide/macos/Frameworks.stamp`, { force: true })
+        const wrong = `${APP}/src/macos/wrong.rpc.ts`
+        await Bun.write(
+            wrong,
+            `import { rpc } from '@abide/abide/server'
+import { doubled } from './lib/Sources/Greeter/Receipts.swift'
+
+export default rpc(() => doubled(2, 'twenty-one'))
+`,
+        )
+        try {
+            const checked = await spawned(
+                ['bun', BIN, 'check', '--root', `${APP}/src`],
+                { cwd: APP },
+            )
+            expect(checked.stdout).toContain('wrong.rpc.ts')
+            expect(checked.stdout).toContain(
+                "Argument of type 'string' is not assignable to parameter of type 'number'",
+            )
+            expect(checked.stdout).not.toContain('receipts.rpc.ts')
+            expect(checked.exitCode).toBe(1)
+        } finally {
+            await rm(wrong)
+        }
+        const cases: [string, string, string[]][] = [
+            [
+                './lib/Sources/Greeter/Refused.swift',
+                'pointer',
+                [
+                    'the public function pointer(_:) takes UnsafeRawPointer, which no import crosses',
+                    'declares more than one public function named twice',
+                    'the public function delete(_:) is named for a word JavaScript reserves',
+                    'the public function drain(_:) takes AsyncStream<Int>',
+                    'the public function numbers() answers some Sequence<Int>',
+                    'the public function pinned(_:) takes Pinned, whose field Pinned.at is Date, which no import crosses',
+                    // Whichever is walked first, the struct reaching a refused one is refused too.
+                    'the public function ring(_:) takes Ring, whose field Ring.at is Date',
+                    'the public function link(_:) takes Link, whose field Link.ring is [Ring], whose field Ring.at is Date',
+                ],
+            ],
+            [
+                '../lib/Loose.swift',
+                'loose',
+                ["is Swift outside src/macos/lib/Package.swift's package"],
+            ],
+        ]
+        for (const [file, name, says] of cases) {
+            const importing = `${APP}/src/macos/refused.rpc.ts`
+            await Bun.write(
+                importing,
+                `import { rpc } from '@abide/abide/server'
+import { ${name} } from '${file}'
+
+export default rpc(() => String(${name}))
+`,
+            )
+            try {
+                // The `.app`, whose executable bundles the app's server code, where the unbundled
+                // build leaves it to load; `--unsigned`, so nothing waits on an identity.
+                const built = await spawned(
+                    [
+                        'bun',
+                        BIN,
+                        'build',
+                        '--macos',
+                        '--unsigned',
+                        '--root',
+                        `${APP}/src`,
+                        '--out',
+                        `${await workspace()}/refused`,
+                    ],
+                    { cwd: APP },
+                )
+                for (const said of says)
+                    expect(`${built.stdout}${built.stderr}`).toContain(said)
+                expect(built.exitCode).toBe(1)
+            } finally {
+                await rm(importing)
+            }
+        }
+        // A page's script runs in the browser too, where no Swift is.
+        const page = `${APP}/src/macos/swifty/index.abide`
+        await Bun.write(
+            page,
+            `<script>
+import { doubled } from '../lib/Sources/Greeter/Receipts.swift'
+</script>
+
+<main>{String(doubled)}</main>
+`,
+        )
+        try {
+            const built = await spawned(
+                [
+                    'bun',
+                    UNBUNDLED_BUILD,
+                    '--macos',
+                    '--root',
+                    `${APP}/src`,
+                    '--out',
+                    await workspace(),
+                ],
+                { cwd: APP },
+            )
+            expect(`${built.stdout}${built.stderr}`).toContain(
+                'Receipts.swift is Swift, which runs on the server',
+            )
+            expect(built.exitCode).toBe(1)
+        } finally {
+            await rm(`${APP}/src/macos/swifty`, { recursive: true })
+        }
+    },
+    300_000,
+)
+
 // 38.232, 38.233, 38.234, 38.236 — THE `.app` CALLS ITS OWN SWIFT: the library is in `Frameworks`,
 // signed before the bundle, and the handler the executable serves finds it by `APP_LIBRARY_DIR`
 // under the hardened runtime; the authored resource is carried as written. THE REVERT: drop the
@@ -503,7 +636,6 @@ test.skipIf(process.platform !== 'darwin')(
             false,
         )
     },
-    120_000,
 )
 
 // 38.237, 38.238 — UNDER `abide dev` THE SAME LIBRARIES, and a rebuild only when `src/macos/lib` moved:
@@ -590,138 +722,6 @@ test.skipIf(!SWIFT)(
         } finally {
             dev.kill()
             await dev.exited
-        }
-    },
-    300_000,
-)
-
-// 38.249, 38.250, 38.251 — A `.swift` IMPORT IS TYPED by what its file declares, and A FILE NO IMPORT
-// CROSSES IS REFUSED where it is imported: a type with no crossing and a name declared twice name the
-// function, and a file outside the package names the package. THE REVERT: answer `undefined` from
-// the `.swift.d.ts` stand-in; the check reports the import has no declaration rather than the
-// argument's type. THE REVERT: drop the `refusal` throw; `compile` builds the refused import. THE
-// REVERT: drop the reserved-name check in `claimedName`; `delete` is exported, and the build fails
-// on the module's syntax rather than naming the function. THE
-// REVERT: roll back nothing when a struct is refused; `Link`, finished while `Ring` was being walked,
-// keeps crossing and `link` is built. THE
-// REVERT: drop `.swift` from `fenceServer`'s filter; the page fails on `bun:ffi` in a browser bundle, naming
-// neither the file nor where Swift runs.
-test.skipIf(!SWIFT)(
-    'abide check types a .swift import, and the build refuses a file no import crosses — 38.249, 38.250, 38.251',
-    async () => {
-        // Nothing built: the check builds the package itself. THE REVERT: drop the build from
-        // `check`; the import is a module not found rather than the argument's type.
-        await rm(`${APP}/.abide/swift`, { recursive: true, force: true })
-        await rm(`${APP}/.abide/macos/Frameworks.stamp`, { force: true })
-        const wrong = `${APP}/src/macos/wrong.rpc.ts`
-        await Bun.write(
-            wrong,
-            `import { rpc } from '@abide/abide/server'
-import { doubled } from './lib/Sources/Greeter/Receipts.swift'
-
-export default rpc(() => doubled(2, 'twenty-one'))
-`,
-        )
-        try {
-            const checked = await spawned(
-                ['bun', BIN, 'check', '--root', `${APP}/src`],
-                { cwd: APP },
-            )
-            expect(checked.stdout).toContain('wrong.rpc.ts')
-            expect(checked.stdout).toContain(
-                "Argument of type 'string' is not assignable to parameter of type 'number'",
-            )
-            expect(checked.stdout).not.toContain('receipts.rpc.ts')
-            expect(checked.exitCode).toBe(1)
-        } finally {
-            await rm(wrong)
-        }
-        const cases: [string, string, string[]][] = [
-            [
-                './lib/Sources/Greeter/Refused.swift',
-                'pointer',
-                [
-                    'the public function pointer(_:) takes UnsafeRawPointer, which no import crosses',
-                    'declares more than one public function named twice',
-                    'the public function delete(_:) is named for a word JavaScript reserves',
-                    'the public function drain(_:) takes AsyncStream<Int>',
-                    'the public function numbers() answers some Sequence<Int>',
-                    'the public function pinned(_:) takes Pinned, whose field Pinned.at is Date, which no import crosses',
-                    // Whichever is walked first, the struct reaching a refused one is refused too.
-                    'the public function ring(_:) takes Ring, whose field Ring.at is Date',
-                    'the public function link(_:) takes Link, whose field Link.ring is [Ring], whose field Ring.at is Date',
-                ],
-            ],
-            [
-                '../lib/Loose.swift',
-                'loose',
-                ["is Swift outside src/macos/lib/Package.swift's package"],
-            ],
-        ]
-        for (const [file, name, says] of cases) {
-            const importing = `${APP}/src/macos/refused.rpc.ts`
-            await Bun.write(
-                importing,
-                `import { rpc } from '@abide/abide/server'
-import { ${name} } from '${file}'
-
-export default rpc(() => String(${name}))
-`,
-            )
-            try {
-                // The `.app`, whose executable bundles the app's server code, where the unbundled
-                // build leaves it to load; `--unsigned`, so nothing waits on an identity.
-                const built = await spawned(
-                    [
-                        'bun',
-                        BIN,
-                        'build',
-                        '--macos',
-                        '--unsigned',
-                        '--root',
-                        `${APP}/src`,
-                        '--out',
-                        `${await workspace()}/refused`,
-                    ],
-                    { cwd: APP },
-                )
-                for (const said of says)
-                    expect(`${built.stdout}${built.stderr}`).toContain(said)
-                expect(built.exitCode).toBe(1)
-            } finally {
-                await rm(importing)
-            }
-        }
-        // A page's script runs in the browser too, where no Swift is.
-        const page = `${APP}/src/macos/swifty/index.abide`
-        await Bun.write(
-            page,
-            `<script>
-import { doubled } from '../lib/Sources/Greeter/Receipts.swift'
-</script>
-
-<main>{String(doubled)}</main>
-`,
-        )
-        try {
-            const built = await spawned(
-                [
-                    'bun',
-                    UNBUNDLED_BUILD,
-                    '--macos',
-                    '--root',
-                    `${APP}/src`,
-                    '--out',
-                    await workspace(),
-                ],
-                { cwd: APP },
-            )
-            expect(`${built.stdout}${built.stderr}`).toContain(
-                'Receipts.swift is Swift, which runs on the server',
-            )
-            expect(built.exitCode).toBe(1)
-        } finally {
-            await rm(`${APP}/src/macos/swifty`, { recursive: true })
         }
     },
     300_000,

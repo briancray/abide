@@ -497,7 +497,7 @@ const { start = 0 } = props<{ start?: number }>()
         'fallback/index.abide': FALLBACK,
     })
     found = await checkApp(app)
-}, 60_000)
+})
 
 afterAll(removeTemporaryModules)
 
@@ -957,7 +957,7 @@ import Button from '#src/lib/Button.abide'
 <Button size="sm" color="lime" onclick={(event) => console.log(event.clientX)}>go</Button>`,
     })
     expect(await checkApp(indexed)).toEqual([])
-}, 60_000)
+})
 
 // 4.15 WITHOUT `strictNullChecks`, as an app ported from untyped code may run. `undefined` is then
 // assignable to a body, so the value opening at it has to be resolved ahead of every body. THE
@@ -987,7 +987,7 @@ const run = () => thing?.go()
 <button onclick={run}>go</button>`,
     })
     expect(await checkApp(loose)).toEqual([])
-}, 60_000)
+})
 
 // 31.1, 31.4, 31.15 — A VALUE OPENING AT A READ'S MEMBER IS A `Reactive` THE FILE READS AND WRITES BY
 // NAME. In the projection `route.url.pathname` asks a `Reactive<URL>` for a member it does not declare,
@@ -1023,7 +1023,7 @@ function clear() {
 <button onclick={clear}>{bookId.length} {shout.length}</button>`,
     })
     expect(await checkApp(opened)).toEqual([])
-}, 60_000)
+})
 
 // 31.15 — A MEMBER A READ BUILT IS CHECKED AS THE VALUE IT HOLDS: `{ view }` in a memo's body is
 // `{ view: view() }` as it runs, so `glance.view.x` is a number and `glance` is the record a
@@ -1048,7 +1048,7 @@ take(glance)
 <p>{x} {frame} {y}</p>`,
     })
     expect(await checkApp(built)).toEqual([])
-}, 60_000)
+})
 
 // 32.78 — AN ELEMENT'S `bind:` IS HELD TO WHAT THE ELEMENT WRITES BACK: a numeric input writes a
 // number or `undefined` (32.58), a text field a string — or a number where its value is one — a
@@ -1120,7 +1120,7 @@ let sizes = reactive<('s' | 'm')[]>([])
         { line: 35, code: 2345 },
         { line: 36, code: 2345 },
     ])
-}, 60_000)
+})
 
 // 32.78 — A SPREAD'S `type` IS READ OFF ITS TYPE: a part that declares no `type` — `hotkeys`' — or a
 // text one — `combobox`'s `'text'` — leaves an `<input>`'s `bind:value` a text field's write, where a
@@ -1164,7 +1164,7 @@ const text = { type: 'text' as const }
         { line: 13, code: 2345 },
         { line: 14, code: 2345 },
     ])
-}, 60_000)
+})
 
 // 31.3 — AN `elementSize`, `elementVisible` OR `elementRect` PART IS HELD TO WHAT IT WRITES, its target and its options alike, a
 // `Reactive` where a form takes one and a callback's parameter typed by the measurement. The four
@@ -1211,7 +1211,7 @@ let placed = reactive<{ top: number; left: number }>()
         { line: 16, code: 2769 },
         { line: 17, code: 2769 },
     ])
-}, 60_000)
+})
 
 // 33.23 THROUGH `abide check` — a component typed `& Attributes<'button'>` that spreads its rest onto a
 // `<button>`: a caller's static text, a bare attribute, microdata and a typed listener are each held
@@ -1241,7 +1241,7 @@ import Button from '#src/lib/Button.abide'
             code,
         })),
     ).toEqual([{ file: 'index.abide', line: 5, code: 2322 }])
-}, 60_000)
+})
 
 // 33.26 THROUGH `abide check` — an icon typed `Attributes<'svg'>`: `viewBox` keeps its case on the
 // component tag and is typed, and an attribute SVG does not have is refused. THE REVERT: type an SVG
@@ -1268,7 +1268,7 @@ import Icon from '#src/lib/Icon.abide'
             code,
         })),
     ).toEqual([{ file: 'index.abide', line: 5, code: 2353 }])
-}, 60_000)
+})
 
 // 34.13 — A GENERIC COMPONENT: its body is checked for every `Item` at once, and a caller's
 // props infer it. The first caller is right and its handler reads a field only its own type has;
@@ -1305,7 +1305,7 @@ function other(film: { id: string; label: string; year: string }) { void film }
         { file: 'index.abide', line: 9, code: 2322 },
         { file: 'index.abide', line: 10, code: 2322 },
     ])
-}, 60_000)
+})
 
 // 33.27 — A PROP STANDS WHERE A `Selection` IS DUE AS A PAGE'S OWN NAME DOES, typed by nothing but
 // its value: the child asks `busy(rows)` and `rows.ready()` of a prop declared as the rows a streamed call yields,
@@ -1341,7 +1341,7 @@ const running = reactive(() => sweep())
             code,
         })),
     ).toEqual([{ file: 'Status.abide', line: 6, code: 2339 }])
-}, 60_000)
+})
 
 // 32.32 — A VALUE DECLARED IN ANOTHER MODULE KEYS BY ITS `key` TOO, imported under its own name or
 // another. THE REVERT: read `key` off the page's own setup text rather than the checker's
@@ -1365,7 +1365,7 @@ import { shared as renamed } from '#src/lib/rows.ts'
         diagnosis.message.includes('32.14'),
     )
     expect(loops.map(({ line }) => line)).toEqual([7])
-}, 60_000)
+})
 
 // A REFUSAL ONLY THE WHOLE APP CAN SEE is a finding too: a handler whose args leave out a parameter
 // of the route its file answers at type-checks, and only the emit refuses it. THE REVERT: skip
@@ -1380,7 +1380,7 @@ test('a check reports what only building the whole app refuses — 16.67', async
         diagnosis.message.includes('16.67'),
     )
     expect(refused.length).toBe(1)
-}, 60_000)
+})
 
 // 38.138, 32.40 — AN INLINE COMPONENT'S PROP NARROWS AS A PAGE'S OWN VALUE DOES: its checked reads
 // go through a record declared ahead of the component's head, not through a call, so an `{#if}` on a
@@ -1399,7 +1399,7 @@ const parts: Part[] = [{ kind: 'a', a: 'x' }]
         }),
     )
     expect(found.map((diagnosis) => diagnosis.message)).toEqual([])
-}, 60_000)
+})
 
 // 38.33, 34.20 — A REFUSAL OF WHERE A FILE SITS IS A FINDING AT THAT FILE, beside every other the app
 // has: a server block under a `public` directory, and a page that does not parse. THE REVERT: refuse
@@ -1426,7 +1426,7 @@ const answer = 42
     expect(found.some((diagnosis) => diagnosis.message.includes('32.39'))).toBe(
         true,
     )
-}, 60_000)
+})
 
 // 38.33 — WHAT ONLY THE WHOLE APP CAN REFUSE IS FOUND BESIDE A FILE THAT DID NOT PARSE: the emit runs
 // over every file that got that far, so one broken page does not hide an rpc file the emit refuses.
@@ -1448,7 +1448,7 @@ test('a check reports an emit refusal beside a parse refusal — 38.33, 16.67', 
     expect(found.some((diagnosis) => diagnosis.message.includes('32.39'))).toBe(
         true,
     )
-}, 60_000)
+})
 
 // 38.33 — A TREE THE BUILD'S WALK REFUSES (23.18) is a finding at the file, beside every type error
 // the rest of the app has. THE REVERT: hand `appFiles` a throwing `Diagnostics` in `appLayout`; the
@@ -1465,7 +1465,7 @@ test('a check reports a tree refusal at its file beside the type errors — 38.3
     expect(tree.length).toBe(1)
     expect(tree[0]?.path).toEndWith('media/lib/index.abide')
     expect(found.some((diagnosis) => diagnosis.code === 2322)).toBe(true)
-}, 60_000)
+})
 
 // 38.33, 34.17 — AN EXPORT IN A `.abide` IS A FINDING AT ITS FILE, not the end of the check: the
 // rest of the app is checked around it, as a parse refusal is. THE REVERT: let `session.lints`
@@ -1491,7 +1491,7 @@ test('a check reports an export in a .abide at its file beside the type errors �
     expect(exported.length).toBe(1)
     expect(exported[0]?.path).toEndWith('media/index.abide')
     expect(found.some((diagnosis) => diagnosis.code === 2322)).toBe(true)
-}, 60_000)
+})
 
 // 38.33, 34.17 — AND ONE ANOTHER FILE IMPORTS: the import brings the refused component back into the
 // app, and it is still the one finding at its file. THE REVERT: project only the app's own files
@@ -1518,7 +1518,7 @@ test('a check reports an export in an imported .abide at its file — 38.33, 34.
     expect(exported.length).toBe(1)
     expect(exported[0]?.path).toEndWith('lib/Card.abide')
     expect(found.some((diagnosis) => diagnosis.code === 2322)).toBe(true)
-}, 60_000)
+})
 
 // 38.33 — WHAT THE WHOLE APP REFUSES IS FOUND AT EACH FILE, every one of them, as a file's own
 // refusals are: two handlers under a route parameter neither declares are two findings, one at each.
@@ -1540,7 +1540,7 @@ test('a check reports every rpc file refusal at its own file — 38.33, 16.67', 
         'media/[id]/getOne.rpc.ts',
         'media/[id]/getTwo.rpc.ts',
     ])
-}, 60_000)
+})
 
 // 38.33, 16.39 — WHAT THE CHECKER'S READ OF A HANDLER REFUSES is a finding at the handler's file,
 // each one, beside a refusal of another file: two handlers nesting a `Reactive` and an rpc file
@@ -1580,7 +1580,7 @@ export default rpc(() => [{ user }])
         'people/getProfile.rpc.ts 16.39',
         'people/getRows.rpc.ts 16.39',
     ])
-}, 60_000)
+})
 
 // 38.33, 23.22 — A STRAY IN AN ADDRESS DIRECTORY is reported where it stands, by the same walk the
 // build refuses it with, and the rest of the app is still checked. THE REVERT: drop the `appFiles`
@@ -1599,7 +1599,7 @@ test('a check reports a stray file in an address directory at the file — 38.33
     expect(tree[0]?.path).toEndWith('media/notes.md')
     expect(tree[0]?.message).toContain('lib directory')
     expect(found.some((diagnosis) => diagnosis.code === 2322)).toBe(true)
-}, 60_000)
+})
 
 // 16.39 —A `Reactive` NESTED IN WHAT A HANDLER RETURNS is refused, by the handler and the path to
 // it; one returned whole is adopted (11.12) and is not — `getUser` is listed first, so a refusal
@@ -1665,7 +1665,7 @@ export default ${handler}
         'rpc(() => ({ a: { b: { c: { d: { e: { f: { g: { h: user } } } } } } } }))',
     )
     expect(past).toEqual([])
-}, 60_000)
+})
 
 // 16.105 — AN ARRAY OR TUPLE ITEM THAT MAY BE `undefined` IS REFUSED, by the handler and the path to
 // it: the wire writes it `null`, so a server render calling in process painted `undefined` where the
@@ -1698,7 +1698,7 @@ export default rpc(() => ({ points: [1, null, 3], note: undefined as string | un
         'charts/getPair.rpc.ts .pair[1]',
         'charts/getPoints.rpc.ts .points[]',
     ])
-}, 60_000)
+})
 
 // 32.6 — A `bind:` WITH NOTHING BOUND IS NO PROP, to the checker as to the build: both key a tag's
 // props by `propKeyOf`. THE REVERT: key a `bind:` whatever it holds in `projectShadow`; the checker
@@ -1715,7 +1715,7 @@ import Held from '#src/lib/Held.abide'
     for (const diagnosis of await checkApp(unbound)) codes.push(diagnosis.code)
     // The build's refusal, and the prop the tag never passed.
     expect(codes).toEqual([0, 2741])
-}, 60_000)
+})
 
 // THE SAME WARNINGS FROM THE BUILD, which is what `abide build` and `abide dev` print. THE REVERT:
 // hand back `[]` for `warnings` in `compileApp`; this reads 0 where 6 are due.
@@ -1724,7 +1724,7 @@ test('a compile carries the warnings a check reports — 14.14, 32.14', async ()
     const compiled = await compileApp(warnedOnly)
     expect(compiled.warnings.length).toBe(6)
     expect(compiled.warnings[0]?.path).toEndWith('index.abide')
-}, 60_000)
+})
 
 // A FAILURE WHERE ANY FINDING IS AN ERROR, and a success where they are warnings alone — which is
 // what `abide check && abide build` in CI rests on. THE REVERT: return 0 from `check` whatever it
@@ -1744,7 +1744,7 @@ test('abide check fails on an error and passes on warnings alone — 38.3', asyn
     )
     expect(warned.exitCode).toBe(0)
     expect(warned.stdout).toContain('0 errors, 6 warnings')
-}, 60_000)
+})
 
 // 38.31 — UNDER `noUnusedLocals`, A FILE IS JUDGED BY WHAT ITS AUTHOR READ. The lowering calls the
 // framework's own `raw` where a template wrote `raw(x)`, and a `{#try}` binds the failure whether or
@@ -1787,7 +1787,7 @@ import { raw } from '@abide/abide'
             relative(realpathSync(strict), diagnosis.path),
         ),
     ).toEqual(['unused/index.abide'])
-}, 60_000)
+})
 
 // 38.203, 38.204 — EVERY FILE OF THE APP'S PACKAGE IS CHECKED, its tests, scripts and browser specs as well as
 // its `src`: `bun check` runs an app's `check` script in place of `tsc`, so what `abide check` skips
@@ -1819,7 +1819,7 @@ test('a check reports every file of the app’s package, and none of a package n
     expect(
         found.map((diagnosis) => relative(realpathSync(root), diagnosis.path)),
     ).toEqual(['tests/planted.ts'])
-}, 60_000)
+})
 
 // 38.206 — AN AUGMENTATION IN A FILE THAT IMPORTS NOTHING REPLACES THE MODULE: every import of
 // `@abide/abide` in the app reads as missing, and the checker's own errors point at those imports and
@@ -1858,7 +1858,7 @@ test('a declare module of abide in a file importing nothing is named at its line
                 `${relative(realpathSync(root), diagnosis.path)}:${diagnosis.line}`,
             )
     expect(named).toEqual(['types/health.d.ts:1'])
-}, 60_000)
+})
 
 // 23.38, 38.33 — AN IMPORT ACROSS A BUILD DIRECTORY IS A CHECK'S FINDING at the importer, as it is a
 // build's refusal: the layout both walk is where it is read.

@@ -339,7 +339,7 @@ import Outer from '../lib/Outer.abide'
 
 <Frame><Outer title="t">{#component Item({ n }: { n: number })}<li>{n}</li>{/component}</Outer></Frame>`,
     })
-}, 60_000)
+})
 
 // 38.40, 32.54 — A TAG IS HELD TO THE PROPS ITS PATTERN'S ANNOTATION DECLARES, and a component passed
 // between the tags to the type its receiver declares for it, each on the file's own line; and a
@@ -423,4 +423,4 @@ const kept = keep(method)
     })
     const found = await checkApp(handed)
     expect(found.map(({ line, code }) => ({ line, code }))).toEqual([])
-}, 60_000)
+})

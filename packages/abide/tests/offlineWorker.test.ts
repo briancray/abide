@@ -1108,7 +1108,7 @@ test('ABIDE_OFFLINE decides the worker a served build answers, whether a page re
         '1: tag true, saving true, removing false, linked true, manifest 192x192',
         'TRUE: tag true, saving true, removing false, linked true, manifest 192x192',
     ])
-}, 60_000)
+})
 
 // 21.22, 21.23, 21.25, 21.11, 21.17 — WHERE THE WORKER IS REGISTERED, WHAT IT MAY KEEP SAYS SO in its
 // own header, for the worker and the browser's cache alike: a value a `GET` answered served stale for a
@@ -1182,7 +1182,7 @@ test('a GET defaults to stale-while-revalidate, and a page and a public file to 
         '1 /addNote: private, no-store',
         '1 /logo.txt: public, max-age=0, stale-if-error=31536000',
     ])
-}, 60_000)
+})
 
 // 45.15 — A FILE CUT OFF BEFORE ITS SIZE is no PNG to link, rather than a boot that throws. THE
 // REVERT: drop the length check from `appManifest`; reading the height throws a `RangeError`.

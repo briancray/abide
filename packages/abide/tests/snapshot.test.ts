@@ -45,7 +45,7 @@ beforeAll(async () => {
         },
         ['--hostname', '127.0.0.1'],
     ))
-}, 30_000)
+})
 
 afterAll(async () => {
     stop()

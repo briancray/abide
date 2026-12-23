@@ -57,7 +57,7 @@ test('an app is found at src/ where the command is run — 38.25, 38.27', async 
             `${buildFiles(`${app}/.abide`, 'web').client}/${manifest.entry}`,
         ).exists(),
     ).toBe(true)
-}, 30_000)
+})
 
 test('an app is found where the command is run, when ui/ is right there — 38.25', async () => {
     const app = scaffolded()
@@ -68,7 +68,7 @@ test('an app is found where the command is run, when ui/ is right there — 38.2
     expect(
         await Bun.file(buildFiles(`${app}/.abide`, 'web').compilation).exists(),
     ).toBe(true)
-}, 30_000)
+})
 
 test('a directory with no app is a refusal naming where it looked — 38.26', async () => {
     const nowhere = temporaryModule({ 'readme.md': 'nothing to build here\n' })

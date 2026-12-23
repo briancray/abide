@@ -162,7 +162,7 @@ ${APP}</script>
         // 27.8 — read by the spawned server: one that coerces, and one that will not.
         { ...process.env, LIMIT: '9', FEATURE: 'maybe' },
     ))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()
@@ -265,7 +265,7 @@ test('boots', async () => {
     )
     const ran = await spawned(['bun', 'test', './host.test.ts'], { cwd: fresh })
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`).toBe('0 true')
-}, 90_000)
+})
 
 // 38.267 — A BUILD NAMED BY NO FLAG IS THE ONE 42.23 NAMES, whichever entry builds it: the unbundled
 // build a test or a served build spawns reads `defaultBuild` as `abide` does. THE REVERT: hand
@@ -288,7 +288,7 @@ test('the unbundled build makes the Mac build of an app with src/macos/ where no
     expect(
         `${await Bun.file(`${fresh}/.abide/macos/compilation.json`).exists()} ${await Bun.file(`${fresh}/.abide/web/compilation.json`).exists()}`,
     ).toBe('true false')
-}, 90_000)
+})
 
 // 38.100 — AN APP NOBODY BUILT IS BUILT, by a served build and by `createApp` outside a test. THE
 // REVERT: drop the `build` call from `servedBuild`, and a served build reports nothing to serve while
@@ -328,7 +328,7 @@ console.log(JSON.stringify(page.includes('never built')))
             env: { ...process.env, NODE_ENV: 'production' },
         }),
     ).toBe(true)
-}, 90_000)
+})
 
 // 12.19 — A PAGE'S WATCH RUNS NOTHING IN THE RENDER A REQUEST ANSWERS, and the page is the markup
 // its setup and build wrote. 12.5 — A HANDLER'S WATCH STOPS WHEN ITS REQUEST IS ANSWERED: it opens
@@ -407,7 +407,7 @@ test('renders and calls twice', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
         '0 true',
     )
-}, 90_000)
+})
 
 // 42.5, 42.7, 42.8, 37.4, 37.5 — `createApp` IN PROCESS, with no socket. The script is the host.
 //
@@ -475,7 +475,7 @@ console.log(JSON.stringify({ own: await own.text(), exploded: \`\${exploded.stat
             'stopped',
         ],
     })
-}, 30_000)
+})
 
 // 42.14 — `await using` STOPS THE APP where its block ends, through `stop` itself. THE REVERT: drop
 // `[Symbol.asyncDispose]` from the `App` `createApp` returns; `await using` throws a TypeError at
@@ -498,7 +498,7 @@ console.log(JSON.stringify(marks))
             cwd: app,
         }),
     ).toEqual(['before start', 'after start', 'held', 'stopped'])
-}, 30_000)
+})
 
 // 42.3 — AN APP IS ANSWERED BEFORE IT IS SERVED: `createApp` boots it and `App.fetch` answers, and
 // no socket is bound until `listen`. `PORT` names a port nothing holds, which a `Bun.serve` given no
@@ -532,7 +532,7 @@ console.log(JSON.stringify({ fetched: await fetched.text(), served }))
             { cwd: app, env: { ...process.env, PORT: String(port) } },
         ),
     ).toEqual({ fetched: 'own route for GET', served: 'refused' })
-}, 30_000)
+})
 
 // 37.6 — A THROWING `onStart` FAILS HARD: a served build exits rather than serving. THE REVERT: catch
 // around `compose(HOOKS.starts, …)` in `bootApp`; the command prints an address and serves.
@@ -557,7 +557,7 @@ import { onStart } from '@abide/abide/server'\n\nonStart(async () => {\n    thro
     expect(started.exitCode).not.toBe(0)
     expect(started.stderr).toContain('no database')
     expect(started.stdout).not.toContain('http://')
-}, 30_000)
+})
 
 const CALLER_TRACE = '4bf92f3577b34da6a3ce929d0e0e4736'
 
@@ -828,7 +828,7 @@ console.log(JSON.stringify({ order, label, error }))
         label: 'shared',
         error: 'shared',
     })
-}, 90_000)
+})
 
 // 38.274 — `build()` IS THE BUILD THE WORK WAS MADE FOR, on the server that entered it and in the
 // browser bundle made of it, where it is written in rather than read. THE REVERT: drop the
@@ -906,7 +906,7 @@ console.log(JSON.stringify({ page: /made for (\\w+)/.exec(page)?.[1], made, dev,
         pageDev: 'false',
         reads: 0,
     })
-}, 90_000)
+})
 
 // 27.17 — `.env.<build>` IS READ OVER `.env` IN THAT BUILD ALONE, and never over what the process was
 // started with. THE REVERT: drop the `buildEnvironment` call from `enterApp`; the native build reads
@@ -936,7 +936,7 @@ console.log(JSON.stringify(read))
         })
     expect(await ran('macos')).toEqual(['native', 'started'])
     expect(await ran('web')).toEqual(['shared', 'started'])
-}, 90_000)
+})
 
 // 42.24, 37.32 — BOTH BUILDS BOOT IN ONE PROCESS, each over its own tables and hooks: the web build
 // booted after the native one answers the page, the handler and the middleware under `src/web/`,
@@ -994,4 +994,4 @@ console.log(JSON.stringify([await read('macos'), await read('web')]))
         { home: 'macos', signIn: 404, only: 200, hello: 503 },
         { home: 'web', signIn: 200, only: 404, hello: 'web hello' },
     ])
-}, 90_000)
+})

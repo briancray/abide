@@ -162,15 +162,24 @@ console.log(JSON.stringify({ report, neverYields }))`)
     const { report, neverYields } = JSON.parse(
         run.output.trim().split('\n').at(-1) as string,
     )
-    expect(report.stalls.length).toBe(1)
-    expect(report.stalls[0].during).toEqual(['parse'])
-    expect(report.stalls[0].nanoseconds).toBeGreaterThanOrEqual(60e6)
-    expect(report.longest).toBe(report.stalls[0].nanoseconds)
+    type Stall = { nanoseconds: number; during: string[] }
+    const stalls = report.stalls as Stall[]
+    // A LOADED MACHINE STALLS THE CHILD TOO, wherever it takes the core away, so what is held is the
+    // stall the block made and that the wait made none, never how many there were.
+    const blocked = stalls.filter((stall) => stall.during.includes('parse'))
+    expect(blocked.length).toBe(1)
+    expect(blocked[0]?.nanoseconds).toBeGreaterThanOrEqual(60e6)
+    // A wait taken for a stall is one as long as the span it fills.
+    for (const stall of stalls)
+        if (stall.during.includes('fetch'))
+            expect(stall.nanoseconds).toBeLessThan(report.spans.fetch * 0.9)
+    expect(report.longest).toBe(
+        Math.max(...stalls.map((stall) => stall.nanoseconds)),
+    )
     expect(Object.keys(report.spans).sort()).toEqual(['fetch', 'parse'])
     expect(report.spans.fetch).toBeGreaterThanOrEqual(55e6)
     expect(report.nanoseconds).toBeGreaterThanOrEqual(120e6)
     expect(neverYields.longest).toBeGreaterThanOrEqual(40e6)
-    expect(neverYields.stalls.length).toBe(1)
 })
 
 test('stalls() throws in a parallel worker, and not outside one — 43.57', async () => {

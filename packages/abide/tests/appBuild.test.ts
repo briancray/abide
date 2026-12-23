@@ -42,7 +42,7 @@ test('a lock whose holder has ended is taken over — 42.16', async () => {
         await Bun.write(`${staging}/built.txt`, 'built')
     })
     expect(await Bun.file(`${out}/built.txt`).text()).toBe('built')
-}, 5_000)
+})
 
 // THE REVERT: hash the paths and not their bytes — an edited page keeps its key, and the old build
 // is served for it.

@@ -52,7 +52,7 @@ middleware((next, { request }) =>
 </script>
 `,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

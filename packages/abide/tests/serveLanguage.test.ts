@@ -200,7 +200,7 @@ test('an open document is checked as the editor holds it, and cleared when fixed
         (message) => message.method === 'textDocument/publishDiagnostics',
     )
     expect(cleared.params).toEqual({ uri, diagnostics: [] })
-}, 60_000)
+})
 
 // THE REVERT: answer `textDocument/hover` from the checked module alone, as a build lowers it; the
 // name read by name is a rewrite there and nothing is found at `count`. Or map the position through
@@ -387,7 +387,7 @@ test('a hover and a jump answer about the document as the editor holds it — 38
     expect(await next((message) => message.id === 9)).toMatchObject({
         result: [{ uri: card, range: { start: { line: 0, character: 0 } } }],
     })
-}, 60_000)
+})
 
 // 38.11 — THE DISK MOVES UNDER A KEPT CHECKER: a page open in the editor imports a name its `.ts`
 // neighbor does not export yet, and the neighbor is saved with it. The page itself is not touched,
@@ -461,7 +461,7 @@ test('an untitled document leaves every other one checked — 38.11', async () =
                 .length === 1,
     )
     expect(published.params).toMatchObject({ uri })
-}, 60_000)
+})
 
 // A DELETED COMPONENT TAKES ITS CHECKED MODULE WITH IT. THE REVERT: drop the `CHECKED_SUFFIX` arm in
 // `ShadowHost.edited`; the page goes on checking `<Card title="x"/>` against the props the deleted
@@ -485,7 +485,7 @@ test('a page importing a deleted component says it cannot find it — 38.11', as
             ).diagnostics.some((diagnostic) => diagnostic.code === 2307),
     )
     expect(published.params).toMatchObject({ uri })
-}, 60_000)
+})
 
 // 38.98, 27.13 — `config.` OFFERS WHAT AN `onConfig` IT NEVER IMPORTED DEFAULTS, beside what abide
 // derives. THE REVERT: drop the `textDocument/completion` case; the request is refused (-32601).
@@ -519,7 +519,7 @@ test('a completion offers the fields onConfig declared — 38.98', async () => {
     const labels = answered.result.items.map((item) => item.label)
     expect(labels).toContain('RETRIES')
     expect(labels).toContain('APP_NAME')
-}, 60_000)
+})
 
 // 38.345 — AN IDENTIFIER OFFERS THE NAMES IN SCOPE, and none of the lowering's own. THE REVERT: drop
 // the `SCAFFOLDING_PREFIX` filter from `LoweredFile.complete`; `__values` is offered.
@@ -553,7 +553,7 @@ test('a completion at an identifier offers the names in scope and none abide dec
     expect(labels).toContain('retries')
     expect(labels).toContain('config')
     expect(labels.filter((label) => label.startsWith('__'))).toEqual([])
-}, 60_000)
+})
 
 type Range = {
     start: { line: number; character: number }
@@ -668,7 +668,7 @@ test("a rename edits a reactive's declaration and its uses in markup — 38.116"
             placeholder: 'count',
         },
     })
-}, 60_000)
+})
 
 // 38.116 — A `.ts` EXPORT'S REFERENCES ARE EVERY PAGE'S, open or not, imported by this one or not.
 // THE REVERT: drop `lowerApp` from the references question; `others/index.abide` is in no program,
@@ -709,7 +709,7 @@ test('references reach a .ts and a page nobody opened — 38.116', async () => {
         { line: 1, character: 9 },
         { line: others.length - 1, character: last.indexOf('total') },
     ])
-}, 60_000)
+})
 
 // 38.116 — A DOCUMENT IS ITS PATH, however the editor spells it as a uri: Zed leaves a bracket bare and
 // `Bun.pathToFileURL` encodes it. THE REVERT: look a document up by `pathToFileURL`'s spelling; the page is
@@ -739,7 +739,7 @@ import { total } from '../../lib/total.ts'
         .map((each) => each.range.start.line)
         .sort()
     expect(mine).toEqual([1, 4])
-}, 60_000)
+})
 
 // 38.118 — AN ABIDE FINDING CARRIES THE CLAUSE IT CITES as its code, linked to the rulebook's page.
 // THE REVERT: publish `code` only where the checker numbered the finding; this one carries none.
@@ -769,7 +769,7 @@ test('a finding citing a clause carries it as its code — 38.118', async () => 
             },
         ],
     })
-}, 60_000)
+})
 
 // THE REVERT: answer `textDocument/formatting` with what is on disk; the editor's unsaved slot is
 // not the one formatted. Outside the repo for the reason `formatAbide.test.ts` gives: `bun fmt`
@@ -811,7 +811,7 @@ test('a formatting request formats the text the editor holds — 38.130', async 
             },
         ],
     })
-}, 30_000)
+})
 
 test('the server shuts down when asked — 38.11', async () => {
     send({ id: 2, method: 'shutdown' })
@@ -820,4 +820,4 @@ test('the server shuts down when asked — 38.11', async () => {
     })
     send({ method: 'exit' })
     expect(await server?.exited).toBe(0)
-}, 60_000)
+})

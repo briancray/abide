@@ -18,7 +18,7 @@ import { docsPages, DOGFOOD, renderedMarkdown, written } from './docsPages.ts'
 
 // EVERY PAGE, LOADED ONCE AHEAD OF THE TESTS: under the parallel gate the first test to ask would pay
 // for the whole load against the other suites, inside its own five seconds.
-beforeAll(() => renderedMarkdown(), 60_000)
+beforeAll(() => renderedMarkdown())
 
 const registry = await Bun.file(
     new URL('../../../docs/REGISTRY.md', import.meta.url),

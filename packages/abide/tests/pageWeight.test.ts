@@ -119,7 +119,7 @@ let theme = reactive('system', { store: store.cookies('theme') })
     }).toEqual({ web: true, indexedDB: false, cookies: false })
     // Nor a store the page does not read.
     expect(light.includes(WEB_STORE)).toBe(false)
-}, 60_000)
+})
 
 // Names each part's module reads off the platform, which survive minification: the border box is
 // `elementSize`'s alone, `isIntersecting` `elementVisible`'s, and `rootMargin` `elementRect`'s and
@@ -170,4 +170,4 @@ let placed = reactive<{ x: number }>()
     expect(light.includes(SIZE_OBSERVER)).toBe(false)
     expect(light.includes(VISIBLE_OBSERVER)).toBe(false)
     expect(light.includes(RECT_OBSERVER)).toBe(false)
-}, 60_000)
+})

@@ -62,7 +62,7 @@ beforeAll(async () => {
             'rpc.POST',
         ),
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

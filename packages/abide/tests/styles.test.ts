@@ -130,7 +130,7 @@ beforeAll(async () => {
         'index.abide': PAGE,
         'lib/Card.abide': CARD,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

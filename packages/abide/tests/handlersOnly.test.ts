@@ -31,7 +31,7 @@ test('a served build answers an app of handlers alone — 16.2', async () => {
     } finally {
         stop()
     }
-}, 30_000)
+})
 
 test('abide dev answers an app of handlers alone — 16.2', async () => {
     const app = appFixture({ 'health/ping.rpc.ts': HANDLER })
@@ -48,7 +48,7 @@ test('abide dev answers an app of handlers alone — 16.2', async () => {
     } finally {
         dev.kill()
     }
-}, 30_000)
+})
 
 // 16.73 — WHAT AN APP'S OWN RPC FILE EXPORTS IS ASKED OF THE SNAPSHOT ITS READS TOOK: its file is
 // a root of the project already, so asking it moves nothing. Asserted on the WORK, the snapshots
@@ -70,4 +70,4 @@ test('an own rpc file is asked of the snapshot already taken — 16.73', async (
     } finally {
         snapshot.mockRestore()
     }
-}, 30_000)
+})

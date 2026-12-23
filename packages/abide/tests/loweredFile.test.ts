@@ -125,7 +125,7 @@ test('a lowering answers only about the text it lowered — 38.39', async () => 
     const edited = `${ROWS}\n`
     expect(await lowering.inspect(edited, offset)).toBeUndefined()
     expect(await lowering.references(edited, offset)).toBeUndefined()
-}, 60_000)
+})
 
 // 38.39 — A `{#for}`'s ITEM AND INDEX HOVER AS THE BINDINGS THEY ARE, where the head names them.
 // THE REVERT: write them into the projection as scaffolding (`for (const ${node.item} of …`); both
@@ -137,7 +137,7 @@ test("a {#for}'s item and index hover in its head — 38.39", async () => {
         (await lowering.inspect(ROWS, ROWS.indexOf(name, head) + 1))?.signature
     expect(await hover('path,')).toBe('const path: string')
     expect(await hover('index')).toBe('const index: number')
-}, 60_000)
+})
 
 // 38.116 — A PROP IS RENAMED WHERE A TAG PASSES IT, in every page that does, from the prop's side and
 // from the attribute's. THE REVERT: write a component's attribute keys as scaffolding again
@@ -184,7 +184,7 @@ test("a prop's references reach every tag passing it — 38.116", async () => {
     expect(
         placesIn(await panels.references(PANELS, at(PANELS, open + 1, 8))),
     ).toEqual(expected)
-}, 60_000)
+})
 
 // 38.116 — A COMPONENT IS REFERENCED AT A CLOSE TAG OF ITS OWN as at its open tag, asked at either,
 // and a self-closing tag is the one place. THE REVERT: drop the close tag's read from
@@ -226,7 +226,7 @@ test('a component is referenced at its close tags too — 38.116', async () => {
             await panels.references(PANELS, at(PANELS, open, closeAt + 1)),
         ),
     ).toEqual(expected)
-}, 60_000)
+})
 
 // 38.117 — MARKUP OFFERS WHAT MARKUP TAKES: the blocks the parser reads after `{#`, the arms and the
 // close of the block still open after `{:` and `{/`, the components in scope after `<`, and a
@@ -254,4 +254,4 @@ test('markup completes blocks, component tags and their props — 38.117', async
     expect(await labelsAt(`${head}{#if true}<p>x</p>{/`)).toEqual(['if'])
     expect(await labelsAt(`${head}<`)).toEqual(['Badge'])
     expect(await labelsAt(`${head}<Badge tone="x" `)).toEqual(['size'])
-}, 60_000)
+})

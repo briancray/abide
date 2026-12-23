@@ -24,6 +24,8 @@ jobs:
       # The gate CLAUDE.md names. A timing failure here is rerun with
       # `bun run test:serial` before it is believed (CLAUDE.md, "checks").
       - run: bun run test
+      # The Rust builds, and what of the Swift, Mac and iOS suites a Linux runner can hold.
+      - run: bun run test:native
 
   # The front door, against the packed tarball — the artifact npm would publish.
   # Catches what the in-repo suite cannot: a file the scaffold needs missing from

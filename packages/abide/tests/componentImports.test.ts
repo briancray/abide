@@ -47,7 +47,7 @@ test('a served build renders a component a handler imports — 35.4', async () =
     } finally {
         stop()
     }
-}, 30_000)
+})
 
 test('abide dev renders a component a handler imports — 35.4', async () => {
     const app = appFixture(FILES)
@@ -63,4 +63,4 @@ test('abide dev renders a component a handler imports — 35.4', async () => {
     } finally {
         dev.kill()
     }
-}, 30_000)
+})

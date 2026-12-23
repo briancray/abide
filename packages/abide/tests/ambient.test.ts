@@ -50,7 +50,7 @@ beforeAll(async () => {
     found = (await checkApp(app)).filter((diagnosis) =>
         diagnosis.message.includes('11.37'),
     )
-}, 60_000)
+})
 
 afterAll(removeTemporaryModules)
 
@@ -101,4 +101,4 @@ test('a build refuses a global body reading an ambient — 11.37', async () => {
     expect(refused).toContain('RULEBOOK 11.37')
     expect(refused).toContain('`principal`')
     expect(refused).toContain('`csp.nonce`')
-}, 60_000)
+})

@@ -111,4 +111,4 @@ test('a refused tree neither reopens the checker nor silences the page — 38.34
     expect(codes).toEqual([2322, 2322, 2322])
     expect(JSON.stringify(hover.result)).toContain('label')
     opened.mockRestore()
-}, 60_000)
+})

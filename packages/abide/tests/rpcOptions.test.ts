@@ -237,7 +237,7 @@ onConfig(() => ({ ABIDE_MAX_REQUEST_BODY_SIZE: 1024 }))
 </script>
 `,
     }))
-}, 30_000)
+})
 
 afterAll(() => {
     stop()

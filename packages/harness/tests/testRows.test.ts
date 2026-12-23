@@ -61,7 +61,7 @@ test('--list prints the catalog as one JSON array — 43.26', async () => {
             name: 'vanishes.test.ts',
         },
     ])
-}, 60_000)
+})
 
 // THE REVERTS: read a missing report as an empty result in `runOne`; `vanishes` reads `done` with 0
 // tests. Run every file selected whatever `--filter` says; `vanishes` is printed too.
@@ -76,4 +76,4 @@ test('a run prints a row per line, a file with no report broken, for what is sel
         (await runner('--scope', 'all', '--filter', 'passes')).stdout,
     )
     expect(Object.keys(filtered)).toEqual(['suite/passes.test.ts'])
-}, 60_000)
+})

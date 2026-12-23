@@ -44,7 +44,7 @@ beforeAll(async () => {
     app = appFixture(FILES)
     whole = await checkApp(app)
     checker = await openChecker(app)
-}, 60_000)
+})
 
 afterAll(async () => {
     await checker?.close()
@@ -76,4 +76,4 @@ for (const relative of Object.keys(FILES))
         expect(rows(alone)).toEqual(
             rows(whole.filter((diagnosis) => diagnosis.path === path)),
         )
-    }, 60_000)
+    })

@@ -553,4 +553,4 @@ test('an optional property accepts undefined — 59.2', async () => {
         }
     }
     expect(refusing).toEqual([])
-}, 60_000)
+})

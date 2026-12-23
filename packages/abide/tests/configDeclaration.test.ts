@@ -101,4 +101,4 @@ declare module '@abide/abide/server' {
     expect(await Bun.file(`${app}/.abide/types/config.d.ts`).text()).toContain(
         '"RETRIES": string',
     )
-}, 90_000)
+})

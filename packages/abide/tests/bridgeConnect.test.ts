@@ -59,7 +59,7 @@ beforeAll(async () => {
         },
         environment,
     ))
-}, 30_000)
+})
 
 afterEach(() => {
     for (const running of bridges.splice(0)) running.kill()
@@ -243,7 +243,7 @@ test('every call is made on the server the first started — 44.108', async () =
     const other = await meetings(call('kept', 'kept-other', {}))
     expect(other.pid).not.toBe(first.pid)
     expect((await started()).length).toBe(2)
-}, 30_000)
+})
 
 // THE REVERT: drop `disconnect` from the dispose, and the server's pid still answers a signal 0.
 test('disposing a connection ends its server, and no other — 44.108', async () => {
@@ -255,7 +255,7 @@ test('disposing a connection ends its server, and no other — 44.108', async ()
     expect(await isThere(held.cwd)).toBe(false)
     expect(gone(other.pid)).toBe(false)
     expect(await statusOf(call('disposed', 'disposed', {}))).toBe(499)
-}, 30_000)
+})
 
 // THE REVERT: drop `kept.endAll()` from `cancelAll`, and the server outlives its bridge's signal; make
 // the directory's removal awaited, and the directory does.
@@ -266,7 +266,7 @@ test('a bridge stopped by a signal ends what it keeps open — 44.30', async () 
     await running.exited
     expect(await becomes(() => gone(held.pid))).toBe(true)
     expect(await isThere(held.cwd)).toBe(false)
-}, 30_000)
+})
 
 // THE REVERT: drop the `connection.bridge === bridge` check, and the second browser's bridge answers.
 test('a connection is refused on any bridge but its first — 44.109', async () => {
@@ -275,7 +275,7 @@ test('a connection is refused on any bridge but its first — 44.109', async () 
     await meetings(call('first', 'bound', {}))
     expect(await statusOf(call('second', 'bound', {}))).toBe(409)
     await meetings(call('first', 'bound', {}))
-}, 30_000)
+})
 
 // A call that never answers holds up no other, and ends alone when its caller hangs up. THE REVERT:
 // drop the `notifications/cancelled`, and no server is told.
@@ -299,7 +299,7 @@ test('calls on a connection neither wait on nor end each other — 44.110', asyn
         ),
     ).toBe(true)
     expect((await meetings(call('beside', 'beside', {}))).pid).toBe(pid)
-}, 30_000)
+})
 
 // THE REVERT: have `connections.call` open again where its server is lost, and the third call is
 // answered by a second server.
@@ -310,7 +310,7 @@ test('a connection whose server exited is refused, and starts no other — 44.11
     expect(await statusOf(call('lost', 'lost', {}))).toBe(502)
     expect((await started()).length).toBe(1)
     expect(await Bun.file(RECORD).exists()).toBe(false)
-}, 30_000)
+})
 
 // THE REVERT: drop the configuration's comparison, and the second call is answered as the first was.
 test('a connection whose server is configured otherwise is lost — 44.114', async () => {
@@ -321,7 +321,7 @@ test('a connection whose server is configured otherwise is lost — 44.114', asy
     await Bun.write(config, JSON.stringify(written))
     expect(await statusOf(call('changed', 'changed', {}))).toBe(502)
     expect(await becomes(() => gone(held.pid))).toBe(true)
-}, 30_000)
+})
 
 // THE REVERT: let `runCall` answer `undefined` for a connection, and no 502 is answered.
 test('a connection that cannot be opened is made by no turn — 44.115', async () => {
@@ -333,7 +333,7 @@ test('a connection that cannot be opened is made by no turn — 44.115', async (
         await statusOf(call('broken', 'ungranted', {}, { server: 'mail' })),
     ).toBe(403)
     expect(await Bun.file(RECORD).exists()).toBe(false)
-}, 30_000)
+})
 
 // The helper runs as the connection opens and once more for calls refused together; a helper whose
 // headers are refused again is not run a third time. THE REVERT: drop the 401 branch of `post`, and
@@ -398,7 +398,7 @@ test('a headersHelper runs once as a connection opens, and again on a 401 — 44
     } finally {
         server.stop(true)
     }
-}, 30_000)
+})
 
 // THE REVERT: drop the `lost` a session's 404 sets, and the third call is answered 200.
 test('a connection whose http session is over is refused — 44.114', async () => {
@@ -446,7 +446,7 @@ test('a connection whose http session is over is refused — 44.114', async () =
     } finally {
         server.stop(true)
     }
-}, 30_000)
+})
 
 // THE REVERT: drop the `connects` check from `bind`, and the old bridge is sent a call it would never
 // keep, and this waits on it.
@@ -457,7 +457,7 @@ test('a bridge that never said it keeps a connection is refused 409 — 44.112',
     )
     expect(await statusOf(call('older', 'older', {}))).toBe(409)
     await stream.body?.cancel()
-}, 30_000)
+})
 
 // OUTSIDE A REQUEST, in the native app: a connection at the module's top is called from no request,
 // and `callTool` with it; its server ends as the process does. THE REVERT: call `asker()` without
@@ -504,4 +504,4 @@ process.exit(0)
     expect(hung).toBe(499)
     expect(await becomes(() => gone(first.pid))).toBe(true)
     expect(await isThere(first.cwd)).toBe(false)
-}, 30_000)
+})

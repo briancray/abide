@@ -55,7 +55,7 @@ beforeAll(async () => {
     const built = await buildApp(app)
     if (built.exitCode !== 0)
         throw new Error(`abide build failed: ${built.stderr}`)
-}, 30_000)
+})
 
 afterAll(async () => {
     removeTemporaryModules()
@@ -192,7 +192,7 @@ process.exit(0)
     } finally {
         await rm(directory, { recursive: true, force: true })
     }
-}, 30_000)
+})
 
 // 38.340, 38.342, 38.344 — A START OPENS BOTH LISTENERS, the window's on loopback and the network's on
 // a port of its own behind the guard. THE REVERT: drop the `if (this.network !== false)` block from
@@ -241,7 +241,7 @@ process.exit(0)
     } finally {
         await rm(directory, { recursive: true, force: true })
     }
-}, 30_000)
+})
 
 // 42.26 — A RENEWED CERTIFICATE IS SERVED without a restart, and a file that holds no certificate
 // leaves the last one serving. THE REVERT: drop the `watchFiles` call from `bind` in `createApp.ts`;
@@ -295,4 +295,4 @@ process.exit(0)
         200,
         ['refused', 'refused'],
     ])
-}, 30_000)
+})

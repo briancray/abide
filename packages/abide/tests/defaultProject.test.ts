@@ -71,4 +71,4 @@ test('the default project reads a script with no import or export as a module â€
     expect(
         found.map((diagnosis) => `${diagnosis.code} ${diagnosis.path}`),
     ).toEqual([])
-}, 60_000)
+})

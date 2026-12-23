@@ -1,8 +1,8 @@
 // 38.137 — `abide format` IS IDEMPOTENT over every `.abide` the repo holds: what one run writes, a
-// second leaves as it is. Each file is asked twice — as written, and with every line moved right one
-// indent and a block comment of two lines opening every `<script>` and `<style>`, which puts every
-// piece somewhere other than where the formatter would have it, so a file the repo already keeps
-// formatted still has something to say.
+// second leaves as it is. Each file is asked with every line moved right one indent and a block comment
+// of two lines opening every `<script>` and `<style>`, which puts every piece somewhere other than
+// where the formatter would have it: as written it has nothing to say, since `format:check` holds
+// every one of them to what the formatter writes.
 
 import { expect, test } from 'bun:test'
 
@@ -34,14 +34,11 @@ test('a formatted .abide formats to itself, for every .abide in the repo', async
                     /^(\s*)(<(?:script|style)\b[^>]*>)$/gm,
                     '$1$2\n$1    /* one\n$1       two */',
                 )
-            for (const source of [written, shifted]) {
-                const once = (await formatAbide(path, source)).text
-                if (once === source) continue
-                const twice = (await formatAbide(path, once)).text
-                if (twice !== once) moved.push(path.slice(REPO.length))
-            }
+            const once = (await formatAbide(path, shifted)).text
+            const twice = (await formatAbide(path, once)).text
+            if (twice !== once) moved.push(path.slice(REPO.length))
         }
     }
     await Promise.all(Array.from({ length: FILES_AT_ONCE }, take))
     expect(moved).toEqual([])
-}, 120_000)
+})
