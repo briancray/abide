@@ -28,10 +28,15 @@ export type DocsApp = {
  * bound, and a fixed port is the one way a script that works alone fails on a busy machine.
  */
 export async function serveDocsApp(): Promise<DocsApp> {
-    // The step of the docs' own `build` that `abide build` is not: a page's option tables read it.
-    const memberDocs = await spawned(['bun', `${DOGFOOD}scripts/memberDocs.ts`])
-    if (memberDocs.exitCode !== 0)
-        throw new Error(`memberDocs failed: ${memberDocs.stderr}`)
+    // The steps of the docs' own `build` that `abide build` is not: the home page reads the starters,
+    // and a page's option tables the member docs. Neither reads what the other writes.
+    await Promise.all(
+        ['starter', 'memberDocs'].map(async (step) => {
+            const ran = await spawned(['bun', `${DOGFOOD}scripts/${step}.ts`])
+            if (ran.exitCode !== 0)
+                throw new Error(`${step} failed: ${ran.stderr}`)
+        }),
+    )
     const built = await buildApp(`${DOGFOOD}src`, `${DOGFOOD}.abide`)
     if (built.exitCode !== 0)
         throw new Error(`abide build failed: ${built.stderr}`)
