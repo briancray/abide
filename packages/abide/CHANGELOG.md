@@ -1,5 +1,40 @@
 # @abide/abide
 
+## 0.174.0
+
+### Minor Changes
+
+- cff7dd5: `provider.bridge.permit` takes `answers`, and `chat`'s `permission(prompt)` a `reply`, so a question Claude Code asks with `AskUserQuestion` is answered from the page. Any other tool given answers is refused 400 (RULEBOOK 44.129, 53.116).
+- d602717: `src/public/icon-menubar-dev.png` is the menu bar extra's icon under `abide dev --macos`, telling it from the installed app's beside it (RULEBOOK 38.353).
+- bdbb15e: `Job.run(input, { signal })` — cancel one run without stopping the job. The run is aborted once every call joined to it has aborted its signal (a call given no signal, and a look, keep it going), and records nothing (54.17); the call whose signal aborted rejects with its reason (54.44, 54.45).
+- 2fa7886: `Lane` is now exported from `@abide/abide`, beside `Middleware`, so `Middleware<Response, { lane: Lane }>` needs one import. `@abide/abide/server` still exports it (37.19).
+  
+  `abide check` now holds `url()` to the pages of every build of the app, so shared code can link to a page that only `src/web/` (or only `src/macos/`) has, and it typechecks in each build's pass. A literal no build files a page under is still refused (30.26, 38.328).
+  
+  New `mounted(address)` from `@abide/abide`: an address below the app's root, resolved against the app's mount the way `url()` resolves one. Use it for an address `url()` cannot type, such as one held as text or one of abide's own under `/__abide` (19.35).
+- 242bf97: `onLauncher` names the native app's network listener's port with `networkPort`, in place of the one it served at the last launch, so the address a visitor is handed — and the origin `APP_ORIGINS` lists — is the app's to choose rather than the one the first launch was handed — 38.340
+- d602717: `refusedUpdate` holds why the native app refused the last update it read, for a page to say, and an app on a read-only volume is refused naming the folder nothing could be written beside (RULEBOOK 38.352).
+- 581fa9f: A shared file may import an rpc file under `src/web/`: the web build holds the file, and the Mac build a stand-in calling the website at `APP_URL` (23.39). The web build importing an rpc file under `src/macos/` is now a build error (23.38) rather than a stand-in refusing each call with 501; that clause is gone and 16.140-16.142 are now 16.139-16.141.
+- 07d6f0f: A streaming `GET` whose connection drops is made again once the connection is back, showing what it held until then, where it failed (RULEBOOK 16.95).
+- 08cc4ee: Breaking: a visitor pairs Claude Code, Codex or Antigravity, whichever they have, and picks one on their own machine where they have several (RULEBOOK 44.130). `provider.bridge` replaces `provider.claudeCode`, and `provider.bridge.pairing` replaces `provider.claudeCode.bridge`; `callTool`, `connect`, `open` and `permit` move with them. What one agent alone understands goes under its name — `provider.bridge({ systemPrompt, claudeCode: { model: 'sonnet' } })` — and `ClaudeCodeConfig` is `BridgeConfig`. `BridgeStatus` carries the paired `agent`, `pairing`'s `change` asks the visitor to pick again, `abide-bridge --agent <claude|codex|antigravity>[=<path>]` names one, and `ABIDE_BRIDGE_AGENT` names the native app's. A link finds an agent installed since. A visitor whose link opener predates this release runs `abide-bridge install` once more to be asked, and `BridgeStatus.canChange` is `false` until they do.
+
+### Patch Changes
+
+- 6dbdd20: A body that aborted reading an adopting `Reactive` reruns when the adopted value fails, even where the adopter had nothing to serve already (RULEBOOK 11.89, 2.13). It stood busy for good before, holding `settled()` for its whole timeout.
+- a6f56cf: menuBarIcon is read with no AppKit loaded, so its test runs on every platform ([`e5d6f74`](https://github.com/briancray/abide/commit/e5d6f746b1547665bf4ba2c1c3d675fe12360101))
+- 4034728: `autoscroll` follows again wherever its content does not overflow, so an app that opens a short chat with `following` false no longer leaves the jump button showing with nothing below it (RULEBOOK 53.58).
+- 8547365: A cookie's `secure` defaults on for a request served over https in any mode, and off in the native build, whose window is served over http on loopback. A web build in production still defaults it on, so an app behind a proxy that ends TLS keeps it (RULEBOOK 22.3).
+- 2ef226e: A `patch` of a `reactive` a module declares no longer reaches other requests. The opening value was one object every request shared, and a patch mutates in place, so one caller's change was what the next caller opened at. The first patch in a request now writes to a copy (RULEBOOK 11.90).
+- 3e22230: `settled()` waits on a `principal.at().login()` or `clear()` a click started: every member of `principal.at(url)` is busy for the whole of the call (RULEBOOK 26.37), and a refused one still reads the document again before it rejects (26.35).
+- 5c09d88: A test under `@abide/abide/test` imports a `.abide` of any build of the app — a component under `src/web/` in an app whose tests run under the Mac build is imported at the top of its test, with no `createApp({ build: 'web' })` and dynamic import first. A file both builds compile is still the default build's compile, and `build()` still answers the default build (RULEBOOK 38.109).
+- 7dd3551: `bun run typecheck`, and any TypeScript 7 run with `--runExternalCode`, types an import of a `.swift` or `.rs` file by what the last native build wrote, as `abide check` does. It reported each as a module not found before. It builds nothing itself, so run `abide check` first on a fresh checkout (RULEBOOK 38.350, 38.351).
+- Updated dependencies [cff7dd5]
+- Updated dependencies [cff7dd5]
+- Updated dependencies [cff7dd5]
+- Updated dependencies [cff7dd5]
+- Updated dependencies [08cc4ee]
+  - @abide/bridge@0.11.0
+
 ## 0.173.0
 
 ### Minor Changes

@@ -1,5 +1,18 @@
 # @abide/bridge
 
+## 0.11.0
+
+### Minor Changes
+
+- cff7dd5: `provider.bridge.permit` takes `answers`, and `chat`'s `permission(prompt)` a `reply`, so a question Claude Code asks with `AskUserQuestion` is answered from the page. Any other tool given answers is refused 400 (RULEBOOK 44.129, 53.116).
+- cff7dd5: The bridge finds the MCP servers of the plugins enabled in the visitor's Claude Code, so a tool of one is called directly and given to a turn that names it (RULEBOOK 44.58).
+- 08cc4ee: Breaking: a visitor pairs Claude Code, Codex or Antigravity, whichever they have, and picks one on their own machine where they have several (RULEBOOK 44.130). `provider.bridge` replaces `provider.claudeCode`, and `provider.bridge.pairing` replaces `provider.claudeCode.bridge`; `callTool`, `connect`, `open` and `permit` move with them. What one agent alone understands goes under its name — `provider.bridge({ systemPrompt, claudeCode: { model: 'sonnet' } })` — and `ClaudeCodeConfig` is `BridgeConfig`. `BridgeStatus` carries the paired `agent`, `pairing`'s `change` asks the visitor to pick again, `abide-bridge --agent <claude|codex|antigravity>[=<path>]` names one, and `ABIDE_BRIDGE_AGENT` names the native app's. A link finds an agent installed since. A visitor whose link opener predates this release runs `abide-bridge install` once more to be asked, and `BridgeStatus.canChange` is `false` until they do.
+
+### Patch Changes
+
+- cff7dd5: A Claude Code too old for the `auto` permission mode fails its turn saying to run `claude update`, and one given a `--permission-mode` of the visitor's or `onPairing`'s is given that one alone, so it can name a mode an older one has (RULEBOOK 44.81, 44.128).
+- cff7dd5: A turn waiting on the helper agents its Claude Code started reports a `ping` at most once a second while they work, so a page watching for silence hears that it is alive (RULEBOOK 44.124).
+
 ## 0.10.6
 
 ### Patch Changes
