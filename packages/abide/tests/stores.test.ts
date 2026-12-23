@@ -442,7 +442,7 @@ test('store.indexedDB is inert where there is no IndexedDB — 8.35', async () =
 
 /** A server-side jar over `header`, its `set-cookie` lines pushed onto `lines`. */
 function jarOf(header: string, lines: string[] = []): () => Cookies {
-    const jar = new Cookies(header, (line) => lines.push(line), false)
+    const jar = new Cookies(header, (line) => lines.push(line), false, false)
     return () => jar
 }
 

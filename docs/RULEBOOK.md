@@ -2084,7 +2084,9 @@ directory MUST answer `cache-control: public, max-age=0, stale-if-error=31536000
 
 22.2 `cookies` MUST be isomorphic, and on a server writes MUST be collected onto the response.
 
-22.3 A cookie's `secure` MUST default from `NODE_ENV`.
+22.3 A cookie's `secure` MUST default to true where the request being served came over https, or the
+page writing it did, and on a server in production too, save in the native build, whose window is
+served over http on loopback; and to false everywhere else.
 
 22.4 A read of a cookie by name MUST track that name.
 
@@ -2310,7 +2312,7 @@ refusing.
 the claims' own members beside `exp` and `iat`, and a token naming any other `alg` MUST read as no
 seal.
 
-26.12 The principal cookie MUST be set `HttpOnly` and `SameSite=Lax`, and `Secure` in production.
+26.12 The principal cookie MUST be set `HttpOnly` and `SameSite=Lax`, and `Secure` as 22.3 defaults it.
 
 26.13 A bad signature, a lapsed seal and a malformed cookie MUST be one answer: `principal` reports
 an anonymous caller.
