@@ -1468,8 +1468,8 @@ redirect or is a binary MUST be taken over http as the answer the mux began, and
 handler again.
 
 16.95 A `GET` call 16.93 reads whose connection to the socket mux closes MUST refuse as 16.79 has it
-where its answer's status had not arrived, and MUST fail its stream where it had, save where 18.25
-opens the connection again, which MUST make the call again as 9.7 has a refresh run it.
+where its answer's status had not arrived, and where it had MUST be made again, as 9.7 has a refresh
+run it, once the connection is open again, its copy busy until then.
 
 16.96 A `GET` call 16.93 reads MUST NOT read its answer's body further while a frame of it the
 connection was sent is held unsent, and MUST count toward 18.31's bound while it is read.

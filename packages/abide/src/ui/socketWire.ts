@@ -206,7 +206,8 @@ class MuxStream {
     settle: (answer: Answer | Promise<Answer> | undefined) => void
     // The body its head opened, once it has; `null` while it has not.
     body: ReadableStreamDefaultController<Uint8Array> | null
-    // A new run in place of this one, for a connection reopened under another caller (18.25).
+    // A new run in place of this one, for a connection opened again: under another caller (18.25), or
+    // after it closed (16.95).
     restart: () => void
     // The address of the socket it is read over, and the load's own signal.
     mux: string
@@ -321,9 +322,14 @@ class Mux {
         this.backoff.whenReachable(() => this.redial())
     }
 
+    /** Whether anything here is waiting on an open socket. */
+    private wanted(): boolean {
+        return this.subscriptions.size !== 0 || this.streams.size !== 0
+    }
+
     /** Opens a closed socket now, in place of the retry waiting out its backoff. */
     redial(): void {
-        if (this.socket !== null || this.subscriptions.size === 0) return
+        if (this.socket !== null || !this.wanted()) return
         this.backoff.cancel()
         this.connect()
     }
@@ -340,17 +346,21 @@ class Mux {
         socket.onclose = null
         socket.close()
         this.socket = null
-        // 16.93 — A STREAM ANSWERING THE CALLER IT OPENED AS is run again as the one it is now: a
-        // new run in place of one that had begun (9.7), and one that had not sent again as it was.
+        // 16.93 — A STREAM ANSWERING THE CALLER IT OPENED AS is run again as the one it is now, and
+        // one that had not begun is sent again as it was.
+        for (const stream of this.streams.values()) stream.sent = false
+        this.restartBegun()
+        if (this.wanted()) this.connect()
+    }
+
+    /** Runs again each stream that had begun on a socket gone since: a new run in place of it (9.7). */
+    private restartBegun(): void {
         for (const stream of this.streams.values()) {
-            stream.sent = false
-            if (stream.body === null) continue
+            if (stream.sent || stream.body === null) continue
             this.streams.delete(stream.id)
             stream.restart()
             stream.body.close()
         }
-        if (this.subscriptions.size !== 0 || this.streams.size !== 0)
-            this.connect()
     }
 
     /**
@@ -435,6 +445,7 @@ class Mux {
             // Every subscription again, carrying the version it holds (18.9).
             for (const each of this.subscriptions.values())
                 socket.send(JSON.stringify(each.frame()))
+            this.restartBegun()
             for (const stream of this.streams.values())
                 if (!stream.sent) this.send(stream)
         }
@@ -444,12 +455,16 @@ class Mux {
             this.receive(JSON.parse(String(event.data)) as ServerFrame)
         socket.onclose = () => {
             this.socket = null
-            const streams = [...this.streams.values()]
-            this.streams.clear()
-            for (const stream of streams) stream.lost()
+            // 16.95 — A STREAM THAT HAD BEGUN WAITS FOR THE SOCKET, its body left open: its copy serves
+            // the chunks it holds, busy, until the socket is back and it is run again.
+            for (const stream of this.streams.values()) {
+                stream.sent = false
+                if (stream.body !== null) continue
+                this.streams.delete(stream.id)
+                stream.lost()
+            }
             // 18.34 — OFFLINE, AN ATTEMPT CANNOT SUCCEED, so none is armed: coming online redials.
-            if (this.subscriptions.size !== 0 && navigator.onLine)
-                this.backoff.later()
+            if (this.wanted() && navigator.onLine) this.backoff.later()
         }
     }
 
