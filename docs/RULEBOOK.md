@@ -8171,7 +8171,7 @@ after it.
 
 53.58 `autoscroll` MUST set `following` to false when the reader scrolls its `host` further than
 `threshold` pixels from the bottom, and to true when they scroll back within it or what the `host`
-holds changes and no longer overflows it.
+holds does not overflow it, whichever of the two changed and whoever set `following` false.
 
 53.59 `autoscroll`'s `jump` part MUST be hidden while `following` is true, and MUST carry
 `data-unseen` once what the `host` holds changes while `following` is false, until `following` is

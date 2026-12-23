@@ -3,10 +3,11 @@
 // they have scrolled up — which the server writes hidden, since a page arrives following.
 
 import { CONTENT_CHANGES, CONTENT_LOADS } from './CONTENT_CHANGES.ts'
+import { resized } from './element/resized.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
-import type { Disposer } from './reactive/watch.ts'
+import { type Disposer, watch } from './reactive/watch.ts'
 
 /** Whether the scroller is following, how near its bottom counts as at it, and how a jump scrolls. */
 export type AutoscrollOptions = {
@@ -112,6 +113,22 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
                 following.set(true)
             }
         }
+        // 53.58 — AND WITH NOTHING CHANGED INSIDE IT: following turned off by the app, or the host
+        // grown past what it holds, leaves a host with nowhere to scroll from all the same.
+        const fitted = (): void => {
+            checking = 0
+            if (following.peek() || element.scrollHeight > element.clientHeight)
+                return
+            unseen.set(false)
+            following.set(true)
+        }
+        // In a frame, as `grew` is: the content the app turned it off for may still be landing.
+        let checking = 0
+        const stopWatching = watch(() => {
+            if (!following.get() && checking === 0)
+                checking = requestAnimationFrame(fitted)
+        })
+        const stopResized = resized(element, fitted)
         // ONE READ A FRAME, however many changes it held: `grew` reads the layout every change since
         // has invalidated, so in the change's own callback it forces one per write — a hover's
         // attribute, a stream's chunk — where the frame lays out once anyway.
@@ -143,6 +160,9 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
         return () => {
             observer.disconnect()
             cancelAnimationFrame(frame)
+            cancelAnimationFrame(checking)
+            stopWatching()
+            stopResized()
             element.removeEventListener('scroll', scrolled)
             element.removeEventListener('scrollend', ended)
             element.removeEventListener('load', changed, CONTENT_LOADS)
