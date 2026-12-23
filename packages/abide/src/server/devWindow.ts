@@ -18,9 +18,9 @@ import { DEV_MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
 
 import { DEV_WINDOW_HEADER } from './DEV_WINDOW_HEADER.ts'
 import { reportUnexpected } from './hooks.ts'
+import { menuBarIcon } from './menuBarIcon.ts'
 import type { DevWindow } from './serveDev.ts'
 import {
-    menuBarIcon,
     openWindow,
     SHARED_WINDOW_CALLS,
     type WindowCall,

@@ -37,6 +37,7 @@ import { launcherOf } from './launcherOptions.ts'
 import type { Launch } from './launcherPage.ts'
 import { loginShellPath } from './loginShellPath.ts'
 import { LOOPBACK } from './LOOPBACK.ts'
+import { menuBarIcon } from './menuBarIcon.ts'
 import { NativeSession } from './NativeSession.ts'
 import { type Checked, NativeUpdater, RETRY_INTERVAL } from './NativeUpdater.ts'
 import { windowCookie } from './nativeWindow.ts'
@@ -48,7 +49,6 @@ import { type ExecutableOrigin, runCompiled } from './runCompiled.ts'
 import { type BuildParts, builtSources } from './servedApp.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
 import {
-    menuBarIcon,
     openWindow,
     SHARED_WINDOW_CALLS,
     type WindowCalls,

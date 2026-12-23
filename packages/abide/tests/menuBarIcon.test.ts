@@ -4,7 +4,7 @@
 import { afterAll, expect, test } from 'bun:test'
 import { rm } from 'node:fs/promises' // bun has no recursive removal of its own
 
-import { menuBarIcon } from '#server/windowThread.ts'
+import { menuBarIcon } from '#server/menuBarIcon.ts'
 import { DEV_MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
 
 const DIRECTORY = `${Bun.env.TMPDIR ?? '/tmp'}/abide-menu-bar-icon-${process.pid}`
