@@ -40,7 +40,7 @@ import { LOOPBACK } from './LOOPBACK.ts'
 import { menuBarIcon } from './menuBarIcon.ts'
 import { NativeSession } from './NativeSession.ts'
 import { type Checked, NativeUpdater, RETRY_INTERVAL } from './NativeUpdater.ts'
-import { windowCookie } from './nativeWindow.ts'
+import { holdWindowSeal, windowCookie } from './nativeWindow.ts'
 import { opened } from './opened.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import { registerMcp } from './registerMcp.ts'
@@ -152,6 +152,11 @@ async function launch(
     addDerived({
         ABIDE_PRINCIPAL_SECRET: session.remembered.principalSecret,
     })
+    // 38.360 — for the app's own commands to call as whoever the window is signed in as.
+    holdWindowSeal(
+        session.remembered.windowSeal ?? undefined,
+        (seal) => void session.rememberSeal(seal).catch(reportUnexpected),
+    )
     const token = randomToken(16, 'hex')
     // 44.77, 44.79 — THE WINDOW'S CREDENTIAL, held in a cookie the launcher sets on every page it
     // answers: a cookie is the host's and not the port's, so the app on loopback reads it too, and

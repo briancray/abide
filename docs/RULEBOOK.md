@@ -4616,8 +4616,8 @@ app that handed it, MUST be sent as the bearer of each request the command line,
 update check (38.142), `abide build --publish` (38.289), `handler.at` (16.134), `principal.at`
 (26.31) and `abide dev`'s Develop menu (38.301) make of that app over https or over http to a
 loopback address (`127.0.0.1`, `localhost`, `[::1]`), and of none over other http, save a request
-whose caller names an `authorization` of its own or that carries `ABIDE_WEB_SEAL` (38.357), and MUST
-be replaced by one an answer refreshes (26.29).
+whose caller names an `authorization` of its own or that carries `ABIDE_WEB_SEAL` (38.357) or the
+window's seal (38.361), and MUST be replaced by one an answer refreshes (26.29).
 
 38.288 `login` MUST open, in the browser, `/__abide/login/native` on the app `--url` names, else on
 `APP_URL`, its `return` an address on loopback it listens at, MUST keep the seal sent there
@@ -4897,6 +4897,16 @@ and a process that does not send it for that MUST warn once, on `abide:principal
 
 38.359 Where `ABIDE_WEB_SEAL` is set, `login` (38.288) and `principal.at`'s `login` and `clear`
 (26.35) MUST be refused for the web build 38.357 sends it to, naming this clause.
+
+38.360 The native app MUST keep, beside what 38.73 remembers and in a file its user alone reads, the
+`principal` seal its window (44.79) is signed in with to the app its launcher serves: the one the last
+request the window sent carried, or an answer to the window set since, and none once either says it
+is signed out. Where a request carrying that seal as its bearer is answered with it refreshed
+(26.29), the native app MUST keep the refreshed one in its place.
+
+38.361 A command of the native app's executable, `abide mcp`'s among them, that reaches the server
+38.280 keeps MUST send, as the bearer of each request, the seal 38.360 keeps at that moment, in place
+of one 38.287 keeps, and MUST NOT keep in the keychain what an answer refreshes it with.
 
 # 39. Head and view transitions
 

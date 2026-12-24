@@ -12,9 +12,11 @@ import {
     bootEntered,
     enterApp,
 } from './createApp.ts'
+import { sendWindowSeal } from './heldSeals.ts'
 import {
     launchedServer,
     rememberedConnect,
+    rememberedSeal,
     servedNow,
 } from './NativeSession.ts'
 import { opened } from './opened.ts'
@@ -96,17 +98,24 @@ const LAUNCH_TIMEOUT_MILLISECONDS = 30_000
  * What a command of the native app's executable reaches, its window's data under `directory`: the app
  * its launcher connected to last (38.277), else the server it serves (38.280) — the app opened in the
  * background where it serves none (38.281) — else, outside a `.app`, nothing, and the build is booted
- * here.
+ * here. The server it serves is sent the seal its window is signed in with (38.361).
  */
-async function reachedNatively(directory: string): Promise<string | undefined> {
+export async function reachedNatively(
+    directory: string,
+): Promise<string | undefined> {
     const connected = await rememberedConnect(directory)
     if (connected !== undefined) return connected
     const bundle = appOf(process.execPath)
-    if (bundle === undefined) return servedNow(directory)
-    return launchedServer(
-        directory,
-        // `-g`: opened in the background, its window not brought to the front.
-        () => opened(bundle, ['-g']),
-        LAUNCH_TIMEOUT_MILLISECONDS,
-    )
+    const served =
+        bundle === undefined
+            ? await servedNow(directory)
+            : await launchedServer(
+                  directory,
+                  // `-g`: opened in the background, its window not brought to the front.
+                  () => opened(bundle, ['-g']),
+                  LAUNCH_TIMEOUT_MILLISECONDS,
+              )
+    if (served !== undefined)
+        sendWindowSeal(served, () => rememberedSeal(directory))
+    return served
 }

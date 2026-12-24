@@ -67,7 +67,7 @@ import {
     muxSocketOptions,
     upgraded,
 } from './muxUpgrade.ts'
-import { noteBooted, noteWindow } from './nativeWindow.ts'
+import { noteBooted, noteWindow, noteWindowSeal } from './nativeWindow.ts'
 import { exporting, startExporting, stopExporting } from './otlpExport.ts'
 import { packageDirectory } from './packageDirectory.ts'
 import { takeParked } from './parkedAnswers.ts'
@@ -595,6 +595,7 @@ export async function bootEntered(
                 fetch: async (request, server) => {
                     const refused = guard?.admit(request, secure)
                     if (refused !== undefined) return refused
+                    noteWindowSeal(request)
                     // 22.12 — where it came from, for `request.ip` to answer.
                     RECEIVED_FROM.set(request, server.requestIP(request))
                     RECEIVED_BY.set(

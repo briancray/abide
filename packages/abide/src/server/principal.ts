@@ -26,6 +26,8 @@ import { listSetting, positiveSetting } from './config.ts'
 import { cookieOf } from './cookieOf.ts'
 import { type Allows, HOOKS, inOrder } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
+import { renewWindowSeal, windowSealed } from './nativeWindow.ts'
+import { PRINCIPAL_COOKIE } from './PRINCIPAL_COOKIE.ts'
 import {
     currentRequestScope,
     type RequestScope,
@@ -35,8 +37,6 @@ import {
 import { SEAL_HEADER } from './SEAL_HEADER.ts'
 import { signInChanged } from './signInChanged.ts'
 
-// 26.18.
-export const PRINCIPAL_COOKIE = 'abide-principal'
 const DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 const PRINCIPAL_LOG = namedLogger('abide:principal')
@@ -168,6 +168,7 @@ function writeSeal(claims: Record<string, unknown>, expires: number): void {
         sameSite: 'lax',
         maxAge: Math.floor((expires - Date.now()) / 1000),
     })
+    windowSealed(within('principal').request, sealed)
 }
 
 async function documentOf(
@@ -240,12 +241,11 @@ function resolvePrincipal(): Promise<Principal> {
             expires = Date.now() + life
             // 26.29 — A SEAL CARRIED AS A BEARER IS REFRESHED IN A HEADER: its caller keeps it where a
             // cookie jar is not, and a cookie set on it would sign in a browser nobody asked about.
-            if (cookies().get(PRINCIPAL_COOKIE) === null)
-                scope.response.headers.set(
-                    SEAL_HEADER,
-                    sealedClaims(opened.claims, expires),
-                )
-            else writeSeal(opened.claims, expires)
+            if (cookies().get(PRINCIPAL_COOKIE) === null) {
+                const renewed = sealedClaims(opened.claims, expires)
+                scope.response.headers.set(SEAL_HEADER, renewed)
+                renewWindowSeal(bearerOf(scope.request), renewed)
+            } else writeSeal(opened.claims, expires)
         }
         return documentOf(opened.claims, expires)
     })()
@@ -414,6 +414,7 @@ async function set(claims: Record<string, unknown>): Promise<void> {
 function clear(): void {
     const scope = within('principal.clear')
     cookies().delete(PRINCIPAL_COOKIE)
+    windowSealed(scope.request, undefined)
     scope.response.headers.set(PRINCIPAL_HEADER, 'clear')
     const signedOut = callerOf()
     const minted = mintCaller(scope)

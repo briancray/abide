@@ -18,6 +18,7 @@ import { openedAddress } from './menuBar.ts'
 import { networkGuard } from './networkGuard.ts'
 import { ranAnyway } from './ran.ts'
 import { LISTENING } from './requestScope.ts'
+import { writeWhole } from './writeWhole.ts'
 
 /** What the launcher did last, and what its forms held, kept across launches. 38.73. */
 type Remembered = {
@@ -32,11 +33,16 @@ type Remembered = {
     background: [number, number, number] | null
     /** 38.175 — what seals the principal cookie where the app declares no secret, minted once. */
     principalSecret: string
+    /** 38.360 — the seal the window is signed in with, `null` where it is signed in with none. */
+    windowSeal: string | null
 }
 
 type Failure = NonNullable<Launch['failure']>
 
 const CONNECT_TIMEOUT_MILLISECONDS = 5000
+
+// 38.360 — `native.json` holds a seal and the secret that signs it: its user's alone to read.
+const OWNER_ONLY = 0o600
 
 /**
  * The launcher's state machine: start an app here, connect to one elsewhere, disconnect, and
@@ -64,6 +70,8 @@ export class NativeSession {
     private held: string | undefined
     /** Whether the window has been sent to the app `current` names. */
     private landed: boolean
+    /** The last write of `native.json`, which the next waits for. */
+    private written: Promise<void>
 
     private constructor(
         directory: string,
@@ -84,6 +92,7 @@ export class NativeSession {
         this.failure = undefined
         this.held = undefined
         this.landed = false
+        this.written = Promise.resolve()
     }
 
     /**
@@ -106,6 +115,7 @@ export class NativeSession {
             networkPort: 0,
             background: null,
             principalSecret: randomToken(32, 'hex'),
+            windowSeal: null,
             ...(await rememberedIn(directory)),
         }
         return new NativeSession(
@@ -338,17 +348,28 @@ export class NativeSession {
         await this.remember()
     }
 
+    /** 38.360 — the seal the window is signed in with now, for a command of the executable to send. */
+    async rememberSeal(seal: string | undefined): Promise<void> {
+        this.remembered.windowSeal = seal ?? null
+        await this.remember()
+    }
+
     private refuse(failure: Failure): Failure {
         this.failure = failure
         return failure
     }
 
-    private async remember(): Promise<void> {
-        // `Bun.write` makes the directory the file is in.
-        await Bun.write(
-            this.stateFile,
-            JSON.stringify(this.remembered, null, 4),
-        )
+    // ONE WRITE AT A TIME, each of what is remembered as it starts, so a sign-out written right after
+    // a sign-in is what stays; and whole, since a command reads the file at each request (38.361).
+    private remember(): Promise<void> {
+        const write = (): Promise<void> =>
+            writeWhole(
+                this.stateFile,
+                JSON.stringify(this.remembered, null, 4),
+                OWNER_ONLY,
+            )
+        this.written = this.written.then(write, write)
+        return this.written
     }
 }
 
@@ -363,6 +384,13 @@ export async function rememberedConnect(
     return last !== null && last !== undefined && 'connect' in last
         ? last.connect
         : undefined
+}
+
+/** The seal the native app's window is signed in with, as `directory` keeps it. 38.360. */
+export async function rememberedSeal(
+    directory: string,
+): Promise<string | undefined> {
+    return (await rememberedIn(directory)).windowSeal ?? undefined
 }
 
 /** What 38.280 keeps of the server the native app serves: its address, and the process serving it. */

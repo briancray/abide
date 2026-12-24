@@ -33,5 +33,5 @@ export async function registerMcp(
         throw new Error(
             `claude mcp add refused: ${(added.said || added.written).trim()}`,
         )
-    return `Added \`${name}\` to Claude Code: every session has this app's tools.`
+    return `Added \`${name}\` to Claude Code: every session has this app's tools, and calls them as whoever the app is signed in as.`
 }

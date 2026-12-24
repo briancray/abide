@@ -45,6 +45,9 @@ import Section from '#src/lib/Section.abide'
         <p>The application menu's Install Command Line Tool… links the executable into
             <code>~/.local/bin</code> under the package's name, and Add to Claude Code… adds its
             <code>mcp</code> to Claude Code, so every session can call the app's handlers.</p>
+        <p>A command that talks to the app you have open calls it as whoever its window is signed
+            in as. Sign in or out in the window, and the next call follows, with no
+            <code>login</code> of its own.</p>
         <Code code={`
             abide-docs call pages/site/notes/getNote id=1
             abide-docs watch pages/site/notes/listNotes

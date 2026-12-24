@@ -9,6 +9,9 @@
 //
 // 38.357 — A MACHINE NOBODY LOGS IN ON has no browser and often no keychain: `ABIDE_WEB_SEAL` holds the
 // seal its web build issued it (26.38), sent to that app alone in place of any kept.
+//
+// 38.361 — THE NATIVE APP'S OWN SERVER IS SENT THE WINDOW'S SEAL by a command of its executable, so the
+// command calls as whoever the window is signed in as, with no login of its own.
 
 import { HEALTH_ADDRESS, LOGIN_ADDRESS } from '#shared/ADDRESSES.ts'
 import { isRecord } from '#shared/isRecord.ts'
@@ -98,6 +101,21 @@ export async function sealedHeaders(
     return seal === null ? {} : { authorization: `Bearer ${seal}` }
 }
 
+/** The server the native app serves, and what reads the seal its window is signed in with. 38.361. */
+const OWN_SERVER: {
+    app: string | undefined
+    seal: () => Promise<string | undefined>
+} = { app: undefined, seal: async () => undefined }
+
+/** Sends `app`, the server the native app serves, what `seal` answers at each request. 38.361. */
+export function sendWindowSeal(
+    app: string,
+    seal: () => Promise<string | undefined>,
+): void {
+    OWN_SERVER.app = withoutTrailingSlash(app)
+    OWN_SERVER.seal = seal
+}
+
 /** 26.29 — keeps the seal `answer` refreshed, for the app at `app`. */
 export async function keepRefreshed(
     app: string,
@@ -114,7 +132,8 @@ export async function keepRefreshed(
 
 /**
  * `url` fetched as a call to the app at `app`: carrying the seal kept for it, and keeping a seal the
- * answer refreshes. 38.287.
+ * answer refreshes. 38.287. The native app's own server is sent its window's seal in place of one
+ * kept, and keeps that one refreshed itself. 38.360, 38.361.
  */
 export async function sealedFetch(
     app: string,
@@ -123,11 +142,20 @@ export async function sealedFetch(
     fetcher: typeof fetch = fetch,
 ): Promise<Response> {
     const headers = new Headers(init.headers)
+    const windowSeal =
+        OWN_SERVER.app === withoutTrailingSlash(app)
+            ? await OWN_SERVER.seal()
+            : undefined
+    const sealed =
+        windowSeal === undefined
+            ? await sealedHeaders(app)
+            : { authorization: `Bearer ${windowSeal}` }
     // 38.287 — a caller's own `authorization` is sent as it named it.
-    for (const [name, value] of Object.entries(await sealedHeaders(app)))
+    for (const [name, value] of Object.entries(sealed))
         if (!headers.has(name)) headers.set(name, value)
     const answer = await fetcher(url, { ...init, headers })
-    await keepRefreshed(app, answer)
+    // A window's seal in the keychain would outlast the window's sign-out.
+    if (windowSeal === undefined) await keepRefreshed(app, answer)
     return answer
 }
 

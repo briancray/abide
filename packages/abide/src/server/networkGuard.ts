@@ -10,7 +10,7 @@ import { cookieOf } from './cookieOf.ts'
 import type { ListenerGuard } from './createApp.ts'
 import { dropWindowCredential } from './nativeWindow.ts'
 import { plainAnswer } from './plainAnswer.ts'
-import { PRINCIPAL_COOKIE } from './principal.ts'
+import { PRINCIPAL_COOKIE } from './PRINCIPAL_COOKIE.ts'
 
 /** The guard of the network listener `onLauncher`'s `network` opens. 38.340. */
 export function networkGuard(network: true | 'http'): ListenerGuard {
