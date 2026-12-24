@@ -38,10 +38,12 @@ affected code saying what it did, and tell the user.
   (`js/ts.contentMappers.enabled`), and Zed through abide's extension (`editors/zed`). It loads the
   mapper only from inside the folder the editor opened (TS18124), so open the app, or the repository
   whose `node_modules` holds abide.
-- `bun run test` — runs `bun test`. Every rpc file has a test that imports the handler and
-  calls it. Every component has a test that `mount`s it and counts the work an
-  interaction did with `measure`, both from `@abide/harness/abide` (RULEBOOK 38.119, 43.23) — a
-  test that only reads the text back passes against a component doing ten times the work.
+- `bun run test` — runs `bun test`. Run the whole suite once, when the change is finished, its tests
+  included. Until then, `bun run check` and the one test file being worked on (`bun test <file>`) are
+  the loop. Work is not done, committed as done or pushed until the suite is green.
+  Every rpc file has a test that imports the handler and calls it. Every component has a test that
+  `mount`s it and counts the work an interaction did with `measure`, both from
+  `@abide/harness/abide` (RULEBOOK 38.119, 43.23) — a test that only reads the text back passes against a component doing ten times the work.
   A prop the test moves is handed as its `Reactive` — `Label({ label })` — which the component
   reads live and writes back to as a `bind:` would (RULEBOOK 38.201, 38.202), or as a getter —
   `Label({ get label() { return source.get() } })` — read through on every read (RULEBOOK 38.134); any
