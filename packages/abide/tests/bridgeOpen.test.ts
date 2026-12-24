@@ -12,6 +12,7 @@ import { assistantMessage } from '#shared/assistantMessage.ts'
 
 import { serveTurns, type TurnReport } from '../../bridge/src/serveTurns.ts'
 import { rpcFiles, serveApp } from './builtApp.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 const FAKE = Bun.fileURLToPath(
@@ -166,7 +167,8 @@ function gone(pid: number): boolean {
 }
 
 async function becomes(holds: () => boolean | Promise<boolean>) {
-    for (let tries = 0; tries < 100; tries++) {
+    const deadline = Date.now() + HANG_MILLISECONDS
+    while (Date.now() < deadline) {
         if (await holds()) return true
         await Bun.sleep(50)
     }

@@ -8,6 +8,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { spawned } from '@abide/harness/gate'
 
 import { BIN, lastLinePrinted, rpcFiles, serveApp } from './builtApp.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 // A `GET` over a `global` value, so the app has a handler for the mux to carry (37.3).
@@ -132,7 +133,10 @@ test('a served build logs each mux connection on abide:socket — 18.1', async (
         while (!/abide:socket.*open/.test(seen)) {
             const { value, done } = await Promise.race([
                 reader.read(),
-                Bun.sleep(2_000).then(() => ({ value: undefined, done: true })),
+                Bun.sleep(HANG_MILLISECONDS).then(() => ({
+                    value: undefined,
+                    done: true,
+                })),
             ])
             if (done) break
             seen += new TextDecoder().decode(value)

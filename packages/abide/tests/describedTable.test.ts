@@ -14,6 +14,8 @@ import {
     renewStopSignal,
 } from '#shared/reactive/abortSignal.ts'
 
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
+
 let opened = 0
 
 /** A fresh database holding `migrations`. */
@@ -24,7 +26,7 @@ function opener(...migrations: string[]) {
 
 /** Waits for `done`, with a deadline, rather than sleeping a fixed time. */
 async function until(done: () => boolean): Promise<void> {
-    const deadline = Date.now() + 2_000
+    const deadline = Date.now() + HANG_MILLISECONDS
     while (!done() && Date.now() < deadline) await Bun.sleep(10)
 }
 
@@ -331,7 +333,9 @@ test('a table first reached in a transaction that rolls back still logs its chan
     deals.insert({ amount: 2 })
     const changes = await Promise.race([
         reading,
-        Bun.sleep(1_000).then(() => [] as Change<{ amount: number }>[]),
+        Bun.sleep(HANG_MILLISECONDS).then(
+            () => [] as Change<{ amount: number }>[],
+        ),
     ])
     expect(changes.map((change) => change.row?.amount)).toEqual([2])
 })
@@ -495,7 +499,9 @@ test('a reader starting after every change was removed reads on — 47.42', asyn
     fresh.upsert({ id: 2, amount: 2 })
     const changes = await Promise.race([
         reading,
-        Bun.sleep(1_000).then(() => [] as Change<{ amount: number }>[]),
+        Bun.sleep(HANG_MILLISECONDS).then(
+            () => [] as Change<{ amount: number }>[],
+        ),
     ])
     expect(changes.map((change) => change.row?.amount)).toEqual([2])
 })

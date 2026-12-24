@@ -13,6 +13,7 @@ import abidePackage from '../package.json' with { type: 'json' }
 import {
     appFixture,
     buildApp,
+    bunTest,
     lastLinePrinted,
     serveApp,
     startApp,
@@ -247,7 +248,7 @@ test('boots', async () => {
     const page = await (await app.fetch(new Request('http://app.test/'))).text()
     await app.stop()
     expect(page).toContain('after')
-}, 60_000)
+})
 `,
     })
     const built = await spawned([
@@ -263,7 +264,7 @@ test('boots', async () => {
         `${fresh}/src/index.abide`,
         '<main><p id="fresh">after</p></main>',
     )
-    const ran = await spawned(['bun', 'test', './host.test.ts'], { cwd: fresh })
+    const ran = await bunTest(['./host.test.ts'], { cwd: fresh })
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`).toBe('0 true')
 })
 
@@ -398,10 +399,10 @@ test('renders and calls twice', async () => {
     expect((globalThis as { tallies?: unknown }).tallies).toEqual({
         handler: { runs: 2, disposed: 2 },
     })
-}, 60_000)
+})
 `,
     })
-    const ran = await spawned(['bun', 'test', './tests/host.test.ts'], {
+    const ran = await bunTest(['./tests/host.test.ts'], {
         cwd: fresh,
     })
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(

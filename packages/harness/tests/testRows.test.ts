@@ -31,7 +31,7 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 const runner = (...args: string[]) =>
-    spawned(['bun', 'runner.ts', ...args], { cwd: dir, deadline: 60_000 })
+    spawned(['bun', 'runner.ts', ...args], { cwd: dir })
 
 // The last row each file printed, by id.
 function lastRows(

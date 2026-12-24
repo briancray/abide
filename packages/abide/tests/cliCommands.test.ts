@@ -208,7 +208,10 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
     // the page mounted and a click measured. THE REVERT: drop `test` from the scripts, and
     // `bun run test` exits 1 with `Script not found "test"`.
     expect(manifest.scripts.test).toBe('bun test')
-    const tested = await spawned(['bun', 'run', 'test'], { cwd: app })
+    const tested = await spawned(['bun', 'run', 'test', '--timeout=100000'], {
+        cwd: app,
+        deadline: 110_000,
+    })
     expect(
         `${tested.exitCode} ${tested.stderr.includes(' 0 fail')}`,
         tested.stderr,
@@ -263,7 +266,10 @@ test('scaffold writes a layout, a page and its test by default, builds and passe
         { cwd: app },
     )
     expect(built.exitCode).toBe(0)
-    const tested = await spawned(['bun', 'run', 'test'], { cwd: app })
+    const tested = await spawned(['bun', 'run', 'test', '--timeout=100000'], {
+        cwd: app,
+        deadline: 110_000,
+    })
     expect(
         `${tested.exitCode} ${tested.stderr.includes(' 0 fail')}`,
         tested.stderr,

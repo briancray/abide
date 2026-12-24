@@ -95,7 +95,6 @@ test('a bare # at the end of a file parses — 38.117', async () => {
         ],
         {
             cwd: Bun.fileURLToPath(new URL('..', import.meta.url)),
-            deadline: 3_000,
         },
     )
     expect(ran.stdout.trim()).toBe('parsed')

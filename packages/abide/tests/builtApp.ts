@@ -50,15 +50,22 @@ export function buildApp(
     out = buildDirectory(app),
     flags: string[] = [],
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
-    return spawned([
-        'bun',
-        UNBUNDLED_BUILD,
-        '--root',
-        app,
-        '--out',
-        out,
-        ...flags,
-    ])
+    return spawned(
+        ['bun', UNBUNDLED_BUILD, '--root', app, '--out', out, ...flags],
+        { deadline: 110_000 },
+    )
+}
+
+// `files` run by a `bun test` of its own, each test under the gate's kind of deadline: bun's 5 s times
+// the work on a loaded machine rather than ending a hang.
+export function bunTest(
+    files: string[],
+    options?: Parameters<typeof spawned>[1],
+): ReturnType<typeof spawned> {
+    return spawned(['bun', 'test', '--timeout=100000', ...files], {
+        deadline: 110_000,
+        ...options,
+    })
 }
 
 // `abide` with no command on a built app (38.53), on a port the OS picks — answered once it has

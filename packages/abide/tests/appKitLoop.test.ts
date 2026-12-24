@@ -11,19 +11,19 @@ const SOURCE = `${import.meta.dir}/../src/`
 const ON_MAC = process.platform === 'darwin'
 
 async function slept(mode: 'message' | 'signal'): Promise<unknown> {
-    const ran = await spawned(['bun', SLEEPER, mode], { deadline: 15000 })
+    const ran = await spawned(['bun', SLEEPER, mode])
     expect(ran.stderr).not.toContain('error')
     return JSON.parse(ran.stdout.trim())
 }
 
 // THE REVERTS: `wakeWindow` sending nothing leaves the message undelivered, and the child runs out
 // its deadline; the old drain — `nextEventMatchingMask` with `distantPast` every 8 ms — makes
-// 1,127-1,160 Mach calls over the idle second, where the sleeping thread makes 13-29.
+// 222 Mach calls in the quietest 200 ms window, where the sleeping thread makes 2.
 test.skipIf(!ON_MAC)(
     "a message reaches the main thread asleep in AppKit's wait, which makes next to no calls idle",
     async () => {
         const { idleCalls } = (await slept('message')) as { idleCalls: number }
-        expect(idleCalls).toBeLessThan(200)
+        expect(idleCalls).toBeLessThan(60)
     },
 )
 

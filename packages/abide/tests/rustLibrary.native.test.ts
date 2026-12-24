@@ -15,6 +15,7 @@ import { rustCall } from '#server/rustCall.ts'
 import { rustLibrary } from '#server/rustLibrary.ts'
 
 import { BIN } from './builtApp.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const RUST =
@@ -572,7 +573,7 @@ test.skipIf(!RUST)(
                 () => 'resolved',
                 (error: Error) => error.name,
             ),
-            Bun.sleep(10_000).then(() => 'still waiting'),
+            Bun.sleep(HANG_MILLISECONDS).then(() => 'still waiting'),
         ])
         expect(settled).toBe('SyntaxError')
         expect(bridgeWaiting()).toBe(false)

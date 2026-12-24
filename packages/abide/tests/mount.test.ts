@@ -129,7 +129,7 @@ ws.onmessage = (event) => {
 await new Promise((done) => (ws.onopen = done))
 ws.send(JSON.stringify({ op: 'sub', id: 1, address: '/docs/invoices/count' }))
 ws.send(JSON.stringify({ op: 'sub', id: 2, address: base + '/docs/invoices/count' }))
-await Promise.race([arrived, new Promise((done) => setTimeout(done, 3000).unref())])
+await Promise.race([arrived, new Promise((done) => setTimeout(done, 30_000).unref())])
 // CLOSED AND DRAINED before anything is said: a frame sent before the close lands ahead of it.
 ws.close()
 await new Promise((done) => (ws.onclose = done))

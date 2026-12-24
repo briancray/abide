@@ -13,6 +13,7 @@ import { database } from '#server/database.ts'
 import { database as stored } from '#server/stores/database.ts'
 import { reactive } from '#shared'
 
+import { bunTest } from './builtApp.ts'
 import { inMemoryApp } from './inMemoryApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
@@ -547,12 +548,9 @@ export const garage = database('garage', { migrations: [${JSON.stringify(CARS)}]
     const finished = await spawned(['bun', '-e', 'console.log(process.pid)'])
     const left = `${(Bun.env.TMPDIR ?? '/tmp').replace(/\/$/, '')}/abide-test-${finished.stdout.trim()}-left`
     mkdirSync(left, { recursive: true })
-    const ran = await spawned(
-        ['bun', 'test', './one.test.ts', './two.test.ts'],
-        {
-            cwd: fresh,
-        },
-    )
+    const ran = await bunTest(['./one.test.ts', './two.test.ts'], {
+        cwd: fresh,
+    })
     expect({
         ran: `${ran.exitCode} ${ran.stdout.match(/\w+ reads \d+ cars/g)?.join(', ')}`,
         left: existsSync(left),

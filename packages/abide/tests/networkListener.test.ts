@@ -27,29 +27,26 @@ beforeAll(async () => {
     await Bun.write(`${certificates}/.keep`, '')
     // two certificates for this machine's loopback, each its own authority
     for (const name of ['first', 'second']) {
-        const made = await spawned(
-            [
-                'openssl',
-                'req',
-                '-x509',
-                '-newkey',
-                'ec',
-                '-pkeyopt',
-                'ec_paramgen_curve:prime256v1',
-                '-nodes',
-                '-keyout',
-                `${certificates}/${name}.key`,
-                '-out',
-                `${certificates}/${name}.crt`,
-                '-days',
-                '1',
-                '-subj',
-                `/CN=${name}`,
-                '-addext',
-                'subjectAltName=IP:127.0.0.1',
-            ],
-            { deadline: 10_000 },
-        )
+        const made = await spawned([
+            'openssl',
+            'req',
+            '-x509',
+            '-newkey',
+            'ec',
+            '-pkeyopt',
+            'ec_paramgen_curve:prime256v1',
+            '-nodes',
+            '-keyout',
+            `${certificates}/${name}.key`,
+            '-out',
+            `${certificates}/${name}.crt`,
+            '-days',
+            '1',
+            '-subj',
+            `/CN=${name}`,
+            '-addext',
+            'subjectAltName=IP:127.0.0.1',
+        ])
         if (made.exitCode !== 0)
             throw new Error(`openssl refused: ${made.stderr}`)
     }
@@ -200,7 +197,6 @@ process.exit(0)
         const ran = await spawned(['bun', `${app}/lib/networkPort.ts`], {
             cwd: app,
             env: { ...process.env, DIRECTORY: directory },
-            deadline: 20_000,
         })
         expect(JSON.parse(ran.stdout.trim())).toEqual({
             named: true,
@@ -243,7 +239,6 @@ process.exit(0)
         const ran = await spawned(['bun', `${app}/lib/network.ts`], {
             cwd: app,
             env: { ...process.env, DIRECTORY: directory },
-            deadline: 20_000,
         })
         const [first, last] = ran.stdout.trim().split('\n')
         expect(JSON.parse(first as string)).toEqual({
@@ -303,7 +298,6 @@ process.exit(0)
     )
     const ran = await spawned(['bun', `${app}/lib/tls.ts`], {
         cwd: app,
-        deadline: 20_000,
     })
     expect(JSON.parse(ran.stdout.trim())).toEqual([
         [200, 'refused'],

@@ -300,17 +300,14 @@ for (const platform of ['visionos', 'ios'] as const)
     test.skipIf(!((await shellSimulator(platform)) instanceof Error))(
         `abide dev --${platform} is refused where no simulator of its platform is installed — 38.320`,
         async () => {
-            const refused = await spawned(
-                [
-                    'bun',
-                    BIN,
-                    'dev',
-                    `--${platform}`,
-                    '--root',
-                    appFixture({ 'index.abide': '<main>garden</main>' }),
-                ],
-                { deadline: 30_000 },
-            )
+            const refused = await spawned([
+                'bun',
+                BIN,
+                'dev',
+                `--${platform}`,
+                '--root',
+                appFixture({ 'index.abide': '<main>garden</main>' }),
+            ])
             expect(refused.exitCode).toBe(1)
             expect(refused.stderr).toContain('RULEBOOK 38.320')
         },

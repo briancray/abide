@@ -9,6 +9,8 @@ import { expect, test } from 'bun:test'
 import { database, rpc, type Table, table } from '#server'
 import { flushSync, memo, reactive, watch } from '#shared'
 
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
+
 type Deal = { id: string; stage: string; amount: number }
 
 let opened = 0
@@ -29,7 +31,7 @@ function crm() {
 
 /** Waits for `done`, with a deadline, rather than sleeping a fixed time. */
 async function until(done: () => boolean): Promise<void> {
-    const deadline = Date.now() + 2_000
+    const deadline = Date.now() + HANG_MILLISECONDS
     while (!done() && Date.now() < deadline) await Bun.sleep(10)
 }
 

@@ -15,6 +15,7 @@ import {
 } from '#shared'
 import { RPC_SOURCE } from '#shared/RPC_SOURCE.ts'
 
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { inMemoryApp } from './inMemoryApp.ts'
 
 /**
@@ -216,7 +217,10 @@ test("a ledger in store.database hears another connection's append — 58.18", a
     const heard = taken(here(1), 1)
     await Bun.sleep(10)
     await there.append('second')
-    const entries = await Promise.race([heard, Bun.sleep(1_000).then(() => [])])
+    const entries = await Promise.race([
+        heard,
+        Bun.sleep(HANG_MILLISECONDS).then(() => []),
+    ])
     reading.close()
     writing.close()
     await Bun.file(file).delete()
@@ -265,7 +269,7 @@ test('a read that is not live ends where every entry has been let go — 58.19, 
     const reader = recent({ live: false, from: 0 }).getReader()
     const said = await Promise.race([
         reader.read().then(({ done }) => (done ? 'ended' : 'handed one on')),
-        Bun.sleep(500).then(() => 'waiting'),
+        Bun.sleep(HANG_MILLISECONDS).then(() => 'waiting'),
     ])
     await reader.cancel()
     expect(said).toBe('ended')

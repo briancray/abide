@@ -1,6 +1,6 @@
 // The main thread asleep in AppKit (`appKitLoop`), and a worker on this same file reaching it.
-// `message`: once the process has settled, the worker counts the Mach calls the process makes over
-// an idle second, then posts it and wakes the main thread, which prints it. `signal`: the worker
+// `message`: once the process has settled, the worker counts the Mach calls the process makes in the
+// quietest of several short idle windows, then posts it and wakes the main thread, which prints it. `signal`: the worker
 // sends the process SIGTERM, and wakes the main thread a while later; the main thread prints whether
 // its handler ran before that wake.
 import { dlopen, FFIType, ptr } from 'bun:ffi'
@@ -9,8 +9,11 @@ import { objcClass, send, sendTyped } from '#server/appKit.ts'
 import { onSignal, openWakePort, sleepInAppKit } from '#server/appKitLoop.ts'
 import { wakeWindow } from '#server/wakeWindow.ts'
 
-const SETTLE_MILLISECONDS = 1000
-const IDLE_MILLISECONDS = 1000
+const SETTLE_MILLISECONDS = 300
+// THE QUIETEST OF SEVERAL SHORT WINDOWS: a busy machine wakes any process now and then, and one long
+// window adds every such wake to the count, where a drain that never sleeps is loud in all of them.
+const WINDOWS = 6
+const WINDOW_MILLISECONDS = 200
 // Where a signal never reaches the sleeping thread, a wake this much later ends its wait.
 const LATE_WAKE_MILLISECONDS = 3000
 const SIGTERM = 15
@@ -72,20 +75,23 @@ if (Bun.isMainThread) {
         onmessage: (event: MessageEvent<Started>) => void
     }
     parent.onmessage = ({ data }) =>
-        setTimeout(() => {
-            const from = machCalls()
-            setTimeout(() => {
-                const idleCalls = machCalls() - from
-                if (data.mode === 'signal') {
-                    process.kill(process.pid, 'SIGTERM')
-                    setTimeout(() => {
-                        Atomics.store(data.lateWake, 0, 1)
-                        wakeWindow(data.port)
-                    }, LATE_WAKE_MILLISECONDS)
-                    return
+        setTimeout(async () => {
+            let idleCalls = Number.POSITIVE_INFINITY
+            if (data.mode === 'message')
+                for (let window = 0; window < WINDOWS; window += 1) {
+                    const from = machCalls()
+                    await Bun.sleep(WINDOW_MILLISECONDS)
+                    idleCalls = Math.min(idleCalls, machCalls() - from)
                 }
-                parent.postMessage({ idleCalls })
-                wakeWindow(data.port)
-            }, IDLE_MILLISECONDS)
+            if (data.mode === 'signal') {
+                process.kill(process.pid, 'SIGTERM')
+                setTimeout(() => {
+                    Atomics.store(data.lateWake, 0, 1)
+                    wakeWindow(data.port)
+                }, LATE_WAKE_MILLISECONDS)
+                return
+            }
+            parent.postMessage({ idleCalls })
+            wakeWindow(data.port)
         }, SETTLE_MILLISECONDS)
 }

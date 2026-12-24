@@ -12,6 +12,7 @@ import { inOpenScope, scopeFor } from '#server/requestScope.ts'
 import { seedFor, takeSeed } from '#server/seedBuffer.ts'
 
 import { addressOf, appFixture, BIN, buildApp } from './builtApp.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { inMemoryApp } from './inMemoryApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
@@ -199,14 +200,13 @@ const asked = fetch('http://app.internal/probe/hang', {
 }).then((answer) => 'answered ' + answer.status, () => 'aborted')
 await Bun.sleep(200)
 await app.stop()
-console.log(await Promise.race([asked, Bun.sleep(1000).then(() => 'still pending')]))
+console.log(await Promise.race([asked, Bun.sleep(30_000).then(() => 'still pending')]))
 process.exit(0)
 `,
     )
     const ran = await spawned(['bun', `${app}/lib/deadline.ts`], {
         cwd: app,
         env: { ...process.env, MARK: mark, ABIDE_STOP_TIMEOUT: '300' },
-        deadline: 10_000,
     })
     expect(ran.stdout.trim()).toBe('aborted')
     expect(await Bun.file(mark).text()).toBe('stopped;')
@@ -243,7 +243,7 @@ test('App.stop ends a stream it is still writing — 42.11', async () => {
     expect(
         await Promise.race([
             ended,
-            Bun.sleep(1_000).then(() => 'still streaming'),
+            Bun.sleep(HANG_MILLISECONDS).then(() => 'still streaming'),
         ]),
     ).toBe('ended')
 })

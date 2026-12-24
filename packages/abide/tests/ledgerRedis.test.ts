@@ -12,6 +12,8 @@ import { RedisClient } from 'bun'
 import { store } from '#server'
 import { ledger } from '#shared'
 
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
+
 const URL = process.env.ABIDE_REDIS_URL
 
 test.skipIf(URL === undefined)(
@@ -72,7 +74,7 @@ test.skipIf(URL === undefined)(
         await writing.append('moved')
         const next = await Promise.race([
             heard,
-            Bun.sleep(2_000).then(() => undefined),
+            Bun.sleep(HANG_MILLISECONDS).then(() => undefined),
         ])
         expect(`heard: ${next?.value?.entry}`).toBe('heard: moved')
         await reader.cancel()

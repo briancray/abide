@@ -17,6 +17,7 @@ import { decodeMappings, segmentAt } from '#server/sourceMappings.ts'
 import { dev } from '#shared/dev.ts'
 
 import { addressOf, BIN } from './builtApp.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const HOME = `<script>
@@ -197,7 +198,7 @@ async function waitUntil(
     holds: (body: string) => boolean,
     what: string,
 ): Promise<string> {
-    const until = Date.now() + 15_000
+    const until = Date.now() + HANG_MILLISECONDS
     let last = ''
     while (Date.now() < until) {
         last = await read()

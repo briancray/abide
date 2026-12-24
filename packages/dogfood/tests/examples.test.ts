@@ -8,18 +8,27 @@ import { spawned } from '@abide/harness/gate'
 
 import { DOGFOOD } from './docsPages.ts'
 
-// The suite mounts every example a page tests, past `spawned`'s 60 s on a CI runner, and still
-// inside this test's own 120 s, so a hang fails naming the command.
-test('the docs app passes its own tests', async () => {
-    // THREE WORKERS: the gate has eight of its own, and three finish this as soon as eight do.
-    // Its `test` script, which runs the files in parallel and isolates each one: an example's
-    // data lives in memory, and a file that changed it must not leave the next one a changed one.
-    const tested = await spawned(
-        ['bun', 'run', 'test', '--parallel=3', '--timeout=120000'],
-        {
-            cwd: DOGFOOD,
-            deadline: 110_000,
-        },
-    )
-    expect(tested.exitCode, tested.stderr).toBe(0)
-})
+// IN THIRDS, a test each: the suite mounts every example a page tests, and as one test it outgrew the
+// gate's deadline on a loaded machine. Each is past `spawned`'s 60 s there and still inside that
+// deadline, so a hang fails naming the command.
+test.each(['1/3', '2/3', '3/3'])(
+    'the docs app passes its own tests — %s',
+    async (shard) => {
+        // THREE WORKERS: the gate has eight of its own, and three finish this as soon as eight do.
+        // Its `test` script, which runs the files in parallel and loads each one's modules afresh: an
+        // example's data lives in a module, and a file that changed it must not leave the next one a changed
+        // one. A fresh global object for each as well took 37 s where this takes 15.
+        const tested = await spawned(
+            [
+                'bun',
+                'run',
+                'test',
+                '--parallel=3',
+                '--timeout=100000',
+                `--shard=${shard}`,
+            ],
+            { cwd: DOGFOOD, deadline: 110_000 },
+        )
+        expect(tested.exitCode, tested.stderr).toBe(0)
+    },
+)

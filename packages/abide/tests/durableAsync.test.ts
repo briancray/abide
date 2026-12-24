@@ -24,6 +24,7 @@ import { keyedOf } from '#shared/reactive/createMemo.ts'
 import type { Reactive } from '#shared/reactive/Reactive.ts'
 
 import { elapse } from './elapse.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { inMemoryApp } from './inMemoryApp.ts'
 
 afterEach(() => {
@@ -75,9 +76,9 @@ const shelfOver = (kept: unknown) =>
         store: () => kept as never,
     })
 
-/** Turns until `done` holds, or two seconds. */
+/** Turns until `done` holds, or the wait is a hang. */
 async function until(done: () => boolean): Promise<void> {
-    const deadline = Date.now() + 2_000
+    const deadline = Date.now() + HANG_MILLISECONDS
     while (!done() && Date.now() < deadline) {
         await Bun.sleep(5)
         flushSync()
@@ -286,7 +287,7 @@ test('a change made while a look that fails is in flight is written — 18.46', 
     const looked = asked.since
     await until(() => asked.since > looked)
     addTo(shelf, 'emma')
-    const deadline = Date.now() + 4_000
+    const deadline = Date.now() + HANG_MILLISECONDS
     while (records.length < 2 && Date.now() < deadline) await Bun.sleep(20)
     expect(records.length).toBe(2)
 })
@@ -345,7 +346,7 @@ test('an entry let go is asked nothing more, and is held by neither its clock no
         }
     }
     await opened()
-    const deadline = Date.now() + 6_000
+    const deadline = Date.now() + HANG_MILLISECONDS
     const alive = () => held.filter((each) => each.deref() !== undefined).length
     while ((alive() > 3 || watching.size > 3) && Date.now() < deadline) {
         await Bun.sleep(100)

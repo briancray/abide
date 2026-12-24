@@ -14,7 +14,7 @@ import { DOGFOOD as APP } from './docsPages.ts'
 test('stock tsc with abide’s content mapper finds no error anywhere in the docs app — 38.346', async () => {
     const { exitCode, stdout } = await spawned(
         [`${APP}/../../node_modules/.bin/tsc`, '--runExternalCode'],
-        { cwd: APP, deadline: 60_000 },
+        { cwd: APP, deadline: 110_000 },
     )
     expect(stdout).toBe('')
     expect(exitCode).toBe(0)

@@ -9,6 +9,7 @@ import { filledSegments } from '../src/shared/filledSegments.ts'
 import { queryText } from '../src/shared/queryText.ts'
 import { parseRoutePattern } from '../src/shared/routePattern.ts'
 import { rpcFiles, serveApp } from './builtApp.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 const HANDLERS = `import { jsonSchema, memo, refuse, rpc } from '@abide/abide/server'
@@ -740,7 +741,9 @@ test.each(['streamed', 'arrowStreamed'])(
         const decoder = new TextDecoder()
         const first = await Promise.race([
             reader.read().then((step) => decoder.decode(step.value)),
-            Bun.sleep(3000).then(() => 'nothing before the stream closed'),
+            Bun.sleep(HANG_MILLISECONDS).then(
+                () => 'nothing before the stream closed',
+            ),
         ])
         expect(first).toContain('"first 1"')
         await Bun.fetch(`${base}${RPC}/releaseStream`)

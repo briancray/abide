@@ -21,6 +21,7 @@ import {
     builtHandlers,
     serveApp,
 } from './builtApp.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { fromLoopbackBrowser, installMuxLoopback } from './muxLoopback.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
@@ -896,7 +897,9 @@ test('a copy the build marked as streaming holds each chunk as it lands — 16.3
                 while (!rows.ready()) await Bun.sleep(0)
                 return rows.get()
             })(),
-            Bun.sleep(2000).then(() => 'nothing before the answer closed'),
+            Bun.sleep(HANG_MILLISECONDS).then(
+                () => 'nothing before the answer closed',
+            ),
         ])
         expect(landed).toEqual([{ n: 1 }])
         expect(rows.busy()).toBe(true)
@@ -1081,7 +1084,9 @@ test('a streaming copy over binary chunks holds each as a Uint8Array as it lands
                 while (!rows.ready()) await Bun.sleep(5)
                 return rows.get()
             })(),
-            Bun.sleep(5000).then(() => 'nothing before the answer closed'),
+            Bun.sleep(HANG_MILLISECONDS).then(
+                () => 'nothing before the answer closed',
+            ),
         ])
         expect(landed).toEqual([new Uint8Array([1, 2])])
         await Bun.fetch(`${base}${RPC}/releaseRows`, {

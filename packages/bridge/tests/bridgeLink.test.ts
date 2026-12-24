@@ -881,17 +881,14 @@ test.skipIf(process.platform !== 'darwin')(
         const settings = { ...KEPT, bun: process.execPath }
         const app = await install(settings, { directory, register: false })
         expect(app).toBe(appIn(directory))
-        const plist = await spawned(
-            [
-                'plutil',
-                '-convert',
-                'json',
-                '-o',
-                '-',
-                `${app}/Contents/Info.plist`,
-            ],
-            { deadline: 10_000 },
-        )
+        const plist = await spawned([
+            'plutil',
+            '-convert',
+            'json',
+            '-o',
+            '-',
+            `${app}/Contents/Info.plist`,
+        ])
         const info = JSON.parse(plist.stdout) as {
             CFBundleIdentifier: string
             LSUIElement: boolean
@@ -904,17 +901,18 @@ test.skipIf(process.platform !== 'darwin')(
         expect(info.CFBundleURLTypes[0]?.CFBundleURLSchemes).toEqual([
             PAIRING_SCHEME,
         ])
-        const verified = await spawned(
-            ['codesign', '--verify', '--deep', '--strict', app],
-            { deadline: 10_000 },
-        )
+        const verified = await spawned([
+            'codesign',
+            '--verify',
+            '--deep',
+            '--strict',
+            app,
+        ])
         expect(verified.exitCode).toBe(0)
-        const script = await spawned(
-            ['osadecompile', `${app}/Contents/Resources/Scripts/main.scpt`],
-            {
-                deadline: 10_000,
-            },
-        )
+        const script = await spawned([
+            'osadecompile',
+            `${app}/Contents/Resources/Scripts/main.scpt`,
+        ])
         expect(script.stdout).toContain('on open location')
         expect(script.stdout).toContain(handlerIn(directory))
         expect(

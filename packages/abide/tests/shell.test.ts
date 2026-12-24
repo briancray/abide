@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import { addressOf, appFixture, BIN, buildApp } from './builtApp.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 let app = ''
@@ -54,7 +55,7 @@ test('abide alone serves, prints its address, then help, handlers and a name=val
     started.stdin.end()
     const exited = await Promise.race([
         started.exited,
-        Bun.sleep(10_000).then(() => 'still serving'),
+        Bun.sleep(HANG_MILLISECONDS).then(() => 'still serving'),
     ])
     started.kill('SIGKILL')
     expect(exited).toBe(0)
@@ -116,7 +117,7 @@ test('ended input leaves the app serving, and abide --url is a shell on it — 3
     connected.stdin.end()
     const left = await Promise.race([
         connected.exited,
-        Bun.sleep(10_000).then(() => 'still open'),
+        Bun.sleep(HANG_MILLISECONDS).then(() => 'still open'),
     ])
     connected.kill('SIGKILL')
     started.kill('SIGKILL')

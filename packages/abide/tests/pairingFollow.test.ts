@@ -11,6 +11,7 @@ import { signedInBy } from '#server/principal.ts'
 import { BRIDGE_ADDRESS, PAIRING_ADDRESS } from '#shared/ADDRESSES.ts'
 import type { BridgeStatus } from '#shared/BridgeStatus.ts'
 
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { inMemoryApp } from './inMemoryApp.ts'
 
 type Frame = { op: string; id: number }
@@ -196,7 +197,7 @@ test('a turn asked for by a caller already gone is cancelled — 44.18', async (
     expect(
         await Promise.race([
             bridge.until('"cancel"').then(() => 'cancelled'),
-            Bun.sleep(1_000).then(() => 'still running'),
+            Bun.sleep(HANG_MILLISECONDS).then(() => 'still running'),
         ]),
     ).toBe('cancelled')
     browser.connection.close()

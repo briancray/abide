@@ -14,6 +14,8 @@ import {
 } from '#shared/reactive/abortSignal.ts'
 import { keyedValue } from '#shared/reactive/index.ts'
 
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
+
 type Deal = { id: string; name: string; amount: number }
 
 function deals(): Database {
@@ -26,7 +28,7 @@ function deals(): Database {
 
 /** Waits for `done`, with a deadline, rather than sleeping a fixed time. */
 async function until(done: () => boolean): Promise<void> {
-    const deadline = Date.now() + 2_000
+    const deadline = Date.now() + HANG_MILLISECONDS
     while (!done() && Date.now() < deadline) await Bun.sleep(10)
 }
 

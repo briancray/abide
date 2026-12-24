@@ -9,6 +9,7 @@ import { spawned } from '@abide/harness/gate'
 import { applyPatch } from '#shared/applyPatch.ts'
 
 import { BIN, rpcFiles, serveApp } from './builtApp.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { muxClient } from './muxClient.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
@@ -180,9 +181,9 @@ const follow = async (headers: Record<string, string>, act: () => Promise<unknow
     let text = ''
     const events = () => text.split('\\n\\n').filter((block) => block.startsWith('event:'))
     const until = async (count: number) => {
-        const deadline = Date.now() + 3000
+        const deadline = Date.now() + 30_000
         while (events().length < count && Date.now() < deadline) {
-            const next = await Promise.race([reader.read(), Bun.sleep(3000).then(() => ({ done: true, value: undefined }))])
+            const next = await Promise.race([reader.read(), Bun.sleep(30_000).then(() => ({ done: true, value: undefined }))])
             if (next.done) break
             text += decoder.decode(next.value)
         }
@@ -239,7 +240,7 @@ test('abide watch follows a GET over its event stream — 38.69, 18.20', async (
             while (lines().length < count) {
                 const { value, done } = await Promise.race([
                     reader.read(),
-                    Bun.sleep(5_000).then(() => ({
+                    Bun.sleep(HANG_MILLISECONDS).then(() => ({
                         value: undefined,
                         done: true,
                     })),
@@ -290,9 +291,9 @@ const reader = (admitted.body as ReadableStream<Uint8Array>).getReader()
 let text = ''
 const events = () => text.split('\\n\\n').filter((block) => block.startsWith('event:'))
 const read = async (count: number) => {
-    const deadline = Date.now() + 3000
+    const deadline = Date.now() + 30_000
     while (events().length < count && Date.now() < deadline) {
-        const next = await Promise.race([reader.read(), Bun.sleep(3000).then(() => ({ done: true, value: undefined }))])
+        const next = await Promise.race([reader.read(), Bun.sleep(30_000).then(() => ({ done: true, value: undefined }))])
         if (next.done) break
         text += decoder.decode(next.value)
     }

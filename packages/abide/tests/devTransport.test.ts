@@ -229,7 +229,7 @@ const ws = new WebSocket(process.argv[2].replace('http', 'ws') + '/__abide/socke
 const outcome = await new Promise((done) => {
     ws.onopen = () => {
         ws.send('x'.repeat(1000))
-        setTimeout(() => done('open'), 1000)
+        setTimeout(() => done('open'), 30_000)
     }
     ws.onclose = (event) => done(event.code)
 })
@@ -299,15 +299,15 @@ ws.onmessage = (event) => {
 let refused: ReturnType<typeof setTimeout> | undefined
 const opened = await Promise.race([
     new Promise((done) => (ws.onopen = () => done(true))),
-    new Promise((done) => (refused = setTimeout(() => done(false), 3000))),
+    new Promise((done) => (refused = setTimeout(() => done(false), 30_000))),
 ])
 clearTimeout(refused)
 if (opened) {
     ws.send(JSON.stringify({ op: 'sub', id: 1, address: process.argv[3] + '/library/books', version }))
     ws.send(JSON.stringify({ op: 'sub', id: 2, address: process.argv[3] + '/library/nothingAnswersHere' }))
-    await Promise.race([followed, new Promise((done) => setTimeout(done, 3000).unref())])
+    await Promise.race([followed, new Promise((done) => setTimeout(done, 30_000).unref())])
     await fetch(base + '/library/shelve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'emma' }) })
-    await Promise.race([shelved, new Promise((done) => setTimeout(done, 3000).unref())])
+    await Promise.race([shelved, new Promise((done) => setTimeout(done, 30_000).unref())])
     // Closed and drained, so a second frame sent before the close lands ahead of what is said.
     ws.close()
     await new Promise((done) => (ws.onclose = done))
@@ -342,7 +342,7 @@ test('a response body streams through abide dev as the app produces it', async (
 const reader = answer.body!.getReader()
 const first = await Promise.race([
     reader.read().then(({ value }) => new TextDecoder().decode(value)),
-    new Promise((done) => setTimeout(() => done('timed out'), 3000)),
+    new Promise((done) => setTimeout(() => done('timed out'), 30_000)),
 ])
 await fetch(rpc + 'release', { method: 'POST' })
 say(first)
@@ -368,14 +368,14 @@ reader.cancel()
 
 // 38.96 — A HANDLER'S CHILD GOES WITH ITS REQUEST: the listener holds the connection, so a hang-up
 // reaches the worker as a message, and the request the app reads has to abort on it as bun's would.
-// The answer never ends, so only the signal can stop the child; `gone` looks for it for 3 s, and
+// The answer never ends, so only the signal can stop the child; `gone` looks for it for 30 s, and
 // kills it itself where it is still there.
 const SPAWNED = `const answer = await fetch(rpc + 'spawns')
 const reader = answer.body!.getReader()
 const pid = Number(/\\d+/.exec(new TextDecoder().decode((await reader.read()).value))?.[0])
 const alive = () => { try { process.kill(pid, 0); return true } catch { return false } }
 const gone = async () => {
-    for (const deadline = Date.now() + 3000; Date.now() < deadline; await Bun.sleep(50))
+    for (const deadline = Date.now() + 30_000; Date.now() < deadline; await Bun.sleep(50))
         if (!alive()) return true
     process.kill(pid)
     return false

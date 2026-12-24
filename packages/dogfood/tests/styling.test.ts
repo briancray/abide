@@ -35,8 +35,19 @@ function templatePattern(template: string): RegExp {
     return new RegExp(`^${template.split(/\$\{[^}]*\}/).join('[a-z-]+')}$`)
 }
 
+// Each source is walked once, however many tables name it.
+const walked = new Map<string, Promise<string[]>>()
+function builtOn(start: string): Promise<string[]> {
+    let writers = walked.get(start)
+    if (writers === undefined) {
+        writers = writersFrom(start)
+        walked.set(start, writers)
+    }
+    return writers
+}
+
 /** Every file under `shared` that `start`'s imports reach, and it, that writes a `data-` attribute. */
-async function builtOn(start: string): Promise<string[]> {
+async function writersFrom(start: string): Promise<string[]> {
     const seen = new Set<string>()
     const pending = [resolve(SOURCE, start)]
     const writers: string[] = []

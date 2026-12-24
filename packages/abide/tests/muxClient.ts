@@ -36,7 +36,7 @@ const settled = () =>
     })
 let arrived = () => {}
 const until = async (owed: (frames: Frame[]) => boolean) => {
-    const deadline = Date.now() + 3000
+    const deadline = Date.now() + 30_000
     while (!owed(frames) && Date.now() < deadline)
         await new Promise<void>((done) => {
             arrived = done

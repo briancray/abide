@@ -17,7 +17,7 @@ const CHECKING = { text: 'Checking for Updates…', buttons: ['Cancel'], bars: 1
 test.skipIf(process.platform !== 'darwin')(
     'an update check shows a sheet until it finds something, is cancelled, or the app quits',
     async () => {
-        const ran = await spawned(['bun', WINDOW], { deadline: 40000 })
+        const ran = await spawned(['bun', WINDOW])
         expect(ran.stderr).not.toContain('error')
         const { staged, ...found } = JSON.parse(ran.stdout.trim())
         expect({

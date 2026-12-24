@@ -211,13 +211,13 @@ async function followQuietly(): Promise<{
     }
     const values = () =>
         text.split('\n\n').filter((block) => block.startsWith('event:'))
-    await readUntil(Date.now() + 3000, () => values().length === 1)
+    await readUntil(Date.now() + 30_000, () => values().length === 1)
     await readUntil(Date.now() + HEARTBEAT_MILLISECONDS + 1000, () => false)
     const beats =
         text.slice(text.indexOf(values()[0] as string)).split(':\n\n').length -
         1
     await fetch(`${base}/prices/reprice`, { method: 'POST' })
-    await readUntil(Date.now() + 3000, () => values().length === 2)
+    await readUntil(Date.now() + 30_000, () => values().length === 2)
     await reader.cancel().catch(() => {})
     return { ended, beats, changed: values().length === 2 }
 }

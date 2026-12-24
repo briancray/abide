@@ -15,6 +15,7 @@ import { readdirSync, rmSync } from 'node:fs' // bun has no sync listing or recu
 import { spawned } from '@abide/harness/gate'
 
 import { addressOf, appFixture, BIN } from './builtApp.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const NAME = `import { config, rpc } from '@abide/abide/server'
@@ -350,7 +351,7 @@ test('the executable alone opens a shell on the app it serves, and exit stops it
     // BOUNDED, so a shell that never opens fails here rather than hanging the suite.
     const exited = await Promise.race([
         started.exited,
-        Bun.sleep(10_000).then(() => 'still serving'),
+        Bun.sleep(HANG_MILLISECONDS).then(() => 'still serving'),
     ])
     started.kill('SIGKILL')
     expect(exited).toBe(0)

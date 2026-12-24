@@ -5,13 +5,80 @@
 
 import { afterAll, expect, test } from 'bun:test'
 
-import { inAFreshProcess, spawned } from '@abide/harness/gate'
+import { inAFreshProcess } from '@abide/harness/gate'
 
 import { BUNFIG } from '#compiler/scaffold.ts'
 
+import { bunTest } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 afterAll(removeTemporaryModules)
+
+// ONE APP AND ONE `bun test` FOR EVERY CASE THAT NEEDS NEITHER OF ITS OWN: each compiled an app and
+// started a process to run one test, 24 a run. A case still writes its files where it stands;
+// what is shared is the run, which happens once, when the first case asks. A case that reads the app's
+// configuration, its builds, its environment or a missing preload has an app of its own below, as does
+// one a docs page quotes whole.
+const SHARED_FILES: Record<string, string> = {}
+const SHARED_TESTS: string[] = []
+let sharedRun:
+    Promise<{ passed: Map<string, number>; said: string }> | undefined
+
+/** Files `files` in the shared app, and answers the test asserting that every case of theirs passed there. */
+function inOneApp(files: Record<string, string>): () => Promise<void> {
+    const tests: string[] = []
+    let due = 0
+    for (const [path, text] of Object.entries(files)) {
+        if (path in SHARED_FILES)
+            throw new Error(`${path} is another case's file in the shared app`)
+        SHARED_FILES[path] = text
+        if (!path.endsWith('.test.ts')) continue
+        tests.push(path)
+        due += text.match(/^test\(/gm)?.length ?? 0
+    }
+    SHARED_TESTS.push(...tests)
+    return async () => {
+        sharedRun ??= runShared()
+        const { passed, said } = await sharedRun
+        let ran = 0
+        for (const path of tests) ran += passed.get(path) ?? 0
+        expect(`${ran} of ${due} passed`, said).toBe(`${due} of ${due} passed`)
+    }
+}
+
+// The files run in the order they are named, all in one process, as an app's own `bun test` does.
+async function runShared(): Promise<{
+    passed: Map<string, number>
+    said: string
+}> {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'shared-fixture',
+            type: 'module',
+            imports: { '#src/*': ['./src/*', './src/*.ts'] },
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/index.abide': '<main>home</main>',
+        ...SHARED_FILES,
+    })
+    const report = `${cwd}/report.xml`
+    const { stderr: said } = await bunTest(
+        [
+            '--reporter=junit',
+            `--reporter-outfile=${report}`,
+            ...SHARED_TESTS.map((path) => `./${path}`),
+        ],
+        { cwd },
+    )
+    const passed = new Map<string, number>()
+    // A case that passed holds nothing, so its element closes itself.
+    if (await Bun.file(report).exists())
+        for (const [, path] of (await Bun.file(report).text()).matchAll(
+            /<testcase [^>]*\bfile="([^"]*)"[^>]*\/>/g,
+        ))
+            passed.set(path as string, (passed.get(path as string) ?? 0) + 1)
+    return { passed, said }
+}
 
 // A component and an rpc file, and a test beside them under the subject's `tests` fence.
 function app(bunfig: string | undefined): string {
@@ -69,10 +136,10 @@ test('a sign-in seals with no secret the app declared', async () => {
 test('a test under the preload imports a .abide and an rpc file of the app, and signs in — 38.109, 38.120', async () => {
     // Both runs at once: each is its own app and its own process.
     const [ran, unloaded] = await Promise.all([
-        spawned(['bun', 'test', './src/media/tests/badge.test.ts'], {
+        bunTest(['./src/media/tests/badge.test.ts'], {
             cwd: app(BUNFIG),
         }),
-        spawned(['bun', 'test', './src/media/tests/badge.test.ts'], {
+        bunTest(['./src/media/tests/badge.test.ts'], {
             cwd: app(undefined),
         }),
     ])
@@ -112,7 +179,7 @@ test('the defaults the layout and an rpc file file', () => {
 })
 `,
     })
-    const ran = await spawned(['bun', 'test', './src/tests/shelf.test.ts'], {
+    const ran = await bunTest(['./src/tests/shelf.test.ts'], {
         cwd,
     })
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
@@ -162,7 +229,7 @@ test('a click rewrites the count and builds nothing', async () => {
 })
 `,
     })
-    const ran = await spawned(['bun', 'test', './src/tests/Counter.test.ts'], {
+    const ran = await bunTest(['./src/tests/Counter.test.ts'], {
         cwd,
     })
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
@@ -174,15 +241,9 @@ test('a click rewrites the count and builds nothing', async () => {
 // first rather than over it, so a click on the first still lands, and each one's stop takes away its
 // own markup alone. THE REVERT: write the render over `document.body.innerHTML` again — the first
 // tally is gone once the second mounts, `tallies: 1` where `2` is due — exit 1, `0 pass`.
-test('two components mounted together each keep their markup, and stop removes its own — 38.119', async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'mount-together-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    'two components mounted together each keep their markup, and stop removes its own — 38.119',
+    inOneApp({
         'src/lib/Tally.abide': `<script>
 import { props, reactive } from '@abide/abide'
 
@@ -209,28 +270,16 @@ test('both stand, and each stop removes its own', async () => {
     expect(tallies()).toEqual(['calls: 1'])
 })
 `,
-    })
-    const ran = await spawned(['bun', 'test', './src/tests/Tally.test.ts'], {
-        cwd,
-    })
-    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 38.134 — A PROP HANDED AS A GETTER IS LIVE: the mounted component reads it through the getter, so a
 // test drives a read-only prop as a parent would, where a Reactive would bind it. THE REVERT: read
 // `props[key]` once in `boundModule` whatever its descriptor; `#label` stays 'one still' where
 // 'two still' is due — exit 1, `0 pass`.
-test('a prop handed to a mounted component as a getter is read live — 38.134', async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'live-prop-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    'a prop handed to a mounted component as a getter is read live — 38.134',
+    inOneApp({
         'src/lib/Label.abide': `<script>
 import { props } from '@abide/abide'
 
@@ -252,29 +301,17 @@ test('the getter source moves the mounted label', async () => {
     expect(document.querySelector('#label')?.textContent).toBe('two still')
 })
 `,
-    })
-    const ran = await spawned(['bun', 'test', './src/tests/Label.test.ts'], {
-        cwd,
-    })
-    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 38.201 — A PROP HANDED AS A `Reactive` IS BOUND TO IT, as a tag's `bind:` would be (32.6): the
 // component reads it live and its write by name reaches the caller's value. THE REVERT: hand every
 // prop to `boundModule`'s accessors as `() => value`; a prop the component only reads is then the
 // `Reactive` itself, which has no `toUpperCase` — exit 1, `0 pass`. (One it writes adopts the
 // `Reactive` either way, through its cell — 11.12.)
-test('a prop handed to a mounted component as a Reactive is bound to it — 38.201', async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'bound-prop-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    'a prop handed to a mounted component as a Reactive is bound to it — 38.201',
+    inOneApp({
         'src/lib/Echo.abide': `<script>
 import { props } from '@abide/abide'
 
@@ -302,14 +339,8 @@ test('the caller reads what the component wrote, and the component what the call
     expect(document.querySelector('#label')?.textContent).toBe('two B')
 })
 `,
-    })
-    const ran = await spawned(['bun', 'test', './src/tests/Echo.test.ts'], {
-        cwd,
-    })
-    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 38.211 — A MOUNTED COMPONENT STANDS AT THE DOCUMENT'S ADDRESS, and navigates through a router the
 // mount installs: its setup reads `route.url` in both halves — the server's without the fragment,
@@ -369,7 +400,7 @@ test('route is the address, and a navigation is the history', async () => {
 })
 `,
     })
-    const ran = await spawned(['bun', 'test', './src/tests/Where.test.ts'], {
+    const ran = await bunTest(['./src/tests/Where.test.ts'], {
         cwd,
     })
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
@@ -383,15 +414,9 @@ test('route is the address, and a navigation is the history', async () => {
 // which undid each other in the browser (11.85), passed here. THE REVERT: drop the `markAdopter`
 // call in `Reactive.ts`; the address stays `/usage` where `?days=7` is due. Put the flush back in
 // `arrived` as well and it passes again, which is the gap this closes.
-test('a navigation under mount leaves its turn to the drain, as the page does — 38.211, 11.85', async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'query-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    'a navigation under mount leaves its turn to the drain, as the page does — 38.211, 11.85',
+    inOneApp({
         'src/lib/Usage.abide': `<script>
 import { route } from '@abide/abide'
 import View from './View.abide'
@@ -426,27 +451,15 @@ test('two path writes in one handler build on each other', async () => {
     expect(document.querySelector('#week')?.textContent).toBe('7')
 })
 `,
-    })
-    const ran = await spawned(['bun', 'test', './src/tests/Usage.test.ts'], {
-        cwd,
-    })
-    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 38.211 — A MOUNTED PAGE RESOLVES THE ADDRESS AGAINST ITS OWN ROUTE: its params, and its route as
 // the name. THE REVERT: drop `held.pages.set` from `addCompilation`; the page is read as a component
 // — "invoice  at /invoices/7" where "invoice 7 at /invoices/[id]" is due.
-test('a mounted page reads the params its route matches in the address — 38.211', async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'params-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    'a mounted page reads the params its route matches in the address — 38.211',
+    inOneApp({
         'src/invoices/[id].abide': `<script>
 import { route } from '@abide/abide'
 </script>
@@ -462,15 +475,8 @@ test('the params are the address', async () => {
     expect(document.querySelector('#invoice')?.textContent).toBe('invoice 7 at /invoices/[id]')
 })
 `,
-    })
-    const ran = await spawned(
-        ['bun', 'test', './src/invoices/tests/Invoice.test.ts'],
-        { cwd },
-    )
-    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 38.212 — A TEST'S CALLS ARE ONE BROWSER'S SESSION: a sign-in one call makes is who the next call
 // is, through a rung that reads the request. THE REVERT: have `within` read `STORAGE` alone again;
@@ -487,15 +493,9 @@ test('the params are the address', async () => {
 // 38.198 — AND `settled` STILL SETTLES after the sign-in, though the derived values over the
 // principal it set were left loading and nothing reads them. THE REVERT: drop `stalledUnread` from
 // `pendingWork`; `settled` throws "4 still loading", each a `principal` member.
-test("a test's calls share one session, and a sign-in is the next call's — 38.212, 38.198", async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'session-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    "a test's calls share one session, and a sign-in is the next call's — 38.212, 38.198",
+    inOneApp({
         'src/account/signIn.rpc.ts': `import { principal } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
@@ -571,15 +571,8 @@ test('the next test is a fresh browser, signed out', async () => {
     expect(await principal.authenticated).toBe(false)
 })
 `,
-    })
-    const ran = await spawned(
-        ['bun', 'test', './src/account/tests/Account.test.ts'],
-        { cwd },
-    )
-    expect(`${ran.exitCode} ${ran.stderr.includes('3 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 38.215 — A MOUNTED COMPONENT HEARS WHAT A PAGE HEARS: an `rpc.refresh` or a bare `refresh()`
 // made inside an `App.run`, or by a handler answering a request, reaches a page's copies through its
@@ -588,15 +581,9 @@ test('the next test is a fresh browser, signed out', async () => {
 // "run 11 11 11 / 0 0 0" where "run 21 31 41 / 1 1 1" is due, exit 1. And a trigger outside every
 // scope, which reached the copy in place, is not replayed (38.216): drop the `currentScope()` guard and the
 // bare refresh runs the producer twice — "bare 2" where "bare 1" is due.
-test('a mounted component follows a trigger made in an App.run or a request — 38.215, 38.216', async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'follow-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    'a mounted component follows a trigger made in an App.run or a request — 38.215, 38.216',
+    inOneApp({
         'src/lib/BOARD.ts': 'export const BOARD = { value: 1, runs: 0 }\n',
         'src/board.rpc.ts': `import { memo } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
@@ -660,29 +647,17 @@ test('follows a trigger made in a scope', async () => {
     expect(\`bare \${bare}\`).toBe('bare 1')
 })
 `,
-    })
-    const ran = await spawned(['bun', 'test', './src/tests/Board.test.ts'], {
-        cwd,
-    })
-    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 41.32, 38.119 — A MOUNT HYDRATES AS A PAGE LOAD DOES: a `media` the server cannot answer reads the
 // server's answer while the component hydrates, so its `{#if}` adopts the arm the server painted and
 // then swaps to the browser's, with no mismatch warned. THE REVERT: drop `beginHydration` and
 // `endHydration` from `mount`; the hydration reads the browser's answer, rebuilds the region and warns
 // "server painted arm 1 … client chose arm 0" — exit 1, `0 pass`.
-test('a mounted block reading media picks the arm the server painted, then the browser’s — 41.32, 38.119', async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'media-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    'a mounted block reading media picks the arm the server painted, then the browser’s — 41.32, 38.119',
+    inOneApp({
         'src/lib/Layout.abide': `<script>
 import { media } from '@abide/abide'
 
@@ -707,29 +682,17 @@ test('the painted arm is adopted, and the browser answer swaps it', async () => 
     expect(warned.filter((line) => line.includes('41.24'))).toEqual([])
 })
 `,
-    })
-    const ran = await spawned(['bun', 'test', './src/tests/Layout.test.ts'], {
-        cwd,
-    })
-    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 12.19, 38.119 — THE SERVER PASS OPENS NO WATCH, AND THE HYDRATION'S RUNS, in a test as at the top
 // level and inside `App.run`, where `isServer` is true (22.11) and a watch guarded by it never ran.
 // The one listener on `window` is the hydration's, until `stop` ends it. THE REVERT: have
 // `setUpComponent` call the component without marking it — inside `App.run` the server pass's
 // listener stands beside the hydration's until the run's teardown (12.5), "2 3" where "1 1" is due.
-test("a mounted component's watch runs in its hydration and not its server pass — 12.19, 38.119", async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'watch-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    "a mounted component's watch runs in its hydration and not its server pass — 12.19, 38.119",
+    inOneApp({
         'src/lib/Analytics.abide': `<script>
 import { watch } from '@abide/abide'
 
@@ -767,17 +730,8 @@ test('and the same inside App.run', async () => {
     expect(await app.run(heard)).toBe('1 1')
 })
 `,
-    })
-    const ran = await spawned(
-        ['bun', 'test', './src/tests/Analytics.test.ts'],
-        {
-            cwd,
-        },
-    )
-    expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 38.133 — EACH TEST STARTS COLD: one test settles a handler's answer, and the next — in the same
 // file, and in the next file in the same process — mounts a component calling it and still finds it
@@ -786,15 +740,9 @@ test('and the same inside App.run', async () => {
 // the `invalidate()` from the preload's `beforeEach`; both cold tests read `1` at mount where `0` is
 // due — exit 1, `1 pass`. Invalidating only where `Bun.main` names another file, as it once did, fails
 // the same file's second test alone — `2 pass`.
-test('a test finds no answer an earlier test settled — 38.133', async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'cold-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    'a test finds no answer an earlier test settled — 38.133',
+    inOneApp({
         'src/things/listThings.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(async () => {
@@ -843,35 +791,17 @@ test('the next file waits for its own answer', async () => {
     expect(document.querySelectorAll('li').length).toBe(1)
 })
 `,
-    })
-    const ran = await spawned(
-        [
-            'bun',
-            'test',
-            './src/things/tests/settles.test.ts',
-            './src/things/tests/cold.test.ts',
-        ],
-        { cwd },
-    )
-    expect(`${ran.exitCode} ${ran.stderr.includes('3 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 38.213 — EACH TEST ASKS ITS OWN `matchMedia`: the first test asks a query through a fake that does
 // not match, and the second installs one that does and asks the same query. THE REVERT: drop
 // `forgetMediaQueries()` from the preload's `beforeEach`; the second test reads the first one's
 // list — `matches false, first list listening 1` where `matches true, first list listening 0` is
 // due — exit 1, `1 pass`.
-test("a test's matchMedia fake is asked, though an earlier test asked the same query — 38.213", async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'media-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    "a test's matchMedia fake is asked, though an earlier test asked the same query — 38.213",
+    inOneApp({
         'src/tests/media.test.ts': `import { expect, test } from 'bun:test'
 import { media } from '@abide/abide'
 
@@ -903,29 +833,17 @@ test('a dark screen', () => {
     ).toBe('matches true, first list listening 0')
 })
 `,
-    })
-    const ran = await spawned(['bun', 'test', './src/tests/media.test.ts'], {
-        cwd,
-    })
-    expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 38.119 — A MOUNTED COMPONENT'S DYNAMIC `import('#src/…')` resolves as its static one does: from the
 // file its browser module stands for, not from the namespace that module is loaded in. THE REVERT:
 // narrow the runtime's hook in `abideModules` back to relative specifiers, and the click reads "ERR
 // ResolveMessage: Cannot find package '#src' imported from /abide-client:/…/Dynamic.abide::client" —
 // exit 1, `0 pass`.
-test('a mounted component imports a #src module dynamically — 38.119', async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'dynamic-fixture',
-            type: 'module',
-            imports: { '#src/*': ['./src/*', './src/*.ts'] },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    'a mounted component imports a #src module dynamically — 38.119',
+    inOneApp({
         'src/lib/word.ts': "export const word = 'loaded'\n",
         'src/lib/Dynamic.abide': `<script>
 import { reactive } from '@abide/abide'
@@ -949,34 +867,22 @@ import Dynamic from '../lib/Dynamic.abide'
 test('the click loads the module', async () => {
     using _dynamic = await mount(Dynamic({}))
     document.querySelector<HTMLButtonElement>('#load')?.click()
-    for (let tries = 0; tries < 100 && document.querySelector('#out')?.textContent === 'none'; tries += 1)
+    for (let tries = 0; tries < 3000 && document.querySelector('#out')?.textContent === 'none'; tries += 1)
         await Bun.sleep(10)
     expect(document.querySelector('#out')?.textContent).toBe('loaded')
 })
 `,
-    })
-    const ran = await spawned(['bun', 'test', './src/tests/Dynamic.test.ts'], {
-        cwd,
-    })
-    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 38.121 — A MOUNTED COMPONENT'S CALL TO ITS PRIVATE HANDLER, made by its browser module on a click,
 // is answered by the value its server block exports — the same one the render read — each click
 // with the args it asked with. THE REVERT: load the browser module's `client` as compiled, wrappers and all, and each call
 // fetches `/abide-client:/…/src/handlers/lib/Private/bump`, which nothing answers — the click reads
 // "ERR HttpError: Service Unavailable", exit 1, `0 pass`.
-test('a mounted component calls its private handler from a click — 38.121', async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'private-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    'a mounted component calls its private handler from a click — 38.121',
+    inOneApp({
         'src/lib/Private.abide': `<script server>
 export const bump = ({ n }: { n: number }) => n * 10
 export const greet = () => 'hi'
@@ -1007,7 +913,7 @@ import Private from '../lib/Private.abide'
 
 async function pressed(was: string | null | undefined): Promise<string | null | undefined> {
     document.querySelector<HTMLButtonElement>('#bump')?.click()
-    for (let tries = 0; tries < 100 && document.querySelector('#out')?.textContent === was; tries += 1)
+    for (let tries = 0; tries < 3000 && document.querySelector('#out')?.textContent === was; tries += 1)
         await Bun.sleep(10)
     return document.querySelector('#out')?.textContent
 }
@@ -1019,14 +925,8 @@ test('each click is answered by the handler', async () => {
     expect(await pressed('10')).toBe('20')
 })
 `,
-    })
-    const ran = await spawned(['bun', 'test', './src/tests/Private.test.ts'], {
-        cwd,
-    })
-    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 15.8, 19.9 — A CALL MADE IN THE TEST'S PROCESS IS HELD TO THE ANNOTATION, with no app booted: an
 // rpc file the test imports, and a private handler a mounted component calls (38.121), each
@@ -1034,15 +934,9 @@ test('each click is answered by the handler', async () => {
 // THE REVERT: `normalized` for `acceptedArgs` in the `Rpc`'s call in `rpc.ts`; the rpc file's body
 // runs on `n: 'x'` and nothing is refused ("undefined undefined undefined runs 1"), and the private
 // handler's click reads "1x" — exit 1, `0 pass`.
-test('a call in a test is held to the handler annotation — 15.8, 19.9, 38.121', async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'annotated-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    'a call in a test is held to the handler annotation — 15.8, 19.9, 38.121',
+    inOneApp({
         'src/tally.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 const runs = globalThis as { tallied?: number }
@@ -1096,7 +990,7 @@ test('an rpc file the test imports', async () => {
 
 async function pressed(id: string, was: string | null | undefined): Promise<string | null | undefined> {
     document.querySelector<HTMLButtonElement>(id)?.click()
-    for (let tries = 0; tries < 100 && document.querySelector('#out')?.textContent === was; tries += 1)
+    for (let tries = 0; tries < 3000 && document.querySelector('#out')?.textContent === was; tries += 1)
         await Bun.sleep(10)
     return document.querySelector('#out')?.textContent
 }
@@ -1108,17 +1002,8 @@ test('a private handler a mounted component calls', async () => {
     expect(await pressed('#good', REFUSED)).toBe('11')
 })
 `,
-    })
-    const ran = await spawned(
-        ['bun', 'test', './src/tests/annotated.test.ts'],
-        {
-            cwd,
-        },
-    )
-    expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 38.198 — A TEST AWAITS `settled` AFTER A CLICK, and reads the page as the call left it: a click's
 // handler awaits a slow call and writes what it answered. 38.199 — AND A CALL THAT NEVER ANSWERS IS
@@ -1127,15 +1012,9 @@ test('a private handler a mounted component calls', async () => {
 // named — exit 1, `0 pass`. Drop `nameLoad` from the `Rpc`'s call in `rpc.ts` and the hung call is
 // named "(reactive)" — `1 pass`. And each test waits on its own: drop `keepLoads()` from the
 // `beforeEach` in `preload.ts` and the click waits on the hung call too, "1 still loading" — `1 pass`.
-test('settled waits out a call a click made, and names one that never answers — 38.198, 38.199', async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'settled-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    'settled waits out a call a click made, and names one that never answers — 38.198, 38.199',
+    inOneApp({
         'src/lib/Slow.abide': `<script server>
 export const save = async () => {
     await Bun.sleep(150)
@@ -1182,14 +1061,8 @@ test('a click is settled, past the call the test above left hanging', async () =
     expect(document.querySelector('#out')?.textContent).toBe('saved')
 })
 `,
-    })
-    const ran = await spawned(['bun', 'test', './src/tests/Slow.test.ts'], {
-        cwd,
-    })
-    expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 38.200 — NOTHING IS KEPT FOR `settled` WHERE THE TEST ENTRY NEVER LOADED: a page or a server keeps
 // no list of the values that went loading. Taken in a child, since this process loaded the entry.
@@ -1211,15 +1084,9 @@ console.log(JSON.stringify(pendingWork().loading))
 // inside one is handed the configuration that call was made under (55.15) — so a second derivation
 // is a second file. THE REVERT: drop `APP_PACKAGE` from `preload.ts`; the test file opens
 // `app/notes.sqlite` and the thread `identity-fixture/notes.sqlite`, and the run reports `1 pass`.
-test('a test reads the folder createApp does, and the file a thread writes — 38.224, 55.15', async () => {
-    const cwd = temporaryModule({
-        'package.json': JSON.stringify({
-            name: 'identity-fixture',
-            type: 'module',
-            imports: { '#src/*': './src/*' },
-        }),
-        'bunfig.toml': BUNFIG,
-        'src/index.abide': '<main>home</main>',
+test(
+    'a test reads the folder createApp does, and the file a thread writes — 38.224, 55.15',
+    inOneApp({
         'src/lib/notes.server.ts': `import { database } from '@abide/abide/server'
 
 export const notes = database('notes', {
@@ -1241,7 +1108,7 @@ const outside = config.get().APP_DATA_DIR
 
 test('written outside createApp', () => {
     notes().query('INSERT INTO notes (text) VALUES (?)').run('the test')
-}, 60_000)
+})
 
 test('written by a thread inside createApp, and read where the test wrote', async () => {
     await using app = await createApp()
@@ -1256,14 +1123,8 @@ test('written by a thread inside createApp, and read where the test wrote', asyn
     expect(inside).toBe(outside)
 })
 `,
-    })
-    const ran = await spawned(['bun', 'test', './src/tests/notes.test.ts'], {
-        cwd,
-    })
-    expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
-        '0 true',
-    )
-})
+    }),
+)
 
 // 42.25 — A TEST THAT TIMES OUT WAITING ON A COLD BUILD ENDS ONLY ITSELF: the web build of an app
 // whose default is the Mac one starts in the preload, so the first test's timeout kills no child,
@@ -1290,10 +1151,10 @@ test('times out waiting on the web build', async () => {
 test('boots the web build the first was waiting on', async () => {
     await using app = await createApp({ build: 'web' })
     expect(await (await app.fetch(new Request('http://localhost/'))).text()).toContain('web')
-}, 60_000)
+})
 `,
     })
-    const ran = await spawned(['bun', 'test', './src/tests/cold.test.ts'], {
+    const ran = await bunTest(['./src/tests/cold.test.ts'], {
         cwd,
     })
     expect(
@@ -1340,7 +1201,7 @@ test('the web component mounts under the Mac build', async () => {
 })
 `,
     })
-    const ran = await spawned(['bun', 'test', './src/web/lib/Panel.test.ts'], {
+    const ran = await bunTest(['./src/web/lib/Panel.test.ts'], {
         cwd,
     })
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
@@ -1398,7 +1259,7 @@ test('the keychain is never asked', () => {
 })
 `,
     })
-    const ran = await spawned(['bun', 'test', './src/tests/login.test.ts'], {
+    const ran = await bunTest(['./src/tests/login.test.ts'], {
         cwd,
     })
     expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(

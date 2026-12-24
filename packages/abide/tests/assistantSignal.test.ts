@@ -11,6 +11,7 @@ import {
     abortStopSignal,
     renewStopSignal,
 } from '../src/shared/reactive/abortSignal.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 
 const NEVER = new Promise<never>(() => {})
 
@@ -50,7 +51,7 @@ test('a caller aborting its signal ends a conversation whose provider is stuck â
                 (step) => ({ step }),
                 (thrown: unknown) => ({ thrown }),
             ),
-            Bun.sleep(1_000).then(() => 'hung' as const),
+            Bun.sleep(HANG_MILLISECONDS).then(() => 'hung' as const),
         ])
         expect(ended).not.toBe('hung')
         const thrown = (ended as { thrown?: unknown }).thrown
@@ -85,7 +86,7 @@ test('a request aborting ends a conversation whose provider is stuck â€” 44.57',
             client.abort()
             const thrown = await Promise.race([
                 pending,
-                Bun.sleep(1_000).then(() => 'hung' as const),
+                Bun.sleep(HANG_MILLISECONDS).then(() => 'hung' as const),
             ])
             expect(isFailed(thrown) && thrown.status).toBe(499)
             expect(handed[0]?.aborted).toBe(true)

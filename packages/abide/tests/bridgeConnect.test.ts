@@ -8,6 +8,7 @@ import { mkdir, readdir, rm } from 'node:fs/promises' // bun has no directory li
 import { spawned } from '@abide/harness/gate'
 
 import { rpcFiles, serveApp } from './builtApp.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 const FIXTURES = Bun.fileURLToPath(
@@ -180,11 +181,12 @@ async function statusOf(answering: Promise<Response>): Promise<number> {
     return answer.status
 }
 
-/** Whether `holds` came to, within 5 seconds. */
+/** Whether `holds` ever came to. */
 async function becomes(
     holds: () => boolean | Promise<boolean>,
 ): Promise<boolean> {
-    for (let tries = 0; tries < 100; tries++) {
+    const deadline = Date.now() + HANG_MILLISECONDS
+    while (Date.now() < deadline) {
         if (await holds()) return true
         await Bun.sleep(50)
     }

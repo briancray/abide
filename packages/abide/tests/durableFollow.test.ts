@@ -11,6 +11,8 @@ import { flushSync, memo } from '#shared'
 import { keyedOf } from '#shared/reactive/createMemo.ts'
 import type { Reactive } from '#shared/reactive/Reactive.ts'
 
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
+
 const entryOf = (made: unknown): Reactive<unknown> =>
     (keyedOf(made) as () => Reactive<unknown>)()
 
@@ -99,7 +101,7 @@ test("a change made through another connection reaches this one's value at its v
     })
     flushSync()
     const minted = versionOf(hereEntry)
-    const deadline = Date.now() + 3_000
+    const deadline = Date.now() + HANG_MILLISECONDS
     while (
         (thereEntry.peek() as string[]).length < 2 &&
         Date.now() < deadline

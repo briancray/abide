@@ -9,6 +9,7 @@ import { reactive } from '#shared'
 import { chunksOfStream } from '#shared/reactive/producer.ts'
 
 import { rpcFiles, serveApp } from './builtApp.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const HANDLERS = `import { memo, refuse } from '@abide/abide'
@@ -185,7 +186,7 @@ test('a streaming handler is framed as jsonl, a chunk per line, as it produces â
             .then((reader) => reader.read())
             .then(({ value }) => new TextDecoder().decode(value)),
         new Promise<string>((done) => {
-            gaveUp = setTimeout(() => done('timed out'), 3000)
+            gaveUp = setTimeout(() => done('timed out'), HANG_MILLISECONDS)
         }),
     ])
     clearTimeout(gaveUp)

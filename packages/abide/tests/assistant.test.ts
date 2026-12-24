@@ -32,6 +32,7 @@ import { resultsOf } from '../src/shared/resultsOf.ts'
 import { lastLinePrinted, rpcFiles, serveApp } from './builtApp.ts'
 import { CITED_EVENTS } from './fixtures/assistant/CITED_EVENTS.ts'
 import { calling, said, writing } from './fixtures/assistant/runs.ts'
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { inMemoryApp } from './inMemoryApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
@@ -343,11 +344,11 @@ async function statusOf(
     })()
 }
 
-/** The next status `lines` yields, or a throw where none comes within 5 seconds. */
+/** The next status `lines` yields, or a throw where none ever comes. */
 async function nextStatus(lines: AsyncGenerator<Status>): Promise<Status> {
     const next = await Promise.race([
         lines.next(),
-        Bun.sleep(5_000).then(() => {
+        Bun.sleep(HANG_MILLISECONDS).then(() => {
             throw new Error('the status stream said nothing more')
         }),
     ])
@@ -520,10 +521,10 @@ test('a conversation out of turns ends without running the pending call — 44.9
     ])
 })
 
-/** The events `answer` yields until one starts a tool call, or until two seconds pass with none. */
+/** The events `answer` yields until one starts a tool call, or until the wait is a hang. */
 async function eventsUntilTool(answer: Response): Promise<unknown[]> {
     const lines = readLines(answer.body as ReadableStream<Uint8Array>)
-    const deadline = Bun.sleep(2_000).then(() => undefined)
+    const deadline = Bun.sleep(HANG_MILLISECONDS).then(() => undefined)
     const found: AssistantEvent[] = []
     for (;;) {
         const last = found.at(-1)
@@ -589,7 +590,7 @@ test('nothing paired refuses 409, and a pairing code pairs only once — 44.13, 
             '--claude',
             FAKE_CLAUDE,
         ],
-        { deadline: 10_000, env: environment },
+        { env: environment },
     )
     expect(again.exitCode).toBe(1)
     expect(again.stderr).toContain('403')
@@ -828,7 +829,7 @@ test('a status names the agent paired, and whether a link can change it — 44.1
         })
         await lines.return(undefined)
     }
-}, 30_000)
+})
 
 // 44.85, 44.40 — A SITE ASKS FOR FULL ACCESS in its command, as the visitor's own `--full` ahead of any
 // `--`, and in its link. THE REVERT: drop the `--full` `commandFor` writes, and the command reads as
@@ -1259,7 +1260,7 @@ test('a paired status carries a command that replaces the paired bridge — 44.5
     expect(
         await Promise.race([
             standing.exited,
-            Bun.sleep(5_000).then(() => 'still running'),
+            Bun.sleep(HANG_MILLISECONDS).then(() => 'still running'),
         ]),
     ).toBe(0)
     expect(
@@ -1976,7 +1977,7 @@ async function againstFakeSite(
                     ? []
                     : [String(silenceMilliseconds)]),
             ],
-            { deadline: 15_000, env: environment },
+            { env: environment },
         )
         site.kill()
         for (;;) {
