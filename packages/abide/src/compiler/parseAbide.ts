@@ -102,7 +102,7 @@ export type AbideFile = {
      * by the holder the projection keys its span by, a `{#for}` key by its block, an element's tag
      * name by the element, and a literal attribute's name by the attribute. A value the
      * parser rewrote — an interpolated attribute becomes a template literal — is placed where its
-     * text starts, which is its line if not its column.
+     * text starts, and each slot in it where the slot does (`slots`).
      */
     origins: Origins
 }
@@ -112,11 +112,19 @@ export function scriptBodies(file: AbideFile): string[] {
     return [...file.modules, ...file.servers, ...file.scripts]
 }
 
+/** A run copied from the source: where it lands, where it came from, and how long it is. */
+type Run = { at: number; source: number; length: number }
+
 type Origins = {
     modules: number[]
     servers: number[]
     scripts: number[]
     holders: Map<object, number>
+    /**
+     * Per attribute whose expression the parser wrote rather than copied, the runs of it that ARE
+     * the source's: each slot of an interpolated value, and nothing of a bare prop's `true`.
+     */
+    slots: Map<object, Run[]>
     keys: Map<object, number>
     /** 38.39 — per `{#for}` block, where its item and its index start (`-1` where it has none). */
     bindings: Map<object, { item: number; index: number }>
@@ -245,6 +253,7 @@ export function parseAbide(source: string): AbideFile {
         servers: [],
         scripts: [],
         holders: new Map(),
+        slots: new Map(),
         keys: new Map(),
         bindings: new Map(),
         names: new Map(),
@@ -1518,7 +1527,9 @@ function readTag(
             const flag =
                 isComponentTag(name) &&
                 !attributeName.toLowerCase().startsWith('bind:')
-            attributes.push(attribute(attributeName, flag ? 'true' : '', flag))
+            const bare = attribute(attributeName, flag ? 'true' : '', flag)
+            attributes.push(bare)
+            if (flag) origins.slots.set(bare, [])
             place(attributes.length - 1, attributeStart, attributeStart)
             continue
         }
@@ -1552,6 +1563,8 @@ function readTag(
                 attributeName,
                 source.slice(at + 1, close),
                 name,
+                at + 1,
+                origins.slots,
             )
             place(from, at + 1, attributeStart)
             at = close + 1
@@ -1573,6 +1586,8 @@ function readTag(
             attributeName,
             source.slice(valueStart, at),
             name,
+            valueStart,
+            origins.slots,
         )
         place(from, valueStart, attributeStart)
     }
@@ -1605,17 +1620,22 @@ function readTag(
  * 32.19 — AN INTERPOLATED `style` TAKES THE OTHER ROAD and lowers to one `style:prop` per
  * declaration, which is why the split happens here, where the interpolated form is still told
  * apart from the whole `style={expr}` one.
+ *
+ * `raw` starts at `from` in the source, and each slot's own place is filed in `slots`.
  */
 function pushQuoted(
     attributes: Attribute[],
     attributeName: string,
     raw: string,
     tag: string,
+    from: number,
+    slots: Origins['slots'],
 ): void {
     const prop = isComponentTag(tag)
     const expression = interpolated(
         raw,
         prop || !URL_ATTRIBUTES.has(attributeName.toLowerCase()),
+        from,
     )
     if (expression === undefined) {
         attributes.push(
@@ -1628,10 +1648,15 @@ function pushQuoted(
         return
     }
     if (attributeName.toLowerCase() !== 'style') {
-        attributes.push(attribute(attributeName, expression, true))
+        const whole = attribute(attributeName, expression.text, true)
+        attributes.push(whole)
+        slots.set(whole, expression.slots)
         return
     }
+    let declarationEnd = from - 1
     for (const declaration of splitTopLevel(raw, ';')) {
+        const declarationStart = declarationEnd + 1
+        declarationEnd = declarationStart + declaration.length
         if (declaration.trim() === '') continue
         const colon = topLevelAt(declaration, ':', 0)
         // A PROPERTY NAME IS STATIC. `style="{name}: red"` has no property to bind, and built as a
@@ -1645,38 +1670,53 @@ function pushQuoted(
             throw new Error(
                 `abide: an interpolated style on <${tag}> has a declaration with no property name. Write style:prop={value}. RULEBOOK 32.19.`,
             )
-        const value = declaration.slice(colon + 1).trim()
-        const slotted = interpolated(value, false)
-        attributes.push(
-            attribute(
-                `style:${property}`,
-                slotted ?? value,
-                slotted !== undefined,
-            ),
+        const value = trimmed(declaration, colon + 1, declaration.length)
+        const slotted = interpolated(
+            value.text,
+            false,
+            declarationStart + value.at,
         )
+        const set = attribute(
+            `style:${property}`,
+            slotted?.text ?? value.text,
+            slotted !== undefined,
+        )
+        attributes.push(set)
+        if (slotted !== undefined) slots.set(set, slotted.slots)
     }
 }
 
 /**
  * The value as a template-literal expression, or `undefined` where it holds no slot at all. An
  * UNCLOSED `{` is text: `slotEnd` runs to the end of the value and the brace was never a
- * slot, so the attribute stays exactly what the author wrote.
+ * slot, so the attribute stays exactly what the author wrote. `from` is where `raw` starts in the
+ * source, which each slot is placed in.
  */
-function interpolated(raw: string, decode: boolean): string | undefined {
-    let out = ''
+function interpolated(
+    raw: string,
+    decode: boolean,
+    from: number,
+): { text: string; slots: Run[] } | undefined {
+    let out = '`'
     let at = 0
-    let found = false
+    const slots: Run[] = []
     while (at < raw.length) {
         const brace = raw.indexOf('{', at)
         if (brace === -1) break
         const close = slotEnd(raw, brace)
         if (close >= raw.length) break
-        out += `${staticText(raw.slice(at, brace), decode)}\${${raw.slice(brace + 1, close).trim()}}`
+        const slot = trimmed(raw, brace + 1, close)
+        out += `${staticText(raw.slice(at, brace), decode)}\${`
+        slots.push({
+            at: out.length,
+            source: from + slot.at,
+            length: slot.text.length,
+        })
+        out += `${slot.text}}`
         at = close + 1
-        found = true
     }
-    if (!found) return undefined
-    return `\`${out}${staticText(raw.slice(at), decode)}\``
+    if (slots.length === 0) return undefined
+    return { text: `${out}${staticText(raw.slice(at), decode)}\``, slots }
 }
 
 function staticText(text: string, decode: boolean): string {

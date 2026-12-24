@@ -4844,12 +4844,10 @@ names no address of this machine's interfaces, not this machine's local host nam
 names the text it last checked holds in scope there, save every name abide's lowering declares.
 
 38.346 `@abide/abide`'s `package.json` MUST name `abide content-mapper` as TypeScript's content mapper
-for `.abide`, which MUST type each `.abide` from its own text alone as the program its lowering is: a
-name as 31.1, 31.3 and 31.4 read, hold and write it, a member as 31.5 and 31.15 reach it, a page's
-`route.params` as 23.9 types them and a text import as 34.21 does — save that a held `Reactive` whose
-value may be `undefined` is held as its value without the `undefined`, and that a write narrows the
-reads after it in its flow to what it wrote. A component MUST be exported under its file's name where
-that name is `TitleCase` and no binding of the file takes it.
+for `.abide`, which MUST type each `.abide` as the program `abide check` types it as, read by abide's
+own checker against the app as it stands on disk. A checker that runs it MUST report in a `.abide` each
+type error `abide check` reports there, on the same line, and no other. A component MUST be exported under its file's
+name where that name is `TitleCase` and the file's code says it nowhere.
 
 38.347 `abide check`, `abide lsp`, `abide dev` and `abide build` MUST NOT run a content mapper the app's
 tsconfig names.
@@ -4864,8 +4862,9 @@ tsconfig names.
 `.rs` file as the module 38.302 makes of it, as the last build of the package or crate holding it
 left them, and a file no such build read as a module exporting nothing.
 
-38.351 A checker that runs the content mapper 38.346 names MUST type a `.swift` or `.rs` file afresh
-where the package or crate of the app its tsconfig stands in has been built since it last did.
+38.351 A checker that runs the content mapper 38.346 names MUST type a `.abide`, `.swift` or `.rs` file
+afresh where a `.ts` or `.abide` file below the root of the app its tsconfig stands in has changed, or
+the app's package or crate has been built, since it last did.
 
 38.352 `refusedUpdate` MUST hold why the native app refused the last update it read (38.143) in the
 page its window or the menu bar extra's panel shows, until a read finds an update to stage or none

@@ -607,6 +607,26 @@ test('an error lands on the name, not on an earlier echo of it — 38.3', () => 
 // 38.3 — A WRITE UNDOES A NARROWING, as the program it runs as does. THE REVERT: return `undefined`
 // from `checkedWriteParts`, so a write is `x.set(3)` — a call, which undoes nothing — and each
 // `x.toFixed()` after one reports `x` as possibly null (TS18047).
+// THE REVERT: place an interpolated value as one copy of its text. The four land at columns
+// 24, 38, 58 and 58 rather than 22, 35, 63 and 88.
+test('an error in a slot of an attribute with text in it lands on its own column — 38.3, 32.3', async () => {
+    const markup =
+        '<p class="row {count.nope} {count.gone}" style="width: {count.wide}px; height: { count.tall }px">x</p>'
+    const app = appFixture({
+        'src/index.abide': `<script>\nconst count = 1\n</script>\n${markup}`,
+    })
+    const found = (await checkApp(`${app}/src`)).map(({ line, column }) => ({
+        line,
+        column,
+    }))
+    expect(found).toEqual(
+        ['nope', 'gone', 'wide', 'tall'].map((name) => ({
+            line: 4,
+            column: markup.indexOf(name) + 1,
+        })),
+    )
+})
+
 test('a write after a line with no semicolon checks as its own statement — 38.3', () => {
     expect(inFile('after-await/index.abide')).toEqual([])
 })

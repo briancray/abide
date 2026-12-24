@@ -133,10 +133,21 @@ function project(file: AbideFile): Projection {
         if (origin !== undefined)
             origins.push({ at: text.length, source: origin, length })
     }
-    // `source` copied verbatim from `origin`, and the span it lands at.
-    const copied = (source: string, origin: number | undefined): Span => {
+    // `source` copied verbatim from `origin`, and the span it lands at — or, where the parser wrote
+    // it, the `slots` of it copied and the rest placed at `origin`.
+    const copied = (
+        source: string,
+        origin: number | undefined,
+        slots?: readonly Origin[],
+    ): Span => {
         const start = text.length
-        place(origin, source.length)
+        place(origin, slots === undefined ? source.length : 0)
+        for (const slot of slots ?? [])
+            origins.push({
+                at: start + slot.at,
+                source: slot.source,
+                length: slot.length,
+            })
         text += source
         return { start, end: text.length }
     }
@@ -280,12 +291,26 @@ function project(file: AbideFile): Projection {
         origin: number | undefined,
         kind: PositionKind,
         open = '(',
+        written?: readonly Origin[],
     ): Position => {
         text += `;${open}`
-        const span = position(copied(source, origin), kind)
+        const span = position(copied(source, origin, written), kind)
         text += ')\n'
         return span
     }
+    // An attribute's own, which the parser may have written.
+    const attributeValue = (
+        attribute: Attribute,
+        kind: PositionKind,
+        open?: string,
+    ): Position =>
+        expression(
+            attribute.value,
+            file.origins.holders.get(attribute),
+            kind,
+            open,
+            file.origins.slots.get(attribute),
+        )
 
     let subjects = 0
     let spreadsMade = 0
@@ -335,6 +360,7 @@ function project(file: AbideFile): Projection {
                     copied(
                         attribute.value,
                         file.origins.holders.get(attribute),
+                        file.origins.slots.get(attribute),
                     ),
                     operand ? 'componentBind' : 'prop',
                 ),
@@ -396,12 +422,7 @@ function project(file: AbideFile): Projection {
         for (const attribute of refused)
             slots.set(
                 attribute,
-                expression(
-                    attribute.value,
-                    file.origins.holders.get(attribute),
-                    'untyped',
-                    `${ANY}(`,
-                ),
+                attributeValue(attribute, 'untyped', `${ANY}(`),
             )
     }
 
@@ -503,12 +524,7 @@ function project(file: AbideFile): Projection {
                               : openerOf(node.tag, attribute.lowerName)
                         slots.set(
                             attribute,
-                            expression(
-                                attribute.value,
-                                file.origins.holders.get(attribute),
-                                kind,
-                                open,
-                            ),
+                            attributeValue(attribute, kind, open),
                         )
                     }
                 }
@@ -620,15 +636,13 @@ function project(file: AbideFile): Projection {
             slots.set(
                 attribute,
                 attribute.name === '...'
-                    ? expression(
-                          attribute.value,
-                          file.origins.holders.get(attribute),
+                    ? attributeValue(
+                          attribute,
                           'attribute',
                           `${ON_TARGET_PARTS}(`,
                       )
-                    : expression(
-                          attribute.value,
-                          file.origins.holders.get(attribute),
+                    : attributeValue(
+                          attribute,
                           'listener',
                           `${ON_TARGET}(${target.lowerTag === 'window' ? WINDOW_EVENTS : DOCUMENT_EVENTS}, ${JSON.stringify(attribute.lowerName.slice(2))}, `,
                       ),

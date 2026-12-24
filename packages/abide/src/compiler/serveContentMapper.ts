@@ -1,4 +1,4 @@
-import { API } from 'typescript/async'
+import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
 import {
     BRIDGED_FILE,
@@ -6,15 +6,11 @@ import {
     bridgedFileOf,
     bridgedManifestPath,
 } from '#server/bridgedFileOf.ts'
-import { placement } from '#server/placement.ts'
 import { messageOf } from '#shared/messageOf.ts'
 
 import { appRootOf } from './appRootOf.ts'
 import { framed, framedMessages } from './framedMessages.ts'
-import { lowerForTypeScript } from './lowerForTypeScript.ts'
-import type { Routed } from './Lowering.ts'
-import { parseAbide } from './parseAbide.ts'
-import { projectShadow } from './projectShadow.ts'
+import { MappedApp } from './MappedApp.ts'
 
 type Message = {
     id?: number | string | undefined
@@ -24,18 +20,17 @@ type Message = {
 
 /**
  * 38.346 — the content mapper TypeScript runs for `.abide` under `--runExternalCode`: each file
- * TypeScript hands it, answered as the module `lowerForTypeScript` makes of its text, until stdin
+ * TypeScript hands it, answered as the module `abide check` types it as (`MappedApp`), until stdin
  * ends. A `.swift` or `.rs` file is answered as the declaration its native build wrote (38.350).
  * Nothing else is printed: stdout is the protocol.
  *
- * One message at a time, in order — a transform is a parse and a walk, and TypeScript waits on each.
+ * One message at a time, in order — TypeScript waits on each.
  */
 export async function serveContentMapper(
     input: AsyncIterable<Uint8Array>,
     write: (bytes: Uint8Array) => void,
 ): Promise<void> {
-    // A PARSER, NOT A PROGRAM: the projection is parsed to be walked, never checked here
-    const api = new API({ cwd: process.cwd() })
+    const projects = new Projects()
     const send = (message: object): void => {
         for (const part of framed(message)) write(part)
     }
@@ -46,7 +41,10 @@ export async function serveContentMapper(
             // a notification asks for no answer
             if (message.id === undefined) continue
             try {
-                send({ id: message.id, result: await answer(api, message) })
+                send({
+                    id: message.id,
+                    result: await answer(projects, message),
+                })
             } catch (error) {
                 send({
                     id: message.id,
@@ -55,53 +53,123 @@ export async function serveContentMapper(
             }
         }
     } finally {
-        await api.close()
+        await projects.close()
     }
 }
 
 /** JSON-RPC's code for an error the server met answering. */
 const INTERNAL_ERROR = -32603
 
-async function answer(api: API, message: Message): Promise<unknown> {
+async function answer(projects: Projects, message: Message): Promise<unknown> {
     if (message.method === 'initialize')
         return { positionEncoding: 'utf-16', diagnosticSource: 'abide' }
     if (message.method === 'transform') {
-        const { fileName, content } = message.params as {
+        const { fileName, content, projectHandle } = message.params as {
             fileName: string
             content: string
+            projectHandle: string
         }
-        return BRIDGED_FILE.test(fileName)
-            ? bridged(fileName)
-            : await transform(api, fileName, content)
+        if (BRIDGED_FILE.test(fileName)) return bridged(fileName)
+        const app = projects.appFor(projectHandle, fileName)
+        return { ...(await app.mapped(fileName, content)), extension: '.ts' }
     }
     if (message.method === 'openProject') {
-        const { configFileName } = message.params as { configFileName: string }
-        return await openedProject(configFileName)
+        const { configFileName, projectHandle } = message.params as {
+            configFileName: string
+            projectHandle: string
+        }
+        // An inferred project has no config, and so no app to look beside.
+        const root =
+            configFileName === '' ? undefined : appRootOf(configFileName)
+        projects.roots.set(projectHandle, root)
+        const identified = await identityOf(root)
+        if (root !== undefined)
+            projects.identified(root, identified.configIdentity)
+        return identified
+    }
+    if (message.method === 'closeProject') {
+        const { projectHandle } = message.params as { projectHandle: string }
+        await projects.closeProject(projectHandle)
     }
     return null
 }
 
-/**
- * 38.351 — a bridged file's types are its native build's, not its text's, so what those builds wrote
- * is the project's identity: TypeScript keeps no file mapped under another one, and asks again when
- * a watched file is written.
- */
-async function openedProject(
-    configFileName: string,
-): Promise<{ configIdentity: string; watchedFiles: string[] }> {
-    // An inferred project has no config, and so no app to look beside.
-    const root = configFileName === '' ? undefined : appRootOf(configFileName)
-    const watchedFiles: string[] = []
-    let written = ''
-    if (root !== undefined)
-        for (const { built } of Object.values(BRIDGED_LANGUAGES)) {
-            const path = bridgedManifestPath(root, built)
-            watchedFiles.push(path)
-            const manifest = Bun.file(path)
-            written += `${built}:${(await manifest.exists()) ? Bun.hash(await manifest.bytes()) : ''};`
+/** The projects TypeScript has open, and the app each one's files are read in. */
+class Projects {
+    /** Each open project's handle, to the root of the app its config stands in. */
+    readonly roots = new Map<string, string | undefined>()
+    private readonly apps = new Map<string, MappedApp>()
+    private readonly identities = new Map<string, string>()
+
+    /**
+     * Records what the app at `root` stands at. TypeScript asks for every file again the moment it
+     * has moved, which is ahead of the app's own watcher: answered from before the move, the answer
+     * would be kept under the new identity.
+     */
+    identified(root: string, identity: string): void {
+        if (this.identities.get(root) === identity) return
+        this.identities.set(root, identity)
+        this.apps.get(root)?.moved()
+    }
+
+    /** The app `fileName` is read in: its project's, so a package's file is typed as the app has it. */
+    appFor(projectHandle: string, fileName: string): MappedApp {
+        const root =
+            this.roots.get(projectHandle) ??
+            appRootOf(fileName) ??
+            dirname(fileName)
+        let app = this.apps.get(root)
+        if (app === undefined) {
+            app = new MappedApp(root)
+            this.apps.set(root, app)
         }
-    return { configIdentity: written, watchedFiles }
+        return app
+    }
+
+    async closeProject(projectHandle: string): Promise<void> {
+        const root = this.roots.get(projectHandle)
+        this.roots.delete(projectHandle)
+        if (root === undefined) return
+        for (const open of this.roots.values()) if (open === root) return
+        const app = this.apps.get(root)
+        this.apps.delete(root)
+        await app?.close()
+    }
+
+    async close(): Promise<void> {
+        for (const app of this.apps.values()) await app.close()
+    }
 }
+
+/**
+ * 38.351 — what a file is typed as is decided by the app around it, and a bridged file's by its
+ * native build, so both are the project's identity: TypeScript keeps no file mapped under another
+ * one, and asks again when a watched file is written.
+ */
+async function identityOf(
+    root: string | undefined,
+): Promise<{ configIdentity: string; watchedFiles: string[] }> {
+    if (root === undefined) return { configIdentity: '', watchedFiles: [] }
+    const watchedFiles: string[] = []
+    for (const { built } of Object.values(BRIDGED_LANGUAGES))
+        watchedFiles.push(bridgedManifestPath(root, built))
+    for (const path of TYPED_FILES.scanSync({ cwd: root, absolute: true }))
+        if (!path.includes('/node_modules/')) watchedFiles.push(path)
+    watchedFiles.sort()
+    const texts = await Promise.all(
+        watchedFiles.map(async (path) => {
+            const file = Bun.file(path)
+            return (await file.exists()) ? Bun.hash(await file.bytes()) : ''
+        }),
+    )
+    let written = ''
+    for (let at = 0; at < watchedFiles.length; at += 1)
+        written += `${watchedFiles[at]}:${texts[at]};`
+    return { configIdentity: String(Bun.hash(written)), watchedFiles }
+}
+
+/** What a `.abide`'s types can come from, below the app's root. */
+const TYPED_FILES = new Bun.Glob('**/*.{ts,abide}')
 
 /**
  * 38.350 — the module an import of the `.swift` or `.rs` file at `path` is typed as.
@@ -121,39 +189,4 @@ function bridged(path: string): {
         extension: '.ts',
         mappings: [],
     }
-}
-
-async function transform(
-    api: API,
-    fileName: string,
-    content: string,
-): Promise<{ text: string; extension: '.ts'; mappings: unknown[] }> {
-    const projection = projectShadow(parseAbide(content))
-    const parsed = await api.createSourceFile(`${fileName}.ts`, projection.text)
-    try {
-        const lowered = lowerForTypeScript(
-            projection,
-            parsed.sourceFile,
-            content,
-            routedOf(fileName),
-        )
-        return {
-            text: lowered.text,
-            extension: '.ts',
-            mappings: lowered.mappings,
-        }
-    } finally {
-        await parsed.dispose()
-    }
-}
-
-/** 23.9 — the route a page or a layout at `path` answers at, which types its `route.params`. */
-function routedOf(path: string): Routed | undefined {
-    const root = appRootOf(path)
-    if (root === undefined || !path.startsWith(`${root}/`)) return undefined
-    const placed = placement(path.slice(root.length + 1))
-    return placed.route !== undefined &&
-        (placed.kind === 'page' || placed.kind === 'layout')
-        ? { route: placed.route, kind: placed.kind }
-        : undefined
 }

@@ -4,6 +4,7 @@ import { spawned } from '@abide/harness/gate'
 
 import { checkApp } from '#compiler/checkApp.ts'
 import { framed, framedMessages } from '#compiler/framedMessages.ts'
+import { serveContentMapper } from '#compiler/serveContentMapper.ts'
 
 import { appFixture } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
@@ -46,8 +47,8 @@ async function reported(app: string, flags: string[] = []): Promise<string[]> {
     return found
 }
 
-// THE REVERT: lower every reference as written, with no `__value` — `count = 2` assigns a number to
-// a `Reactive`, and every line of `Correct.abide` that reads or writes one by name is reported.
+// THE REVERT: answer `MappedApp`'s `answered` with `UNCHECKED` — `count = 2` assigns a number to a
+// `Reactive`, and every line of `Correct.abide` that reads or writes one by name is reported.
 test('stock tsc types a .abide through abide’s content mapper, each name as 31.1 to 31.15 read it — 38.346', async () => {
     const app = appFixture({
         'tsconfig.json': TSCONFIG,
@@ -111,6 +112,117 @@ plain.busy()
         'Planted.abide:14',
         'Planted.abide:15',
     ])
+})
+
+/** Every type error `abide check` reports for `app`, as `file:line`. */
+async function checked(app: string): Promise<string[]> {
+    const found: string[] = []
+    for (const finding of await checkApp(`${app}/src`))
+        if (finding.category === 'error')
+            found.push(
+                `${finding.path.slice(finding.path.lastIndexOf('/src/') + 5)}:${finding.line}`,
+            )
+    return found.sort()
+}
+
+// What no reading of a file's own text can type: a member a type alone says is a `Reactive`, a bound
+// path through one, a generic component's parameter, and a narrowing across reads. THE REVERT: as the
+// test above — both files are reported on lines `abide check` passes.
+test('stock tsc reports in a .abide what abide check does, and nothing else — 38.346', async () => {
+    const app = appFixture({
+        'tsconfig.json': TSCONFIG,
+        'src/lib/controls.ts': `import { type Reactive, reactive } from '@abide/abide'
+export type Control = { name: string; value: Reactive<number> }
+export type Trail = { pair: Reactive<{ paired: boolean } | undefined> }
+export const controls: Control[] = [{ name: 'mass', value: reactive(1) }]
+export const trail: Trail = { pair: reactive<{ paired: boolean } | undefined>(undefined) }
+`,
+        'src/Picker.abide': `<script generics="Item">
+import { props } from '@abide/abide'
+const { items, chosen, label } = props<{ items: Item[]; chosen: Item; label: (item: Item) => string }>()
+</script>
+{#for item of items}<p class="row {item === chosen ? 'on' : ''}">{label(item)}</p>{/for}`,
+        'src/Correct.abide': `<script>
+import { reactive } from '@abide/abide'
+import { controls, trail } from './lib/controls.ts'
+import Picker from './Picker.abide'
+let drafts = reactive([{ title: '' }])
+let entry = reactive<{ note: string } | undefined>(undefined)
+const size = (note: string): number => note.length
+</script>
+{#for control of controls}
+<p title="{control.name} is {control.value.toFixed(1)}">{control.value * 2}</p>
+{/for}
+{#for draft, at of drafts}<input bind:value={drafts[at].title} />{/for}
+<p>{trail.pair?.paired ? 'yes' : 'no'}</p>
+{#if entry}<p>{size(entry.note)}</p>{/if}
+<Picker items={[1, 2]} chosen={2} label={(item: number) => item.toFixed(1)} />`,
+        'src/Wrong.abide': `<script>
+import { controls } from './lib/controls.ts'
+import Picker from './Picker.abide'
+const wide = 3
+</script>
+{#for control of controls}
+<p>{control.value.length}</p>
+<p title="{control.name} is {control.missing}">{wide}</p>
+{/for}
+<Picker items={[1, 2]} chosen={2} label={(item: number) => item.trim()} />
+<Picker items={[1, 2]} chosen={2} />`,
+    })
+    const found = await reported(app)
+    expect(found).toEqual([
+        'Wrong.abide:7',
+        'Wrong.abide:8',
+        'Wrong.abide:10',
+        'Wrong.abide:11',
+    ])
+    expect(await checked(app)).toEqual([...found].sort())
+})
+
+// THE REVERT: drop `identified`'s call of `moved`. The second transform is answered from before the
+// write, where `total` was a number, and reads nothing off it. THE REVERT: hash the native manifests
+// alone in `identityOf`; the identity stands still, so TypeScript never asks the second time.
+test('a .abide is mapped afresh, under another identity, where a file it reads has moved — 38.351', async () => {
+    const app = appFixture({
+        'tsconfig.json': TSCONFIG,
+        'src/total.ts': 'export const total = 2\n',
+        'src/Reads.abide': `<script>
+import { total } from './total.ts'
+</script>
+<p>{total * 2}</p>`,
+    })
+    const fileName = `${app}/src/Reads.abide`
+    const content = await Bun.file(fileName).text()
+    const openProject = {
+        method: 'openProject',
+        params: { configFileName: `${app}/tsconfig.json`, projectHandle: 'p' },
+    }
+    const transform = {
+        method: 'transform',
+        params: { fileName, content, projectHandle: 'p' },
+    }
+    async function* asked(): AsyncGenerator<Uint8Array> {
+        yield* framed({ id: 1, ...openProject })
+        yield* framed({ id: 2, ...transform })
+        await Bun.write(
+            `${app}/src/total.ts`,
+            `import { reactive } from '@abide/abide'\nexport const total = reactive(2)\n`,
+        )
+        yield* framed({ id: 3, ...openProject })
+        yield* framed({ id: 4, ...transform })
+    }
+    const written: Uint8Array[] = []
+    await serveContentMapper(asked(), (bytes) => written.push(bytes))
+    const answers: { result: { configIdentity: string; text: string } }[] = []
+    async function* answered(): AsyncGenerator<Uint8Array> {
+        yield* written
+    }
+    for await (const message of framedMessages(answered()))
+        answers.push(message as (typeof answers)[number])
+    const [opened, first, reopened, second] = answers.map((one) => one.result)
+    expect(first?.text).toContain('(total * 2)')
+    expect(second?.text).toContain('(__values.total * 2)')
+    expect(reopened?.configIdentity).not.toBe(opened?.configIdentity)
 })
 
 test('a page’s route.params are its own route’s — 38.346, 23.9', async () => {
@@ -312,7 +424,7 @@ export const made = Counter({ start: 'one' })
         character: 8,
     })
     expect(errors).toEqual([
-        "2:Type 'string' is not assignable to type 'number | __Reactive<number>'.",
+        "2:Type 'string' is not assignable to type 'number | Reactive<number, number, any, any>'.",
     ])
     expect(hover).toStartWith('(alias) const Counter: (record: ')
 })

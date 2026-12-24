@@ -16,7 +16,11 @@ import type { AbideFile } from './parseAbide.ts'
 import { holdsReactive, type Position } from './PositionTable.ts'
 import { NO_PROPS, type Origin, type Span } from './projectShadow.ts'
 import { CHECKED_SUFFIX } from './ShadowMap.ts'
-import { abideImports } from './splitImports.ts'
+import {
+    abideImports,
+    importStatements,
+    SOURCE_SUFFIX,
+} from './splitImports.ts'
 
 // 38.3 — A `.abide` FILE AS THE PROGRAM IT RUNS AS, for the checker to report on. The projection
 // (`projectShadow`) is the file as WRITTEN, which is what the checker answers 31.3 about — and a
@@ -95,6 +99,27 @@ export declare const ${DIRECT_CALL}: __directCall<typeof ${COMPONENT_STAND_IN}>
 
 const STAND_IN = componentModule()
 
+/**
+ * 38.346 — the same component for a checker that is not abide's, which takes one default where
+ * abide's own reads two: each prop as its value or a `Reactive` of it, for a tag and a direct call
+ * alike. Exported under `name`, which is what an editor shows on the name that imports it.
+ */
+function mappedComponentModule(
+    name: string,
+    generics: string | undefined,
+): { head: string; tail: string } {
+    const parameters = generics === undefined ? '' : `<${generics}>`
+    return {
+        head: `
+type __bindable<Props> = { [Key in keyof Props]: [Props[Key]] extends [never] ? never : Props[Key] | import(${JSON.stringify(FRAMEWORK_SOURCES.reactive)}).Reactive<Props[Key], Props[Key], any, any> }
+type ${COMPONENT_RECORD}<Props> = {} extends Props ? [record?: __bindable<Props>] : [record: __bindable<Props>]
+declare const ${name}: ${parameters}(...record: ${COMPONENT_RECORD}<`,
+        tail: `>) => import('${SERVER_SPECIFIER}').Component
+export default ${name}
+`,
+    }
+}
+
 /** A component nothing has lowered takes anything, which is no finding rather than a wrong one. */
 export const COMPONENT_MODULE = `${STAND_IN.head}any${STAND_IN.tail}`
 
@@ -104,6 +129,11 @@ export function checkedShadow(
     answer: CheckerAnswer,
     /** 23.9 — a page's or a layout's route, which its `route.params` is typed by. */
     routed?: Routed,
+    /**
+     * 38.346 — for TypeScript's own checker, which reads the module through abide's content mapper:
+     * the name its component is exported under. `undefined` for abide's.
+     */
+    mappedAs?: string,
 ): CheckedShadow {
     const lowering = new Lowering(file, answer, true, undefined, routed)
     const projection = lowering.projection
@@ -149,7 +179,12 @@ export function checkedShadow(
     // read off the call as the author wrote it. 33.3 — `props()` with no argument hands back the
     // untyped record, and takes anything. 38.116 — AND THE COPY IS PLACED where it was copied from,
     // so a rename of a prop asked at a tag's key reaches the declaration it is a copy of.
-    const module = componentModule(file.generics)
+    const module =
+        mappedAs === undefined
+            ? componentModule(file.generics)
+            : mappedComponentModule(mappedAs, file.generics)
+    // What follows is the lowering's own, and one run so that nothing in it is placed in the author's.
+    const declaredFrom = text.length
     text += module.head
     const read = lowering.ownPropsRead()
     if (read === undefined) text += NO_PROPS
@@ -171,8 +206,12 @@ export function checkedShadow(
         values += `    ${name}: ${valueType(name, source)}\n`
     text += `declare const ${CHECKED_VALUES}: {\n${values}}\n`
     text += `declare function ${CHECKED_WRITE}<Cell extends { get(): unknown; set(value: never): unknown }, Value>(cell: Cell, value: Value): Value extends ReturnType<Cell['get']> ? Value : ReturnType<Cell['get']>\n`
-    text += configDeclarations(lowering)
-    return pointAtCheckedModules(text, origins, scriptsEnd)
+    text += configDeclarations(lowering, mappedAs !== undefined)
+    if (mappedAs === undefined)
+        return inserted(text, origins, checkedImports(text, scriptsEnd))
+    // A finding in the copy of the props type is the one its original already has.
+    const written = origins.filter((origin) => origin.at < declaredFrom)
+    return inserted(text, written, mappedImports(text, scriptsEnd))
 }
 
 /**
@@ -223,13 +262,22 @@ function declareLocalRecords(
  * only extend a name, so each is aliased, and a union is narrowed to the keys every member has.
  * Nothing where the file files none.
  */
-function configDeclarations(lowering: Lowering): string {
+function configDeclarations(lowering: Lowering, mapped: boolean): string {
     const bound: string[] = []
     for (const read of lowering.answer.reads)
         if (read.shape === 'config')
             bound.push(`${CHECKED_CONFIG}${read.start}`)
+    // 27.14 — `Config` is declared to every other checker by what `abide check` wrote, and declared
+    // twice a field whose type has moved is a conflict nobody wrote.
+    if (mapped)
+        return bound.length === 0
+            ? ''
+            : `${CONFIG_OF}export { ${bound.join(', ')} }\n`
     return configInterface(bound)
 }
+
+const CONFIG_OF = `declare function ${CHECKED_CONFIG_OF}<Options>(on: (defaults: never, options?: Options) => () => void): <Defaults>(defaults: ((env: import('${SERVER_SPECIFIER}').Env) => Defaults) | null, options?: Options) => [Defaults] extends [object] ? Pick<Defaults, keyof Defaults> : {}
+`
 
 /** `Config` extended by what each of `bound` holds — the binding of one `onConfig` call each. */
 function configInterface(bound: readonly string[]): string {
@@ -240,8 +288,7 @@ function configInterface(bound: readonly string[]): string {
         aliases += `type ${name}Type = typeof ${name}\n`
         names += names === '' ? `${name}Type` : `, ${name}Type`
     }
-    return `declare function ${CHECKED_CONFIG_OF}<Options>(on: (defaults: never, options?: Options) => () => void): <Defaults>(defaults: ((env: import('${SERVER_SPECIFIER}').Env) => Defaults) | null, options?: Options) => [Defaults] extends [object] ? Pick<Defaults, keyof Defaults> : {}
-${aliases}declare module '${SERVER_SPECIFIER}' {
+    return `${CONFIG_OF}${aliases}declare module '${SERVER_SPECIFIER}' {
     interface Config extends ${names} {}
 }
 `
@@ -275,64 +322,97 @@ function isPackageSpecifier(specifier: string): boolean {
     return !/^[./#]/.test(specifier)
 }
 
+/** What is written into a lowered module at `at`, ahead of what stands there. */
+type Insertion = { at: number; text: string }
+
 /**
- * Points each `.abide` import in the script blocks at its checked module, and moves `origins` to
- * match.
+ * Each `.abide` import in the script blocks pointed at its checked module.
  *
  * `from '…/Card.abide'` becomes `from '…/Card.abide.check.ts'` in the script blocks, which are all
  * that can import — and so does an `import('…/Card.abide')`, the same edge to the build (34.15),
- * read off the same scan (`abideImports`). Each insertion moves every run after it, and splits the
- * run it lands in.
+ * read off the same scan (`abideImports`).
  */
-function pointAtCheckedModules(
-    text: string,
-    origins: Origin[],
-    scriptsEnd: number,
-): CheckedShadow {
-    const insertions: number[] = []
+function checkedImports(text: string, scriptsEnd: number): Insertion[] {
+    const insertions: Insertion[] = []
     for (const found of abideImports(text.slice(0, scriptsEnd)))
         // 34.25 — A PACKAGE'S `.abide` IS LEFT TO ITS `exports`: the checker follows the map to the
         // file and asks for its declaration (`ShadowHost`'s `.d.abide.ts`), where a suffixed
         // specifier names an entry no map that lists its files one by one carries.
         if (!isPackageSpecifier(found.specifier))
-            insertions.push(found.closingQuote)
+            insertions.push({ at: found.closingQuote, text: CHECKED_SUFFIX })
+    return insertions
+}
+
+/**
+ * 38.346 — each import TypeScript resolves only beside `ShadowHost`'s stand-ins, written as what it
+ * is and commented out: 34.21's text import and a `.md` imported whole as the string each is, and a
+ * stylesheet imported for its effect as nothing. A `.abide` import stands, since TypeScript maps it.
+ */
+function mappedImports(text: string, scriptsEnd: number): Insertion[] {
+    const insertions: Insertion[] = []
+    for (const found of importStatements(text.slice(0, scriptsEnd))) {
+        const binding = found.bindings[0]
+        const isText =
+            binding !== undefined &&
+            (found.specifier.endsWith(SOURCE_SUFFIX) ||
+                found.specifier.endsWith('.md'))
+        if (
+            !isText &&
+            !(binding === undefined && found.specifier.endsWith('.css'))
+        )
+            continue
+        insertions.push(
+            {
+                at: found.start,
+                text: isText
+                    ? `declare const ${binding.local}: string;/*`
+                    : ';/*',
+            },
+            { at: found.end, text: '*/' },
+        )
+    }
+    return insertions
+}
+
+/**
+ * `text` with each of `insertions`, ascending, written into it, and `origins` moved to match: each
+ * insertion moves every run after it, and splits the run it lands in.
+ */
+function inserted(
+    text: string,
+    origins: Origin[],
+    insertions: readonly Insertion[],
+): CheckedShadow {
     if (insertions.length === 0) return { text, origins }
 
     let out = ''
     let from = 0
-    for (const insertAt of insertions) {
-        out += text.slice(from, insertAt) + CHECKED_SUFFIX
-        from = insertAt
+    for (const insertion of insertions) {
+        out += text.slice(from, insertion.at) + insertion.text
+        from = insertion.at
     }
     out += text.slice(from)
 
     const moved: Origin[] = []
     let passed = 0
+    let shift = 0
     for (const origin of origins) {
         let { at, source, length } = origin
         // Every insertion strictly inside this run cuts it; the part before goes out at the shift
         // so far, and the rest carries on past the insertion.
-        while (
-            passed < insertions.length &&
-            (insertions[passed] as number) <= at
-        )
-            passed += 1
-        while (
-            passed < insertions.length &&
-            (insertions[passed] as number) < at + length
-        ) {
-            const cut = (insertions[passed] as number) - at
-            moved.push({
-                at: at + passed * CHECKED_SUFFIX.length,
-                source,
-                length: cut,
-            })
-            at += cut
-            source += cut
-            length -= cut
-            passed += 1
+        for (; passed < insertions.length; passed += 1) {
+            const insertion = insertions[passed] as Insertion
+            if (insertion.at >= at + length && insertion.at > at) break
+            const cut = insertion.at - at
+            if (cut > 0) {
+                moved.push({ at: at + shift, source, length: cut })
+                at += cut
+                source += cut
+                length -= cut
+            }
+            shift += insertion.text.length
         }
-        moved.push({ at: at + passed * CHECKED_SUFFIX.length, source, length })
+        moved.push({ at: at + shift, source, length })
     }
     return { text: out, origins: moved }
 }

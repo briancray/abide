@@ -29,9 +29,8 @@ affected code saying what it did, and tell the user.
   reads every `.abide` through the content mapper `tsconfig.json` names (RULEBOOK 38.346), as stock
   `tsc --runExternalCode` does too. A `.swift` or `.rs` import is typed by what the last native build
   wrote (RULEBOOK 38.350), and `typecheck` builds nothing: on a fresh checkout, or after editing the
-  Swift or Rust, run `bun run check` first, which does. It checks types alone: `bun run check` is still the check, with abide's own rules and
-  warnings, and a `Reactive` that may hold `undefined`, handed on unnarrowed, is reported by `check`
-  alone. A checker run without `--runExternalCode` refuses the config (TS18068) rather than skip the
+  Swift or Rust, run `bun run check` first, which does. It reports the type errors `check` does and those alone: `bun run check` is still the
+  check, with abide's own rules and warnings. A checker run without `--runExternalCode` refuses the config (TS18068) rather than skip the
   mapper, and a bare `bun check` in an app runs its `check` script instead — `--no-script` reaches
   bun's. In an editor, TypeScript 7's language server runs the mapper too, and types a
   `.ts` by the `.abide` it imports: VS Code's TypeScript 7 extension does by default
