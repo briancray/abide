@@ -14,6 +14,7 @@ import { readdirSync, rmSync } from 'node:fs' // bun has no sync listing or recu
 
 import { spawned } from '@abide/harness/gate'
 
+import { DISCLAIMED_VARIABLE } from '../../bridge/src/DISCLAIMED_VARIABLE.ts'
 import { addressOf, appFixture, BIN } from './builtApp.ts'
 import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
@@ -337,6 +338,22 @@ test('the executable carries none of bun’s own command line — 38.349', async
         "doesn't include the Bun command line",
     )
 })
+
+// 44.125 — THE REVERT: drop the entry's first import; the executable reads the command as one of its
+// own and refuses it.
+test.skipIf(process.platform !== 'darwin')(
+    'the executable becomes the agent a bridge in it starts — 44.125',
+    async () => {
+        const asked = await spawned(
+            [`${where}/ledger`, process.execPath, '-e', 'console.log("agent")'],
+            {
+                cwd: where,
+                env: { ...process.env, [DISCLAIMED_VARIABLE]: '1' },
+            },
+        )
+        expect(asked).toMatchObject({ exitCode: 0, stdout: 'agent\n' })
+    },
+)
 
 test('the executable alone opens a shell on the app it serves, and exit stops it — 38.53, 38.54, 38.326', async () => {
     const started = Bun.spawn([`${where}/ledger`, '--port', '0'], {

@@ -14,7 +14,7 @@ const system = dlopen('/usr/lib/libSystem.B.dylib', {
 console.log(JSON.stringify({
     responsible: system.responsibility_get_pid_responsible_for_pid(process.pid) === process.pid,
     parent: process.ppid,
-    bunBeBun: process.env.BUN_BE_BUN ?? null,
+    variable: process.env.ABIDE_BRIDGE_DISCLAIMED ?? null,
 }))`
 
 // THE REVERT: `disclaimed` answering `cmd` as given, as `Bun.spawn` ran `claude` before — the command is
@@ -31,7 +31,7 @@ test.skipIf(process.platform !== 'darwin')(
         expect(JSON.parse(ran.stdout)).toEqual({
             responsible: true,
             parent: process.pid,
-            bunBeBun: null,
+            variable: null,
         })
     },
 )
@@ -48,13 +48,13 @@ test.skipIf(process.platform !== 'darwin')(
     },
 )
 
-// IN A COMPILED APP, `process.execPath` IS THE APP: the command runs through it only while
-// `BUN_BE_BUN` makes it answer as bun. Built as `abide build` builds its executable — bytecode, ESM
-// — whose entry refuses to run a second time, the way a native app would start a second copy of
-// itself. THE REVERT: drop `BUN_BE_BUN` from `disclaimed`'s environment; the entry runs again,
-// `entry ran twice`.
+// IN A COMPILED APP, `process.execPath` IS THE APP, built without bun's command line (38.349), so it
+// becomes the command through its entry's first import. Built as `abide build` builds its executable —
+// bytecode, ESM, trimmed — whose entry refuses to run a second time, the way a native app would start
+// a second copy of itself. THE REVERT: drop the entry's import of `disclaimedExec`; the entry runs
+// again, `entry ran twice`.
 test.skipIf(process.platform !== 'darwin')(
-    'a compiled app runs a disclaimed command as bun, never as itself — 44.125',
+    'a compiled app becomes a disclaimed command, never a second copy of itself — 44.125',
     async () => {
         const directory = mkdtempSync(
             `${Bun.env.TMPDIR ?? '/tmp'}/abide-disclaimed-`,
@@ -62,7 +62,8 @@ test.skipIf(process.platform !== 'darwin')(
         try {
             await Bun.write(
                 `${directory}/entry.ts`,
-                `import { disclaimed } from ${JSON.stringify(Bun.fileURLToPath(new URL('../src/disclaimed.ts', import.meta.url)))}
+                `import ${JSON.stringify(Bun.fileURLToPath(new URL('../src/disclaimedExec.ts', import.meta.url)))}
+import { disclaimed } from ${JSON.stringify(Bun.fileURLToPath(new URL('../src/disclaimed.ts', import.meta.url)))}
 await Promise.resolve()
 if (process.env.ABIDE_DISCLAIMED_ENTRY !== undefined) {
     console.log('entry ran twice')
@@ -83,7 +84,7 @@ console.log(JSON.stringify({ spawner: process.pid, said: JSON.parse(said), stder
                 target: 'bun',
                 format: 'esm',
                 bytecode: true,
-                compile: { outfile: `${directory}/app` },
+                compile: { outfile: `${directory}/app`, trim: true },
             })
             expect(compiled.success).toBe(true)
             const ran = await spawned([`${directory}/app`])
@@ -93,7 +94,7 @@ console.log(JSON.stringify({ spawner: process.pid, said: JSON.parse(said), stder
             expect(said).toEqual({
                 responsible: true,
                 parent: spawner,
-                bunBeBun: null,
+                variable: null,
             })
         } finally {
             rmSync(directory, { recursive: true, force: true })

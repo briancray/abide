@@ -11,6 +11,11 @@ import abidePackage from '../../package.json' with { type: 'json' }
 // What the executable starts from: the executable `abide build` writes, and the native app's window over it (38.70).
 const INSTALL_SOURCE_MAPS = `${ABIDE_DIRECTORY}src/server/installSourceMaps.ts`
 
+// 44.125 — the bridge's module that becomes the agent it starts, where the executable is run to.
+const DISCLAIMED_EXEC = Bun.fileURLToPath(
+    import.meta.resolve('@abide/bridge/disclaimedExec'),
+)
+
 const RUNNERS = {
     compiled: {
         name: 'runCompiled',
@@ -84,7 +89,9 @@ export function compiledEntry(app: {
     published: Map<string, string>
 }): string {
     const runner = RUNNERS[app.native === undefined ? 'compiled' : 'native']
-    let imports = `import { ${runner.name} } from ${JSON.stringify(runner.path)}
+    // FIRST, so a process started to become an agent does before a module of the app's is evaluated.
+    let imports = `import ${JSON.stringify(DISCLAIMED_EXEC)}
+import { ${runner.name} } from ${JSON.stringify(runner.path)}
 import { installSourceMaps } from ${JSON.stringify(INSTALL_SOURCE_MAPS)}
 import * as table from ${JSON.stringify(tablePath(app.root, app.build, SERVER_TABLE))}
 `

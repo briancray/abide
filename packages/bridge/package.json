@@ -21,6 +21,7 @@
     "exports": {
         "./AGENTS": "./src/AGENTS.ts",
         "./agent": "./src/agent.ts",
+        "./disclaimedExec": "./src/disclaimedExec.ts",
         "./serveTurns": "./src/serveTurns.ts",
         "./grant": "./src/grant.ts",
         "./package.json": "./package.json"
