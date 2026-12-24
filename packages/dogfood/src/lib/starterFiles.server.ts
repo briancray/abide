@@ -8,7 +8,7 @@ const STARTERS_DIRECTORY = Bun.fileURLToPath(
     new URL('../../.starters/', import.meta.url),
 )
 // What a build, a run and an install leave beside the files, none of it the app's.
-const LEFT_BESIDE = /^(?:\.abide|\.data|node_modules)\//
+const LEFT_BESIDE = /^(?:\.abide|\.data|dist|node_modules)\//
 const ROUTE_LINE = /^(GET|POST|PUT|PATCH|DELETE)\s+(\S+)\s+(\S+)$/
 
 // What a `.abide` writes that a page of `.abide` files documents.
