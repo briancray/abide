@@ -1,5 +1,13 @@
 # @abide/abide
 
+## 0.177.1
+
+### Patch Changes
+
+- b170c0d: A Mac app starts Claude Code, Codex and Antigravity again: since 0.173 its executable carries none of bun's command line, which the bridge was starting them through
+- Updated dependencies [b170c0d]
+  - @abide/bridge@0.11.1
+
 ## 0.177.0
 
 ### Minor Changes
