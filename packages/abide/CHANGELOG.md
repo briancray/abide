@@ -1,5 +1,16 @@
 # @abide/abide
 
+## 0.177.0
+
+### Minor Changes
+
+- 8ee3fd3: Add to Claude Code… is complete on its own: the Mac app's `mcp`, and every other command of its executable, calls the app it has open as whoever the window is signed in as (RULEBOOK 38.360, 38.361). Signing in or out in the window changes the next call, and neither `login` nor `APP_LOGIN_URL` is needed for it. An app that added a login item of its own for this can drop it.
+
+### Patch Changes
+
+- 66bd07e: Running the Mac app's command line with no command while the app is open brings the open app to the front, rather than starting a second copy that finds its port taken (RULEBOOK 38.362).
+- 51df490: `ABIDE.md`, the working notes an app's agent reads, says when to run the whole test suite: once, when the change is finished. Until then, `bun run check` and the one test file being worked on are the loop.
+
 ## 0.176.0
 
 ### Minor Changes
