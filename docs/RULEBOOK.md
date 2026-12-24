@@ -3804,7 +3804,7 @@ its output only a file it did not produce that was written before it began.
 ## The native app
 
 38.70 The executable in the `.app` `abide build` writes, started on macOS with no command, MUST open a window on
-the app rather than 38.53's shell, and given a command MUST answer it as 38.50 does.
+the app rather than 38.53's shell, save where 38.362 brings an open one to the front, and given a command MUST answer it as 38.50 does.
 
 38.71 The window the `.app`'s executable opens MUST show the launcher page where nothing is
 remembered and 38.182 starts nothing, offering to start the app in the process and to connect to
@@ -4907,6 +4907,10 @@ is signed out. Where a request carrying that seal as its bearer is answered with
 38.361 A command of the native app's executable, `abide mcp`'s among them, that reaches the server
 38.280 keeps MUST send, as the bearer of each request, the seal 38.360 keeps at that moment, in place
 of one 38.287 keeps, and MUST NOT keep in the keychain what an answer refreshes it with.
+
+38.362 The executable in a `.app`, started on macOS with no command and with its stdout or its stderr
+on a terminal while another process has that `.app` open, MUST bring the open one to the front and
+end, opening no window and starting no app of its own.
 
 # 39. Head and view transitions
 

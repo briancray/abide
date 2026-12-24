@@ -8,6 +8,8 @@
 // is served on loopback for the window alone. The window's half — the main thread's and what the two
 // threads post — is `windowThread`'s.
 
+import { isatty } from 'node:tty' // bun exposes no terminal check by descriptor
+
 import { messageOf } from '#shared/messageOf.ts'
 import { principal } from '#shared/principal.ts'
 import { randomToken } from '#shared/randomToken.ts'
@@ -23,6 +25,7 @@ import {
 import { configFields } from './configFields.ts'
 import { bootEntered, enterApp } from './createApp.ts'
 import { executableName } from './executableName.ts'
+import { frontedRunning } from './frontedRunning.ts'
 import {
     loginLabel,
     type Offered,
@@ -78,12 +81,17 @@ export async function runNative(
 ): Promise<void> {
     if (Bun.argv.length > 2 || process.platform !== 'darwin')
         return runCompiled(origin, parts, specifiers, true)
-    if (Bun.isMainThread)
+    if (Bun.isMainThread) {
+        // 38.362 — FROM A TERMINAL ALONE: the Finder opens no second copy, and the copy an update
+        // reopens as (38.145) starts while the one it replaces is still ending.
+        if ((isatty(1) || isatty(2)) && frontedRunning(process.execPath))
+            process.exit(0)
         return openWindow(
             native.name,
             origin.package.version ?? UNVERSIONED,
             await menuBarIcon(parts.published),
         )
+    }
     await launch(origin, () => builtSources(parts), native)
 }
 
