@@ -14,7 +14,7 @@ import {
 import { answeredValue } from './answerOf.ts'
 import { type Failed, isFailed, type Problem, problemOf } from './Failed.ts'
 import { mounted } from './mount.ts'
-import { reactive } from './reactive/index.ts'
+import { isReactive, reactive } from './reactive/index.ts'
 import type { Reactive } from './reactive/Reactive.ts'
 import { rpcRequest } from './rpcRequest.ts'
 
@@ -73,10 +73,16 @@ export const BROWSER_PRINCIPAL_DEVICE: Asks = {
 /** The slots `principal.device` asks through: a page's, which the server replaces. */
 export const PRINCIPAL_DEVICE: Asks = { ...BROWSER_PRINCIPAL_DEVICE }
 
-/** 26.48 — the device login `code` names, read as the caller signed in. */
-export function principalDevice(code: string): PrincipalDevice {
+/**
+ * 26.48 — the device login `code` names, read as the caller signed in: read again when a `Reactive`
+ * code changes, as a page's `route.query` does.
+ */
+export function principalDevice(
+    code: string | Reactive<string>,
+): PrincipalDevice {
+    const current = () => (isReactive(code) ? code.get() : code)
     const read = async () => {
-        const login = await PRINCIPAL_DEVICE.request(code)
+        const login = await PRINCIPAL_DEVICE.request(current())
         return isFailed(login)
             ? { request: undefined, error: problemOf(login) }
             : { request: login, error: undefined }
@@ -86,7 +92,7 @@ export function principalDevice(code: string): PrincipalDevice {
     // or was refused.
     const decided = async (state: 'approved' | 'denied') => {
         try {
-            await PRINCIPAL_DEVICE.decide(code, state)
+            await PRINCIPAL_DEVICE.decide(current(), state)
         } finally {
             document.refresh()
             await document

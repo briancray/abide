@@ -180,7 +180,7 @@ export const principal = {
     at(url?: string): PrincipalAt {
         return principalAt(url)
     },
-    device(code: string): PrincipalDevice {
+    device(code: string | Reactive<string>): PrincipalDevice {
         return principalDevice(code)
     },
 }

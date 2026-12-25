@@ -5,7 +5,12 @@ import { afterAll, expect, test } from 'bun:test'
 
 import { principal, rpc } from '#server'
 import { MOUNT } from '#shared/mount.ts'
-import { BROWSER_PRINCIPAL_DEVICE } from '#shared/principalDevice.ts'
+import {
+    BROWSER_PRINCIPAL_DEVICE,
+    PRINCIPAL_DEVICE,
+    principalDevice,
+} from '#shared/principalDevice.ts'
+import { reactive } from '#shared/reactive/index.ts'
 
 import { inMemoryApp } from './inMemoryApp.ts'
 
@@ -133,4 +138,36 @@ test("a page's principal.device asks its own server under the app's mount — 26
         'POST /docs/__abide/device/approve',
         'POST /docs/__abide/device/deny',
     ])
+})
+
+// 26.48 — A CODE THAT CHANGES IS FOLLOWED, as a page's `route.query` changes. THE REVERT: read the code
+// once outside `read` in `principalDevice`; the second read asks for the first code again.
+test('principal.device given a Reactive code reads the login again when the code changes, and decides the current one — 26.48, 26.49', async () => {
+    const asked: string[] = []
+    const decided: string[] = []
+    const filled = { ...PRINCIPAL_DEVICE }
+    PRINCIPAL_DEVICE.request = async (code) => {
+        asked.push(code)
+        return {
+            userCode: code,
+            name: 'the nas',
+            address: null,
+            startedAt: '',
+            expiresAt: '',
+            state: 'pending',
+        }
+    }
+    PRINCIPAL_DEVICE.decide = async (code) => void decided.push(code)
+    try {
+        const code = reactive('BCDF-GHJK')
+        const login = principalDevice(code)
+        expect((await login.request)?.userCode).toBe('BCDF-GHJK')
+        code.set('LMNP-QRST')
+        expect((await login.request)?.userCode).toBe('LMNP-QRST')
+        await login.approve()
+        expect(decided).toEqual(['LMNP-QRST'])
+        expect(asked.slice(0, 2)).toEqual(['BCDF-GHJK', 'LMNP-QRST'])
+    } finally {
+        Object.assign(PRINCIPAL_DEVICE, filled)
+    }
 })

@@ -180,12 +180,13 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
             attributes. Set it to a page of the app, and <code>/__abide/device</code> sends the
             browser there with the code. <code>principal.device(code)</code> reads who is asking,
             and from where, as the person signed in, and approves or denies it under the app's
-            mount. It reads the login again after either.</p>
+            mount. It reads the login again after either, and when the code in the address
+            changes.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { principal, route } from '@abide/abide'
 
-            const login = principal.device(route.query('code', '').get())
+            const login = principal.device(route.query('code', ''))
             const asking = login.request
             </script>
 
