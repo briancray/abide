@@ -317,7 +317,7 @@ export async function serveDev(
             // 38.237 — and the app's native libraries, where it has any.
             env: {
                 ...process.env,
-                APP_LIBRARY_DIR: libraries?.directory,
+                ABIDE_LIBRARY_DIR: libraries?.directory,
                 ABIDE_DEV_HOST: host,
                 // 38.324 — `dev()`, and the build it reads beside it ahead of `enterApp`: the Mac
                 // build under `abide dev` is an app of its own (38.276).

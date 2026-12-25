@@ -96,7 +96,7 @@ export type LauncherThread = {
     requestNotifications(): Promise<boolean>
     /** 38.294 — the login item's label, `undefined` where there is none. */
     login: string | undefined
-    /** 38.330 — told that what `APP_URL` offers changed; the window's to set. */
+    /** 38.330 — told that what `ABIDE_URL` offers changed; the window's to set. */
     onOffered: () => void
     /** 38.301 — `abide dev`'s Develop menu, `undefined` in a built app. */
     develop: { production: boolean } | undefined

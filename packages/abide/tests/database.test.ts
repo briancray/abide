@@ -1,5 +1,5 @@
 // `database` (RULEBOOK 47). The claims are about the FILE: what it holds after a boot, and after a
-// second boot over it — so most tests here open a real file under a temporary `APP_DATA_DIR`, with
+// second boot over it — so most tests here open a real file under a temporary `ABIDE_DATA_DIR`, with
 // `NODE_ENV` moved off `test` for the length of the test, which is 47.4's scratch otherwise.
 
 import { Database } from 'bun:sqlite'
@@ -20,7 +20,7 @@ import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 afterAll(removeTemporaryModules)
 
 const environmentAsFound = process.env.NODE_ENV
-const dataDirectoryAsFound = process.env.APP_DATA_DIR
+const dataDirectoryAsFound = process.env.ABIDE_DATA_DIR
 let directory = ''
 let counter = 0
 
@@ -30,7 +30,7 @@ function onDisk(): void {
     // Without TMPDIR's trailing `/`, so a path reads back as `database` resolved it.
     directory = `${(Bun.env.TMPDIR ?? '/tmp').replace(/\/$/, '')}/abide-database-${process.pid}-${counter}`
     process.env.NODE_ENV = 'production'
-    process.env.APP_DATA_DIR = directory
+    process.env.ABIDE_DATA_DIR = directory
     config.invalidate()
 }
 
@@ -39,8 +39,8 @@ beforeEach(() => {
 })
 afterEach(async () => {
     process.env.NODE_ENV = environmentAsFound ?? 'test'
-    if (dataDirectoryAsFound === undefined) delete process.env.APP_DATA_DIR
-    else process.env.APP_DATA_DIR = dataDirectoryAsFound
+    if (dataDirectoryAsFound === undefined) delete process.env.ABIDE_DATA_DIR
+    else process.env.ABIDE_DATA_DIR = dataDirectoryAsFound
     config.invalidate()
     if (directory !== '') await Bun.$`rm -rf ${directory}`.quiet().nothrow()
 })
@@ -52,7 +52,7 @@ const versionOf = (db: Database): number =>
 const CARS = 'CREATE TABLE cars (id INTEGER PRIMARY KEY, vin TEXT NOT NULL)'
 const TRIM = "ALTER TABLE cars ADD COLUMN trim TEXT NOT NULL DEFAULT ''"
 
-test('a database is a file named for it under APP_DATA_DIR, made where missing — 47.1, 47.2, 47.5', async () => {
+test('a database is a file named for it under ABIDE_DATA_DIR, made where missing — 47.1, 47.2, 47.5', async () => {
     onDisk()
     const garage = database('garage', { migrations: [CARS] })
     const db = garage()
@@ -138,10 +138,10 @@ test('a file a newer build migrated is refused, not opened — 47.9', () => {
     )
 })
 
-// 47.2, 47.3 — THE REVERT: resolve a relative path against APP_DATA_DIR in `pathOf`; the two
+// 47.2, 47.3 — THE REVERT: resolve a relative path against ABIDE_DATA_DIR in `pathOf`; the two
 // relative paths open under it rather than under the working directory. Or read only a `/` as a
-// path; `garage.sqlite` opens `garage.sqlite.sqlite` in APP_DATA_DIR.
-test('a path opens that file, relative to the working directory, and a bare name opens under APP_DATA_DIR — 47.2, 47.3', async () => {
+// path; `garage.sqlite` opens `garage.sqlite.sqlite` in ABIDE_DATA_DIR.
+test('a path opens that file, relative to the working directory, and a bare name opens under ABIDE_DATA_DIR — 47.2, 47.3', async () => {
     onDisk()
     mkdirSync(`${directory}/work`, { recursive: true })
     const workingAsFound = process.cwd()
@@ -167,7 +167,7 @@ test('a path opens that file, relative to the working directory, and a bare name
 })
 
 // 47.3 — THE REVERT: drop the `IN_MEMORY` test from `pathOf`; `:memory:` opens a file of that name
-// under APP_DATA_DIR, and the second opener reads the first's car.
+// under ABIDE_DATA_DIR, and the second opener reads the first's car.
 test('`:memory:` opens a database in memory, of its own per opener — 47.3', async () => {
     onDisk()
     const one = database(':memory:', { migrations: [CARS] })()
@@ -293,7 +293,7 @@ test('a name that is not a file name is refused — 47.3', () => {
 // the scratch in memory, as 47.4 once read; the second opener and the second connection read 0 cars.
 test('under bun test two openers of one file share its scratch file, and a second connection reads what the first wrote — 47.4', async () => {
     directory = `${Bun.env.TMPDIR ?? '/tmp'}/abide-database-${process.pid}-scratch`
-    process.env.APP_DATA_DIR = directory
+    process.env.ABIDE_DATA_DIR = directory
     config.invalidate()
     const one = database('garage', { migrations: [CARS] })
     one().run("INSERT INTO cars (vin) VALUES ('1G1YB')")
@@ -638,7 +638,7 @@ test('store.database given a string keeps the value in the database `database` o
 })
 
 // 47.3 — THE REVERT: drop the `typeof file !== 'string'` throw from `checked`; `undefined` passes
-// `NAME` as its text and the opener opens `undefined.sqlite` under APP_DATA_DIR.
+// `NAME` as its text and the opener opens `undefined.sqlite` under ABIDE_DATA_DIR.
 test('a file function that answers anything but a string is refused — 47.3', async () => {
     onDisk()
     const unconfigured = database(() => undefined as unknown as string)

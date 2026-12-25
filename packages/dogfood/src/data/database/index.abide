@@ -65,7 +65,7 @@ import boundValue from './lib/BoundValue.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Open the app's database, running each migration once">
-        <p>The first call opens <code>app.sqlite</code> in <code>APP_DATA_DIR</code> and runs the
+        <p>The first call opens <code>app.sqlite</code> in <code>ABIDE_DATA_DIR</code> and runs the
             migrations it has not run, and every call after hands back the same
             <code>bun:sqlite</code> <code>Database</code>.</p>
         <Code language="ts" caption="server" code={`

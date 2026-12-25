@@ -1,6 +1,6 @@
 // 38.316-38.320, 38.336, 38.337, 38.339 — THE SHELL APPS: the visionOS app and the iOS app, each a
-// window on `APP_URL`, built by `swiftc` against the platform's SDK where Xcode carries it, refused
-// where the app configures no `APP_URL`, and run in the Simulator by `abide dev` where one is
+// window on `ABIDE_URL`, built by `swiftc` against the platform's SDK where Xcode carries it, refused
+// where the app configures no `ABIDE_URL`, and run in the Simulator by `abide dev` where one is
 // installed.
 
 import { afterAll, expect, test } from 'bun:test'
@@ -96,12 +96,12 @@ test('both shell apps name the reasons the platform asks for the camera, the mic
     }
 })
 
-// 38.318 — THE APP OPENS `APP_URL`, so an app configuring none is refused before anything is built.
+// 38.318 — THE APP OPENS `ABIDE_URL`, so an app configuring none is refused before anything is built.
 // THE REVERT: drop the refusal from `shellBuild`; the build goes on to a window on nothing. On
 // macOS alone, where a shell app is made at all: elsewhere 38.77 refuses it first.
 for (const platform of ['visionos', 'ios'])
     test.skipIf(process.platform !== 'darwin')(
-        `abide build --${platform} is refused where the app configures no APP_URL — 38.318`,
+        `abide build --${platform} is refused where the app configures no ABIDE_URL — 38.318`,
         async () => {
             const refused = await spawned(
                 [
@@ -114,7 +114,7 @@ for (const platform of ['visionos', 'ios'])
                     '--out',
                     temporaryModule({}),
                 ],
-                { env: { ...process.env, APP_URL: undefined } },
+                { env: { ...process.env, ABIDE_URL: undefined } },
             )
             expect(refused.exitCode).toBe(1)
             expect(refused.stderr).toContain('RULEBOOK 38.318')
@@ -129,7 +129,7 @@ for (const platform of ['visionos', 'ios'])
 // executable; drop `compiledIcon` and the bundle names no icon; drop the page bridge's write and the
 // bundle carries none.
 test.skipIf((await appleSdk('iphonesimulator')) === undefined)(
-    'abide build --ios writes the app for the Simulator, opening APP_URL, with its icon and the page bridge — 38.316, 38.336, 38.337',
+    'abide build --ios writes the app for the Simulator, opening ABIDE_URL, with its icon and the page bridge — 38.316, 38.336, 38.337',
     async () => {
         const out = temporaryModule({})
         const root = appFixture({
@@ -143,7 +143,7 @@ test.skipIf((await appleSdk('iphonesimulator')) === undefined)(
             {
                 env: {
                     ...process.env,
-                    APP_URL: 'https://garden.example',
+                    ABIDE_URL: 'https://garden.example',
                     ABIDE_SIGN_IDENTITY: undefined,
                     ABIDE_PROVISIONING_PROFILE: undefined,
                 },
@@ -181,7 +181,7 @@ test.skipIf((await appleSdk('iphonesimulator')) === undefined)(
 // visionOS Simulator SDK.
 // THE REVERT: build the visionOS app with the iOS facts; `vtool` reads an iOS Simulator executable.
 test.skipIf((await appleSdk('xrsimulator')) === undefined)(
-    'abide build --visionos writes the app for the Simulator, opening APP_URL — 38.316, 38.317',
+    'abide build --visionos writes the app for the Simulator, opening ABIDE_URL — 38.316, 38.317',
     async () => {
         const out = temporaryModule({})
         const built = await spawned(
@@ -202,7 +202,7 @@ test.skipIf((await appleSdk('xrsimulator')) === undefined)(
             {
                 env: {
                     ...process.env,
-                    APP_URL: 'https://garden.example',
+                    ABIDE_URL: 'https://garden.example',
                     ABIDE_SIGN_IDENTITY: undefined,
                     ABIDE_PROVISIONING_PROFILE: undefined,
                 },

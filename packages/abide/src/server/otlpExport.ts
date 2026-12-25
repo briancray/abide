@@ -178,7 +178,7 @@ async function post(
     }
 }
 
-/** 36.21 — the app, as every OTLP backend names a service: `OTEL_SERVICE_NAME`, else `APP_NAME`. */
+/** 36.21 — the app, as every OTLP backend names a service: `OTEL_SERVICE_NAME`, else `ABIDE_APP_NAME`. */
 function resourceOf(): { attributes: Attribute[] } {
     const identity = appIdentity()
     return {

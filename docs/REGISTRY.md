@@ -126,25 +126,25 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | Name | Type | Meaning | Rules |
 | --- | --- | --- | --- |
 | `PORT` | `number` | The listen port. | 36.1, 38.63, 38.64 |
-| `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 36.27, 19.17, 38.279, 38.285, 38.292, 38.294, 38.318, 38.330 |
-| `APP_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24, 36.27, 38.344 |
-| `APP_TLS_CERT` | `string \| null` | The path of the certificate a served build and the native app's network listener serve https with. | 38.341 |
-| `APP_TLS_KEY` | `string \| null` | The path of that certificate's private key. | 38.341 |
-| `APP_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.30, 36.26 |
-| `APP_RELEASE_KEY` | `string \| null` | The public key a release sent to `/__abide/releases` is signed by. | 38.322 |
+| `ABIDE_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 36.27, 19.17, 38.279, 38.285, 38.292, 38.294, 38.318, 38.330 |
+| `ABIDE_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24, 36.27, 38.344 |
+| `ABIDE_TLS_CERT` | `string \| null` | The path of the certificate a served build and the native app's network listener serve https with. | 38.341 |
+| `ABIDE_TLS_KEY` | `string \| null` | The path of that certificate's private key. | 38.341 |
+| `ABIDE_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.30, 36.26 |
+| `ABIDE_UPDATE_PUBLIC_KEY` | `string \| null` | The public key a release sent to `/__abide/releases` is signed by. | 38.322 |
 | `NODE_ENV` | `string` | The environment name, verbatim. | 36.3, 36.15 |
 | `ABIDE_DEV` | `'1' \| null` | Whether a server's work is `abide dev`'s, as `dev()` answers it: set by `abide dev`, and by a test that runs as it. | 38.327, 38.335 |
-| `APP_NAME` | `string` | The app's name, and `log`'s default namespace. | 27.3, 28.4, 38.87 |
-| `APP_VERSION` | `string` | The version beside that name. | 27.3 |
-| `APP_DATA_DIR` | `string` | The platform's per-user data directory. | 27.3, 36.4 |
-| `APP_LIBRARY_DIR` | `string \| null` | The directory holding the native app's own libraries. | 38.236, 38.237, 38.263 |
+| `ABIDE_APP_NAME` | `string` | The app's name, and `log`'s default namespace. | 27.3, 28.4, 38.87 |
+| `ABIDE_APP_VERSION` | `string` | The version beside that name. | 27.3 |
+| `ABIDE_DATA_DIR` | `string` | The platform's per-user data directory. | 27.3, 36.4 |
+| `ABIDE_LIBRARY_DIR` | `string \| null` | The directory holding the native app's own libraries. | 38.236, 38.237, 38.263 |
 | `ABIDE_UPDATE_KEY` | `string \| null` | The key `abide build` signs the native app's updates with. | 38.147 |
 | `ABIDE_SIGN_IDENTITY` | `string \| null` | The code signing identity `abide build` signs the native app with. | 38.218, 38.219, 38.240, 38.242, 38.244, 38.319 |
 | `ABIDE_PROVISIONING_PROFILE` | `string \| null` | The provisioning profile `abide build` puts in the native app. | 38.229, 38.230, 38.231, 38.319 |
 | `ABIDE_NOTARY_PROFILE` | `string \| null` | The `notarytool` keychain profile `abide build` notarizes the native app with. | 38.239, 38.240, 38.241, 38.244 |
 | `ABIDE_PRINCIPAL_SECRET` | `string \| null` | What seals the principal cookie. | 26.11, 36.5, 38.120, 38.175 |
 | `ABIDE_PRINCIPAL_TTL` | `number` | The principal cookie's life, in ms. | 26.15, 26.16 |
-| `ABIDE_WEB_SEAL` | `string \| null` | The seal the web build issued this machine with `principal.seal`. | 38.357, 38.358, 38.359, 48.10 |
+| `ABIDE_TOKEN` | `string \| null` | The seal the web build issued this machine with `principal.seal`. | 38.357, 38.358, 38.359, 48.10 |
 | `ABIDE_RPC_TIMEOUT` | `number` | The default ms a call may go without progress. | 16.22, 16.58 |
 | `ABIDE_BRIDGE_TOOLS` | `string` | The tools of the visitor's machine `/__abide/pairing` asks a bridge for, separated by commas. | 44.67 |
 | `ABIDE_BRIDGE_FULL` | `boolean` | Whether `/__abide/pairing` asks a bridge for full access. | 44.67 |
@@ -1144,7 +1144,7 @@ type Reached = { readonly [REACHED]: true }
 | `principal.seal` | `(claims: Record<string, unknown>, options: { ttl: number }) => string` | A seal for a machine to send as its bearer. | 26.28, 26.38, 26.39, 26.40, 26.41 |
 | `principal.clear` | `() => void` | Signs this caller out. | 18.25, 26.7, 26.9, 26.24 |
 | `principal.at` | `(url?: string) => { authenticated: Reactive<boolean>; expiresAt: Reactive<string \| undefined>; error: Reactive<Problem \| undefined>; resolved: Reactive<Principal>; login(): Promise<void>; clear(): Promise<void> }` | Who this app is to the app at that URL, its web build where none is named. | 26.31, 26.32, 26.33, 26.34, 26.35, 26.36, 26.37, 38.287, 38.288, 38.359 |
-| `/__abide/login/native` | `'GET'` | Hands the seal of a browser logged in to the native app or a command logging in, at the loopback address `return` names, sending an anonymous one to `APP_LOGIN_URL` first. | 26.30 |
+| `/__abide/login/native` | `'GET'` | Hands the seal of a browser logged in to the native app or a command logging in, at the loopback address `return` names, sending an anonymous one to `ABIDE_LOGIN_URL` first. | 26.30 |
 | `Principal` | `interface Principal { [claim: string]: unknown; authenticated: boolean; expiresAt?: string; error?: Failed<string, unknown> }` | The wire document. | 26.4, 26.10, 26.13, 26.14, 26.15, 26.25, 26.28 |
 | `authenticated` | `boolean` | Whether this caller presented a seal the server accepted. | 26.10 |
 | `expiresAt` | `string \| undefined` | When the seal lapses. | 26.11 |
@@ -1202,8 +1202,8 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `config` | `Reactive<Config>` | The resolved configuration document. | 27.1, 27.9, 27.17 |
-| `Config` | `interface Config { [field: string]: unknown; APP_NAME: string; APP_VERSION: string; APP_DATA_DIR: string }` | The resolved document, widened by what each `onConfig`'s defaults return, and by declaration merging. | 27.12, 27.13, 27.14, 27.15, 27.16 |
+| `config` | `Reactive<Config>` | The resolved configuration document. | 27.1, 27.9, 27.17, 27.18 |
+| `Config` | `interface Config { [field: string]: unknown; ABIDE_APP_NAME: string; ABIDE_APP_VERSION: string; ABIDE_DATA_DIR: string }` | The resolved document, widened by what each `onConfig`'s defaults return, and by declaration merging. | 27.12, 27.13, 27.14, 27.15, 27.16 |
 | `Env` | `Record<string, string \| undefined>` | The process environment as read, before coercion. | 27.2, 27.8 |
 | `config.invalidate` | `() => void` | The trigger over the resolved configuration. | 7.2, 27.5 |
 | `ConfigDefaults` | `(env: Env) => unknown` | The defaults function, synchronous by contract. | 27.4, 27.11 |
@@ -1408,7 +1408,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `abide:request` | `debug` | One line per request. | 24.10, 28.8, 36.18 |
 | `abide:socket` | `debug` | One line per frame on the socket mux. | 28.8 |
 | `abide:lifecycle` | `debug` `error` | A lifecycle hook that ran or threw. | 28.8 |
-| `abide:principal` | `debug` `warning` | A principal set, sealed or cleared, or `ABIDE_WEB_SEAL` unsent. | 28.8, 38.358 |
+| `abide:principal` | `debug` `warning` | A principal set, sealed or cleared, or `ABIDE_TOKEN` unsent. | 28.8, 38.358 |
 | `abide:health` | `warning` | An `onHealth` that threw or answered a non-object. | 25.2, 28.8 |
 | `abide:proxy` | `warning` | A host name among a `trustedIdentity`'s proxies that did not resolve. | 28.8, 54.47 |
 | `abide:mcp` | `debug` `warning` | A handler withheld from MCP, a tool call answered, or a tool published with no description. | 20.3, 20.8, 20.17, 28.8 |

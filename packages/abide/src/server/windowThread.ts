@@ -32,7 +32,7 @@ export type ToWindow =
     | { kind: 'staged'; staged: Staged | undefined }
     /** 38.352 — why the last update read was refused, or that one since was not. */
     | { kind: 'refused'; reason: string | undefined }
-    /** 38.292, 38.294, 38.330 — what `APP_URL` offers: the login item's label, and whether updates are read. */
+    /** 38.292, 38.294, 38.330 — what `ABIDE_URL` offers: the login item's label, and whether updates are read. */
     | { kind: 'offered'; login: string | undefined; updates: boolean }
     | { kind: 'answer'; call: number; value: unknown }
     | { kind: 'ended'; code: number }
@@ -141,7 +141,7 @@ export async function openWindow(
                     launcher.updates = {
                         staged: undefined,
                         refused: undefined,
-                        // 38.330 — until the launcher's thread has read what `APP_URL` offers.
+                        // 38.330 — until the launcher's thread has read what `ABIDE_URL` offers.
                         offered: false,
                         check: () => call('check'),
                         nudge: () => tell({ kind: 'nudge' }),

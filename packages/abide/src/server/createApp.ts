@@ -173,7 +173,7 @@ export type AppHandle = {
     /** 38.278 — whether the app's builds answer differently (`isSplit`). */
     split: boolean
     /**
-     * 38.279 — `APP_URL` as the app configures it: its `onConfig` defaults, read once the build is
+     * 38.279 — `ABIDE_URL` as the app configures it: its `onConfig` defaults, read once the build is
      * entered, under the environment. `undefined` where none is set.
      */
     publicUrl: () => Promise<string | undefined>

@@ -30,14 +30,42 @@ declare module '#server/config.ts' {
 // `Config` as `extends Env` again and `bun run typecheck` refuses the `number` field (TS2411).
 test('onConfig sees what abide derives, and a declared field keeps its type — 27.11, 27.12', () => {
     const unfile = onConfig((env) => ({
-        PROBE_CACHE: `${env.APP_DATA_DIR}/cache`,
+        PROBE_CACHE: `${env.ABIDE_DATA_DIR}/cache`,
         PROBE_LIMIT: 25,
     }))
     try {
         const resolved = config.get()
         const limit: number = resolved.PROBE_LIMIT
         expect(limit).toBe(25)
-        expect(resolved.PROBE_CACHE).toBe(`${resolved.APP_DATA_DIR}/cache`)
+        expect(resolved.PROBE_CACHE).toBe(`${resolved.ABIDE_DATA_DIR}/cache`)
+    } finally {
+        unfile()
+    }
+})
+
+// 27.18 — A SETTING LEFT UNDER ITS FORMER NAME IS SAID, not passed over.
+// THE REVERT: drop the `refuseRenamed` call from `unchecked`; neither read throws.
+test('a former name throws naming the one read now, until that one is set too — 27.18', () => {
+    const former = process.env.APP_URL
+    const current = process.env.ABIDE_URL
+    try {
+        delete process.env.ABIDE_URL
+        process.env.APP_URL = 'https://example.com/notes'
+        config.invalidate()
+        expect(() => config.get()).toThrow('APP_URL is now ABIDE_URL')
+        process.env.ABIDE_URL = 'https://example.com/notes'
+        config.invalidate()
+        expect(config.get().ABIDE_URL).toBe('https://example.com/notes')
+    } finally {
+        if (former === undefined) delete process.env.APP_URL
+        else process.env.APP_URL = former
+        if (current === undefined) delete process.env.ABIDE_URL
+        else process.env.ABIDE_URL = current
+        config.invalidate()
+    }
+    const unfile = onConfig(() => ({ APP_NAME: 'Notes' }))
+    try {
+        expect(() => config.get()).toThrow('APP_NAME is now ABIDE_APP_NAME')
     } finally {
         unfile()
     }

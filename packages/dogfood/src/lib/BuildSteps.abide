@@ -346,14 +346,14 @@ const greeting = reactive(() => hello({ name: 'Ada' }))
             {/if}
             <Code code={`
                 docker build -t my-app .
-                docker run -p 3000:3000 -e APP_URL=https://my-app.example.com my-app
+                docker run -p 3000:3000 -e ABIDE_URL=https://my-app.example.com my-app
             `} />
             <StepSee routes={['/cli/commands']} />
         </div>
         <div class="step-panel flow" {...panes[4].tab('Environment').panel}>
             <Code code={`
                 PORT=8080                          # the listen port
-                APP_URL=https://my-app.example.com # the app's public URL
+                ABIDE_URL=https://my-app.example.com # the app's public URL
                 ABIDE_PRINCIPAL_SECRET=…           # what seals the signed-in cookie
             `} />
             <StepSee routes={['/app/environment']} />

@@ -1,6 +1,6 @@
 // 38.289-38.293, 38.321, 38.322, 38.331, 38.332 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: sent by
-// `abide build --publish` (`sendRelease`), kept under `APP_DATA_DIR` from a caller `onRelease` lets
-// send one and signed by the key `APP_RELEASE_KEY` names, answered as the feed, the zip and the install
+// `abide build --publish` (`sendRelease`), kept under `ABIDE_DATA_DIR` from a caller `onRelease` lets
+// send one and signed by the key `ABIDE_UPDATE_PUBLIC_KEY` names, answered as the feed, the zip and the install
 // script to a caller `onInstall` lets install — and the address the native app reads them under by
 // default.
 
@@ -66,8 +66,8 @@ beforeAll(async () => {
         { 'layout.abide': LAYOUT, 'index.abide': '<main>home</main>' },
         {
             ...process.env,
-            APP_DATA_DIR: data,
-            APP_RELEASE_KEY: await publicKeyOf(PRIVATE_KEY),
+            ABIDE_DATA_DIR: data,
+            ABIDE_UPDATE_PUBLIC_KEY: await publicKeyOf(PRIVATE_KEY),
             ABIDE_PRINCIPAL_SECRET: 'releases-secret',
         },
         ['--hostname', '127.0.0.1'],
@@ -81,8 +81,8 @@ beforeAll(async () => {
         { 'index.abide': '<main>home</main>' },
         {
             ...process.env,
-            APP_DATA_DIR: closedData,
-            APP_RELEASE_KEY: await publicKeyOf(PRIVATE_KEY),
+            ABIDE_DATA_DIR: closedData,
+            ABIDE_UPDATE_PUBLIC_KEY: await publicKeyOf(PRIVATE_KEY),
         },
     ))
     // The same app filing no hook, over a data folder a release was kept in before it started.
@@ -93,7 +93,7 @@ beforeAll(async () => {
     await Bun.write(`${openData}/releases/ledger-1.0.0.zip`, 'the app, zipped')
     ;({ base: openBase, stop: stopOpen } = await startApp(closedApp, {
         ...process.env,
-        APP_DATA_DIR: openData,
+        ABIDE_DATA_DIR: openData,
     }))
 })
 
@@ -185,7 +185,7 @@ test('a build sent is kept, answered, and refused older or torn — 38.289, 38.2
 })
 
 // 25.8 — THE HEALTH ACCOUNT SAYS WHETHER A RELEASE IS KEPT, which the Mac build reads before
-// checking `APP_URL` for updates (38.330). THE REVERT: report `releases` as `false` in
+// checking `ABIDE_URL` for updates (38.330). THE REVERT: report `releases` as `false` in
 // `reportHealth`; the app keeping 1.1.0 says it keeps none.
 test('the health account says whether a release is kept — 25.8', async () => {
     const releasesOf = async (app: string): Promise<unknown> =>
@@ -260,7 +260,7 @@ test('the install script fetches the feed and the zip with the query it was aske
 
 // 38.322 — ONLY A FEED THE RELEASE KEY SIGNED. THE REVERT: skip the signature check in the keep; the
 // unsigned feed and the one another key signed are both kept, and the feed names 9.0.0.
-test('a release is refused unsigned, or signed by another key than APP_RELEASE_KEY — 38.322', async () => {
+test('a release is refused unsigned, or signed by another key than ABIDE_UPDATE_PUBLIC_KEY — 38.322', async () => {
     const unsigned = await written('9.0.0', 'a stranger app', PRIVATE_KEY, '')
     expect(
         await sendRelease(base, unsigned.directory, unsigned.feed),
@@ -301,9 +301,9 @@ test('releases sent at once are kept one at a time, so the feed always names a k
     }
 })
 
-// 38.292 — `onLauncher`'s `update`, ELSE THE RELEASES `APP_URL` KEEPS. THE REVERT: answer `named`
-// alone; an app with only `APP_URL` checks for no update.
-test("the native app's updates default to the releases APP_URL keeps — 38.292", () => {
+// 38.292 — `onLauncher`'s `update`, ELSE THE RELEASES `ABIDE_URL` KEEPS. THE REVERT: answer `named`
+// alone; an app with only `ABIDE_URL` checks for no update.
+test("the native app's updates default to the releases ABIDE_URL keeps — 38.292", () => {
     expect(updateAddress(undefined, 'https://app.test/health')).toBe(
         'https://app.test/health/__abide/releases',
     )

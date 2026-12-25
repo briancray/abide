@@ -33,8 +33,8 @@ const HANDLERS: Record<string, string> = {
         limit: resolved.LIMIT,
         feature: resolved.FEATURE,
         label: resolved.LABEL,
-        name: resolved.APP_NAME,
-        dataDir: String(resolved.APP_DATA_DIR).endsWith('/fixture'),
+        name: resolved.ABIDE_APP_NAME,
+        dataDir: String(resolved.ABIDE_DATA_DIR).endsWith('/fixture'),
     }
 })
 `,
@@ -740,7 +740,7 @@ test('/__abide/health names the build answering — 25.6', async () => {
         await Bun.fetch(`${base}/__abide/health`)
     ).json()) as Record<string, unknown>
     expect(account.build).toBe('web')
-    // 25.7 — no `APP_LOGIN_URL`, so no login.
+    // 25.7 — no `ABIDE_LOGIN_URL`, so no login.
     expect(account.login).toBe(false)
 })
 

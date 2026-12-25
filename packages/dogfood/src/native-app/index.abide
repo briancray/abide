@@ -58,20 +58,20 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section title="Log in to the web build">
-        <p>The native app and its command line call the web build at <code>APP_URL</code> as
+        <p>The native app and its command line call the web build at <code>ABIDE_URL</code> as
             someone: for its updates, for <code>abide build --macos --publish</code>, and for a
             handler's <code>at</code>. <code>login</code> logs in through the browser, and keeps
             the login in the keychain for every call to that app over https, or over http to this
-            machine. Where <code>APP_URL</code> is one of those and its health check says it has a login page, the
+            machine. Where <code>ABIDE_URL</code> is one of those and its health check says it has a login page, the
             application menu's Log In to … does the same. An app that logs people in its own way
             names none, and shows no Log In item.</p>
-        <p>The web build says where its login page is in <code>APP_LOGIN_URL</code>: a browser
+        <p>The web build says where its login page is in <code>ABIDE_LOGIN_URL</code>: a browser
             that is not logged in yet is sent there, with a <code>return</code> to send it back to
             once it has logged them in. An app behind a proxy that logs people in first sets it to
             any page behind the proxy.</p>
         <Code code={`
-            APP_URL=https://example.com/docs
-            APP_LOGIN_URL=/login
+            ABIDE_URL=https://example.com/docs
+            ABIDE_LOGIN_URL=/login
 
             abide-docs login
         `} />
@@ -80,7 +80,7 @@ import Section from '#src/lib/Section.abide'
     <Section title="Call the web build's handlers from the Mac build">
         <p>Import an rpc file of <code>src/web/</code> from <code>src/macos/</code> and call it
             as any handler. The Mac build holds no code of it: each call goes to the web build
-            at <code>APP_URL</code>, signed in with the login kept for it, and answers and refuses
+            at <code>ABIDE_URL</code>, signed in with the login kept for it, and answers and refuses
             as the web build does. A page's call goes to the native app's own server, which sends
             it on, so the page never holds the login.</p>
         <Code language="ts" caption="server" code={`
@@ -93,10 +93,10 @@ import Section from '#src/lib/Section.abide'
             )
         `} />
         <p>Under <code>abide dev</code> serving both builds, each call goes to the web build that
-            same command serves, whatever <code>APP_URL</code> says, so a dev session never
+            same command serves, whatever <code>ABIDE_URL</code> says, so a dev session never
             writes to production. Serving the Mac build alone, or under <code>bun test</code>, a
-            call to an <code>APP_URL</code> off this machine is refused.</p>
-        <p>With no <code>APP_URL</code> the call is refused. The other way round, the web build
+            call to an <code>ABIDE_URL</code> off this machine is refused.</p>
+        <p>With no <code>ABIDE_URL</code> the call is refused. The other way round, the web build
             cannot reach the native app, so a handler of <code>src/macos/</code> imported into
             <code>src/web/</code> refuses every call. A shared file imports neither.</p>
     </Section>
@@ -337,10 +337,10 @@ import Section from '#src/lib/Section.abide'
 
     <Section title="Publish an update to the web build with `--publish`">
         <p><code>abide build --macos --publish</code> sends the signed update to
-            <code>/__abide/releases</code> on <code>APP_URL</code>, carrying the login
+            <code>/__abide/releases</code> on <code>ABIDE_URL</code>, carrying the login
             <code>login</code> kept for that app. The web build keeps it only from a caller its
             <a href="/app/on-release"><code>onRelease</code></a> says yes to, and only where the
-            update's feed is signed by the key <code>APP_RELEASE_KEY</code> names: the key
+            update's feed is signed by the key <code>ABIDE_UPDATE_PUBLIC_KEY</code> names: the key
             <code>abide build</code> signs with, whose public half it prints when the web build
             refuses. It keeps the update in its data folder, takes only a newer version, and
             refuses a zip whose digest is not the one its feed names. Every installed copy whose
@@ -354,9 +354,9 @@ import Section from '#src/lib/Section.abide'
             <a href="/app/on-install"><code>onInstall</code></a> says who.</p>
         <Code code={`
             # the web build's environment, once: the key abide build printed
-            APP_RELEASE_KEY=<the public key abide build printed>
+            ABIDE_UPDATE_PUBLIC_KEY=<the public key abide build printed>
 
-            APP_URL=https://example.com/docs abide build --macos --publish
+            ABIDE_URL=https://example.com/docs abide build --macos --publish
 
             curl -fsSL https://example.com/docs/__abide/install | sh
         `} />
@@ -364,7 +364,7 @@ import Section from '#src/lib/Section.abide'
 
     <Section title="Show the web build on iPhone and Vision Pro with `--ios` and `--visionos`">
         <p>The iOS app and the visionOS app are each a window on the web build: they open
-            <code>APP_URL</code> and run no server. <code>src/ios/lib/</code> and
+            <code>ABIDE_URL</code> and run no server. <code>src/ios/lib/</code> and
             <code>src/visionos/lib/</code> hold each one's <code>Info.plist</code> and entitlements,
             and the iOS app's icon is drawn from <code>/icon.png</code>. A page in either has the
             badge, <code>print</code> and <code>Notification</code> it has in the Mac window, and its
@@ -375,7 +375,7 @@ import Section from '#src/lib/Section.abide'
             the profile grants. <code>abide dev --ios</code> and <code>abide dev --visionos</code>
             open it on the dev server in the Simulator, inspectable from Safari's Develop menu.</p>
         <Code code={`
-            APP_URL=https://example.com/docs abide build --ios
+            ABIDE_URL=https://example.com/docs abide build --ios
 
             dist/ios/
               abide-docs.app

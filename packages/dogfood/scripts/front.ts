@@ -221,7 +221,9 @@ for (let port = firstPort; server === undefined; port += 1) {
     }
 }
 // The origin a reader's browser asks, and the docs' mount on it.
-const appUrl = new URL(process.env.APP_URL ?? `http://localhost:${server.port}`)
+const appUrl = new URL(
+    process.env.ABIDE_URL ?? `http://localhost:${server.port}`,
+)
 const mount = appUrl.pathname.replace(/\/$/, '')
 
 run(
@@ -234,7 +236,7 @@ run(
         String(docsPort),
     ],
     DOGFOOD,
-    { ...process.env, APP_URL: appUrl.href },
+    { ...process.env, ABIDE_URL: appUrl.href },
 )
 for (const [name, port] of starterPorts)
     run(
@@ -245,10 +247,10 @@ for (const [name, port] of starterPorts)
         {
             PATH: process.env.PATH ?? '',
             HOME: process.env.HOME ?? '',
-            APP_URL: `${appUrl.origin}${mount}${BELOW}/${name}`,
+            ABIDE_URL: `${appUrl.origin}${mount}${BELOW}/${name}`,
             // Beside the starters, not in them: a build scaffolds `.starters` fresh, and would take
             // the database a running starter holds open with it.
-            APP_DATA_DIR: `${DOGFOOD}.starter-data/${name}`,
+            ABIDE_DATA_DIR: `${DOGFOOD}.starter-data/${name}`,
             NODE_ENV: 'production',
         },
     )

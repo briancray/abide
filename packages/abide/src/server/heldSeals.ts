@@ -7,7 +7,7 @@
 // show it to every hop between — save http to this machine, which has no hop between, and is where
 // `abide dev` serves the web build. A seal refreshed in an answer (26.29) replaces the one kept.
 //
-// 38.357 — A MACHINE NOBODY LOGS IN ON has no browser and often no keychain: `ABIDE_WEB_SEAL` holds the
+// 38.357 — A MACHINE NOBODY LOGS IN ON has no browser and often no keychain: `ABIDE_TOKEN` holds the
 // seal its web build issued it (26.38), sent to that app alone in place of any kept.
 //
 // 38.361 — THE NATIVE APP'S OWN SERVER IS SENT THE WINDOW'S SEAL by a command of its executable, so the
@@ -56,7 +56,7 @@ function sealTravels(app: string): boolean {
     return url !== null && (url.protocol === 'https:' || isLoopbackUrl(url))
 }
 
-/** 38.357 — the seal `ABIDE_WEB_SEAL` holds, where the app at `app` is the web build it is for. */
+/** 38.357 — the seal `ABIDE_TOKEN` holds, where the app at `app` is the web build it is for. */
 function configuredSeal(app: string): string | undefined {
     const web = webBuildUrl()
     return web !== undefined &&
@@ -70,7 +70,7 @@ export function refuseConfigured(app: string, action: string): void {
     if (configuredSeal(app) !== undefined)
         throw refuse(
             409,
-            `${app} is signed in to with ABIDE_WEB_SEAL, so there is nothing to ${action}. Unset it to log in here. RULEBOOK 38.359.`,
+            `${app} is signed in to with ABIDE_TOKEN, so there is nothing to ${action}. Unset it to log in here. RULEBOOK 38.359.`,
         )
 }
 
@@ -78,7 +78,7 @@ const PRINCIPAL_LOG = namedLogger('abide:principal')
 let warnedUnsent = false
 
 /**
- * The headers a call to the app at `app` carries: `ABIDE_WEB_SEAL`, else the seal kept for it, as the
+ * The headers a call to the app at `app` carries: `ABIDE_TOKEN`, else the seal kept for it, as the
  * bearer, where it travels.
  */
 export async function sealedHeaders(
@@ -90,7 +90,7 @@ export async function sealedHeaders(
         if (configured !== undefined && !warnedUnsent) {
             warnedUnsent = true
             PRINCIPAL_LOG.warning(
-                `ABIDE_WEB_SEAL is not sent to ${app}, which is neither https nor on this machine. RULEBOOK 38.358.`,
+                `ABIDE_TOKEN is not sent to ${app}, which is neither https nor on this machine. RULEBOOK 38.358.`,
             )
         }
         return {}
@@ -215,7 +215,7 @@ export async function offeredBy(
     }
 }
 
-/** 38.294 — the label of the native app's login item, where a seal travels to `APP_URL` and it offers a login. */
+/** 38.294 — the label of the native app's login item, where a seal travels to `ABIDE_URL` and it offers a login. */
 export function loginLabel(
     app: string | undefined,
     offered: Offered,
@@ -254,7 +254,7 @@ export async function logIn(
     if (!(await offeredBy(base, OFFERED_UNREAD, fetcher)).login)
         throw refuse(
             404,
-            `${base} names no login page (APP_LOGIN_URL). RULEBOOK 38.288.`,
+            `${base} names no login page (ABIDE_LOGIN_URL). RULEBOOK 38.288.`,
         )
     const nonce = randomToken(16, 'hex')
     const { promise, resolve } = Promise.withResolvers<string>()

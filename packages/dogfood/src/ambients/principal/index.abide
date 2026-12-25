@@ -181,7 +181,7 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
 
     <Section level={3} title="Log the Mac app in to its web build from a page">
         <p><code>principal.at()</code> is who the Mac app is to its web build at
-            <code>APP_URL</code>, as the web build resolves the seal the Mac app keeps for it.
+            <code>ABIDE_URL</code>, as the web build resolves the seal the Mac app keeps for it.
             <code>login()</code> opens the login the Log In item opens, and <code>clear()</code>
             forgets the seal. The members are read again after either, and after the Log In
             item.</p>

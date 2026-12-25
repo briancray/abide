@@ -1,6 +1,6 @@
 // 38.354, 23.34, 38.270 — THE LINUX BUILD, a build beside the web and Mac ones that opens no window: made
 // where `src/linux/` holds a file, carrying that directory alone of the three, and reaching the web build
-// at `APP_URL` as the Mac build does.
+// at `ABIDE_URL` as the Mac build does.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
@@ -76,11 +76,15 @@ afterAll(() => {
 // 23.34, 23.39, 27.17, 38.274 — ITS OWN FILES, THE SHARED ONES, AND THE WEB BUILD'S HANDLER REACHED: the
 // shared handler's import of `keep` is a call to the web build, whose body answers `web`. THE REVERT:
 // answer `made === 'macos' ? made : 'web'` in `build()`; the page and the health account say `web`.
-test('the Linux build carries src/linux and calls the web build at APP_URL — 23.34, 23.39, 27.17, 38.274', async () => {
+test('the Linux build carries src/linux and calls the web build at ABIDE_URL — 23.34, 23.39, 27.17, 38.274', async () => {
     expect(
         await lastLinePrinted<unknown>(['bun', `${app}/host.ts`], {
             cwd: app,
-            env: { ...process.env, NODE_ENV: 'production', APP_URL: web.base },
+            env: {
+                ...process.env,
+                NODE_ENV: 'production',
+                ABIDE_URL: web.base,
+            },
         }),
     ).toEqual({
         page: 'linux',
@@ -180,7 +184,7 @@ test.skipIf(process.platform !== 'linux')(
                 stdin: 'ignore',
                 stdout: 'pipe',
                 stderr: 'pipe',
-                env: { ...process.env, APP_URL: web.base },
+                env: { ...process.env, ABIDE_URL: web.base },
             },
         )
         try {

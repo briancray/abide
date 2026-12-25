@@ -1,5 +1,5 @@
 // 23.39, 16.137-16.139 — AN RPC FILE OF THE WEB BUILD, imported from the native tree or the shared one:
-// the native build holds a stand-in reaching the web build at `APP_URL`, from its server code and,
+// the native build holds a stand-in reaching the web build at `ABIDE_URL`, from its server code and,
 // relayed, from a page's call to its own origin; the web build holds the file itself. The web build is
 // served by the CLI and the native build entered in a process of its own, as an author's two builds are.
 
@@ -108,8 +108,8 @@ const native = (env: Record<string, string | undefined>) =>
 // branch); the native build runs the body itself, and `published.there.ran` and `relayed` say `native`.
 // THE REVERT: drop the relayed mounts from `emitApp`; the native build is refused, the page's import
 // of `countUp` reaching a file no address directory holds (16.29).
-test('the native build reaches an rpc file of src/web at APP_URL, from its server and relayed — 23.39, 16.137', async () => {
-    const seen = await native({ APP_URL: web.base })
+test('the native build reaches an rpc file of src/web at ABIDE_URL, from its server and relayed — 23.39, 16.137', async () => {
+    const seen = await native({ ABIDE_URL: web.base })
     expect(seen.published).toEqual([
         200,
         { here: 'macos', there: { name: 'a', ran: 'web', size: 4 } },
@@ -119,21 +119,21 @@ test('the native build reaches an rpc file of src/web at APP_URL, from its serve
     expect(seen.streamed).toEqual([200, [1, 2, 3]])
 })
 
-// 16.138 — WITH NO `APP_URL` THERE IS NO WEB BUILD TO REACH, and the call is refused naming it.
+// 16.138 — WITH NO `ABIDE_URL` THERE IS NO WEB BUILD TO REACH, and the call is refused naming it.
 // THE REVERT: have the stand-in's send go on to `sendTo('')`; the call reaches no server and is
 // answered as one that got no answer, naming nothing.
-test('a stand-in of src/web refuses where no APP_URL is set — 16.138', async () => {
-    const seen = await native({ APP_URL: '' })
+test('a stand-in of src/web refuses where no ABIDE_URL is set — 16.138', async () => {
+    const seen = await native({ ABIDE_URL: '' })
     expect(seen.refused[0]).toBe(503)
     expect(seen.refused[1]).toContain('RULEBOOK 16.138')
 })
 
-// 16.139 — UNDER `bun test` A STAND-IN REACHES NO SERVER OFF THIS MACHINE: an `APP_URL` the app
+// 16.139 — UNDER `bun test` A STAND-IN REACHES NO SERVER OFF THIS MACHINE: an `ABIDE_URL` the app
 // defaults to its deployed web build is refused rather than called. THE REVERT: drop the test arm
 // from `elsewhere`'s send; the call goes out to the unreachable address and fails naming nothing.
-test('under bun test a stand-in of src/web refuses an APP_URL off this machine — 16.139', async () => {
+test('under bun test a stand-in of src/web refuses an ABIDE_URL off this machine — 16.139', async () => {
     const seen = await native({
-        APP_URL: 'https://web.invalid',
+        ABIDE_URL: 'https://web.invalid',
         NODE_ENV: 'test',
     })
     expect(seen.refused[0]).toBe(503)
@@ -144,9 +144,9 @@ test('under bun test a stand-in of src/web refuses an APP_URL off this machine �
 // reach, a dev session refuses the deployed one rather than writing to it. THE REVERT: drop the
 // `dev()` arm from `elsewhere`'s session; the call goes out to the unreachable address and is
 // answered "Service Unavailable", naming nothing.
-test('under abide dev with no web build a stand-in of src/web refuses an APP_URL off this machine — 16.139', async () => {
+test('under abide dev with no web build a stand-in of src/web refuses an ABIDE_URL off this machine — 16.139', async () => {
     const seen = await native({
-        APP_URL: 'https://web.invalid',
+        ABIDE_URL: 'https://web.invalid',
         ABIDE_DEV: '1',
     })
     expect(seen.refused[0]).toBe(503)
@@ -159,7 +159,7 @@ test('under abide dev with no web build a stand-in of src/web refuses an APP_URL
 // THE REVERT: drop the `isRpcFile` arm of `refuseCrossBuildImports`; neither build is made, the
 // shared file's import refused naming 23.38.
 test('a shared rpc file reaches a web rpc file in both builds — 23.39', async () => {
-    const seen = await native({ APP_URL: web.base })
+    const seen = await native({ ABIDE_URL: web.base })
     expect(seen.shared).toEqual([
         200,
         { here: 'macos', there: { name: 'c', ran: 'web', size: null } },

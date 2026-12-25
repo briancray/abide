@@ -132,7 +132,7 @@ test('a pulled snapshot is refused where none is answered, or it is the other bu
     ).rejects.toThrow('38.297')
 })
 
-// 38.300 — WHERE THE BUILDS ANSWER ALIKE, EITHER BUILD'S DATA IS THIS ONE'S: the web build `APP_URL`
+// 38.300 — WHERE THE BUILDS ANSWER ALIKE, EITHER BUILD'S DATA IS THIS ONE'S: the web build `ABIDE_URL`
 // serves is what Pull from Production and `abide data pull --from` read into the Mac build. THE
 // REVERT: refuse another build's snapshot whatever `split` says; both pulls below throw 38.300.
 test('an app whose builds answer alike pulls the other build’s snapshot, from the command and the Develop menu — 38.300, 38.301', async () => {

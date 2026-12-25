@@ -115,7 +115,7 @@ let documentDebugRead: string | undefined
 function environment(name: string): string | undefined {
     if (typeof process !== 'undefined') return process.env[name]
     // 28.4 — the app's name, as the server wrote it into the document.
-    if (name === 'APP_NAME') {
+    if (name === 'ABIDE_APP_NAME') {
         const app = documentMeta(APP_META)
         return app === '' ? undefined : app
     }
@@ -320,7 +320,7 @@ export const APP_NAME: { derived: () => string | undefined } = {
 
 /** The name every `log.named` hangs off: the environment's, or the one the app derived (28.4). */
 export function appName(): string {
-    return environment('APP_NAME') ?? APP_NAME.derived() ?? UNNAMED
+    return environment('ABIDE_APP_NAME') ?? APP_NAME.derived() ?? UNNAMED
 }
 
 /**
@@ -364,7 +364,7 @@ export function exportSpan(
 /**
  * The app's logger, under the app's name.
  *
- * THE DEFAULT NAMESPACE IS READ PER LINE, like the format: `APP_NAME` set by a host after this
+ * THE DEFAULT NAMESPACE IS READ PER LINE, like the format: `ABIDE_APP_NAME` set by a host after this
  * module loaded still names the line.
  */
 export const log: Logger = loggerOver(appName)

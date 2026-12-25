@@ -871,19 +871,19 @@ test('abide dev --macos --headless serves the native build and opens no window �
 // web build's, which has no native page, and the native build's above it, which has. 38.276 — each
 // build as an app of its own, whose data is neither the installed app's nor the other build's.
 // THE REVERT: serve `builds.slice(0, 1)` in `dev`; one address is printed. Drop `ABIDE_DEV` from the
-// worker's environment in `serveDev`; the native build's `APP_DATA_DIR` is the installed app's.
-// Give the web build no suffix in `ownName`; its `APP_DATA_DIR` is the installed app's.
+// worker's environment in `serveDev`; the native build's `ABIDE_DATA_DIR` is the installed app's.
+// Give the web build no suffix in `ownName`; its `ABIDE_DATA_DIR` is the installed app's.
 test('abide dev serves each build on its own port, each as an app of its own — 38.275, 38.276', async () => {
     const both = temporaryModule({
         'package.json': JSON.stringify({ name: 'devboth', type: 'module' }),
         'src/index.abide': '<p>shared</p>\n',
         'src/macos/only.abide': '<p>native only</p>\n',
         'src/macos/dataDir.rpc.ts':
-            "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().APP_DATA_DIR as string)\n",
+            "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().ABIDE_DATA_DIR as string)\n",
         'src/linux/linuxDataDir.rpc.ts':
-            "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().APP_DATA_DIR as string)\n",
+            "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().ABIDE_DATA_DIR as string)\n",
         'src/web/webDataDir.rpc.ts':
-            "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().APP_DATA_DIR as string)\n",
+            "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().ABIDE_DATA_DIR as string)\n",
     })
     const { dev, origins } = await bothBuilds(`${both}/src`, {}, 3)
     try {
@@ -959,15 +959,15 @@ test('a test makes dev() true by setting ABIDE_DEV=1 — 38.327', () => {
 // 38.335 — SETTING `ABIDE_DEV` IN A TEST MOVES `dev()` AND NOT THE DATA FOLDER: a database the test
 // opened before stays the one every thread it starts after is handed. THE REVERT: have `devBuild` in
 // `config.ts` read `isDev()` at the call; the folder becomes the ` Web Dev` app's once it is set.
-test('setting ABIDE_DEV after start leaves APP_DATA_DIR where it was — 38.335', () => {
+test('setting ABIDE_DEV after start leaves ABIDE_DATA_DIR where it was — 38.335', () => {
     const standing = process.env.ABIDE_DEV
     try {
         delete process.env.ABIDE_DEV
         invalidateConfig()
-        const before = config.get().APP_DATA_DIR
+        const before = config.get().ABIDE_DATA_DIR
         process.env.ABIDE_DEV = '1'
         invalidateConfig()
-        expect({ dev: dev(), folder: config.get().APP_DATA_DIR }).toEqual({
+        expect({ dev: dev(), folder: config.get().ABIDE_DATA_DIR }).toEqual({
             dev: true,
             folder: before,
         })
@@ -980,20 +980,20 @@ test('setting ABIDE_DEV after start leaves APP_DATA_DIR where it was — 38.335'
 
 // 16.140 — UNDER `abide dev` SERVING BOTH BUILDS, the Mac build's stand-in of a web rpc file reaches
 // the web build that same command serves, from its server code and from a page's call relayed, even
-// where `APP_URL` names the deployed app — which the Mac build still reads as configured.
+// where `ABIDE_URL` names the deployed app — which the Mac build still reads as configured.
 // THE REVERT: drop `ABIDE_DEV_WEB_URL` from the worker's environment in `serveDev`; both calls are
-// refused 503 naming 16.139, `APP_URL` being off this machine.
-test('abide dev relays the Mac build to the web build it serves, not APP_URL — 16.140', async () => {
+// refused 503 naming 16.139, `ABIDE_URL` being off this machine.
+test('abide dev relays the Mac build to the web build it serves, not ABIDE_URL — 16.140', async () => {
     const both = temporaryModule({
         'package.json': JSON.stringify({ name: 'devrelay', type: 'module' }),
         'src/index.abide': '<p>shared</p>\n',
         'src/web/whereRan.rpc.ts':
             "import { build } from '@abide/abide'\nimport { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(() => build())\n",
         'src/macos/relayed.rpc.ts':
-            "import { config, rpc } from '@abide/abide/server'\nimport whereRan from '../web/whereRan.rpc.ts'\n\nexport default rpc.POST(async () => ({ ran: await whereRan({}), appUrl: config.get().APP_URL }))\n",
+            "import { config, rpc } from '@abide/abide/server'\nimport whereRan from '../web/whereRan.rpc.ts'\n\nexport default rpc.POST(async () => ({ ran: await whereRan({}), appUrl: config.get().ABIDE_URL }))\n",
     })
     const { dev, origins } = await bothBuilds(`${both}/src`, {
-        APP_URL: 'https://web.invalid',
+        ABIDE_URL: 'https://web.invalid',
     })
     try {
         const native = origins[1]?.split(' ')[2]

@@ -14,7 +14,7 @@ let written: string[] = []
 const restore: (() => void)[] = []
 const saved = {
     DEBUG: process.env.DEBUG,
-    APP_NAME: process.env.APP_NAME,
+    ABIDE_APP_NAME: process.env.ABIDE_APP_NAME,
     FORMAT: process.env.ABIDE_LOG_FORMAT,
 }
 
@@ -28,7 +28,7 @@ beforeEach(() => {
         )
         restore.push(() => spy.mockRestore())
     }
-    process.env.APP_NAME = 'ledger'
+    process.env.ABIDE_APP_NAME = 'ledger'
     process.env.ABIDE_LOG_FORMAT = 'json'
     delete process.env.DEBUG
 })
@@ -37,7 +37,7 @@ afterEach(() => {
     for (const undo of restore.splice(0)) undo()
     for (const [name, value] of [
         ['DEBUG', saved.DEBUG],
-        ['APP_NAME', saved.APP_NAME],
+        ['ABIDE_APP_NAME', saved.ABIDE_APP_NAME],
         ['ABIDE_LOG_FORMAT', saved.FORMAT],
     ] as const)
         if (value === undefined) delete process.env[name]
@@ -94,7 +94,7 @@ test('log.named prefixes the app name, and again appends — 28.4, 28.5', () => 
 // `books:db` is due.
 test('a logger named before the app name changes writes under the new name — 28.12', () => {
     const early = log.named('db')
-    process.env.APP_NAME = 'books'
+    process.env.ABIDE_APP_NAME = 'books'
     early.warning('late')
     expect(JSON.parse(written.at(-1) as string).namespace).toBe('books:db')
 })
@@ -172,7 +172,7 @@ test('a browser reads the document DEBUG at most once — 28.10', () => {
 
 // 28.4 IN A BROWSER — `log.named` prefixes the app's name there too, read off the `<meta>` the server
 // writes beside `DEBUG`: a logger was `dogfood:billing` on the server and `app:billing` in the browser,
-// so one `DEBUG` could never open both. THE REVERT: drop the `APP_NAME` arm from `environment`; the
+// so one `DEBUG` could never open both. THE REVERT: drop the `ABIDE_APP_NAME` arm from `environment`; the
 // browser's line is under `app:billing`.
 test("a browser's log.named prefixes the app name the document carries — 28.4", () => {
     const meta = document.createElement('meta')

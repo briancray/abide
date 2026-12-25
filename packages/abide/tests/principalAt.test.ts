@@ -32,7 +32,7 @@ const bearers: (string | null)[] = []
 
 beforeAll(async () => {
     process.env.ABIDE_PRINCIPAL_SECRET = SECRET
-    process.env.APP_LOGIN_URL = '/login'
+    process.env.ABIDE_LOGIN_URL = '/login'
     web = await inMemoryApp({})
     // THE MAC BUILD reads `principal.at`; the app above only answers as the web build (42.24).
     mac = await inMemoryApp({}, [], 'macos')
@@ -61,7 +61,7 @@ afterAll(async () => {
     LOGIN_BROWSER.open = realOpen
     restore()
     delete process.env.ABIDE_BUILD
-    delete process.env.APP_LOGIN_URL
+    delete process.env.ABIDE_LOGIN_URL
     await web.stop()
     await mac.stop()
 })
@@ -232,17 +232,17 @@ test('principal.at is refused in the web build — 26.34', async () => {
 })
 
 // 26.33 — WITH NO URL IT IS THE WEB BUILD A STAND-IN REACHES, refused as one is: under `bun test`, an
-// `APP_URL` off this machine is never read (16.139). THE REVERT: read `APP_URL` as given for no URL
+// `ABIDE_URL` off this machine is never read (16.139). THE REVERT: read `ABIDE_URL` as given for no URL
 // in `appOf`; the deployed web build is asked, and the error names no clause.
 test('principal.at with no URL reaches the web build as a stand-in does, on this machine under a test — 26.33', async () => {
-    process.env.APP_URL = 'https://web.invalid'
+    process.env.ABIDE_URL = 'https://web.invalid'
     config.invalidate()
     try {
         const { error } = await principal.at().resolved
         expect(error?.status).toBe(503)
         expect(error?.detail).toContain('RULEBOOK 16.139')
     } finally {
-        delete process.env.APP_URL
+        delete process.env.ABIDE_URL
         config.invalidate()
     }
 })

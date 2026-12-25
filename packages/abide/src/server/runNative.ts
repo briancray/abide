@@ -120,7 +120,7 @@ async function launch(
         () => undefined,
         (thrown: unknown) => ({ thrown }),
     )
-    // 38.186 — once `onConfig` is filed, so the log's folder is `APP_DATA_DIR`'s as `native.json`'s
+    // 38.186 — once `onConfig` is filed, so the log's folder is `ABIDE_DATA_DIR`'s as `native.json`'s
     // is, and before what failed to enter is thrown, so the file holds it.
     const dataDirectory = launcherDataDirectory()
     keepLogFile(
@@ -269,14 +269,14 @@ async function launch(
     const version = origin.package.version ?? UNVERSIONED
     // 38.142 — an app outside a `.app` has nothing to replace, and checks for nothing.
     const bundled = appOf(process.execPath)
-    // 38.292 — `onLauncher`'s `update`, else the releases `APP_URL` keeps (38.290).
+    // 38.292 — `onLauncher`'s `update`, else the releases `ABIDE_URL` keeps (38.290).
     const appUrl = publicUrl()
     const update = updateAddress(options.update, appUrl)
     const appUrlsFeed =
         appUrl !== undefined &&
         update !== undefined &&
         update.startsWith(`${appUrl}/`)
-    // 38.330 — what `APP_URL` offers, read as the app launches and before each read of its feed;
+    // 38.330 — what `ABIDE_URL` offers, read as the app launches and before each read of its feed;
     // reads asked at once share one, and the window hears the first and then only a change.
     let appUrlOffers: Offered | undefined
     let reading: Promise<Offered> | undefined
@@ -338,7 +338,7 @@ async function launch(
             await session.forget()
             return tellShown()
         },
-        // 38.294 — logged in to `APP_URL` in the browser, as `login` does.
+        // 38.294 — logged in to `ABIDE_URL` in the browser, as `login` does.
         login: () => loggedIn(appUrl),
         installCommandLine: () =>
             commandLine(
@@ -409,7 +409,7 @@ async function launch(
  * `principal.at`'s login, so what it holds is read again.
  */
 async function loggedIn(app: string | undefined): Promise<string> {
-    if (app === undefined) return 'This app names no APP_URL to log in to.'
+    if (app === undefined) return 'This app names no ABIDE_URL to log in to.'
     try {
         await principal.at().login()
         return `Logged in to ${new URL(app).host}.`

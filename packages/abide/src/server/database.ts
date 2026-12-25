@@ -69,7 +69,7 @@ const SCRATCH = /^abide-test-(\d+)-/
  * The opener of the app's SQLite database `file`: the first call opens and migrates it, and every
  * call after hands back the same `bun:sqlite` `Database`, until `close` or the app's stop closes it.
  *
- * `file` is a name (`'todos'` is `todos.sqlite` in `APP_DATA_DIR`), a path holding a `/` or a `.`
+ * `file` is a name (`'todos'` is `todos.sqlite` in `ABIDE_DATA_DIR`), a path holding a `/` or a `.`
  * (relative to the working directory), or `':memory:'` — or a function returning one, called as the
  * file opens so it can read `config.get()`.
  *
@@ -308,14 +308,14 @@ function quoted(identifier: string): string {
 }
 
 /**
- * 47.2, 47.3 — a name's file under `APP_DATA_DIR`, a path from the working directory, or memory; and
+ * 47.2, 47.3 — a name's file under `ABIDE_DATA_DIR`, a path from the working directory, or memory; and
  * 47.4 — under `bun test`, that path inside the running test file's scratch directory.
  */
 function pathOf(file: string, scratch: boolean): string {
     if (file === IN_MEMORY) return file
     const named = PATH.test(file)
         ? resolve(file)
-        : `${String(config.peek()?.APP_DATA_DIR ?? derived().APP_DATA_DIR)}/${file}.sqlite`
+        : `${String(config.peek()?.ABIDE_DATA_DIR ?? derived().ABIDE_DATA_DIR)}/${file}.sqlite`
     const path = scratch ? `${scratchDirectory()}${named}` : named
     mkdirSync(dirname(path), { recursive: true })
     return path

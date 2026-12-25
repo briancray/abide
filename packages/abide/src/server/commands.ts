@@ -226,7 +226,7 @@ function commandsOf(host: Host): Row[] {
         ],
         [
             'login',
-            'log in to the app --url names, else APP_URL, in the browser — calls to it carry the login',
+            'log in to the app --url names, else ABIDE_URL, in the browser — calls to it carry the login',
             (given) => login(host, host.app(given), given),
             false,
         ],
@@ -295,7 +295,7 @@ function usage(host: Host, commands: Row[]): string {
         return `${text}
   --port      the listen port the app is served on
   --hostname  the interface it listens on — every one where none is named
-  --url       the running app the shell, call, watch, openapi, mcp and login talk to — APP_URL given none
+  --url       the running app the shell, call, watch, openapi, mcp and login talk to — ABIDE_URL given none
   --method    the method call sends, where the handler answers more than one
   --version   the version of this executable's app
 `
@@ -305,20 +305,20 @@ function usage(host: Host, commands: Row[]): string {
   --out        where build writes its executables — dist/ beside the app by default
   --port       the listen port for dev and the shell's app
   --hostname   the interface they listen on — every one where none is named
-  --url        the running app the shell, call, watch, openapi, mcp and login talk to — APP_URL given none
+  --url        the running app the shell, call, watch, openapi, mcp and login talk to — ABIDE_URL given none
   --target     the platforms build writes the executables for — linux-x64, darwin-arm64…,
                comma-separated for one executable each
   --required   marks the native app's update as one to install now
   --notes      a file whose text the native app's update carries, for the page to show
   --unsigned   writes the native .app unsigned, for a signer of your own, and no update
-  --publish    sends the native .app's update to the releases APP_URL keeps
+  --publish    sends the native .app's update to the releases ABIDE_URL keeps
   --macos      the Mac build: build's .app, the shell's, and dev's in the native window
   --linux      the Linux build: build's executable for linux, and dev's server here
   --web        the web build: build's executable
-  --visionos   the visionOS app: build's window on APP_URL, and dev's in the Simulator
-  --ios        the iOS app: build's window on APP_URL, and dev's in the Simulator
+  --visionos   the visionOS app: build's window on ABIDE_URL, and dev's in the Simulator
+  --ios        the iOS app: build's window on ABIDE_URL, and dev's in the Simulator
   --headless   the Mac build with no window on it — build's executable, dev's server
-  --from       the server data pull takes a snapshot of — APP_URL given none
+  --from       the server data pull takes a snapshot of — ABIDE_URL given none
   --method     the method call sends, where the handler answers more than one
   --version    the version of abide
 `
@@ -327,7 +327,7 @@ function usage(host: Host, commands: Row[]): string {
 
 /**
  * `argv` with a `--url` given no value — the last word, or one before another flag — written as
- * `--url=`, which the parser reads as the empty value 38.279 means `APP_URL` by.
+ * `--url=`, which the parser reads as the empty value 38.279 means `ABIDE_URL` by.
  */
 function withBareUrl(argv: string[]): string[] {
     const written: string[] = []
@@ -385,7 +385,7 @@ function parseFlags(argv: string[]) {
             notes: { type: 'string' },
             // 38.243 — `abide build --macos --unsigned`: the .app for a signer of the author's own.
             unsigned: { type: 'boolean' },
-            // 38.289 — `abide build --macos --publish`: the update sent to `APP_URL`.
+            // 38.289 — `abide build --macos --publish`: the update sent to `ABIDE_URL`.
             publish: { type: 'boolean' },
             // 38.258, 38.267, 38.270 — `abide dev --macos`, the Mac app's window on the Mac build;
             // `abide build --macos`, its .app.
@@ -418,7 +418,7 @@ function parseFlags(argv: string[]) {
  * here; or the exit code of a refusal.
  *
  * 38.277 — `--url`'s app, else the one `host.reach` remembers, else none. 38.279 — `--url` given no
- * value names `APP_URL`. 38.278 — an app whose builds answer differently is never talked to by the
+ * value names `ABIDE_URL`. 38.278 — an app whose builds answer differently is never talked to by the
  * other build's command line.
  */
 async function reached(
@@ -439,7 +439,7 @@ async function reached(
         url = await urlNamed(app, named)
         if (url === undefined) {
             console.error(
-                `${spoken(host, given)}: --url given no value names APP_URL, and none is set.`,
+                `${spoken(host, given)}: --url given no value names ABIDE_URL, and none is set.`,
             )
             return 1
         }
@@ -500,7 +500,7 @@ async function served(
     await booted.listen({
         port: port === undefined ? undefined : Number(port),
         hostname,
-        // 38.341 — https where `APP_TLS_CERT` and `APP_TLS_KEY` name the files.
+        // 38.341 — https where `ABIDE_TLS_CERT` and `ABIDE_TLS_KEY` name the files.
         tls: tlsFiles(),
     })
     stopOnSignalOrFault(booted)
@@ -687,7 +687,7 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
     const target = from === undefined ? undefined : await urlNamed(app, from)
     if (from !== undefined && target === undefined) {
         console.error(
-            `${said} pull: --from given no value names APP_URL, and none is set.`,
+            `${said} pull: --from given no value names ABIDE_URL, and none is set.`,
         )
         return 1
     }
@@ -717,7 +717,7 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
 }
 
 /**
- * The app a `--url` or `--from` names, with no trailing slash: its value, or `APP_URL` as the app
+ * The app a `--url` or `--from` names, with no trailing slash: its value, or `ABIDE_URL` as the app
  * configures it where given none (38.279) — `undefined` where that is unset.
  */
 async function urlNamed(
@@ -731,7 +731,7 @@ async function urlNamed(
 }
 
 /**
- * 38.288 — logs in to the app `--url` names, or else `APP_URL`, in the browser, and keeps the seal
+ * 38.288 — logs in to the app `--url` names, or else `ABIDE_URL`, in the browser, and keeps the seal
  * it hands back (38.287); returns the exit code.
  */
 async function login(
@@ -742,7 +742,7 @@ async function login(
     const url = await urlNamed(app, given.values.url ?? '')
     if (url === undefined) {
         console.error(
-            `${host.name} login: name the app with --url, or set APP_URL.`,
+            `${host.name} login: name the app with --url, or set ABIDE_URL.`,
         )
         return 1
     }

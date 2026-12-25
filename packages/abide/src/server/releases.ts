@@ -1,7 +1,7 @@
 // 38.289-38.293 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: `abide build --macos --publish` sends a
-// build here, and the server keeps it under `APP_DATA_DIR` and answers the feed and the zip the native
+// build here, and the server keeps it under `ABIDE_DATA_DIR` and answers the feed and the zip the native
 // app updates from (38.142), and the script that installs it. WHO MAY SEND is an `onRelease` the app
-// files, closed where it files none (38.321), and WHAT IS KEPT is a feed the key `APP_RELEASE_KEY` names
+// files, closed where it files none (38.321), and WHAT IS KEPT is a feed the key `ABIDE_UPDATE_PUBLIC_KEY` names
 // signed (38.322) — the key the native app checks the same feed against (38.143), so a host that can
 // write here still cannot hand an installed copy a build `abide build` did not sign. WHO MAY READ OR
 // INSTALL is an `onInstall` the app files, open where it files none (38.331): a `curl … | sh` and an
@@ -30,9 +30,9 @@ import { writeWhole } from './writeWhole.ts'
 /** A file name the feed may give its zip: one segment, no leading dot. */
 const ZIP_FILE = /^[\w][\w.-]*\.zip$/
 
-/** Where the releases are kept: `releases` under `APP_DATA_DIR`. */
+/** Where the releases are kept: `releases` under `ABIDE_DATA_DIR`. */
 function releasesDirectory(): string {
-    return `${config.get().APP_DATA_DIR}/releases`
+    return `${config.get().ABIDE_DATA_DIR}/releases`
 }
 
 type KeptFeed = { version: string; file: string }
@@ -71,7 +71,7 @@ let keeping: Promise<void> = Promise.resolve()
 /**
  * 38.290 — keeps the build `abide build --publish` sent: `feed`, the feed it wrote, and `zip`, the
  * zipped `.app` it names — from a caller an `onRelease` lets send one (38.321), signed by the key
- * `APP_RELEASE_KEY` names (38.322).
+ * `ABIDE_UPDATE_PUBLIC_KEY` names (38.322).
  */
 const keepHandler = rpc.POST(
     async ({ feed, zip }: { feed: string; zip: Blob }) => {
@@ -95,7 +95,7 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
     if (key === undefined)
         return refuse(
             503,
-            'APP_RELEASE_KEY names no key to check a release against. RULEBOOK 38.322.',
+            'ABIDE_UPDATE_PUBLIC_KEY names no key to check a release against. RULEBOOK 38.322.',
         )
     let given: unknown
     try {
@@ -104,7 +104,7 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
         return refuse(400, 'feed is not the feed abide build wrote')
     }
     const verified = await Promise.try(() => verifiedFeed(given, key)).catch(
-        () => 'APP_RELEASE_KEY is not a key abide build printed',
+        () => 'ABIDE_UPDATE_PUBLIC_KEY is not a key abide build printed',
     )
     if (typeof verified === 'string')
         return refuse(403, `${verified}. RULEBOOK 38.322.`)

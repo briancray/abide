@@ -55,7 +55,7 @@ export async function runCompiled(
     })
     const load = () => builtSources(parts)
     // 38.277 — THE NATIVE APP IS ENTERED ONCE, before what its window remembers is read: that is under
-    // `APP_DATA_DIR` as its `onConfig` sets it. A boot after boots in what this entered.
+    // `ABIDE_DATA_DIR` as its `onConfig` sets it. A boot after boots in what this entered.
     let entered: Promise<void> | undefined
     const enter = (): Promise<void> => (entered ??= enterApp(origin))
     // 38.49 — THE APP IT HOLDS, whatever the flags say.

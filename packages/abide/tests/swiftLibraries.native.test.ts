@@ -1,5 +1,5 @@
 // 38.232-38.238 — THE NATIVE APP'S OWN CODE: a Swift package built into the `.app`'s `Frameworks`,
-// signed inside out, and called over `bun:ffi` from a handler through `APP_LIBRARY_DIR`; and the same
+// signed inside out, and called over `bun:ffi` from a handler through `ABIDE_LIBRARY_DIR`; and the same
 // directory under `abide dev`, rebuilt only when what it is built from moves. One app for every
 // test, so the Swift package is built from nothing once and incrementally after.
 
@@ -34,7 +34,7 @@ const APP = temporaryModule({
 import { config, rpc } from '@abide/abide/server'
 
 export default rpc((args: { n: number }) => {
-    const library = dlopen(\`\${config.get().APP_LIBRARY_DIR}/libGreeter.dylib\`, {
+    const library = dlopen(\`\${config.get().ABIDE_LIBRARY_DIR}/libGreeter.dylib\`, {
         greeter_answer: { args: [FFIType.i32], returns: FFIType.i32 },
     })
     return library.symbols.greeter_answer(args.n)
@@ -481,7 +481,7 @@ import { doubled } from '../lib/Sources/Greeter/Receipts.swift'
 )
 
 // 38.232, 38.233, 38.234, 38.236 — THE `.app` CALLS ITS OWN SWIFT: the library is in `Frameworks`,
-// signed before the bundle, and the handler the executable serves finds it by `APP_LIBRARY_DIR`
+// signed before the bundle, and the handler the executable serves finds it by `ABIDE_LIBRARY_DIR`
 // under the hardened runtime; the authored resource is carried as written. THE REVERT: drop the
 // `nestedCode` loop; `codesign` refuses the bundle around the unsigned `libPlain.dylib`, exit 1. THE
 // REVERT: drop `BUNDLE_LIBRARIES` from `derived`; the path reads `undefined/libGreeter.dylib`. And
@@ -501,7 +501,7 @@ import { doubled } from '../lib/Sources/Greeter/Receipts.swift'
 // 38.257 — THE REVERT: drop `globalActors`' conformance loop; the bridge calls `record` from a
 // synchronous closure, which Swift refuses, and the whole build fails, exit 1.
 test.skipIf(!SWIFT)(
-    'abide build builds the Swift package into Frameworks, signs it, and the app calls it by APP_LIBRARY_DIR and by import — 38.232, 38.233, 38.234, 38.236, 38.245, 38.246, 38.247, 38.248, 38.252, 38.253, 38.254, 38.256, 38.257',
+    'abide build builds the Swift package into Frameworks, signs it, and the app calls it by ABIDE_LIBRARY_DIR and by import — 38.232, 38.233, 38.234, 38.236, 38.245, 38.246, 38.247, 38.248, 38.252, 38.253, 38.254, 38.256, 38.257',
     async () => {
         const out = `${await workspace()}/macos/swift-app.app`
         const built = await nativeBuild(APP, out)
@@ -535,7 +535,7 @@ test.skipIf(!SWIFT)(
                 String(port),
             ],
             {
-                env: { ...process.env, APP_LIBRARY_DIR: undefined },
+                env: { ...process.env, ABIDE_LIBRARY_DIR: undefined },
                 stdout: 'ignore',
                 stderr: 'ignore',
             },
@@ -646,7 +646,7 @@ test.skipIf(process.platform !== 'darwin')(
 // reads that as a change. THE REVERT: stamp every file under `src/macos/lib`; a module of the Mac
 // build saved there rebuilds the package.
 test.skipIf(!SWIFT)(
-    'abide dev keeps APP_LIBRARY_DIR built, rebuilding only when src/macos/lib moves — 38.237, 38.238',
+    'abide dev keeps ABIDE_LIBRARY_DIR built, rebuilding only when src/macos/lib moves — 38.237, 38.238',
     async () => {
         const libraries = new DevLibraries(`${APP}/src`)
         await libraries.rebuild()
@@ -700,7 +700,7 @@ test.skipIf(!SWIFT)(
                 '0',
             ],
             {
-                env: { ...process.env, APP_LIBRARY_DIR: undefined },
+                env: { ...process.env, ABIDE_LIBRARY_DIR: undefined },
                 stdout: 'pipe',
                 stderr: 'pipe',
             },
