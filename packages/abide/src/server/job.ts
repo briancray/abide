@@ -5,6 +5,7 @@
 // `memo` — a `memo`'s `ttl` refreshes only what something follows (6.1).
 
 import { isFailed } from '#shared/Failed.ts'
+import { JoinedWork } from '#shared/JoinedWork.ts'
 import { live } from '#shared/live.ts'
 import { log } from '#shared/log.ts'
 import { messageOf } from '#shared/messageOf.ts'
@@ -44,15 +45,10 @@ export type JobStatus = {
 type Ran = { status: JobStatus; failure: unknown }
 
 /**
- * 54.44 — the run in flight, and who holds it: the calls joined to it whose signal has not aborted,
- * and whether a look or a call given no signal joined it, which no signal can end.
+ * 54.44 — the run in flight, and the calls joined to it: held by a look or a call given no signal,
+ * which no signal can end.
  */
-type InFlight = {
-    ran: Promise<Ran>
-    cancel: AbortController
-    callers: number
-    held: boolean
-}
+type InFlight = { ran: Promise<Ran>; waiting: JoinedWork }
 
 /** 54.11 — a job's status beside the ways to run it ahead of its schedule and to end it. */
 export type Job<Input = undefined> = {
@@ -282,13 +278,10 @@ export function job<Input = undefined>(
         if (running === undefined) {
             if (stopping.signal.aborted)
                 return Promise.resolve({ status: current, failure: undefined })
-            const cancel = new AbortController()
-            const started = runOnce(input, cancel.signal)
+            const waiting = new JoinedWork()
             const inFlight: InFlight = {
-                ran: started,
-                cancel,
-                callers: 0,
-                held: false,
+                ran: runOnce(input, waiting.controller.signal),
+                waiting,
             }
             running = inFlight
             // However it ends: a run whose end throws (an `every` that does) left filed is the rejected
@@ -296,38 +289,15 @@ export function job<Input = undefined>(
             const cleared = (): void => {
                 if (running === inFlight) running = undefined
             }
-            started.then(cleared, cleared)
+            inFlight.ran.then(cleared, cleared)
         }
         const joined = running
         if (told === undefined) {
-            joined.held = true
+            joined.waiting.held = true
             return joined.ran
         }
-        return follow(joined, told)
+        return joined.waiting.wait(joined.ran, told)
     }
-    // 54.44, 54.45 — AS A PIPE'S JOINED ITEM IS FOLLOWED (57.13, 57.24): a call whose signal aborts
-    // leaves with its reason, and the run is aborted once the last call holding it has left.
-    const follow = (joined: InFlight, told: AbortSignal): Promise<Ran> =>
-        new Promise<Ran>((answered, refused) => {
-            joined.callers += 1
-            const leave = (): void => {
-                joined.callers -= 1
-                refused(told.reason)
-                if (joined.callers === 0 && !joined.held)
-                    joined.cancel.abort(told.reason)
-            }
-            told.addEventListener('abort', leave, { once: true })
-            joined.ran.then(
-                (ended) => {
-                    told.removeEventListener('abort', leave)
-                    answered(ended)
-                },
-                (thrown: unknown) => {
-                    told.removeEventListener('abort', leave)
-                    refused(thrown)
-                },
-            )
-        })
     // 54.36 — `Job.run` rejects with what the run threw or refused, as a handler's call does (16.3);
     // the status still records it, and a look's run, which nobody awaits, is logged alone (54.16).
     // A run asked for and not awaited — `void digest.run()` — is not reported twice: its failure is

@@ -21,6 +21,8 @@ import { flushSync, reactive } from '#shared'
 import { COOKIES, Cookies } from '#shared/cookies.ts'
 import { STORE_PACKAGE } from '#shared/storedValue.ts'
 
+import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
+
 // A SCOPED PACKAGE NAME, so every key below carries the prefix 8.29 adds and the cookie name has to
 // encode the `@` and `/` a token refuses — and an `APP_NAME` that is not it, as an app showing a
 // name of its own has, which 8.44 moves the keys of.
@@ -499,4 +501,44 @@ function recordingRedis() {
         },
     }
     return recorder
+}
+
+// 8.45 — A VALUE ANOTHER WRITER KEEPS IS HEARD, through another connection or another store of this one,
+// and a store's own write is not. THE REVERT: hand `watch` the log's alone, and `heard: 0, 0`.
+test('store.database hears another writer’s value, and not its own — 8.45', async () => {
+    const path = `${Bun.env.TMPDIR ?? '/tmp'}/abide-store-watch-${crypto.randomUUID()}.db`
+    const reading = new Database(path)
+    const writing = new Database(path)
+    try {
+        const here = store.database<number>(reading, 'count')
+        let heard = 0
+        const unheard = here.watch?.(() => {
+            heard += 1
+        })
+        here.set(1, KEPT_FOREVER)
+        await Bun.sleep(200)
+        const own = heard
+        store.database<number>(writing, 'count').set(2, KEPT_FOREVER)
+        await until(() => heard === 1)
+        expect(here.get()).toBe(2)
+        store.database<number>(reading, 'count').set(3, KEPT_FOREVER)
+        await until(() => heard === 2)
+        unheard?.()
+        store.database<number>(writing, 'count').set(4, KEPT_FOREVER)
+        await Bun.sleep(200)
+        expect(`own: ${own}, all: ${heard}`).toBe('own: 0, all: 2')
+    } finally {
+        reading.close()
+        writing.close()
+        await Bun.file(path).delete()
+    }
+})
+
+/** Waits for `holds`, or fails at the hang deadline. */
+async function until(holds: () => boolean): Promise<void> {
+    const givenUp = Date.now() + HANG_MILLISECONDS
+    while (!holds()) {
+        if (Date.now() > givenUp) throw new Error('never held')
+        await Bun.sleep(10)
+    }
 }

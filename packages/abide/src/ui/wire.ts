@@ -48,6 +48,7 @@ import { rpcRequest } from '#shared/rpcRequest.ts'
 import { startedEarly, takeLandedCall } from '#shared/takeEarlyCall.ts'
 
 import { enqueue, undelivered } from './outboxQueue.ts'
+import { RetryTimer } from './RetryTimer.ts'
 import { continueOverMux, followRpc, streamOverMux } from './socketWire.ts'
 
 /** The browser's `Rpc` for a handler: the server's declaration over a body that fetches. */
@@ -109,7 +110,7 @@ export function wire(
         const request = requestOf(args, queuedId)
         // A reload no call started — a refresh, or the one `whenOnline` asks — that gets no answer
         // waits before asking again, where asking at once would get none on every tick.
-        const retryIn = offline === undefined ? UNANSWERED_RETRY_MS : 0
+        const reloading = offline === undefined
         if (method === 'GET') {
             if (offline === undefined) offline = standIns.get(request.key)
             else standIns.set(request.key, offline)
@@ -132,7 +133,7 @@ export function wire(
         const stoodIn = (failed: Answer): unknown => {
             const value = (offline as (args: unknown) => unknown)(args)
             if (queued === undefined) {
-                whenOnline(args, request.key, retryIn)
+                whenOnline(args, request.key, reloading, failed.retryAt)
                 return standIn(value)
             }
             return enqueue(queued, standing as { value: unknown }, value).then(
@@ -144,6 +145,7 @@ export function wire(
             return Promise.resolve(stoodIn(noAnswer()))
         const settle = (answer: Answer): unknown => {
             if (answer.ok) answeredOnce.add(request.key)
+            if (answer.ok && !answer.kept) retries.delete(request.key)
             if (
                 offline !== undefined &&
                 unanswered(answer) &&
@@ -154,7 +156,7 @@ export function wire(
             // 16.85 — A COPY THE WORKER KEPT IS NOT THE SERVER'S ANSWER: held as written here, and
             // asked of the network once there is one.
             if (answer.kept) {
-                whenOnline(args, request.key, 0)
+                whenOnline(args, request.key, false, undefined)
                 return standIn(answered(answer, request))
             }
             return answered(answer, request)
@@ -163,18 +165,32 @@ export function wire(
         return answer instanceof Promise ? answer.then(settle) : settle(answer)
     }
     // 16.81, 16.85 — A COPY HOLDING A STAND-IN ASKS THE NETWORK AGAIN once there is one: now, past the
-    // landing (or `delay` past it), where the browser says it is online, and when it says so otherwise.
+    // landing, where the browser says it is online, and when it says so otherwise — and backing off as
+    // every retry does (`retryWait`) where the load that got no answer was itself a reload, or the key
+    // was asked again already: a worker's copy answering for a server that is down asked on every tick.
     // One reload armed a key, however many loads went unanswered before it fires.
     const armed = new Set<string>()
-    const whenOnline = (args: unknown, key: string, delay: number): void => {
+    const retries = new Map<string, RetryTimer>()
+    const whenOnline = (
+        args: unknown,
+        key: string,
+        reloading: boolean,
+        notBefore: number | undefined,
+    ): void => {
         if (method !== 'GET' || armed.has(key)) return
         armed.add(key)
         const again = (): void => {
             armed.delete(key)
             entryOf(args).refresh()
         }
-        if (navigator.onLine) setTimeout(again, delay)
-        else addEventListener('online', again, { once: true })
+        const asked = retries.get(key)
+        const retry =
+            asked ??
+            new RetryTimer(UNANSWERED_FLOOR_MS, UNANSWERED_CEILING_MS, again)
+        retries.set(key, retry)
+        if (!navigator.onLine) addEventListener('online', again, { once: true })
+        else if (reloading || asked !== undefined) retry.later(notBefore)
+        else setTimeout(again)
     }
     // 16.32 — A STREAMING HANDLER'S COPY IS A STREAM OF ITS OWN, whose chunks land as the answer's
     // lines arrive: collected into one value, a page reading it showed nothing until the handler's
@@ -395,8 +411,9 @@ function continuationOf(chunk: unknown): string | undefined {
         : undefined
 }
 
-/** How long a reload that got no answer waits to ask again where the browser says it is online. */
-const UNANSWERED_RETRY_MS = 5_000
+/** The least and the most a reload that got no answer waits to ask again where the browser says it is online. */
+const UNANSWERED_FLOOR_MS = 5_000
+const UNANSWERED_CEILING_MS = 60_000
 
 /**
  * The build's copy options as a value takes them, `deepEqual` resolved to its function.

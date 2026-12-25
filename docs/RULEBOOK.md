@@ -617,6 +617,10 @@ before they read under the key 8.29 names, move there what is kept under the app
 followed by their key — the value, and the log 58.9 keeps beside it — where nothing is kept under
 that key, per 8.43.
 
+8.45 `store.database`'s `watch` MUST call what it is handed once a value written or cleared under its key,
+by another connection or by another `Store` of the same `Database`, differs from the one it last read
+or wrote, looked for as 58.18 says, and MUST NOT call it for its own `set`.
+
 # 9. Streams and wired values
 
 9.1 A streaming producer's `Stored` MUST be the chunks accumulated so far, materialized on the
@@ -1640,6 +1644,11 @@ configured everywhere else in that other build.
 16.141 A call `handler.at` (16.134) or a stand-in 16.137 names makes that reaches no server, and
 whose `signal` has not aborted, MUST refuse with `HttpError` at 503 whose message names the URL
 called and the reason the platform gave for not reaching it.
+
+16.142 A `GET`'s copy that 16.81 or 16.85 settles while `online` is true MUST be loaded again at once
+the first time, and after a wait that doubles from 5 seconds, 60 at most, each time a reload settles
+so again, no sooner than a `Retry-After` its answer names (15.23), until an answer of the server's
+lands.
 
 # 17. Response helpers
 
@@ -8507,7 +8516,9 @@ MUST answer a request of any other method with a refusal named `ReadOnly`, at st
 54.7 `fetchAndHandle` MUST make one request per call, and MUST NOT make another whatever it is
 answered.
 
-54.8 An abort of the `signal` a caller passes `fetchAndHandle` MUST be thrown as its reason.
+54.8 An abort of the `signal` a caller passes `fetchAndHandle`, or of the signal `abortSignal` answers
+where it is called and none is passed, MUST be thrown as its reason. A `signal` of `null` MUST leave
+the request with none.
 
 54.9 `fetchAndHandle` MUST reject with a `FetchFailed` at status 502 where its request threw or was
 answered outside 2xx, carrying the status it was answered at, or null where none answered, and why,

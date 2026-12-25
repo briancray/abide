@@ -1,12 +1,13 @@
 // `fetch`, ASKED ONCE, ITS BODY READ AS ITS TYPE SAYS: 54.7-54.10, 54.23-54.27. Isomorphic, as
 // `fetch` is: on a server a call carries the server's credentials, in a browser the page's.
 // NO POLICY OF ITS OWN: an answer held for a while is a `memo` over the call (11.45), and the
-// retries, their spacing and a deadline are a `pipe`'s (57.9-57.12), which hands the call the signal
-// its attempt aborts with.
+// retries, their spacing and a deadline are a `pipe`'s (57.9-57.12), whose signal it ends on as it
+// ends on any owner's (54.8).
 
 import { isFailed, isFailedNamed } from './Failed.ts'
 import { type FetchFailed, fetchFailed } from './fetchFailed.ts'
 import { readBody, refusedBy } from './handle.ts'
+import { abortSignal } from './reactive/abortSignal.ts'
 import { runSchema, type Schema } from './Schema.ts'
 
 /** `fetch`'s own options, and the reading and the gate beside them. */
@@ -92,11 +93,14 @@ async function asked<T>(
     options: FetchOptions<T>,
 ): Promise<unknown> {
     const { as, schema: _schema, ...init } = options
+    // 54.8 — THE WORK THIS IS CALLED IN IS WHAT ENDS IT, as it ends a `pipe`'s item and a thread
+    // (57.13, 55.8): a replaced `memo` run left its request going. `null` is `fetch`'s own "none".
+    if (init.signal === undefined) init.signal = abortSignal()
     let response: Response
     try {
         response = await fetch(url, init)
     } catch (thrown) {
-        // 54.8 — a caller's abort is theirs, and is thrown as it is.
+        // 54.8 — an abort is thrown as it is.
         if (init.signal?.aborted) throw init.signal.reason
         const failure = fetchFailed({ status: null, reason: 'network' })
         // 54.27 — what `fetch` threw — a refused certificate, a name nothing resolves — for the

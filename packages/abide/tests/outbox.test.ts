@@ -132,6 +132,18 @@ test('a GET loaded offline three times is asked again once when the browser is o
     }
 })
 
+// 16.142 — A SERVER THAT STAYS DOWN IS ASKED LESS AND LESS, where the browser still says it is online.
+// Counted as sends in the 40 s after the first: at once, then 5, 10 and 20 s on. THE REVERT: time each
+// by the floor alone, and 9 sends where 5 are due.
+test('a GET whose server stays down is asked again on a doubling wait — 16.142', async () => {
+    jest.useFakeTimers()
+    const getNote = wire('GET', '/rpc/getNote') as Caller
+    network = false
+    reach(getNote, { id: '4' }, { offline: () => ({ from: 'device' }) })
+    await elapse(40_000)
+    expect(`sends: ${sent.length}`).toBe('sends: 5')
+})
+
 // 16.81 — A STAND-IN IS FOR A COPY HOLDING NOTHING: a refresh that gets no answer keeps what the copy
 // was answered. THE REVERT: drop the `first` test from the wire's `settle`; the refresh trades the
 // server's note for the default.

@@ -11,6 +11,7 @@
 
 import { type Failed, isFailed, refusedTransiently, retryAt } from './Failed.ts'
 import { isAsyncIterable } from './isAsyncIterable.ts'
+import { JoinedWork } from './JoinedWork.ts'
 import { live } from './live.ts'
 import { messageOf } from './messageOf.ts'
 import { abortSignal, appStopSignal, runUnder } from './reactive/abortSignal.ts'
@@ -171,25 +172,12 @@ type Walked = {
     refusal: Failed<string, unknown> | undefined
 }
 
-/** 57.22-57.24 — an item calls join by its key: its start, its walk, and how many calls wait on it. */
-class Joined {
+/** 57.22-57.24 — an item calls join by its key: its start, its walk, and who waits on it. */
+type Joined = {
     key: string
-    controller: AbortController
     started: Promise<void>
     walked: Promise<Walked>
-    callers: number
-    constructor(
-        key: string,
-        controller: AbortController,
-        started: Promise<void>,
-        walked: Promise<Walked>,
-    ) {
-        this.key = key
-        this.controller = controller
-        this.started = started
-        this.walked = walked
-        this.callers = 0
-    }
+    waiting: JoinedWork
 }
 
 /** One pull of a streaming step, as `runUnder` calls it. */
@@ -351,16 +339,19 @@ class Runner {
         const key = (this.key as (input: unknown) => string)(input)
         const found = this.keyed.get(key)
         if (found !== undefined) return found
-        const controller = new AbortController()
-        const ended = AbortSignal.any([this.stopping.signal, controller.signal])
+        const waiting = new JoinedWork()
+        const ended = AbortSignal.any([
+            this.stopping.signal,
+            waiting.controller.signal,
+        ])
         const lane = this.laneOf(input)
         const started = this.slot(lane, ended)
-        const joined = new Joined(
+        const joined: Joined = {
             key,
-            controller,
             started,
-            started.then(() => this.run(input, ended, lane)),
-        )
+            walked: started.then(() => this.run(input, ended, lane)),
+            waiting,
+        }
         this.keyed.set(key, joined)
         // Registered ahead of any caller's: the key is free again before a caller hears the answer.
         const forget = (): void => this.forget(joined)
@@ -377,31 +368,9 @@ class Runner {
      * where that aborts first — and the item ended once the last call waiting on it has left.
      */
     follow(joined: Joined, told: AbortSignal): Promise<Walked> {
-        return new Promise<Walked>((answered, refused) => {
-            joined.callers += 1
-            const leave = (): void => {
-                joined.callers -= 1
-                refused(told.reason)
-                if (joined.callers > 0) return
-                this.forget(joined)
-                joined.controller.abort(told.reason)
-            }
-            if (told.aborted) {
-                leave()
-                return
-            }
-            told.addEventListener('abort', leave, { once: true })
-            joined.walked.then(
-                (walked) => {
-                    told.removeEventListener('abort', leave)
-                    answered(walked)
-                },
-                (thrown: unknown) => {
-                    told.removeEventListener('abort', leave)
-                    refused(thrown)
-                },
-            )
-        })
+        return joined.waiting.wait(joined.walked, told, () =>
+            this.forget(joined),
+        )
     }
 
     /** An item holding its slot: its walk through every step, counted, and the slot handed on. */

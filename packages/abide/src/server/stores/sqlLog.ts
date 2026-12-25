@@ -19,7 +19,7 @@ import { unrefTimer } from '#shared/reactive/unrefTimer.ts'
 /** 58.18 — how often each watched log's last number is read. */
 const LOOK_EVERY = 50
 
-/** 58.18 — the look of each log watched in this process, and the one timer making them. */
+/** 8.45, 58.18 — the look of each log and each value watched in this process, and the one timer making them. */
 const WATCHED = new Set<() => void>()
 let timer: ReturnType<typeof setInterval> | undefined
 /** 58.18 — reads waiting past a watched log's last entry: while one is, the poll outlasts a stop. */
@@ -27,7 +27,8 @@ let held = 0
 
 const LOOK_LOG = namedLogger('abide:table')
 
-function resume(): void {
+/** Begins the poll, where anything is watched and the app is not stopping. */
+export function resumeLooks(): void {
     if (
         timer !== undefined ||
         WATCHED.size === 0 ||
@@ -51,6 +52,26 @@ function resume(): void {
             }
     }, LOOK_EVERY)
     unrefTimer(timer)
+}
+
+/** Has the poll make `look` until the function it answers is called. */
+export function lookedFor(look: () => void): () => void {
+    WATCHED.add(look)
+    return () => {
+        WATCHED.delete(look)
+    }
+}
+
+/** 58.22 — every listener is told, and the first throw is the look's once they are. */
+export function tellEach(listeners: ReadonlySet<() => void>): void {
+    const thrown: unknown[] = []
+    for (const listener of [...listeners])
+        try {
+            listener()
+        } catch (error) {
+            thrown.push(error)
+        }
+    if (thrown.length > 0) throw thrown[0]
 }
 
 /**
@@ -141,7 +162,7 @@ export function sqlLog(
                 seen = lastOf(db)
                 seenIn = db
             }
-            resume()
+            resumeLooks()
         }
         return db
     }
@@ -163,15 +184,7 @@ export function sqlLog(
         seen = now
         seenIn = db
         if (!moved) return
-        // 58.22 — every listener is told, and the first throw is the look's once they are.
-        const thrown: unknown[] = []
-        for (const listener of [...listeners])
-            try {
-                listener()
-            } catch (error) {
-                thrown.push(error)
-            }
-        if (thrown.length > 0) throw thrown[0]
+        tellEach(listeners)
     }
     return {
         append: (entry, entryKey, at) => {
@@ -279,7 +292,7 @@ export function sqlLog(
         hold: (wake) => {
             held += 1
             waits.add(wake)
-            resume()
+            resumeLooks()
             return () => {
                 held -= 1
                 waits.delete(wake)
@@ -289,7 +302,7 @@ export function sqlLog(
         resume: () => {
             if (listeners.size === 0) return
             if (seen === undefined) look()
-            resume()
+            resumeLooks()
         },
     }
 }
