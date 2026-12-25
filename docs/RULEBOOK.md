@@ -2456,9 +2456,9 @@ authenticate (26.45).
 that have not lapsed or ended are held.
 
 26.43 `POST /__abide/device/token` MUST answer, for the `deviceCode` it is sent, a `state` of
-`pending` until the login is approved or denied, and a `state` of `approved` and the `seal` it was
-approved with once it is approved, ending the login; it MUST be refused 403 once the login is denied,
-ending it, and 404 for a code naming no login, or one that lapsed or ended, each naming this clause.
+`pending` until the login is approved or denied; once it is, a `state` of `approved` and the `seal`
+it was approved with, or of `denied`, ending the login; and a `state` of `ended` for a code naming no
+login, or one that lapsed or ended.
 
 26.44 `GET /__abide/device/request` MUST answer, to a caller `principal` authenticates, the device
 login its `code` names: its `userCode`, the `name` it started for, the address `request.ip` read where

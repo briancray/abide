@@ -15,17 +15,15 @@
 
 import { hostname } from 'node:os' // Bun has no hostname api: the name a device login is approved under
 
-import {
-    DEVICE_CODE_ADDRESS,
-    DEVICE_TOKEN_ADDRESS,
-    HEALTH_ADDRESS,
-} from '#shared/ADDRESSES.ts'
+import { HEALTH_ADDRESS } from '#shared/ADDRESSES.ts'
+import { isFailed } from '#shared/Failed.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { namedLogger } from '#shared/log.ts'
 import { refuse } from '#shared/refuse.ts'
 import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
 import { shownName, webBuildUrl, webSeal } from './config.ts'
+import { pollDeviceLogin, startDeviceLogin } from './deviceLogin.ts'
 import { isLoopbackUrl } from './isLoopbackUrl.ts'
 import { opened } from './opened.ts'
 import { SEAL_HEADER } from './SEAL_HEADER.ts'
@@ -44,7 +42,7 @@ export const SEALS: {
     },
 }
 
-/** 38.288 — what a device login started answers, for a person to approve it. */
+/** 38.288 — what a device login started answers, for a person to approve it (26.30). */
 export type DeviceStarted = {
     userCode: string
     verificationUri: string
@@ -255,16 +253,16 @@ export const POLL_WAIT: { wait: (seconds: number) => Promise<void> } = {
 
 /**
  * 38.288 — logs in to the app at `app`: starts a device login on it (26.30), hands what it answered
- * to `open`, asks for the seal at each interval until the login is approved, denied or lapses (26.43),
- * and keeps the seal. Refuses an app a seal does not travel to (neither https nor on this machine),
- * and one whose health account, read through `fetcher`, says it offers no login.
+ * to `open`, asks for the seal at once and then at each interval until the login is approved, denied
+ * or lapses (26.43), and keeps the seal. Refuses an app a seal does not travel to (neither https nor on
+ * this machine), and one whose health account says it offers no login. Both calls are the app's own
+ * handlers through `handler.at` (16.134).
  *
  * THE ONE LOGIN: the `login` command's, the `login` role's (38.294) and `principal.at`'s (26.35).
  */
 export async function logIn(
     app: string,
     open: (started: DeviceStarted) => void | Promise<void> = LOGIN_BROWSER.open,
-    fetcher: typeof fetch = fetch,
 ): Promise<void> {
     const base = withoutTrailingSlash(app)
     refuseConfigured(base, 'log in to')
@@ -273,68 +271,33 @@ export async function logIn(
             400,
             `${base} is neither https nor on this machine, and a seal is kept and sent over nothing else. RULEBOOK 38.287, 38.288.`,
         )
-    if (!(await offeredBy(base, OFFERED_UNREAD, fetcher)).login)
+    if (!(await offeredBy(base, OFFERED_UNREAD)).login)
         throw refuse(
             404,
             `${base} names no login page (ABIDE_LOGIN_URL). RULEBOOK 38.288.`,
         )
-    const started = (await posted(fetcher, `${base}${DEVICE_CODE_ADDRESS}`, {
+    const started = await startDeviceLogin.at(base)({
         name: `${shownName()} on ${hostname()}`,
-    })) as DeviceStarted & {
-        deviceCode: string
-        expiresIn: number
-        interval: number
-    }
-    const unapproved = `the login was not approved within ${Math.round(started.expiresIn / 60)} minutes. RULEBOOK 38.288.`
-    // AWAITED, so a test's `loginAs` has approved before the first ask, which then waits no interval.
-    await open({
-        userCode: started.userCode,
-        verificationUri: started.verificationUri,
-        verificationUriComplete: started.verificationUriComplete,
     })
-    const lapses = Date.now() + started.expiresIn * 1000
+    if (isFailed(started)) throw started
+    // AWAITED, so a test's `loginAs` has approved before the first ask, which then waits no interval.
+    await open(started)
     for (;;) {
-        const answer = await fetcher(`${base}${DEVICE_TOKEN_ADDRESS}`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ deviceCode: started.deviceCode }),
+        const polled = await pollDeviceLogin.at(base)({
+            deviceCode: started.deviceCode,
         })
-        if (answer.status === 403)
-            throw refuse(403, `the login was denied. RULEBOOK 38.288.`)
-        if (answer.status === 404) throw refuse(408, unapproved)
-        if (!answer.ok)
-            throw refuse(
-                answer.status,
-                `${base} answered the login ${answer.status}. RULEBOOK 38.288.`,
-            )
-        const polled = (await answer.json()) as {
-            state: 'pending' | 'approved'
-            seal?: string | undefined
-        }
-        if (polled.state === 'approved' && typeof polled.seal === 'string') {
+        if (isFailed(polled)) throw polled
+        if (polled.state === 'approved' && polled.seal !== undefined) {
             await SEALS.set(base, polled.seal)
             return
         }
-        if (Date.now() >= lapses) throw refuse(408, unapproved)
+        if (polled.state === 'denied')
+            throw refuse(403, 'the login was denied. RULEBOOK 38.288.')
+        if (polled.state === 'ended')
+            throw refuse(
+                408,
+                `the login was not approved within ${Math.round(started.expiresIn / 60)} minutes. RULEBOOK 38.288.`,
+            )
         await POLL_WAIT.wait(started.interval)
     }
-}
-
-/** A JSON `POST` of `args` to `url`, its value answered, or what refused it thrown. */
-async function posted(
-    fetcher: typeof fetch,
-    url: string,
-    args: Record<string, unknown>,
-): Promise<unknown> {
-    const answer = await fetcher(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(args),
-    })
-    if (!answer.ok)
-        throw refuse(
-            answer.status,
-            `${url} answered ${answer.status}. RULEBOOK 38.288.`,
-        )
-    return answer.json()
 }

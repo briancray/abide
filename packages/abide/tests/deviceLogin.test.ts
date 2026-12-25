@@ -185,13 +185,11 @@ test('a form posted from the page approves the login, and the poll is answered i
         })
     ).json()) as { authenticated: boolean; name?: string }
     expect(document).toMatchObject({ authenticated: true, name: 'grace' })
-    expect(
-        (await posted('token', { deviceCode: login.deviceCode })).status,
-    ).toBe(404)
+    expect(await asked()).toEqual({ state: 'ended' })
 })
 
-// THE REVERT: drop the `denied` arm from the token handler; the denied login reads pending until it lapses.
-test('a denied login refuses its poll, and a decided one refuses a second decision — 26.43, 26.45', async () => {
+// THE REVERT: keep a denied login past its answer in `pollDeviceLogin`; the next poll reads denied again.
+test('a denied login answers its poll denied once, and a decided one refuses a second decision — 26.43, 26.45', async () => {
     const login = await started()
     const grace = { 'x-forwarded-user': 'grace' }
     expect((await posted('deny', { code: login.userCode }, grace)).status).toBe(
@@ -200,12 +198,10 @@ test('a denied login refuses its poll, and a decided one refuses a second decisi
     expect(
         (await posted('approve', { code: login.userCode }, grace)).status,
     ).toBe(409)
-    expect(
-        (await posted('token', { deviceCode: login.deviceCode })).status,
-    ).toBe(403)
-    expect(
-        (await posted('token', { deviceCode: login.deviceCode })).status,
-    ).toBe(404)
+    const asked = async () =>
+        (await posted('token', { deviceCode: login.deviceCode })).json()
+    expect(await asked()).toEqual({ state: 'denied' })
+    expect(await asked()).toEqual({ state: 'ended' })
 })
 
 // 16.13 — ANOTHER SITE CANNOT POST AN APPROVAL for a browser signed in here. THE REVERT: mount the

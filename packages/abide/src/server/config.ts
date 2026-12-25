@@ -15,6 +15,7 @@ import { build } from '#shared/build.ts'
 import { atAppUrl, type Build, BUILDS } from '#shared/BUILDS.ts'
 import { dev as isDev } from '#shared/dev.ts'
 import { isRecord } from '#shared/isRecord.ts'
+import { mounted } from '#shared/mount.ts'
 import { numberFromText } from '#shared/numberFromText.ts'
 import type { HoldsCell } from '#shared/reactive/cellShape.ts'
 import { processWide } from '#shared/reactive/index.ts'
@@ -414,6 +415,18 @@ export function loginUrl(): string | undefined {
 /** 36.28 — `ABIDE_DEVICE_URL`, the address of the app's own device approval page: `undefined` where none is set. */
 export function deviceUrl(): string | undefined {
     return declaredString('ABIDE_DEVICE_URL')
+}
+
+/**
+ * 36.26, 36.28 — a setting naming a page, as the request at `url` reaches it: as written where it is a
+ * URL, and below the app's mount on its own origin where it is a path.
+ */
+export function pageSetting(setting: string, url: URL | string): URL {
+    return new URL(
+        setting.includes('://')
+            ? setting
+            : `${ownOrigin(url)}${mounted(setting)}`,
+    )
 }
 
 /**

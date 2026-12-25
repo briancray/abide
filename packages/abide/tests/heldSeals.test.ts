@@ -15,17 +15,26 @@ import {
     sealedFetch,
     sealedHeaders,
 } from '#server/heldSeals.ts'
+import { installServer } from '#server/installServer.ts'
 
 import { answering } from './answering.ts'
 import { keptSeals } from './keptSeals.ts'
 
 const { kept } = keptSeals()
 
+installServer()
 const realWait = POLL_WAIT.wait
+const realFetch = globalThis.fetch
+
+/** `fetcher` as every call this process makes: `handler.at` sends through it (16.134). */
+function serving(fetcher: typeof fetch): void {
+    globalThis.fetch = fetcher
+}
 
 afterEach(() => {
     kept.clear()
     POLL_WAIT.wait = realWait
+    globalThis.fetch = realFetch
 })
 
 // 38.287 — SENT TO THE APP IT WAS KEPT FOR, OVER HTTPS OR TO THIS MACHINE, and a refreshed one
@@ -70,34 +79,32 @@ test('logging in keeps the seal a device login answers once approved, asking at 
     POLL_WAIT.wait = async (seconds) => void waited.push(seconds)
     const opened: DeviceStarted[] = []
     const asked: string[] = []
-    await logIn(
-        'https://app.test/health/',
-        (started) => void opened.push(started),
-        device([pending(), pending(), approved('handed')], asked),
-    )
+    serving(device([pending(), pending(), approved('handed')], asked))
+    await logIn('https://app.test/health/', (started) => {
+        opened.push({
+            userCode: started.userCode,
+            verificationUri: started.verificationUri,
+            verificationUriComplete: started.verificationUriComplete,
+        })
+    })
     expect(opened).toEqual([STARTED])
     expect(waited).toEqual([5, 5])
     expect(kept.get('https://app.test/health')).toBe('handed')
     expect(asked).toContain('https://app.test/health/__abide/device/code')
     // 38.288 — THE WEB BUILD `abide dev` SERVES on this machine logs in too. THE REVERT: drop the
     // loopback arm of `sealTravels`; it is refused as not https.
-    await logIn('http://127.0.0.1:3000', () => {}, device([approved('local')]))
+    serving(device([approved('local')]))
+    await logIn('http://127.0.0.1:3000', () => {})
     expect(kept.get('http://127.0.0.1:3000')).toBe('local')
-    // THE REVERT: read a 403 as one more pending answer; the denied login asks on until it lapses.
-    await expect(
-        logIn(
-            'https://app.test',
-            () => {},
-            device([new Response(null, { status: 403 })]),
-        ),
-    ).rejects.toThrow('denied. RULEBOOK 38.288')
-    await expect(
-        logIn(
-            'https://app.test',
-            () => {},
-            device([new Response(null, { status: 404 })]),
-        ),
-    ).rejects.toThrow('not approved within 10 minutes. RULEBOOK 38.288')
+    // THE REVERT: drop the `denied` arm from `logIn`; the denied login asks on, forever.
+    serving(device([Response.json({ state: 'denied' })]))
+    await expect(logIn('https://app.test', () => {})).rejects.toThrow(
+        'denied. RULEBOOK 38.288',
+    )
+    serving(device([Response.json({ state: 'ended' })]))
+    await expect(logIn('https://app.test', () => {})).rejects.toThrow(
+        'not approved within 10 minutes. RULEBOOK 38.288',
+    )
     expect(kept.has('https://app.test')).toBe(false)
 })
 
@@ -110,12 +117,14 @@ test('logging in refuses an app over http off this machine and one offering no l
     const asked: string[] = []
     const opened: DeviceStarted[] = []
     const open = (started: DeviceStarted) => void opened.push(started)
-    await expect(
-        logIn('http://app.test', open, device([], asked)),
-    ).rejects.toThrow('is neither https nor on this machine')
-    await expect(
-        logIn('https://app.test', open, answering(account(false), asked)),
-    ).rejects.toThrow('names no login page')
+    serving(device([], asked))
+    await expect(logIn('http://app.test', open)).rejects.toThrow(
+        'is neither https nor on this machine',
+    )
+    serving(answering(account(false), asked))
+    await expect(logIn('https://app.test', open)).rejects.toThrow(
+        'names no login page',
+    )
     expect(opened).toEqual([])
     expect(asked.some((address) => address.includes('/__abide/device'))).toBe(
         false,
@@ -144,7 +153,7 @@ function device(polls: Response[], asked: string[] = []): typeof fetch {
                 expiresIn: 600,
                 interval: 5,
             })
-        return polls.shift() ?? new Response(null, { status: 404 })
+        return polls.shift() ?? Response.json({ state: 'ended' })
     }) as unknown as typeof fetch
 }
 

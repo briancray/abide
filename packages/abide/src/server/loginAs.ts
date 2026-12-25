@@ -3,6 +3,7 @@
 // at that app, in process, as a request `principal` signs in, before the login first asks for its
 // seal. Disposing it puts the refusing one back.
 
+import { DEVICE_ADDRESS, DEVICE_APPROVE_ADDRESS } from '#shared/ADDRESSES.ts'
 import { refuse } from '#shared/refuse.ts'
 
 import type { App } from './createApp.ts'
@@ -26,10 +27,11 @@ export function loginAs(
 ): Disposable {
     const before = LOGIN_BROWSER.open
     LOGIN_BROWSER.open = async (started) => {
-        // The approval beside the page, under the app's mount as the page is (DEVICE_APPROVE_ADDRESS).
+        // The approval under the app's mount, as the page is.
         const page = new URL(started.verificationUri)
+        const mount = page.pathname.slice(0, -DEVICE_ADDRESS.length)
         const answer = await web.fetch(
-            new Request(`${page.href}/approve`, {
+            new Request(`${page.origin}${mount}${DEVICE_APPROVE_ADDRESS}`, {
                 method: 'POST',
                 headers: {
                     'content-type': 'application/json',

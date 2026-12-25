@@ -461,6 +461,8 @@ test('a device login approved in a signed-in browser answers the seal to its own
     expect(signedInWith.resolved.name).toBe('ada')
     // ENDED BY ITS ANSWER: the code answers no second seal.
     expect(
-        (await posted('token', { deviceCode: started.deviceCode })).status,
-    ).toBe(404)
+        await (
+            await posted('token', { deviceCode: started.deviceCode })
+        ).json(),
+    ).toEqual({ state: 'ended' })
 })
