@@ -348,9 +348,16 @@ import Section from '#src/lib/Section.abide'
             health check says an update is kept. Until then it shows no Check for Updates… item and
             asks for nothing. Where the web build cannot be reached, the menu keeps what it last
             heard.</p>
-        <p><code>/__abide/install</code> answers a script that downloads the kept build, checks
-            its digest and installs it in <code>/Applications</code>. Both answer 404 until a
-            build is published, and anyone may read or install until
+        <p>Each update is kept apart: the Mac app's below <code>/__abide/releases</code>, and a
+            Linux or Windows app's below its machine's target, such as
+            <code>linux-x64/app</code>, so the Mac, Linux and Windows builds publish to the same web
+            build without replacing one another or a headless host's update. <code>/__abide/install</code>
+            answers a shell script that downloads the build kept for the machine it runs on,
+            checks its digest and installs it: on a Mac in <code>/Applications</code>, on Linux in
+            <code>~/.local/opt</code> with a desktop entry. <code>/__abide/install.ps1</code> does
+            the same in PowerShell on Windows, in <code>%LOCALAPPDATA%\Programs</code> with a Start
+            menu shortcut and an entry in installed apps. Each answers 404 until a build is
+            published, and anyone may read or install until
             <a href="/app/on-install"><code>onInstall</code></a> says who.</p>
         <Code code={`
             # the web build's environment, once: the key abide build printed
@@ -358,8 +365,50 @@ import Section from '#src/lib/Section.abide'
 
             ABIDE_URL=https://example.com/docs abide build --macos --publish
 
+            # macOS and Linux
             curl -fsSL https://example.com/docs/__abide/install | sh
+
+            # Windows, in PowerShell
+            irm https://example.com/docs/__abide/install.ps1 | iex
         `} />
+    </Section>
+
+    <Section title="Build the native app for Linux and Windows with `--linux` and `--windows`">
+        <p>The Linux build draws its window with WebKitGTK and the Windows build with WebView2.
+            Each runs the same launcher, menu bar, updates and page bridges as the Mac app, and
+            keeps its own pages in <code>src/linux/</code> or <code>src/windows/</code>. Each is
+            built on its own platform, since that is where its toolkit is. Add
+            <code>--headless</code> for the executable alone, with no window, which builds on any
+            platform for a <code>--target</code> such as <code>linux-arm64</code>. An app that files
+            <code>onUpdate</code>, which only the executable reads, is refused a Linux window and
+            built with <code>--linux --headless</code>.</p>
+        <p>The app is a directory named for the app. On Linux it holds the executable, its icon
+            and a desktop entry. On Windows it holds <code>&lt;name&gt;.exe</code>, carrying the
+            icon and version, and <code>WebView2Loader.dll</code>; the executable is signed with
+            the certificate whose thumbprint <code>ABIDE_SIGN_IDENTITY</code> names.</p>
+        <Code code={`
+            abide build --linux
+            dist/linux/
+              abide-docs/
+                abide-docs
+                abide-docs.desktop
+                icon.png
+              updates/linux-x64/app/
+
+            abide build --windows
+            dist/windows/
+              abide-docs/
+                abide-docs.exe
+                WebView2Loader.dll
+              updates/windows-x64/app/
+        `} />
+        <p>The menu bar sits at the top of the window, and <code>⌘</code> in a menu item's
+            <code>key</code> is Ctrl. <code>vibrancy</code>, <code>shadow</code>,
+            <code>titlebar</code>, <code>rememberFrame</code>, <code>dock</code> and
+            <code>menuBarExtra</code> change nothing on either, and <code>maxWidth</code>,
+            <code>maxHeight</code> and <code>alwaysOnTop</code> change nothing on Linux. A Linux
+            machine needs GTK 4 and WebKitGTK 6 installed, and a Windows one the WebView2 runtime,
+            which Windows 11 ships with.</p>
     </Section>
 
     <Section title="Show the web build on iPhone and Vision Pro with `--ios` and `--visionos`">

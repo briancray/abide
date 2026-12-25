@@ -25,7 +25,7 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Let a server on your network update itself">
-        <p>The Linux build, and the Mac build made with <code>--headless</code>, read their updates
+        <p>The Linux and Mac builds made with <code>--headless</code> read their updates
             from the web build at <code>ABIDE_URL</code> once this hook is filed. A caller it says
             yes to sees the update in <a href={url('/native-app/pending-update')}><code>pendingUpdate</code></a>
             and can install it: the app stops, changes places with the new version and starts it
@@ -57,7 +57,7 @@ import Section from '#src/lib/Section.abide'
             server starts, and is not offered again. The key is the one the native app's updates
             are signed with.</p>
         <Code code={`
-            abide build --linux --publish --target linux-x64,linux-arm64
+            abide build --linux --headless --publish --target linux-x64,linux-arm64
         `} />
     </Section>
 </Doc>
