@@ -22,6 +22,8 @@ export type UpdateFeed = {
     sha256: string
     required: boolean
     notes: string | null
+    /** 38.363 — the `--target` an executable's update is for; absent from the `.app`'s. */
+    target?: string | undefined
     signature: string
 }
 
@@ -39,6 +41,8 @@ function signedText(
             feed.sha256,
             feed.required,
             feed.notes,
+            // The `.app`'s is signed as it was before executables had updates, so installed copies read it.
+            ...(feed.target === undefined ? [] : [feed.target]),
         ]),
     )
 }
@@ -159,6 +163,7 @@ export async function publishUpdate(
 export async function verifiedFeed(
     answered: unknown,
     publicKey: string,
+    target?: string,
 ): Promise<UpdateFeed | string> {
     if (
         !isRecord(answered) ||
@@ -167,6 +172,8 @@ export async function verifiedFeed(
         typeof answered.sha256 !== 'string' ||
         typeof answered.required !== 'boolean' ||
         (answered.notes !== null && typeof answered.notes !== 'string') ||
+        (answered.target !== undefined &&
+            typeof answered.target !== 'string') ||
         typeof answered.signature !== 'string'
     )
         return 'the update feed is not one `abide build` writes'
@@ -187,7 +194,40 @@ export async function verifiedFeed(
             signedText(feed),
         ),
     ).catch(() => false)
-    return signed
+    if (!signed)
+        return 'the update feed is not signed by the key this app was bundled with'
+    // 38.364 — signed for another platform, a build this one may not even start.
+    return feed.target === target
         ? feed
-        : 'the update feed is not signed by the key this app was bundled with'
+        : `the update is for ${feed.target ?? 'the Mac app'}, and this is ${target ?? 'the Mac app'}`
+}
+
+/**
+ * 38.363 — compresses the executable at `executable`, built for `target`, into `directory` and writes
+ * the feed naming it, signed with `privateKey`; answers the feed.
+ */
+export async function publishExecutable(
+    executable: string,
+    directory: string,
+    release: {
+        version: string
+        required: boolean
+        notes: string | null
+        target: string
+    },
+    privateKey: string,
+): Promise<UpdateFeed> {
+    await rm(directory, { recursive: true, force: true })
+    const file = `${basename(executable)}-${release.version}.zst`
+    const packed = await Bun.zstdCompress(await Bun.file(executable).bytes(), {
+        level: 10,
+    })
+    await Bun.write(`${directory}/${file}`, packed)
+    const sha256 = new Bun.CryptoHasher('sha256').update(packed).digest('hex')
+    const feed = await signedFeed({ ...release, file, sha256 }, privateKey)
+    await Bun.write(
+        `${directory}/${FEED_FILE}`,
+        `${JSON.stringify(feed, null, 4)}\n`,
+    )
+    return feed
 }

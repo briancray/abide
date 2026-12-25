@@ -6,7 +6,7 @@
 
 import { hydratedValue } from './hydrating.ts'
 import type { Reactive } from './reactive/Reactive.ts'
-import { windowHandler } from './windowHandler.ts'
+import { askUpdate } from './updateChannel.ts'
 
 /** Why the native app refused the last update it read, as a `Reactive`; `undefined` where it did not. */
 export const refusedUpdate: Reactive<string | undefined> =
@@ -22,6 +22,6 @@ export const refusedUpdate: Reactive<string | undefined> =
             told = (event as CustomEvent<string | null>).detail ?? undefined
             write(told)
         })
-        windowHandler('abideUpdate')?.postMessage('ask')
+        askUpdate()
         return value
     })()

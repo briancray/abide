@@ -4143,7 +4143,8 @@ made the first time it built the app and reads every time after, and MUST print 
 one.
 
 38.148 `pendingUpdate` MUST hold the update the native app has staged in the page its window or the
-menu bar extra's panel shows, and MUST be `undefined` on a server and in a page neither shows.
+menu bar extra's panel shows, and the one 38.369 answers in a page of a headless host, and MUST be
+`undefined` on a server and in every other page.
 
 38.149 The `update` role MUST stand in the application menu where 38.292 names an update address,
 and MUST NOT stand there otherwise.
@@ -4676,7 +4677,7 @@ window's seal (38.361), and MUST be replaced by one an answer refreshes (26.29).
 app is neither https nor http on loopback (38.287), or, at once, where the app's `Health` answers
 `login` false (25.7).
 
-38.289 `abide build --macos --publish` MUST send the update 38.146 writes to `/__abide/releases` on
+38.289 `abide build --publish` MUST send each update 38.146 writes to `/__abide/releases` on
 `ABIDE_URL`, and MUST be refused naming this clause where `ABIDE_URL` is unset, or naming the answer
 where it is refused.
 
@@ -4920,7 +4921,8 @@ where the package or crate of the app its tsconfig stands in has been built sinc
 
 38.352 `refusedUpdate` MUST hold why the native app refused the last update it read (38.143) in the
 page its window or the menu bar extra's panel shows, until a read finds an update to stage or none
-newer, and MUST be `undefined` on a server and in a page neither shows.
+newer, and why a headless host refused its own in a page 38.369 answers, and MUST be `undefined` on
+a server and in every other page.
 
 38.353 The window `abide dev --macos` opens MUST draw the menu bar extra from the public file at
 `/icon-menubar-dev.png` as a template image, ahead of the files 38.166 names, and the native app
@@ -4962,6 +4964,38 @@ of one 38.287 keeps, and MUST NOT keep in the keychain what an answer refreshes 
 38.362 The executable in a `.app`, started on macOS with no command and with its stdout or its stderr
 on a terminal while another process has that `.app` open, MUST bring the open one to the front and
 end, opening no window and starting no app of its own.
+
+38.363 `abide build` MUST write, for each executable of the Linux build and of the Mac build under
+`--headless`, `updates/<target>` beside it, `<target>` being the `--target` it was made for or else
+the platform and architecture of the machine it was made on, holding the executable compressed and a
+feed of 38.146's fields naming `<target>` as well, signed as 38.147 states, and with `--publish` MUST
+send each as 38.289 states.
+
+38.364 An update whose feed names a target MUST be kept by 38.290 apart from every other target's and
+the `.app`'s, and answered below `/__abide/releases/<target>/`, and MUST NOT be staged by an
+executable built for another target or by a `.app`.
+
+38.365 The `start` command of an executable 38.363 names MUST read the feed kept for its target under
+`/__abide/releases` on `ABIDE_URL`, as 38.142, 38.143, 38.330 and 38.333 state of the native app,
+where the app files an `onUpdate`, and MUST read none where it files none or `ABIDE_URL` is unset; a
+read of `/__abide/update` standing for the app coming to the front.
+
+38.366 An executable MUST NOT stage an update that does not answer `--version` on the machine it was
+read on.
+
+38.367 A `POST` to `/__abide/update/install` with an update staged MUST stop the app through
+`App.stop`, put the update in the executable's place and start it with the same arguments in the same
+process; and an executable stopped by a signal with one staged MUST put it in its place before it
+exits.
+
+38.368 An executable started by `start` whose last `start` was the first of an update and ended
+before it served MUST put the one the update replaced back in its place and start that, and MUST NOT
+stage the version put back from again.
+
+38.369 `/__abide/update` MUST answer what an executable 38.365 names has staged and why it refused the
+last update it read, and both it and `/__abide/update/install` MUST answer 404 to a caller no
+`onUpdate` answers true for, and in every other build. `StagedUpdate.install` in a page of such an
+executable MUST make 38.367's request, and MUST load the page again once the executable has started.
 
 # 39. Head and view transitions
 

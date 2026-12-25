@@ -15,7 +15,7 @@ import {
     type CompiledApp,
     openChecker,
 } from '#compiler/compileApp.ts'
-import { compiledEntry } from '#compiler/compiledEntry.ts'
+import { compiledEntry, EXECUTABLE_TARGET } from '#compiler/compiledEntry.ts'
 import {
     type Diagnosis,
     Diagnostics,
@@ -80,7 +80,13 @@ import {
 } from '#server/shellApp.ts'
 import { swiftLibraries } from '#server/swiftLibraries.ts'
 import { UNVERSIONED } from '#server/UNVERSIONED.ts'
-import { publicKeyOf, publishUpdate, updateKey } from '#server/updateFeed.ts'
+import {
+    publicKeyOf,
+    publishExecutable,
+    publishUpdate,
+    type UpdateFeed,
+    updateKey,
+} from '#server/updateFeed.ts'
 import { workerBundles } from '#server/workerBundles.ts'
 import { RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
 import {
@@ -344,12 +350,22 @@ async function executables(
         console.error(`abide build: ${messageOf(thrown)}`)
         return 1
     }
-    const written = await writtenEntry(root, made, undefined, kept)
+    // 38.363 — the web build is what the others update from, and has no update of its own.
+    const updates = made !== 'web'
+    const notes = updates ? await updateNotes(values) : null
+    if (notes === undefined) return 1
+    const identity = packageUnder(root)
+    const key = updates
+        ? await updateKey(executableName(identity.name))
+        : undefined
+    const publicKey =
+        key === undefined ? undefined : await publicKeyOf(key.privateKey)
+    const written = await writtenEntry(root, made, undefined, kept, publicKey)
     if (written === undefined) {
         console.error(`abide build: nothing under ${root} to build.`)
         return 1
     }
-    const named = `${directory}/${executableName(packageUnder(root).name)}`
+    const named = `${directory}/${executableName(identity.name)}`
     // The same bundles for every `--target`, so built once.
     const bundled = await bundledWorkers(root, written)
     for (const [index, platform] of platforms.entries()) {
@@ -363,6 +379,30 @@ async function executables(
             libraries[index],
         )
         console.log(`abide build: ${outfile}`)
+        if (key === undefined || publicKey === undefined) continue
+        const target = platform ?? `${process.platform}-${process.arch}`
+        const into = `${directory}/updates/${target}`
+        const feed = await publishExecutable(
+            outfile,
+            into,
+            {
+                version: identity.version ?? UNVERSIONED,
+                required: values.required === true,
+                notes,
+                target,
+            },
+            key.privateKey,
+        )
+        console.log(`abide build: ${into} — ${feed.file} and latest.json`)
+        if (values.publish !== true) continue
+        // 38.289 — `ABIDE_URL` as the app configures it.
+        await enteredBuild(root, buildDirectory(root), undefined, made)
+        if (!(await releaseSent(made, into, feed, publicKey))) return 1
+    }
+    if (key !== undefined) {
+        if (values.publish === true && identity.version === undefined)
+            warnUnversioned(made)
+        sayKeyMade(made, key.made)
     }
     return 0
 }
@@ -411,17 +451,8 @@ async function nativeApp(
         return 1
     }
     // 38.146 — read before the build, so a mistyped path costs nothing.
-    let notes: string | null = null
-    if (values.notes !== undefined) {
-        const file = Bun.file(resolve(values.notes))
-        if (!(await file.exists())) {
-            console.error(
-                `abide build --macos: --notes names ${resolve(values.notes)}, and there is no such file.`,
-            )
-            return 1
-        }
-        notes = (await file.text()).trim()
-    }
+    const notes = await updateNotes(values)
+    if (notes === undefined) return 1
     // 38.234, 38.245 — the Swift package is built before the app, whose `.swift` imports are the
     // modules its build writes; its libraries wait beside the build for the bundle.
     const staged = `${buildDirectory(root)}/swift/libraries`
@@ -562,34 +593,67 @@ async function nativeApp(
     )
     if (values.publish === true) {
         // 38.289 — `ABIDE_URL` as the app configures it, read once `nativeName` entered the build.
-        const appUrl = publicUrl()
-        const refused = await sendRelease(appUrl, updates, feed)
-        if (refused !== undefined) {
-            console.error(`abide build --macos: ${refused}`)
-            // 38.322 — what the web build's ABIDE_UPDATE_PUBLIC_KEY has to name for it to keep this build.
-            console.error(
-                `abide build --macos: the web build keeps a release signed by the key its ABIDE_UPDATE_PUBLIC_KEY names; this build's is ${publicKey}`,
-            )
-            return 1
-        }
-        console.log(
-            `abide build --macos: sent ${feed.version} to ${appUrl}${RELEASES_ADDRESS}`,
-        )
+        if (!(await releaseSent('macos', updates, feed, publicKey))) return 1
     }
-    if (identity.version === undefined)
-        console.warn(
-            `abide build --macos: package.json names no version, so the update reads 0.0.0, and no copy of the app installs it over its own. Set one, and raise it for each update.`,
-        )
+    if (identity.version === undefined) warnUnversioned('macos')
     // 38.219.
     if (signer === undefined)
         console.warn(
             `abide build --macos: signed ad hoc, so macOS asks again after each update for what the person granted the app before (Desktop, Documents, Downloads). Set ABIDE_SIGN_IDENTITY to a code signing identity in this Mac's keychain — \`security find-identity -v -p codesigning\` lists them — and use the same one on every Mac that builds the app.`,
         )
-    if (key.made !== undefined)
-        console.log(
-            `abide build --macos: made the key this app's updates are signed with, at ${key.made}. Keep a copy: every copy of the app installed trusts it and no other. To build the native app anywhere else, set ABIDE_UPDATE_KEY to what it holds.`,
-        )
+    sayKeyMade('macos', key.made)
     return 0
+}
+
+/** The text `--notes` names, `null` where it names none, or `undefined` once a missing file is said. */
+async function updateNotes(
+    values: Given['values'],
+): Promise<string | null | undefined> {
+    if (values.notes === undefined) return null
+    const path = resolve(values.notes)
+    const file = Bun.file(path)
+    if (await file.exists()) return (await file.text()).trim()
+    console.error(
+        `abide build: --notes names ${path}, and there is no such file.`,
+    )
+    return undefined
+}
+
+/** 38.289 — the update in `updates` sent to `ABIDE_URL`; answers whether it is kept there, saying which. */
+async function releaseSent(
+    made: Build,
+    updates: string,
+    feed: UpdateFeed,
+    publicKey: string,
+): Promise<boolean> {
+    const appUrl = publicUrl()
+    const refused = await sendRelease(appUrl, updates, feed)
+    if (refused !== undefined) {
+        console.error(`abide build --${made}: ${refused}`)
+        // 38.322 — what the web build's ABIDE_UPDATE_PUBLIC_KEY has to name for it to keep this build.
+        console.error(
+            `abide build --${made}: the web build keeps a release signed by the key its ABIDE_UPDATE_PUBLIC_KEY names; this build's is ${publicKey}`,
+        )
+        return false
+    }
+    console.log(
+        `abide build --${made}: sent ${feed.version}${feed.target === undefined ? '' : ` for ${feed.target}`} to ${appUrl}${RELEASES_ADDRESS}`,
+    )
+    return true
+}
+
+function warnUnversioned(made: Build): void {
+    console.warn(
+        `abide build --${made}: package.json names no version, so the update reads 0.0.0, and no copy of the app installs it over its own. Set one, and raise it for each update.`,
+    )
+}
+
+/** 38.147 — says where the key was made, where this build made it. */
+function sayKeyMade(made: Build, path: string | undefined): void {
+    if (path !== undefined)
+        console.log(
+            `abide build --${made}: made the key this app's updates are signed with, at ${path}. Keep a copy: every copy of the app installed trusts it and no other. To build the app anywhere else, set ABIDE_UPDATE_KEY to what it holds.`,
+        )
 }
 
 /**
@@ -617,6 +681,7 @@ async function writtenEntry(
           ) => Promise<Parameters<typeof compiledEntry>[0]['native']>)
         | undefined,
     kept?: AppChecker,
+    updateKey?: string,
 ): Promise<{ entry: string; compilation: Compilation } | undefined> {
     const out = buildDirectory(root)
     const app = await writeBuild({ root, out }, console.log, made, kept)
@@ -626,6 +691,7 @@ async function writtenEntry(
         entry,
         compiledEntry({
             native: await native?.(app),
+            updateKey,
             root,
             sourceMaps: serverMapsOf(app, root),
             package: packageUnder(root),
@@ -688,6 +754,11 @@ async function compileExecutable(
         ],
         root: out,
         target: 'bun',
+        define: {
+            [EXECUTABLE_TARGET]: JSON.stringify(
+                platform ?? `${process.platform}-${process.arch}`,
+            ),
+        },
         plugins: [
             ...plugins,
             workerFilesPlugin(

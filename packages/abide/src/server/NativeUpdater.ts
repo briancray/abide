@@ -38,6 +38,27 @@ export const NUDGE_INTERVAL = 5 * 60 * 1000
 const FEED_TIMEOUT = 30 * 1000
 /** 38.333 — the answers of a feed that is there but not for this caller, or not there at all. */
 const REFUSED_STATUSES = new Set([401, 403, 404])
+/** 38.365 — what differs where the executable is the whole app: the Mac's `.app` has none of it. */
+export type ExecutableUpdate = {
+    /** The target the feed must name. */
+    target: string
+    /** Unpacks `archive` into `staging` and answers the executable, or throws why it will not do. */
+    unpack: (archive: string, staging: string) => Promise<string>
+    /** 38.368 — a version that never served here, and is not staged again. */
+    refused: string | undefined
+}
+
+/** The `.app` unzipped from `archive` into `staging`. */
+async function unzippedApp(archive: string, staging: string): Promise<string> {
+    await ran(['ditto', '-x', '-k', archive, staging])
+    const unzipped = (await readdir(staging)).find((entry) =>
+        entry.endsWith('.app'),
+    )
+    if (unzipped === undefined)
+        throw new Error(`${archive.slice(staging.length + 1)} holds no .app`)
+    return `${staging}/${unzipped}`
+}
+
 const OFFERED_ALWAYS = async (): Promise<boolean> => true
 const ZIP_TIMEOUT = 10 * 60 * 1000
 
@@ -46,7 +67,7 @@ const logged = log.named('update')
 export class NativeUpdater {
     feed: URL
     publicKey: string
-    /** The `.app` this process runs from, which an update replaces. */
+    /** The `.app` this process runs from, or the executable it is, which an update replaces. */
     app: string
     version: string
     staged: Staged | undefined
@@ -67,6 +88,7 @@ export class NativeUpdater {
     sealedFor: string | undefined
     /** 38.292, 38.330 — asked before each read: whether the feed is offered at all. */
     offered: () => Promise<boolean>
+    executable: ExecutableUpdate | undefined
 
     constructor(
         update: string,
@@ -76,6 +98,7 @@ export class NativeUpdater {
         onStaged: (staged: Staged | undefined) => void,
         sealedFor: string | undefined = undefined,
         offered: () => Promise<boolean> = OFFERED_ALWAYS,
+        executable: ExecutableUpdate | undefined = undefined,
     ) {
         this.feed = new URL(
             FEED_FILE,
@@ -93,6 +116,7 @@ export class NativeUpdater {
         this.stopping = new AbortController()
         this.sealedFor = sealedFor
         this.offered = offered
+        this.executable = executable
     }
 
     /**
@@ -186,12 +210,22 @@ export class NativeUpdater {
                 reason: `${this.feed} could not be read: ${messageOf(thrown)}`,
             }
         }
-        const feed = await verifiedFeed(answered, this.publicKey)
+        const feed = await verifiedFeed(
+            answered,
+            this.publicKey,
+            this.executable?.target,
+        )
         if (typeof feed === 'string')
             return { outcome: 'refused', reason: feed }
         // 38.142 — only forward: a feed rolled back to an older build leaves this one standing, and
         // one naming what is staged leaves that staged.
         if (Bun.semver.order(feed.version, newest) <= 0) return this.current()
+        // 38.368.
+        if (feed.version === this.executable?.refused)
+            return {
+                outcome: 'refused',
+                reason: `${feed.version} stopped before it served here, so ${this.version} was put back`,
+            }
         const zip = await this.read(new URL(feed.file, this.feed), {
             signal: AbortSignal.any([signal, AbortSignal.timeout(ZIP_TIMEOUT)]),
         })
@@ -219,17 +253,13 @@ export class NativeUpdater {
         try {
             await rm(staging, { recursive: true, force: true })
             await Bun.write(`${staging}/${feed.file}`, zip)
-            await ran(['ditto', '-x', '-k', `${staging}/${feed.file}`, staging])
-            const unzipped = (await readdir(staging)).find((entry) =>
-                entry.endsWith('.app'),
-            )
-            if (unzipped === undefined)
-                throw new Error(`${feed.file} holds no .app`)
+            const unpack = this.executable?.unpack ?? unzippedApp
+            const app = await unpack(`${staging}/${feed.file}`, staging)
             this.staged = {
                 version: feed.version,
                 required: feed.required,
                 notes: feed.notes ?? undefined,
-                app: `${staging}/${unzipped}`,
+                app,
             }
         } catch (thrown) {
             // On a volume that is read-only this fails as the unpacking did, and the reason said is that one's.
@@ -274,7 +304,9 @@ export class NativeUpdater {
             throw thrown
         }
         this.staged = undefined
-        await rm(replaced, { recursive: true, force: true })
+        // 38.368 — an executable's is kept until the new one has served.
+        if (this.executable === undefined)
+            await rm(replaced, { recursive: true, force: true })
         await rm(`${this.app}.update`, { recursive: true, force: true })
         return true
     }

@@ -32,14 +32,21 @@ export function keepServing(): void {
  * is what tells the supervisor which of the two it was. An abort was asked for and vouches for the
  * state as it found it, so it is written and the app serves on (37.28).
  *
+ * 38.144 — `stopped` runs once the app has, where a signal asked: a staged update takes its place.
+ *
  * 37.12 — A SECOND SIGNAL WHILE STOPPING ENDS THE PROCESS AT ONCE, so a drain that never finishes
  * is still one keystroke from over.
  */
-export function stopOnSignalOrFault(app: App): void {
+export function stopOnSignalOrFault(
+    app: App,
+    stopped: () => Promise<unknown> = async () => {},
+): void {
     let stopping = false
     const stopThenExit = (code: number): void => {
         stopping = true
-        app.stop().then(
+        // Asked to go, it leaves as it means to be started next; a fault leaves it as it was.
+        const leaving = app.stop()
+        ;(code === 0 ? leaving.then(stopped) : leaving).then(
             () => process.exit(code),
             (thrown) => {
                 // 37.6 — a hook `onStop` wraps that throws fails hard.

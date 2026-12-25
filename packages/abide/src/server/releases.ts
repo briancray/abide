@@ -13,6 +13,7 @@
 import { readdir, rm } from 'node:fs/promises' // bun exposes no listing or removal of its own
 
 import { INSTALL_ADDRESS, RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
+import { isRecord } from '#shared/isRecord.ts'
 import { mounted } from '#shared/mount.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
@@ -29,11 +30,20 @@ import { writeWhole } from './writeWhole.ts'
 
 /** A file name the feed may give its zip: one segment, no leading dot. */
 const ZIP_FILE = /^[\w][\w.-]*\.zip$/
+/** 38.364 — the file name an executable's update has, and the target it is kept under. */
+const EXECUTABLE_FILE = /^[\w][\w.-]*\.zst$/
+const TARGET = /^[a-z0-9]+(?:-[a-z0-9]+)+$/
 
-/** Where the releases are kept: `releases` under `ABIDE_DATA_DIR`. */
-function releasesDirectory(): string {
-    return `${config.get().ABIDE_DATA_DIR}/releases`
+/**
+ * Where the releases are kept: the Mac app's in `releases` under `ABIDE_DATA_DIR`, and an executable's
+ * in a directory of its target's name below it.
+ */
+function releasesDirectory(target?: string): string {
+    const directory = `${config.get().ABIDE_DATA_DIR}/releases`
+    return target === undefined ? directory : `${directory}/${target}`
 }
+
+const BELOW_RELEASES = `${RELEASES_ADDRESS}/`
 
 type KeptFeed = { version: string; file: string }
 
@@ -45,8 +55,8 @@ type KeptFeed = { version: string; file: string }
 const KEPT = new Map<string, Promise<KeptFeed | undefined>>()
 
 /** The kept feed, or `undefined` where nothing is kept. */
-function keptFeed(): Promise<KeptFeed | undefined> {
-    const directory = releasesDirectory()
+function keptFeed(target?: string): Promise<KeptFeed | undefined> {
+    const directory = releasesDirectory(target)
     let held = KEPT.get(directory)
     if (held === undefined) {
         const kept = Bun.file(`${directory}/${FEED_FILE}`)
@@ -62,8 +72,21 @@ function keptFeed(): Promise<KeptFeed | undefined> {
 
 /** 25.8 — whether a release is kept, so the feed below `/__abide/releases` answers (38.293). */
 export async function keepsRelease(): Promise<boolean> {
-    return (await keptFeed()) !== undefined
+    if ((await keptFeed()) !== undefined) return true
+    const directory = releasesDirectory()
+    let held = TARGETS.get(directory)
+    if (held === undefined) {
+        // One segment down: each target's directory holds a feed once it is kept.
+        held = Array.fromAsync(new Bun.Glob(`*/${FEED_FILE}`).scan(directory))
+            .then((feeds) => feeds.length > 0)
+            .catch(() => false)
+        TARGETS.set(directory, held)
+    }
+    return held
 }
+
+/** Whether a directory of releases keeps an executable's, held as `KEPT` is. */
+const TARGETS = new Map<string, Promise<boolean>>()
 
 /** The keep under way, which the next one waits for. */
 let keeping: Promise<void> = Promise.resolve()
@@ -103,15 +126,24 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
     } catch {
         return refuse(400, 'feed is not the feed abide build wrote')
     }
-    const verified = await Promise.try(() => verifiedFeed(given, key)).catch(
-        () => 'ABIDE_UPDATE_PUBLIC_KEY is not a key abide build printed',
-    )
+    // 38.364 — whichever target the feed says it is for, which the signature is over.
+    const target =
+        isRecord(given) && typeof given.target === 'string'
+            ? given.target
+            : undefined
+    const verified = await Promise.try(() =>
+        verifiedFeed(given, key, target),
+    ).catch(() => 'ABIDE_UPDATE_PUBLIC_KEY is not a key abide build printed')
     if (typeof verified === 'string')
         return refuse(403, `${verified}. RULEBOOK 38.322.`)
     const { version, file, sha256 } = verified
-    if (!ZIP_FILE.test(file))
+    if (
+        target === undefined
+            ? !ZIP_FILE.test(file)
+            : !TARGET.test(target) || !EXECUTABLE_FILE.test(file)
+    )
         return refuse(400, 'feed is not the feed abide build wrote')
-    const kept = await keptFeed()
+    const kept = await keptFeed(target)
     if (kept !== undefined && Bun.semver.order(version, kept.version) <= 0)
         return refuse(
             409,
@@ -121,14 +153,16 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
     for await (const chunk of zip.stream()) hasher.update(chunk)
     if (hasher.digest('hex') !== sha256)
         return refuse(400, 'the zip is not the one the feed names')
-    const directory = releasesDirectory()
+    const directory = releasesDirectory(target)
     // 38.66 — the zip, then the feed naming it, each whole: an update check never reads a feed
     // whose zip is half there
     await writeWhole(`${directory}/${file}`, zip)
     await writeWhole(`${directory}/${FEED_FILE}`, feed)
     KEPT.set(directory, Promise.resolve({ version, file }))
+    if (target !== undefined)
+        TARGETS.set(releasesDirectory(), Promise.resolve(true))
     for (const entry of await readdir(directory))
-        if (entry.endsWith('.zip') && entry !== file)
+        if (/\.(?:zip|zst)$/.test(entry) && entry !== file)
             await rm(`${directory}/${entry}`, { force: true })
     return { version, file }
 }
@@ -137,11 +171,19 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
 const fileHandler = rpc(async () => {
     if (!(await allowedBy(HOOKS.install, true))) return refuse(404)
     const path = new URL(request().url).pathname
-    const name = path.slice(path.lastIndexOf('/') + 1)
-    const kept = await keptFeed()
+    const below = path.slice(
+        path.indexOf(BELOW_RELEASES) + BELOW_RELEASES.length,
+    )
+    const words = below.split('/')
+    const name = words.pop() as string
+    // 38.364 — `<target>/<file>` for an executable's.
+    const target = words.pop()
+    if (words.length > 0 || (target !== undefined && !TARGET.test(target)))
+        return refuse(404)
+    const kept = await keptFeed(target)
     if (kept === undefined || (name !== FEED_FILE && name !== kept.file))
         return refuse(404)
-    const file = Bun.file(`${releasesDirectory()}/${name}`)
+    const file = Bun.file(`${releasesDirectory(target)}/${name}`)
     return (await file.exists()) ? file : refuse(404)
 }, UNLISTED)
 
@@ -206,8 +248,6 @@ export const RELEASE_MOUNTS = [
     mountedOwn(`${RELEASES_ADDRESS}/*`, 'releaseFile', fileHandler),
     mountedOwn(INSTALL_ADDRESS, 'installScript', installHandler),
 ] as const
-
-const BELOW_RELEASES = `${RELEASES_ADDRESS}/`
 
 /** The key `OWN_HANDLERS` holds the handler of `asked` under: a kept file's is the releases' pattern. */
 export function ownAddressOf(asked: string): string {

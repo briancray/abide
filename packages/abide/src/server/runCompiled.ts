@@ -13,6 +13,7 @@ import {
     enterApp,
 } from './createApp.ts'
 import { sendWindowSeal } from './heldSeals.ts'
+import type { ExecutableRelease } from './hostUpdates.ts'
 import {
     launchedServer,
     rememberedConnect,
@@ -40,6 +41,7 @@ export async function runCompiled(
     // and the app's `.abide` modules, each to the module it holds.
     specifiers: Record<string, () => Promise<Record<string, unknown>>>,
     native: boolean,
+    release?: ExecutableRelease,
 ): Promise<void> {
     // REGISTERED AT START AND LOADED ON FIRST IMPORT: an app module a script never names never
     // runs its top level, as it would not under `abide run`.
@@ -86,6 +88,7 @@ export async function runCompiled(
               }
             : undefined,
         source: undefined,
+        release,
     }
     const code = await runCommands(host, Bun.argv.slice(2))
     if (code !== undefined) process.exit(code)

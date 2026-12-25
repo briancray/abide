@@ -92,9 +92,10 @@ export const HOOKS = {
     snapshot: [] as Filed<Allows>[],
     release: [] as Filed<Allows>[],
     install: [] as Filed<Allows>[],
+    update: [] as Filed<Allows>[],
 }
 
-/** Whether a caller may have what a hook guards: `onSnapshot`'s, `onRelease`'s and `onInstall`'s answer. */
+/** Whether a caller may have what a hook guards: `onSnapshot`'s, `onRelease`'s, `onInstall`'s and `onUpdate`'s answer. */
 export type Allows = (caller: Principal) => boolean | Promise<boolean>
 
 const ROOT = '/'
@@ -318,6 +319,17 @@ export function onRelease(answer: Allows): () => void {
  */
 export function onInstall(answer: Allows): () => void {
     return filed(HOOKS.install, answer)
+}
+
+/**
+ * Files who may see and install a headless host's own update (`/__abide/update`); returns what unfiles
+ * it.
+ *
+ * 38.365, 38.369 — a host whose app files none reads no update at all, and one that files any answers
+ * the caller any filed answers `true` for.
+ */
+export function onUpdate(answer: Allows): () => void {
+    return filed(HOOKS.update, answer)
 }
 
 /**

@@ -20,6 +20,11 @@ import { tlsFiles } from './config.ts'
 import { type App, type AppHandle, appRoot, enterApp } from './createApp.ts'
 import { stopOnSignalOrFault } from './faultPolicy.ts'
 import { logIn, LOGIN_BROWSER } from './heldSeals.ts'
+import {
+    type ExecutableRelease,
+    installStaged,
+    keepHostCurrent,
+} from './hostUpdates.ts'
 import { OWN_BRIDGE_APP } from './OWN_BRIDGE_APP.ts'
 import {
     callHandler,
@@ -67,6 +72,8 @@ export type Host = {
      */
     reach: (() => Promise<string | undefined>) | undefined
     source: SourceCommands | undefined
+    /** 38.365 — what a headless executable updates itself by; `undefined` for every other host. */
+    release?: ExecutableRelease | undefined
 }
 
 /**
@@ -311,7 +318,7 @@ function usage(host: Host, commands: Row[]): string {
   --required   marks the native app's update as one to install now
   --notes      a file whose text the native app's update carries, for the page to show
   --unsigned   writes the native .app unsigned, for a signer of your own, and no update
-  --publish    sends the native .app's update to the releases ABIDE_URL keeps
+  --publish    sends the update of each app that runs off the web build to the releases ABIDE_URL keeps
   --macos      the Mac build: build's .app, the shell's, and dev's in the native window
   --linux      the Linux build: build's executable for linux, and dev's server here
   --web        the web build: build's executable
@@ -503,7 +510,7 @@ async function served(
         // 38.341 — https where `ABIDE_TLS_CERT` and `ABIDE_TLS_KEY` name the files.
         tls: tlsFiles(),
     })
-    stopOnSignalOrFault(booted)
+    stopOnSignalOrFault(booted, installStaged)
     const server = LISTENING.server as Bun.Server<unknown>
     // 38.326 — announced as it was run: `start` or no command, and the build a flag named.
     const words =
@@ -552,6 +559,8 @@ async function start(
     const serving = await served(host, app, given)
     if (typeof serving === 'number') return serving
     console.log(serving.heading)
+    // 38.365 — alone among the commands that serve: a shell is somebody's terminal.
+    keepHostCurrent(serving.app, host.release)
     return undefined
 }
 

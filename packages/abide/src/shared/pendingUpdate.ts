@@ -2,14 +2,16 @@
 // update ready with, and what a required one is installed through. The window tells the page over
 // the channel it opens for it, `abideUpdate`, once the page asks and again whenever one is staged.
 //
-// `undefined` ON A SERVER AND IN A BROWSER, which have no window to stage one: the same name, inert
-// where it cannot apply, the way `media` is false on a server (23.31).
+// 38.369 — A HEADLESS HOST HAS NO WINDOW, so its page asks the host itself (`updateChannel`).
+//
+// `undefined` ON A SERVER AND IN THE WEB BUILD, which stage none: the same name, inert where it
+// cannot apply, the way `media` is false on a server (23.31).
 //
 // PURE, SO AN APP THAT NEVER NAMES `pendingUpdate` DOES NOT SHIP IT, for `online`'s reason.
 
 import { hydratedValue } from './hydrating.ts'
 import type { Reactive } from './reactive/Reactive.ts'
-import { windowHandler } from './windowHandler.ts'
+import { askUpdate, installUpdate } from './updateChannel.ts'
 
 /** An update the window has read, checked and unpacked, waiting for the app to restart. */
 export class StagedUpdate {
@@ -31,7 +33,7 @@ export class StagedUpdate {
 
     /** Quits the app, puts this update in its place and opens it. 38.145. */
     install(): void {
-        windowHandler('abideUpdate')?.postMessage('install')
+        void installUpdate()
     }
 }
 
@@ -51,6 +53,6 @@ export const pendingUpdate: Reactive<StagedUpdate | undefined> =
             told = detail === null ? undefined : new StagedUpdate(detail)
             write(told)
         })
-        windowHandler('abideUpdate')?.postMessage('ask')
+        askUpdate()
         return value
     })()

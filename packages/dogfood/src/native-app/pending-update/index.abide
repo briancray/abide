@@ -10,6 +10,7 @@ import Section from '#src/lib/Section.abide'
     seeAlso={[
         '/native-app/refused-update',
         '/app/on-launcher',
+        '/app/on-update',
         '/native-app/is-native',
         '/cli/commands',
     ]}
@@ -27,8 +28,9 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Tell people an update installs when they quit">
-        <p>The value is <code>undefined</code> until the window stages an update, and always in a
-            browser. <code>install()</code> restarts into it now.</p>
+        <p>The value is <code>undefined</code> until the app stages an update, and always in the web
+            build. <code>install()</code> restarts into it now. A server with no window offers its
+            own to whom <a href={url('/app/on-update')}><code>onUpdate</code></a> says.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { pendingUpdate } from '@abide/abide'
