@@ -1,4 +1,4 @@
-// 38.287 — THE SEAL AN APP HANDED OVER (26.30), kept in the platform's keychain under the URL of the
+// 38.287 — THE SEAL A DEVICE LOGIN ANSWERED (26.43), kept in the platform's keychain under the URL of the
 // app that handed it, and sent as the bearer (26.28) of every call made to that app over https or to
 // this machine — the command line's, the native app's update check's, `abide build --publish`'s and
 // `principal.at`'s.
@@ -13,21 +13,23 @@
 // 38.361 — THE NATIVE APP'S OWN SERVER IS SENT THE WINDOW'S SEAL by a command of its executable, so the
 // command calls as whoever the window is signed in as, with no login of its own.
 
-import { HEALTH_ADDRESS, LOGIN_ADDRESS } from '#shared/ADDRESSES.ts'
+// `node:os` FOR `hostname`, which Bun has no api of its own for: the name a device login is approved under.
+import { hostname } from 'node:os'
+
+import {
+    DEVICE_CODE_ADDRESS,
+    DEVICE_TOKEN_ADDRESS,
+    HEALTH_ADDRESS,
+} from '#shared/ADDRESSES.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { namedLogger } from '#shared/log.ts'
-import { randomToken } from '#shared/randomToken.ts'
 import { refuse } from '#shared/refuse.ts'
 import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
-import { webBuildUrl, webSeal } from './config.ts'
-import { LOOPBACK } from './LOOPBACK.ts'
-import { isLoopbackUrl } from './nativeLogin.ts'
+import { shownName, webBuildUrl, webSeal } from './config.ts'
+import { isLoopbackUrl } from './isLoopbackUrl.ts'
 import { opened } from './opened.ts'
 import { SEAL_HEADER } from './SEAL_HEADER.ts'
-
-/** 38.288 — how long `login` waits for the browser to hand the seal back: a person logging in. */
-const LOGIN_TIMEOUT_MILLISECONDS = 5 * 60 * 1000
 
 /** Where seals are kept: the platform's keychain, through Bun's — a test swaps it for a map. */
 export const SEALS: {
@@ -43,9 +45,26 @@ export const SEALS: {
     },
 }
 
-/** Where a login is opened: the platform's browser — a test swaps it for one that logs in at once. */
-export const LOGIN_BROWSER: { open: (url: string) => void } = {
-    open: (url) => opened(url),
+/** 38.288 — what a device login started answers, for a person to approve it. */
+export type DeviceStarted = {
+    userCode: string
+    verificationUri: string
+    verificationUriComplete: string
+}
+
+/**
+ * Where a login is approved: the platform's browser, opened on the approval page with the code in it —
+ * a test swaps it for one that approves at once. Where no browser opens, as over ssh, the person
+ * opens the page the command printed on a machine of their own.
+ */
+export const LOGIN_BROWSER: {
+    open: (started: DeviceStarted) => void | Promise<void>
+} = {
+    open: (started) => {
+        try {
+            opened(started.verificationUriComplete)
+        } catch {}
+    },
 }
 
 const SERVICE = 'abide'
@@ -230,18 +249,22 @@ export function loginLabel(
     return `Log In to ${new URL(app).host}…`
 }
 
+/** Waits `seconds`: what a test swaps for no wait. */
+export const POLL_WAIT: { wait: (seconds: number) => Promise<void> } = {
+    wait: (seconds) => Bun.sleep(seconds * 1000),
+}
+
 /**
- * 38.288 — logs in to the app at `app`: opens its login (26.30) with `open`, listening on loopback
- * for the seal it hands back, and keeps it. Refuses an app a seal does not travel to (neither https nor on this machine), or that its health
- * account, read through `fetcher`, says offers no login, and one that sends no seal within `within`
- * milliseconds.
+ * 38.288 — logs in to the app at `app`: starts a device login on it (26.30), hands what it answered
+ * to `open`, asks for the seal at each interval until the login is approved, denied or lapses (26.43),
+ * and keeps the seal. Refuses an app a seal does not travel to (neither https nor on this machine),
+ * and one whose health account, read through `fetcher`, says it offers no login.
  *
  * THE ONE LOGIN: the `login` command's, the `login` role's (38.294) and `principal.at`'s (26.35).
  */
 export async function logIn(
     app: string,
-    open: (url: string) => void = LOGIN_BROWSER.open,
-    within = LOGIN_TIMEOUT_MILLISECONDS,
+    open: (started: DeviceStarted) => void | Promise<void> = LOGIN_BROWSER.open,
     fetcher: typeof fetch = fetch,
 ): Promise<void> {
     const base = withoutTrailingSlash(app)
@@ -256,41 +279,65 @@ export async function logIn(
             404,
             `${base} names no login page (ABIDE_LOGIN_URL). RULEBOOK 38.288.`,
         )
-    const nonce = randomToken(16, 'hex')
-    const { promise, resolve } = Promise.withResolvers<string>()
-    const listener = Bun.serve({
-        hostname: LOOPBACK,
-        port: 0,
-        fetch(request) {
-            const url = new URL(request.url)
-            const seal = url.searchParams.get('seal')
-            if (url.pathname !== `/${nonce}` || seal === null)
-                return new Response('not found', { status: 404 })
-            resolve(seal)
-            return new Response(
-                `Logged in to ${base}. You can close this tab.`,
-                {
-                    headers: { 'content-type': 'text/plain; charset=utf-8' },
-                },
-            )
-        },
-    })
-    const back = `http://${LOOPBACK}:${listener.port}/${nonce}`
-    let seal: string | undefined
-    try {
-        open(`${base}${LOGIN_ADDRESS}?return=${encodeURIComponent(back)}`)
-        seal = await Promise.race([
-            promise,
-            Bun.sleep(within).then(() => undefined),
-        ])
-    } finally {
-        // NOT FORCED, so the page telling the browser it is logged in reaches it.
-        void listener.stop()
+    const started = (await posted(fetcher, `${base}${DEVICE_CODE_ADDRESS}`, {
+        name: `${shownName()} on ${hostname()}`,
+    })) as DeviceStarted & {
+        deviceCode: string
+        expiresIn: number
+        interval: number
     }
-    if (seal === undefined)
+    const unapproved = `the login was not approved within ${Math.round(started.expiresIn / 60)} minutes. RULEBOOK 38.288.`
+    // AWAITED, so a test's `loginAs` has approved before the first ask, which then waits no interval.
+    await open({
+        userCode: started.userCode,
+        verificationUri: started.verificationUri,
+        verificationUriComplete: started.verificationUriComplete,
+    })
+    const lapses = Date.now() + started.expiresIn * 1000
+    for (;;) {
+        const answer = await fetcher(`${base}${DEVICE_TOKEN_ADDRESS}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ deviceCode: started.deviceCode }),
+        })
+        if (answer.status === 403)
+            throw refuse(403, `the login was denied. RULEBOOK 38.288.`)
+        if (answer.status === 404)
+            throw refuse(408, unapproved)
+        if (!answer.ok)
+            throw refuse(
+                answer.status,
+                `${base} answered the login ${answer.status}. RULEBOOK 38.288.`,
+            )
+        const polled = (await answer.json()) as {
+            state: 'pending' | 'approved'
+            seal?: string
+        }
+        if (polled.state === 'approved' && typeof polled.seal === 'string') {
+            await SEALS.set(base, polled.seal)
+            return
+        }
+        if (Date.now() >= lapses)
+            throw refuse(408, unapproved)
+        await POLL_WAIT.wait(started.interval)
+    }
+}
+
+/** A JSON `POST` of `args` to `url`, its value answered, or what refused it thrown. */
+async function posted(
+    fetcher: typeof fetch,
+    url: string,
+    args: Record<string, unknown>,
+): Promise<unknown> {
+    const answer = await fetcher(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(args),
+    })
+    if (!answer.ok)
         throw refuse(
-            408,
-            `no login reached this machine within ${Math.round(within / 1000)} seconds. RULEBOOK 38.288.`,
+            answer.status,
+            `${url} answered ${answer.status}. RULEBOOK 38.288.`,
         )
-    await SEALS.set(base, seal)
+    return answer.json()
 }

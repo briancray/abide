@@ -80,9 +80,9 @@ test('ABIDE_TOKEN is not sent over plain http off this machine, warned of once â
 
 // THE REVERT: drop `refuseConfigured` from `logIn`; a browser is opened for a login never read.
 test('a login to the web build, and forgetting it, is refused where ABIDE_TOKEN is set â€” 38.359', async () => {
-    const opened: string[] = []
+    const opened: unknown[] = []
     await expect(
-        logIn('https://web.test/notes', (url) => void opened.push(url), 50),
+        logIn('https://web.test/notes', (started) => void opened.push(started)),
     ).rejects.toThrow('RULEBOOK 38.359')
     expect(opened).toEqual([])
     setting('ABIDE_BUILD', 'linux')

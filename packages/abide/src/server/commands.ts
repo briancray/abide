@@ -731,8 +731,8 @@ async function urlNamed(
 }
 
 /**
- * 38.288 — logs in to the app `--url` names, or else `ABIDE_URL`, in the browser, and keeps the seal
- * it hands back (38.287); returns the exit code.
+ * 38.288 — logs in to the app `--url` names, or else `ABIDE_URL`, by a device login approved in a
+ * browser, and keeps the seal it answers (38.287); returns the exit code.
  */
 async function login(
     host: Host,
@@ -747,9 +747,12 @@ async function login(
         return 1
     }
     try {
-        await logIn(url, (address) => {
-            console.log(`${host.name} login: opening ${address}`)
-            LOGIN_BROWSER.open(address)
+        await logIn(url, (started) => {
+            // 38.288 — PRINTED AS WELL AS OPENED: over ssh the browser is on another machine.
+            console.log(
+                `${host.name} login: open ${started.verificationUri} and confirm the code ${started.userCode}`,
+            )
+            return LOGIN_BROWSER.open(started)
         })
     } catch (thrown) {
         console.error(`${host.name} login: ${messageOf(thrown)}`)

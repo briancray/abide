@@ -1214,8 +1214,8 @@ test('the web component mounts under the Mac build', async () => {
 // stand-in that counts each ask. THE REVERT: drop the `SEALS` swap from `preload.ts`; the seal goes
 // to the keychain stand-in, `principal.at` reads signed out, and the run reports `0 pass`. THE
 // REVERT: hand `LOGIN_BROWSER.open` a browser that does nothing in place of `refusedLogin` (never
-// the platform's, which a revert would open); the first login waits out its five minutes rather
-// than refusing, and the run times out.
+// the platform's, which a revert would open); the first login asks for its seal for ten minutes
+// rather than refusing, and the run times out.
 test('a login under test opens no browser, is answered by loginAs, and keeps its seal in memory — 38.334', async () => {
     const cwd = temporaryModule({
         'package.json': JSON.stringify({

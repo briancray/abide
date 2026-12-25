@@ -7,8 +7,8 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import { config } from '#server/config.ts'
 import type { App } from '#server/createApp.ts'
-import { LOGIN_BROWSER } from '#server/heldSeals.ts'
 import { installServer } from '#server/installServer.ts'
+import { loginAs } from '#server/loginAs.ts'
 import { settled } from '#server/settled.ts'
 import { principal } from '#shared/principal.ts'
 import { PRINCIPAL_AT } from '#shared/principalAt.ts'
@@ -23,7 +23,6 @@ const SECRET = 'principal-at-secret'
 installServer()
 const { kept, restore } = keptSeals()
 const realFetch = globalThis.fetch
-const realOpen = LOGIN_BROWSER.open
 let web: App
 // The Mac build a page of asks its own server, in 26.36.
 let mac: App
@@ -58,7 +57,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
     globalThis.fetch = realFetch
-    LOGIN_BROWSER.open = realOpen
     restore()
     delete process.env.ABIDE_BUILD
     delete process.env.ABIDE_LOGIN_URL
@@ -110,13 +108,7 @@ test('clear forgets the seal and login keeps a new one, each read again once don
     await at.clear()
     expect(kept.has(WEB)).toBe(false)
     expect(at.authenticated.get()).toBe(false)
-    LOGIN_BROWSER.open = (address) => {
-        const back = new URL(
-            new URL(address).searchParams.get('return') as string,
-        )
-        back.searchParams.set('seal', sealOf({ name: 'grace' }))
-        void realFetch(back)
-    }
+    using _approved = loginAs(web, { name: 'grace' })
     await at.login()
     expect(at.authenticated.get()).toBe(true)
     expect(at.resolved.get().name).toBe('grace')
@@ -133,13 +125,7 @@ test('settled waits on a login a click started — 26.37', async () => {
     const at = principal.at(WEB)
     await at.clear()
     expect(at.authenticated.get()).toBe(false)
-    LOGIN_BROWSER.open = (address) => {
-        const back = new URL(
-            new URL(address).searchParams.get('return') as string,
-        )
-        back.searchParams.set('seal', sealOf({ name: 'hedy' }))
-        void realFetch(back)
-    }
+    using _approved = loginAs(web, { name: 'hedy' })
     const button = document.createElement('button')
     button.addEventListener('click', () => void at.login())
     button.click()

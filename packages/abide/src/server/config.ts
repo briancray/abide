@@ -411,6 +411,11 @@ export function loginUrl(): string | undefined {
     return declaredString('ABIDE_LOGIN_URL')
 }
 
+/** 36.28 — `ABIDE_DEVICE_URL`, the address of the app's own device approval page: `undefined` where none is set. */
+export function deviceUrl(): string | undefined {
+    return declaredString('ABIDE_DEVICE_URL')
+}
+
 /**
  * 38.341 — the files `ABIDE_TLS_CERT` and `ABIDE_TLS_KEY` name, which a served build and the native app's
  * network listener serve https with: `undefined` where either is unset.

@@ -1,7 +1,7 @@
 // 38.334 — A LOGIN UNDER `bun test` OPENS NO BROWSER. The preload hands `login` (38.288) a browser that
-// refuses, and `loginAs` hands it one that is `web` signed in: the login page is asked of that app,
-// in process, as a request `principal` signs in, and the seal it hands back reaches the loopback
-// return as a browser's redirect would. Disposing it puts the refusing one back.
+// refuses, and `loginAs` hands it one that approves as `web` signed in: the device login is approved
+// at that app, in process, as a request `principal` signs in, before the login first asks for its
+// seal. Disposing it puts the refusing one back.
 
 import { refuse } from '#shared/refuse.ts'
 
@@ -17,7 +17,7 @@ export function refusedLogin(): never {
 }
 
 /**
- * Until disposed, a login (38.288) is answered by `web` as signed in with `principal`, opening no
+ * Until disposed, a login (38.288) is approved by `web` as signed in with `principal`, opening no
  * browser. 38.334.
  */
 export function loginAs(
@@ -25,14 +25,21 @@ export function loginAs(
     principal: Record<string, unknown>,
 ): Disposable {
     const before = LOGIN_BROWSER.open
-    LOGIN_BROWSER.open = (address) => {
-        void web
-            .fetch(new Request(address, { redirect: 'manual' }), { principal })
-            .then(async (answer) => {
-                await answer.body?.cancel()
-                const back = answer.headers.get('location')
-                if (back !== null) await (await fetch(back)).body?.cancel()
-            })
+    LOGIN_BROWSER.open = async (started) => {
+        // The approval beside the page, under the app's mount as the page is (DEVICE_APPROVE_ADDRESS).
+        const page = new URL(started.verificationUri)
+        const answer = await web.fetch(
+            new Request(`${page.href}/approve`, {
+                method: 'POST',
+                headers: {
+                    'content-type': 'application/json',
+                    origin: page.origin,
+                },
+                body: JSON.stringify({ code: started.userCode }),
+            }),
+            { principal },
+        )
+        await answer.body?.cancel()
     }
     return {
         [Symbol.dispose]() {

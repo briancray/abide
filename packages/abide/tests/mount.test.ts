@@ -277,7 +277,7 @@ test('a root rung is told the lane, below the mount, and a page-only gate closes
 })
 
 // 37.19 — A HANDLER ABIDE MOUNTS IS IN THE `abide` LANE, so a gate that refuses every signed-out
-// caller but lets abide's own addresses through leaves the health check, the native login's redirect
+// caller but lets abide's own addresses through leaves the health check, the device approval page
 // and the install script answering, and still refuses the app's own handler. Each of abide's decides
 // who it answers itself (the snapshot by `onSnapshot`, a release by `onRelease`). THE REVERT: answer
 // `'handler'` for the `own` arm in `laneOf`; health, the login and the install script read 403.
@@ -291,15 +291,13 @@ test("a gate letting the abide lane through leaves abide's own handlers answerin
     }
     expect({
         health: await status('/__abide/health'),
-        login: await status(
-            '/__abide/login/native?return=http://127.0.0.1:9/x',
-        ),
+        login: await status('/__abide/device?code=BCDF-GHJK'),
         install: await status('/__abide/install'),
         handler: await status('/invoices/getInvoice?id=4'),
     }).toEqual({
         health: '200 abide /__abide/health',
         // Abide's own answers: no login page is configured, and no release is kept.
-        login: '401 abide /__abide/login/native',
+        login: '401 abide /__abide/device',
         install: '404 abide /__abide/install',
         handler: '403 handler /invoices/getInvoice',
     })

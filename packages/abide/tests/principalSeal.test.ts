@@ -89,18 +89,34 @@ test('an issued seal signs its bearer in until the resolver turns it away — 26
 })
 
 // THE REVERT: drop the `issued` test from `resolvePrincipal`; the answer carries `abide-seal`. THE
-// REVERT: drop it from `handedSeal`; the login answers 303 with a seal for another full life.
+// REVERT: drop it from `handedSeal`; the device login is approved with a seal for another full life.
 test('an issued seal is never sealed again, refreshed or by a login — 26.40', async () => {
     // Less than half a sign-in's life left, where 26.15 refreshes a sign-in's.
     const seal = await issued(DAY)
     const answer = await asked('/whoami', seal)
     expect(answer.status).toBe(200)
     expect(answer.headers.get('abide-seal')).toBeNull()
-    const login = await asked(
-        `/__abide/login/native?return=${encodeURIComponent('http://127.0.0.1:9/x')}`,
-        seal,
+    const started = (await (
+        await app.fetch(
+            new Request('http://127.0.0.1/__abide/device/code', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: '{}',
+            }),
+        )
+    ).json()) as { userCode: string }
+    const approval = await app.fetch(
+        new Request('http://127.0.0.1/__abide/device/approve', {
+            method: 'POST',
+            headers: {
+                'content-type': 'application/json',
+                origin: 'http://127.0.0.1',
+                authorization: `Bearer ${seal}`,
+            },
+            body: JSON.stringify({ code: started.userCode }),
+        }),
     )
-    expect(login.status).toBe(401)
+    expect(approval.status).toBe(401)
 })
 
 test('an issued seal lapses at its ttl — 26.38', async () => {

@@ -19,7 +19,7 @@ import { UNLISTED } from '#shared/UNLISTED.ts'
 
 import { answered } from './answerFailure.ts'
 import { webBuildUrl } from './config.ts'
-import { isLoopbackUrl } from './nativeLogin.ts'
+import { isLoopbackUrl } from './isLoopbackUrl.ts'
 import { sendTo } from './remote.ts'
 
 /**

@@ -587,7 +587,7 @@ test('a URL the app is opened with reaches the app’s own pages alone — 38.35
         'notes:///a/../../other',
         'notes:///%2e%2e/other',
         'notes:///..\\other',
-        'notes:///__abide/login/native?return=x',
+        'notes:///__abide/device?code=x',
         'notes://__abide',
         'notes:///%5F_abide/login',
         'notes:///a/..//__abide/login',

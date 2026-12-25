@@ -35,12 +35,12 @@ import { SNAPSHOT_MOUNT } from './appData.ts'
 import { PAIRING_MOUNT } from './bridge.ts'
 import { answerBridge } from './bridgeRelay.ts'
 import { compressAnswer } from './compressAnswer.ts'
+import { DEVICE_MOUNTS } from './deviceLogin.ts'
 import { DOCUMENT_HEADERS } from './DOCUMENT_HEADERS.ts'
 import { answerMcp, openApi } from './generatedSurfaces.ts'
 import { type AppContext, failureOf, type LaneRung } from './hooks.ts'
 import { type Mounted, mountedOwn } from './mountHandlers.ts'
 import { asksForMux, muxAdmitted } from './muxUpgrade.ts'
-import { LOGIN_MOUNT } from './nativeLogin.ts'
 import { OFFLINE_STANDIN } from './OFFLINE_STANDIN.ts'
 import { beginPageRender } from './PageRender.ts'
 import { plainAnswer } from './plainAnswer.ts'
@@ -460,7 +460,7 @@ const OWN_HANDLERS = new Map([
     PAIRING_MOUNT,
     mountedOwn(HEALTH_ADDRESS, 'health', health),
     ...REPORT_MOUNTS,
-    LOGIN_MOUNT,
+    ...DEVICE_MOUNTS,
     ...RELEASE_MOUNTS,
     SNAPSHOT_MOUNT,
 ])

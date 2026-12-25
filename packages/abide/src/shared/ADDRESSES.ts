@@ -46,8 +46,18 @@ export const PAIRING_ADDRESS = `${ABIDE_ADDRESS}/pairing`
 export const REPORT_ADDRESS = `${ABIDE_ADDRESS}/report`
 /** Where the native app's window reads the server's lines for a draft's traces (48.4). */
 export const REPORT_LINES_ADDRESS = `${ABIDE_ADDRESS}/report/lines`
-/** Where a browser signed in to the app hands its seal to the native app or a command (26.30). */
-export const LOGIN_ADDRESS = `${ABIDE_ADDRESS}/login/native`
+/** Where a person signed in to the app approves a device login, abide's own page or the app's (26.46). */
+export const DEVICE_ADDRESS = `${ABIDE_ADDRESS}/device`
+/** Where the native app or a command starts a device login (26.30). */
+export const DEVICE_CODE_ADDRESS = `${DEVICE_ADDRESS}/code`
+/** Where the one that started a device login asks for its seal (26.43). */
+export const DEVICE_TOKEN_ADDRESS = `${DEVICE_ADDRESS}/token`
+/** Where a page reads the device login a code names (26.44). */
+export const DEVICE_REQUEST_ADDRESS = `${DEVICE_ADDRESS}/request`
+/** Where a device login is approved (26.45). */
+export const DEVICE_APPROVE_ADDRESS = `${DEVICE_ADDRESS}/approve`
+/** Where a device login is denied (26.45). */
+export const DEVICE_DENY_ADDRESS = `${DEVICE_ADDRESS}/deny`
 /** Where a build of the native app is sent, and the feed and zip it updates from are kept (38.290). */
 export const RELEASES_ADDRESS = `${ABIDE_ADDRESS}/releases`
 /** Where the script installing the native app from what 38.290 keeps is answered (38.291). */
