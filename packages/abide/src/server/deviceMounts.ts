@@ -339,17 +339,24 @@ ${body}
 `
 }
 
-/** The handlers a device login is answered by. */
-export const DEVICE_MOUNTS = [
-    mountedOwn(DEVICE_ADDRESS, 'device', pageHandler),
-    mountedOwn(DEVICE_CODE_ADDRESS, 'deviceCode', startHandler, 'POST'),
-    mountedOwn(DEVICE_TOKEN_ADDRESS, 'deviceToken', tokenHandler, 'POST'),
-    mountedOwn(DEVICE_REQUEST_ADDRESS, 'deviceRequest', requestHandler),
-    mountedOwn(
-        DEVICE_APPROVE_ADDRESS,
-        'deviceApprove',
-        decided('approved'),
-        'POST',
-    ),
-    mountedOwn(DEVICE_DENY_ADDRESS, 'deviceDeny', decided('denied'), 'POST'),
-] as const
+/** The handlers a device login is answered by, mounted once among abide's own. */
+export function deviceMounts() {
+    return [
+        mountedOwn(DEVICE_ADDRESS, 'device', pageHandler),
+        mountedOwn(DEVICE_CODE_ADDRESS, 'deviceCode', startHandler, 'POST'),
+        mountedOwn(DEVICE_TOKEN_ADDRESS, 'deviceToken', tokenHandler, 'POST'),
+        mountedOwn(DEVICE_REQUEST_ADDRESS, 'deviceRequest', requestHandler),
+        mountedOwn(
+            DEVICE_APPROVE_ADDRESS,
+            'deviceApprove',
+            decided('approved'),
+            'POST',
+        ),
+        mountedOwn(
+            DEVICE_DENY_ADDRESS,
+            'deviceDeny',
+            decided('denied'),
+            'POST',
+        ),
+    ] as const
+}

@@ -161,7 +161,8 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
             minutes.</p>
         <Code code={`
             $ abide login --url https://example.com/notes
-            abide login: open https://example.com/notes/__abide/device and confirm the code WXZB-KQPT
+            abide login: open https://example.com/notes/__abide/device
+            abide login: confirm the code WXZB-KQPT
             abide login: logged in to https://example.com/notes
         `} />
     </Section>

@@ -13,8 +13,7 @@
 // 38.361 — THE NATIVE APP'S OWN SERVER IS SENT THE WINDOW'S SEAL by a command of its executable, so the
 // command calls as whoever the window is signed in as, with no login of its own.
 
-// `node:os` FOR `hostname`, which Bun has no api of its own for: the name a device login is approved under.
-import { hostname } from 'node:os'
+import { hostname } from 'node:os' // Bun has no hostname api: the name a device login is approved under
 
 import {
     DEVICE_CODE_ADDRESS,
@@ -310,7 +309,7 @@ export async function logIn(
             )
         const polled = (await answer.json()) as {
             state: 'pending' | 'approved'
-            seal?: string
+            seal?: string | undefined
         }
         if (polled.state === 'approved' && typeof polled.seal === 'string') {
             await SEALS.set(base, polled.seal)

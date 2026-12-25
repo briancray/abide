@@ -35,7 +35,7 @@ import { SNAPSHOT_MOUNT } from './appData.ts'
 import { PAIRING_MOUNT } from './bridge.ts'
 import { answerBridge } from './bridgeRelay.ts'
 import { compressAnswer } from './compressAnswer.ts'
-import { DEVICE_MOUNTS } from './deviceLogin.ts'
+import { deviceMounts } from './deviceMounts.ts'
 import { DOCUMENT_HEADERS } from './DOCUMENT_HEADERS.ts'
 import { answerMcp, openApi } from './generatedSurfaces.ts'
 import { type AppContext, failureOf, type LaneRung } from './hooks.ts'
@@ -460,7 +460,7 @@ const OWN_HANDLERS = new Map([
     PAIRING_MOUNT,
     mountedOwn(HEALTH_ADDRESS, 'health', health),
     ...REPORT_MOUNTS,
-    ...DEVICE_MOUNTS,
+    ...deviceMounts(),
     ...RELEASE_MOUNTS,
     SNAPSHOT_MOUNT,
 ])

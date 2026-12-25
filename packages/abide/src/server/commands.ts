@@ -749,8 +749,9 @@ async function login(
     try {
         await logIn(url, (started) => {
             // 38.288 — PRINTED AS WELL AS OPENED: over ssh the browser is on another machine.
+            console.log(`${host.name} login: open ${started.verificationUri}`)
             console.log(
-                `${host.name} login: open ${started.verificationUri} and confirm the code ${started.userCode}`,
+                `${host.name} login: confirm the code ${started.userCode}`,
             )
             return LOGIN_BROWSER.open(started)
         })
