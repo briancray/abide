@@ -242,7 +242,7 @@ version=$(plutil -extract version raw -o - "$work/${FEED_FILE}")
 case "$file" in
     */* | .*) fail "the feed names an unexpected file: $file" ;;
 esac
-echo "Downloading $file…"
+echo "Downloading \${file}…"
 fetched --progress-bar "$releases/$file$query" -o "$work/$file"
 echo "$sha256  $work/$file" | shasum -a 256 -c - >/dev/null ||
     fail "the download is not the build the feed names. Nothing was installed."

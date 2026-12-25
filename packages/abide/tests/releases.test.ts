@@ -288,6 +288,23 @@ cat "$work/latest.json"`,
     expect(JSON.parse(run.stdout).version).toBe('1.1.0')
 })
 
+// 38.291 — RUN BY THE SHELL A MAC HAS, up to the download in hand and checked: its `sh` is bash 3.2, which
+// reads the bytes of a `…` after `$file` as more of the name, so `set -u` ended every install there
+// with nothing installed. THE REVERT: write `$file…` for `${file}…`; the Mac's `sh` says the variable
+// is unbound, and no other platform's does, which is why the text is held to it too.
+test('the install script downloads and checks the zip in the shell a Mac runs it with — 38.291', async () => {
+    const script = await (await fetch(`${base}/__abide/install`)).text()
+    expect(script).not.toMatch(/\$\w+[^\x00-\x7f]/)
+    if (process.platform !== 'darwin') return
+    const run = await spawned([
+        '/bin/sh',
+        '-c',
+        `${script.slice(0, script.indexOf('ditto -x -k'))}
+cat "$work/$file"`,
+    ])
+    expect(run.stdout).toEndWith('the app, zipped')
+})
+
 // 38.322 — ONLY A FEED THE RELEASE KEY SIGNED. THE REVERT: skip the signature check in the keep; the
 // unsigned feed and the one another key signed are both kept, and the feed names 9.0.0.
 test('a release is refused unsigned, or signed by another key than ABIDE_UPDATE_PUBLIC_KEY — 38.322', async () => {
