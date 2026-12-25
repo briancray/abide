@@ -131,7 +131,8 @@ REGISTRY.md because none of them is a name an app author writes.
 | implementation | Anything claiming conformance to this document. |
 | dependency's `.abide` | A `.abide` file under a `node_modules` directory or outside the app's root. |
 | fence | A `public` or `lib` directory. |
-| build | What one of the app's servers carries: the web one's; the Mac app's, on loopback in its own window and on the network where 38.340 opens it; or the Linux one's, which opens no window. |
+| build | What one of the app's servers carries: the web one's; or the Mac, Linux or Windows one's, on loopback in its native app's window and on the network where 38.340 opens it, or with no window under `--headless`. |
+| native app | The Mac, Linux or Windows build packaged with the window its executable opens: the Mac build's `.app` (38.78), and the Linux and Windows builds' directories (38.370, 38.371). |
 | platform directory | The root's `macos`, `web`, `visionos`, `ios`, `windows` or `linux` directory. |
 | shell app | The visionOS app or the iOS app: a window on a server it does not run. |
 | served build | The app the executable's `start` serves, or the one 38.53 serves where no running app is named. |
@@ -571,7 +572,7 @@ table where it does not exist.
 
 8.29 `store.web`, `store.database`, `store.redis`, `store.indexedDB` and `store.cookies` MUST keep
 the value under the `name` of the app's `package.json`, or `app` where it names none, followed by its
-key, whatever `APP_NAME` names the app.
+key, whatever `ABIDE_APP_NAME` names the app.
 
 8.30 `store.web`, `store.redis`, `store.indexedDB` and `store.cookies` MUST answer a `get` that reads
 the text they last read or wrote with the value they answered for that text.
@@ -613,9 +614,13 @@ and each one before the next minor release after it, read a value kept in the fo
 change, and MUST write what it read back in the new form.
 
 8.44 `store.web`, `store.database`, `store.redis`, `store.indexedDB` and `store.cookies` MUST,
-before they read under the key 8.29 names, move there what is kept under the app's `APP_NAME`
+before they read under the key 8.29 names, move there what is kept under the app's `ABIDE_APP_NAME`
 followed by their key — the value, and the log 58.9 keeps beside it — where nothing is kept under
 that key, per 8.43.
+
+8.45 `store.database`'s `watch` MUST call what it is handed once a value written or cleared under its key,
+by another connection or by another `Store` of the same `Database`, differs from the one it last read
+or wrote, looked for as 58.18 says, and MUST NOT call it for its own `set`.
 
 # 9. Streams and wired values
 
@@ -1328,7 +1333,7 @@ does.
 `response.redirect` included — MUST NOT carry `content-type`.
 
 16.53 The 303 16.38 answers MUST go to the mount's root where the referrer is absent or is not of
-`APP_URL`'s origin or one `APP_ORIGINS` lists, per 36.2.
+`ABIDE_URL`'s origin or one `ABIDE_ORIGINS` lists, per 36.2.
 
 ## Ceilings and timeouts
 
@@ -1469,7 +1474,7 @@ handler again.
 
 16.95 A `GET` call 16.93 reads whose connection to the socket mux closes MUST refuse as 16.79 has it
 where its answer's status had not arrived, and where it had MUST be made again, as 9.7 has a refresh
-run it, once the connection is open again, its copy busy until then.
+run it, once the connection is open again, its copy busy until then, save as 18.51 carries it on.
 
 16.96 A `GET` call 16.93 reads MUST NOT read its answer's body further while a frame of it the
 connection was sent is held unsent, and MUST count toward 18.31's bound while it is read.
@@ -1622,24 +1627,39 @@ server's (38.287), and a page reaches another app through a handler of its own a
 sent at each call, holding no answer from one call to the next.
 
 16.137 In a build other than the web build, the stand-in for an rpc file under `src/web/` (23.39)
-MUST answer as `handler.at` at `APP_URL` does (16.134, 16.136), or at the web build 16.140 names,
-called on a server, and called by a page through its own origin, the answer, refusal, stream or
-upload passed on as the web build answered it; and MUST be listed on no surface (20.1).
+MUST answer as `handler.at` at `ABIDE_URL` does (16.134, 16.136), or at the web build 16.140 names,
+called on a server, and called by a page through its own origin, by any verb the file answers
+(16.111), the answer, refusal, stream or upload passed on as the web build answered it; and MUST be
+listed on no surface (20.1).
 
 16.138 The stand-in 16.137 names MUST refuse each call with 503, naming this clause, where no
-`APP_URL` is set and 16.140 names no web build.
+`ABIDE_URL` is set and 16.140 names no web build.
 
 16.139 Under `bun test`, and under `abide dev` where 16.140 names no web build, the stand-in 16.137
-names MUST refuse each call with 503, naming this clause, where `APP_URL` is not an http address on
+names MUST refuse each call with 503, naming this clause, where `ABIDE_URL` is not an http address on
 this machine.
 
 16.140 Under `abide dev` serving the web build beside another (38.275), the stand-in 16.137 names
-MUST reach the web build that `abide dev` serves, whatever `APP_URL` is, and `APP_URL` MUST read as
+MUST reach the web build that `abide dev` serves, whatever `ABIDE_URL` is, and `ABIDE_URL` MUST read as
 configured everywhere else in that other build.
 
 16.141 A call `handler.at` (16.134) or a stand-in 16.137 names makes that reaches no server, and
 whose `signal` has not aborted, MUST refuse with `HttpError` at 503 whose message names the URL
 called and the reason the platform gave for not reaching it.
+
+16.142 A `GET`'s copy that 16.81 or 16.85 settles while `online` is true MUST be loaded again at once
+the first time, and after a wait that doubles from 5 seconds, 60 at most, each time a reload settles
+so again, no sooner than a `Retry-After` its answer names (15.23), until an answer of the server's
+lands.
+
+16.143 A call `handler.at` or a stand-in 16.137 names makes MUST carry the `traceparent` `trace.headers`
+answers where it was made, save one given a `traceparent` of its own.
+
+16.144 A member writing a `table`, a `job`, a `pipe` or a `ledger` through its `rpc` (16.117) MUST
+take, beside what it writes, a call's `signal`, `offline` and `onprogress`, as a call of an `Rpc` takes
+them (16.81-16.84, 16.132), and an `append` its `key` (58.4), and MUST reject where it is refused; each
+call of one in a browser MUST send its own request; and one answered over the wire MUST hand the source
+no option but a `key`.
 
 # 17. Response helpers
 
@@ -1824,6 +1844,16 @@ as a new value, leaving what a reader read from the copy before as it was and ea
 not reach as the one it held; sent 18.11's writes alone, it MUST write them into the value it holds,
 as 5.7 does.
 
+18.50 A `GET` of an `rpc` over a `ledger` MUST name in its answer the log its entries are numbered in,
+and in a `text/event-stream` answer MUST give each entry, as its event's `id`, that log and its number;
+and asked with a `Last-Event-ID` naming that log and a number not past its last MUST answer at once,
+and hand on none of the entries through that number. Asked with any other, it MUST answer as with none.
+
+18.51 A copy of a `GET` 18.50 answers whose connection to the socket mux closed MUST be carried on past
+the last entry it holds once the connection is open again, in place of the run 16.95 makes, and MUST be
+made again per 16.95 where the log its answer names is another, where an entry past the one it holds
+was let go (58.15), or where the connection is opened again per 18.25.
+
 # 19. Mount paths and schemas
 
 19.1 A route MUST be answered for each method by one file at most, a page answering `GET` and `HEAD`
@@ -1867,10 +1897,10 @@ optional.
 19.15 A default in a keyed body's parameter or a handler's parameter that is not a literal MUST
 be refused at construction, naming its `Args` member, and the build MUST refuse one on a handler.
 
-19.16 `route.url` MUST hold the address a page is served at, the path `APP_URL` names included, on
+19.16 `route.url` MUST hold the address a page is served at, the path `ABIDE_URL` names included, on
 the server as in the browser.
 
-19.17 The root of an app served below the path `APP_URL` names MUST be that path without a trailing
+19.17 The root of an app served below the path `ABIDE_URL` names MUST be that path without a trailing
 `/`, as `url('/')` writes it, and a request for the path with one MUST be redirected 308 to it, by
 path alone.
 
@@ -1887,8 +1917,8 @@ ranks routes for `navigate`.
 reads, and none MUST be derived where that value may be `undefined`, where the handler streams, or
 where the derivation constrains nothing.
 
-19.22 A `JsonSchema` derived per 19.21 MUST NOT refuse a member its type does not declare, and MUST
-leave unconstrained a value whose type has a method.
+19.22 A `JsonSchema` derived per 19.21 MUST NOT refuse a member its type does not declare, MUST leave
+unconstrained a value whose type has a method, and MUST NOT require a member whose type is `unknown`.
 
 19.23 A `jsonSchema` given no type argument MUST be accepted as the `Schema` of any slot it is given
 to, and MUST NOT change the type of the value that slot gates.
@@ -1929,8 +1959,12 @@ is not an ISO 8601 date, with or without a time, MUST be refused, and the handle
 anything else.
 
 19.35 `mounted` MUST answer the address below the app's root it is handed as the address that is
-served at, the path `APP_URL` names read at run time as 16.10 reads it and the root written as
+served at, the path `ABIDE_URL` names read at run time as 16.10 reads it and the root written as
 19.17 writes it.
+
+19.36 Each verb an `rpc` answers besides its call's MUST be held, and published, per 19.9 and 19.21 by
+the type of the member 16.115 or 16.117 writes it by: a `given` listing what the member takes, beside
+the `ops` of a `patch` and the `key` of an `append`, and what the member answers.
 
 # 20. Generated surfaces
 
@@ -2219,8 +2253,8 @@ directory a mount names (23.19) included, MUST be a directory like any other.
 
 23.36 What a file under a platform directory mounts (23.19) MUST be carried by that build alone.
 
-23.37 `src/macos/launcher.abide` MUST NOT be a page, and `src/macos/menubar.abide` MUST NOT be one at
-the route 23.34 would give it.
+23.37 A build's `launcher.abide` — the one directly in `src/macos/`, `src/linux/` or `src/windows/` —
+MUST NOT be a page, and its `menubar.abide` MUST NOT be one at the route 23.34 would give it.
 
 23.38 An import, by a module of the app's own, of a file under a platform directory the module is not
 under MUST be a build error naming both, save an import of an rpc file under `src/web/` (23.39).
@@ -2232,13 +2266,13 @@ that stand-in at the file's address.
 23.40 A `.swift` file MUST be imported only by a module every platform carrying it has Swift on: a
 module under `src/macos/`.
 
-23.41 A file under the platform directory of a shell app outside its `lib`, a `.swift` file under
-it, and any file under `src/windows/` MUST be a build error naming the platform, which no build
-serves.
+23.41 A file under the platform directory of a shell app outside its `lib`, and a `.swift` file under
+it, MUST be a build error naming the platform, which no build serves.
 
 # 24. Tracing
 
-24.1 `trace` MUST be built on first ask and held for the request.
+24.1 `trace` MUST be built on first ask and held for the operation it was asked in: a request, or one
+24.11 or 24.12 names.
 
 24.2 `trace.sampled` MUST carry the caller's sampling decision verbatim.
 
@@ -2264,6 +2298,18 @@ the one `traceresponse` names and whose parent is the one the caller's `tracepar
 its method and the route it matched, and closing as an error where its answer's status is 500 or
 above.
 
+24.11 A run of a `job` MUST be an operation of its own, continuing no request's `trace`, and MUST be an
+`internal` span heading it, which closes as an error where the run failed, written where `abide:job`
+is enabled.
+
+24.12 Where `abide:pipe` is enabled, each item a `pipe` runs on a server MUST be written as an
+`internal` span under the span it was called in, or heading a `trace` of its own where it was called
+in none, closing as an error where the item failed.
+
+24.13 Where `abide:fetch` is enabled, each `fetchAndHandle` on a server MUST be written as a `client`
+span placed as 24.12 places one, carrying its method, its URL with no query, and the status it was
+answered at, and closing as an error where it was refused.
+
 # 25. Health
 
 25.1 `GET /__abide/health` MUST answer `Health` over http.
@@ -2279,7 +2325,7 @@ status, in place of the account.
 
 25.6 `Health` MUST carry as `build` the build the server answering was made for (38.274).
 
-25.7 `Health` MUST carry as `login` whether `APP_LOGIN_URL` is set.
+25.7 `Health` MUST carry as `login` whether `ABIDE_LOGIN_URL` is set.
 
 25.8 `Health` MUST carry as `releases` whether 38.290 keeps a release.
 
@@ -2360,12 +2406,12 @@ cookie 26.18 names would be, and a request carrying both MUST be resolved from t
 26.29 A seal 26.15 refreshes for a request that carried it as a bearer MUST be answered in an
 `abide-seal` header, and MUST NOT be set as a cookie.
 
-26.30 `GET /__abide/login/native` MUST answer a caller `principal` authenticates with a redirect to
-the address its `return` names, that address's `seal` the caller's seal sealed again for a full
-life, and MUST refuse a `return` that is not http on this machine. A caller it does not authenticate
-MUST be answered with a redirect to `APP_LOGIN_URL`, its `return` this same address on the app's own
-origin, where `APP_LOGIN_URL` is set and the request did not come back from it, and MUST be refused
-otherwise.
+26.30 `POST /__abide/device/code` MUST start a device login for the `name` it is sent, and answer
+a `deviceCode` of 32 random bytes, a `userCode` of eight letters drawn from `BCDFGHJKLMNPQRSTVWXZ`
+and read with case, spaces and hyphens aside, `/__abide/device` on the app's own origin as
+`verificationUri` and that address carrying the `userCode` as `code` as `verificationUriComplete`,
+and an `expiresIn` of 600 and an `interval` of 5, the login lapsing `expiresIn` seconds after it
+started.
 
 26.31 Each of `authenticated`, `expiresAt`, `error` and `resolved` that `principal.at(url)` answers
 MUST be its own `Reactive` (26.1) holding that member of the `principal` document the app at `url`
@@ -2401,10 +2447,55 @@ or say so per 26.24.
 `onPrincipal`.
 
 26.40 A seal `principal.seal` issued MUST NOT be sealed again: neither refreshed (26.15) nor handed
-to a login, `GET /__abide/login/native` answering its caller as one `principal` does not
-authenticate (26.30).
+to a device login, `/__abide/device/approve` answering its caller as one `principal` does not
+authenticate (26.45).
 
 26.41 `principal.seal` MUST throw where its `ttl` is not a positive finite number, and in a browser.
+
+26.42 `POST /__abide/device/code` MUST be refused 503, naming this clause, while 1000 device logins
+that have not lapsed or ended are held.
+
+26.43 `POST /__abide/device/token` MUST answer, for the `deviceCode` it is sent, a `state` of
+`pending` until the login is approved or denied; once it is, a `state` of `approved` and the `seal`
+it was approved with, or of `denied`, ending the login; and a `state` of `ended` for a code naming no
+login, or one that lapsed or ended.
+
+26.44 `GET /__abide/device/request` MUST answer, to a caller `principal` authenticates, the device
+login its `code` names: its `userCode`, the `name` it started for, the address `request.ip` read where
+it started, when it started and lapses, and its `state`; it MUST refuse 401 any other caller and 404
+a code naming no login, or one that lapsed or ended.
+
+26.45 `POST /__abide/device/approve` MUST approve, and `POST /__abide/device/deny` MUST deny, the
+pending device login its `code` names, each answering what 26.44 answers of it, an approval keeping
+the caller's seal sealed again for a full life for 26.43 and never answering it; each MUST refuse
+401 a caller `principal` does not authenticate, 404 a code naming no login, or one that lapsed or
+ended, and 409 one approved or denied already.
+
+26.46 `GET /__abide/device` MUST redirect to `ABIDE_DEVICE_URL`, carrying the query it was sent,
+where it is set. Where it is not, it MUST answer a caller `principal` authenticates with the page
+26.47 describes, and a caller it does not authenticate with a redirect to `ABIDE_LOGIN_URL`, its
+`return` this same address on the app's own origin, where `ABIDE_LOGIN_URL` is set and the request
+did not come back from it, and MUST refuse it otherwise.
+
+26.47 The page `GET /__abide/device` answers MUST carry no stylesheet, no script and no `class`, and
+`content-security-policy: frame-ancestors 'none'`; it MUST name itself, the field the code is typed
+in, the device login, its status and its actions as 49.3 names a part — `data-device-approval`,
+`data-device-approval-code`, `data-device-approval-request`, `data-device-approval-status` and
+`data-device-approval-actions` — carry on `data-device-approval` a `data-state` of `enter`,
+`pending`, `approved`, `denied` or `ended`, and show, for a login its `code` names, what 26.44
+answers of it, with forms posting its `code` to approve and deny it while it is pending.
+
+26.48 `principal.device(code)`'s `request` MUST hold what 26.44 answers the caller for `code` — the
+value it holds where it is a `Reactive`, read again when that changes — and its `error` the refusal
+26.44 answers in its place.
+
+26.49 `principal.device(code)`'s `approve` and `deny` MUST approve and deny the login as 26.45 does,
+MUST reject with the refusal 26.45 answers, and MUST read `request` again once each settles,
+settling once it has landed.
+
+26.50 In a browser, `principal.device` MUST read and decide through the server that served the page,
+at `/__abide/device/request`, `/__abide/device/approve` and `/__abide/device/deny` below the app's
+mount.
 
 # 27. Configuration
 
@@ -2412,7 +2503,7 @@ authenticate (26.30).
 
 27.2 Precedence MUST be derived, then `config` from the app, then the environment.
 
-27.3 `APP_NAME`, `APP_VERSION` and `APP_DATA_DIR` MUST be derived where the config does not carry
+27.3 `ABIDE_APP_NAME`, `ABIDE_APP_VERSION` and `ABIDE_DATA_DIR` MUST be derived where the config does not carry
 them.
 
 27.4 `ConfigDefaults` MUST be synchronous by contract.
@@ -2450,8 +2541,13 @@ a field whose type it cannot write without a module that declares it as `unknown
 
 27.16 The `tsconfig.json` `abide scaffold` writes MUST include the directory 27.14's file is written in.
 
-27.17 A build MUST read the `.env.macos`, `.env.linux` or `.env.web` named for it, in the directory
+27.17 A build MUST read the `.env.macos`, `.env.linux`, `.env.windows` or `.env.web` named for it, in the directory
 bun reads `.env` from, over `.env`, and MUST NOT read it over a value the process was started with.
+
+27.18 `config` MUST throw, naming this clause and the name read now, where the environment or an
+`onConfig`'s defaults set `APP_URL`, `APP_ORIGINS`, `APP_LOGIN_URL`, `APP_TLS_CERT`, `APP_TLS_KEY`,
+`APP_NAME`, `APP_VERSION`, `APP_DATA_DIR`, `APP_LIBRARY_DIR`, `APP_RELEASE_KEY` or `ABIDE_WEB_SEAL`
+and neither sets the name that replaced it.
 
 # 28. Logging
 
@@ -3415,12 +3511,12 @@ its route outside every platform directory: rendered within it, and tried before
 
 36.1 `PORT` MUST default to 3000, and a command's own port flag MUST override it by declaring it.
 
-36.2 `APP_URL`'s origin and each `APP_ORIGINS` lists MUST be what both origin gates compare
-against, and the request's own origin where no `APP_URL` is declared.
+36.2 `ABIDE_URL`'s origin and each `ABIDE_ORIGINS` lists MUST be what both origin gates compare
+against, and the request's own origin where no `ABIDE_URL` is declared.
 
 36.3 `NODE_ENV` MUST be read verbatim, and MUST be defaulted from the command where unset.
 
-36.4 `APP_DATA_DIR` MUST be a path, and abide MUST NOT create it save as 47.2 states.
+36.4 `ABIDE_DATA_DIR` MUST be a path, and abide MUST NOT create it save as 47.2 states.
 
 36.5 `ABIDE_PRINCIPAL_SECRET` MUST accept a comma-separated list.
 
@@ -3446,7 +3542,7 @@ MUST be refused by `abide build` and by `abide dev`, naming both.
 36.13 A file under a `public` directory MUST carry a `content-type` derived from its extension.
 
 36.14 A URL in the client bundle naming the address of a file under a `public` directory MUST resolve
-to that address below the path `APP_URL` names, and MUST NOT be resolved as a path on disk by
+to that address below the path `ABIDE_URL` names, and MUST NOT be resolved as a path on disk by
 `abide build` or by `abide dev`.
 
 36.15 `NODE_ENV` MUST default to `development` under `abide dev`, and to `production` under
@@ -3462,9 +3558,9 @@ answered per 41.12.
 36.18 Where `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or
 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set and `OTEL_SDK_DISABLED` is not `true`, the server MUST
 send every `LogRecord` it writes with no `span` as an OTLP log record, and every one with a `span`, a
-request's 24.10 names whether or not `abide:request` is enabled, as an OTLP span, as OTLP/HTTP JSON,
-and MUST send nothing where none is set; a request's span exported while `abide:request` is closed
-MUST NOT be written.
+request's 24.10 names and a run's 24.11 names whether or not their namespace is enabled, as an OTLP
+span, as OTLP/HTTP JSON, and MUST send nothing where none is set; a span exported while its namespace
+is closed MUST NOT be written.
 
 36.19 36.18's sends MUST go to the signal's own endpoint where one is set, and otherwise to
 `/v1/logs` or `/v1/traces` under `OTEL_EXPORTER_OTLP_ENDPOINT`, carrying the headers
@@ -3474,31 +3570,34 @@ MUST NOT be written.
 an exported span its id, its parent, its kind and its attributes, with an `error` status as OTLP's
 error and any other left unset.
 
-36.21 Every export MUST name the app as `service.name` — `OTEL_SERVICE_NAME`, or else `APP_NAME` —
-and `APP_VERSION` as `service.version`.
+36.21 Every export MUST name the app as `service.name` — `OTEL_SERVICE_NAME`, or else `ABIDE_APP_NAME` —
+and `ABIDE_APP_VERSION` as `service.version`.
 
 36.22 An export MUST NOT hold back an answer or a stop past sending what is queued, MUST give up a
 send the collector has not answered within OTLP's default 10 seconds, MUST keep no more than 4096
 records waiting, dropping the oldest — counting those a collector has not yet taken while one send is
 out — and MUST report a failed send on stderr once until a send succeeds, and never through `log`.
 
-36.23 `APP_ORIGINS` MUST accept a comma-separated list of origins, an entry with no scheme taking
-`APP_URL`'s, and `https` where no `APP_URL` is declared.
+36.23 `ABIDE_ORIGINS` MUST accept a comma-separated list of origins, an entry with no scheme taking
+`ABIDE_URL`'s, and `https` where no `ABIDE_URL` is declared.
 
-36.24 The app's own origin for a request MUST be the request's where 36.2 admits it, and `APP_URL`'s
+36.24 The app's own origin for a request MUST be the request's where 36.2 admits it, and `ABIDE_URL`'s
 where not, save as 36.27 reads one.
 
-36.25 In a build other than the web build, `APP_URL` MUST name the public app alone: the build's own
-origin, for 36.2 and 36.24, and its mount, for 19.17 and 37.20, MUST be, in the Mac build, the
-loopback address it is served at, and for a request the network listener (38.340) receives and every
-request of the Linux build, the origin that request names, save as 36.27 reads it, with no mount.
+36.25 In a build other than the web build, `ABIDE_URL` MUST name the public app alone: the build's own
+origin, for 36.2 and 36.24, and its mount, for 19.17 and 37.20, MUST be, in the server a native app's
+launcher serves (38.75), the loopback address it is served at, and for a request the network listener
+(38.340) receives and every request of a build served under `--headless`, the origin that request
+names, save as 36.27 reads it, with no mount.
 
-36.26 `APP_LOGIN_URL` MUST be read as written where it is a URL, and as an address below the app's
+36.26 `ABIDE_LOGIN_URL` MUST be read as written where it is a URL, and as an address below the app's
 mount on its own origin where it is a path.
 
 36.27 The app's own origin for a request over http MUST be the https origin of the same host and port
-where `APP_URL` or `APP_ORIGINS` lists that one and neither lists the request's, in every build and
+where `ABIDE_URL` or `ABIDE_ORIGINS` lists that one and neither lists the request's, in every build and
 whatever the request's headers say of the scheme it was sent over.
+
+36.28 `ABIDE_DEVICE_URL` MUST be read as 36.26 reads `ABIDE_LOGIN_URL`.
 
 # 37. Lifecycle hooks
 
@@ -3571,7 +3670,7 @@ at its address, a private handler included; `file` a file under a `public` direc
 other address under `/__abide`, a handler abide mounts there included; and `page` every other
 address, one nothing answers included.
 
-37.20 A `middleware` rung MUST be handed the request addressed below the path `APP_URL` names, as
+37.20 A `middleware` rung MUST be handed the request addressed below the path `ABIDE_URL` names, as
 the route table reads it.
 
 37.21 An `onError` from `@abide/abide` called anywhere but a component's `<script>` being set up in a
@@ -3803,10 +3902,10 @@ its output only a file it did not produce that was written before it began.
 
 ## The native app
 
-38.70 The executable in the `.app` `abide build` writes, started on macOS with no command, MUST open a window on
+38.70 A native app's executable, started with no command on its build's platform, MUST open a window on
 the app rather than 38.53's shell, save where 38.362 brings an open one to the front, and given a command MUST answer it as 38.50 does.
 
-38.71 The window the `.app`'s executable opens MUST show the launcher page where nothing is
+38.71 The window the native app's executable opens MUST show the launcher page where nothing is
 remembered and 38.182 starts nothing, offering to start the app in the process and to connect to
 one running at a URL.
 
@@ -3816,35 +3915,36 @@ app with its values as the environment, showing a refusal by field.
 
 38.73 The launcher MUST remember a connect's URL, or of a start's values each that differs from the
 value its form offers as that start is made, the start a launch makes included, under
-`APP_DATA_DIR`, and MUST start or connect the same way at the next launch, with each value it did
+`ABIDE_DATA_DIR`, and MUST start or connect the same way at the next launch, with each value it did
 not remember as the app then offers it.
 
 38.74 The `disconnect` role MUST stop the app the launcher serves, forget what 38.73 remembered, and
 show the launcher page.
 
-38.75 The app the `.app`'s launcher serves MUST listen on loopback alone, on the port the last
+38.75 The app the native app's launcher serves MUST listen on loopback alone, on the port the last
 launch served it on, and where another process holds that port MUST refuse to start, naming it.
 
 38.76 Quitting the launcher MUST stop the app it serves through `App.stop` before the process exits.
 
-38.77 `abide build` MUST refuse to make the Mac build's `.app` or a shell app on a platform other
-than macOS, naming `--web`, where `--macos`, `--visionos` or `--ios` names it, and MUST pass it over,
-saying so, where no flag names a platform.
+38.77 `abide build` MUST refuse to make a native app on a platform other than its build's, naming
+`--headless`, and a shell app on a platform other than macOS, naming `--web`, where a flag names it,
+and MUST pass it over, saying so, where no flag names a platform.
 
-38.78 `abide build` MUST write the `.app` into its output's `macos` directory (38.271), named as
+38.78 `abide build` MUST write the Mac build's native app as a `.app` into its output's `macos`
+directory, the Linux build's into `linux` and the Windows build's into `windows` (38.271), each named as
 38.87 names the app.
 
 38.79 `abide build` MUST give the `.app` the icon the public file answered at `/icon.icns` holds,
 or one drawn at every size from the one at `/icon.png` where there is no `.icns`.
 
-38.80 The native app MUST read what the `onLauncher` `src/macos/launcher.abide` calls answers as it
-launches, and MUST refuse to launch on a key it does not take, or a value of a type the key does not
+38.80 The native app MUST read what the `onLauncher` its build's `launcher.abide` (23.37) calls answers
+as it launches, and MUST refuse to launch on a key it does not take, or a value of a type the key does not
 take.
 
 38.81 `LauncherOptions` MUST NOT admit turning off both `start` and `connect`, and the native app
 MUST refuse to launch on an `onLauncher` answer that does.
 
-38.82 Where the app's `src/macos/launcher.abide` has markup of its own, the launcher MUST render it
+38.82 Where the build's `launcher.abide` has markup of its own, the launcher MUST render it
 through `render`, bound to the `Launch` it would show, in place of its own page; one holding script
 blocks alone MUST leave the launcher's own page standing.
 
@@ -3852,16 +3952,16 @@ blocks alone MUST leave the launcher's own page standing.
 answered, and MUST NOT be done again at launch, and turning `connect` off MUST take the `connect`
 item out of the default menu bar.
 
-38.84 The page `src/macos/launcher.abide` renders MUST carry its own `<style>` in the head of the
+38.84 The page a build's `launcher.abide` renders MUST carry its own `<style>` in the head of the
 document it renders into.
 
-38.85 A `src/macos/launcher.abide` that fails to render MUST reach `onError`, and the launcher MUST
+38.85 A build's `launcher.abide` that fails to render MUST reach `onError`, and the launcher MUST
 show its own page in its place.
 
 38.86 The window MUST open at the `width` and `height` `onLauncher` answers where no launch
 before it left a size, and MUST NOT be resized below its `minWidth` and `minHeight`.
 
-38.87 The app's `APP_NAME`, as the defaults of every `onConfig` and the environment `abide build`
+38.87 The app's `ABIDE_APP_NAME`, as the defaults of every `onConfig` and the environment `abide build`
 runs in give it before any schema, or else its package name as 38.46 names the executable, MUST name
 the app in its bundle's name and display name, its menu bar, its window and its `Launch`; the
 package name, as 38.46 names it, MUST name the bundle's executable and identifier, save a key of
@@ -3914,7 +4014,7 @@ last checked holds there, as 38.39 answers a hover.
 
 38.101 The launcher's accent MUST be the most saturated hue of the app's icon (38.79), taken when
 `abide build` runs, and the platform's own accent where the icon gives none; `Launch` MUST carry
-the accent and the icon to `src/macos/launcher.abide`.
+the accent and the icon to the build's `launcher.abide`.
 
 38.102 The launcher's own page MUST show the app's icon, its name and a button for each form
 `onLauncher` leaves on. A button whose form asks for anything MUST open it in a modal dialog,
@@ -3933,7 +4033,8 @@ published package holds.
 38.106 The documentation named by the instructions a project `abide scaffold` writes imports (38.104)
 MUST be every page as one markdown file, in reading order.
 
-38.107 `onLauncher` called anywhere but `src/macos/launcher.abide` MUST be a build error naming that file.
+38.107 `onLauncher` called anywhere but a build's `launcher.abide` (23.37) MUST be a build error naming
+those files.
 
 38.108 `abide routes` MUST print every route with each method it answers and the file answering
 it, every private handler with its address and its file, every matcher a route names with the
@@ -4065,10 +4166,10 @@ gives it, to the user agent of every request each makes.
 being served, and in a browser those named in its own, and MUST answer `undefined` where the user agent names
 none or no request is being served.
 
-38.142 The native app given an update address by 38.292 MUST read the feed under that address as
-it launches, when the `update` role is picked, an hour by the wall clock after the last read, a
+38.142 The native app given an update address by 38.292 MUST read the feed under that address — the Linux or
+Windows one the feed kept below it for its own `<target>/app` (38.372) — as it launches, when the `update` role is picked, an hour by the wall clock after the last read, a
 minute after a read that could not reach the feed — doubling with each that follows, up to the
-hour — and when the Mac wakes or the app comes to the front five minutes or more after the last
+hour — and when the machine wakes or the app comes to the front five minutes or more after the last
 read. It MUST go on reading the feed with an update staged, MUST stage only a version
 `Bun.semver.order` places after both the version it was built from and the one staged, and MUST
 log one line per read naming what it found.
@@ -4092,7 +4193,8 @@ made the first time it built the app and reads every time after, and MUST print 
 one.
 
 38.148 `pendingUpdate` MUST hold the update the native app has staged in the page its window or the
-menu bar extra's panel shows, and MUST be `undefined` on a server and in a page neither shows.
+menu bar extra's panel shows, and the one 38.369 answers in a page of a headless host, and MUST be
+`undefined` on a server and in every other page.
 
 38.149 The `update` role MUST stand in the application menu where 38.292 names an update address,
 and MUST NOT stand there otherwise.
@@ -4152,7 +4254,7 @@ menu bar.
 platform's menu bar, drawn from the public file at `/icon-menubar.png` as a template image, else from
 the one at `/icon.png`, else as the app's name.
 
-38.167 `src/macos/menubar.abide` MUST be a page answered at `/__abide/menubar` below the app's mount,
+38.167 A build's `menubar.abide` (23.37) MUST be a page answered at `/__abide/menubar` below the app's mount,
 and MUST NOT be rendered through any layout.
 
 38.168 A primary click on the menu bar extra, where the window shows an app that answers 38.167's
@@ -4173,7 +4275,7 @@ its own (38.178).
 38.172 Where `onLauncher` answers `menuBarExtra: true`, closing the window MUST hide it rather than
 quit the app.
 
-38.173 Activating the `.app` from the Dock MUST bring its window to the front
+38.173 Activating the native app from the Dock MUST bring its window to the front
 where it is hidden.
 
 38.174 The window the native app's executable opens, and its menu bar extra's panel, MUST hand a
@@ -4182,7 +4284,7 @@ to open, and MUST NOT load it.
 
 38.175 An app the launcher of the native app's executable starts that declares no
 `ABIDE_PRINCIPAL_SECRET` MUST seal and verify the principal cookie with a secret the launcher minted
-once and keeps under `APP_DATA_DIR` beside what 38.73 remembers, and that 38.74 does not forget.
+once and keeps under `ABIDE_DATA_DIR` beside what 38.73 remembers, and that 38.74 does not forget.
 
 38.176 A page in the window the native app's executable opens, or in its menu bar extra's panel, asking
 for a new window onto an address under the app the window shows MUST have that address shown in the
@@ -4199,7 +4301,7 @@ to the front again. A cancelled sheet MUST show nothing of what its check finds,
 again while one is open MUST only bring the window to the front, and the sheet MUST NOT keep the app
 from quitting.
 
-38.179 The app the `.app`'s executable starts, its launcher's page and its timers MUST go on
+38.179 The app the native app's executable starts, its launcher's page and its timers MUST go on
 answering while the window is resized, a menu of it is held open or a sheet of 38.178 is shown, and
 the window MUST NOT wake while nothing reaches it.
 
@@ -4224,9 +4326,10 @@ window (38.172) rather than quit the app.
 38.185 `LauncherOptions` MUST NOT admit `dock: 'window'` without `menuBarExtra: true`, and the native
 app MUST refuse to launch on an `onLauncher` answer that does.
 
-38.186 The native app's executable, started on macOS with no command and with neither its
-stdout nor its stderr on a terminal, MUST write both to `<name>.log` under `~/Library/Logs/<folder>`
-from the moment the app's `onConfig` is filed, a failure to file it included, `<name>` the package
+38.186 The native app's executable, started with no command and with neither its stdout nor its
+stderr on a terminal, MUST write both to `<name>.log` under `~/Library/Logs/<folder>` on macOS,
+`$XDG_STATE_HOME/<folder>/logs` on Linux — `~/.local/state` where that is unset — and
+`%LOCALAPPDATA%\<folder>\Logs` on Windows, from the moment the app's `onConfig` is filed, a failure to file it included, `<name>` the package
 name 38.46 names the executable with and `<folder>` the last folder of the directory 38.73 remembers
 under. The file MUST open with lines naming the app, its version, the time and the process, and how
 a `log` line in it reads, and MUST be set aside as `<name>.1.log` at each launch and once it passes
@@ -4251,7 +4354,7 @@ notification under the native app's name, replacing the one shown under the same
 dispatch `click` where the person clicks it, bringing the window to the front. Where permission is
 not `granted` the instance MUST dispatch `error` and show nothing. `Notification.permission` MUST
 start at what the person last chose for the native app, and at `denied` where the executable runs
-outside a `.app`.
+outside a native app.
 
 38.191 An element's `requestFullscreen` in the window the native app's executable opens MUST show
 that element over the whole screen.
@@ -4266,8 +4369,8 @@ that fails MUST be told on the window it was asked from.
 panel, MUST open the platform's open panel as a sheet on that window or panel, admitting several
 files where the input is `multiple`.
 
-38.194 A page's `navigator.mediaDevices` and `navigator.geolocation` in the window the `.app`
-`abide build` writes opens MUST be present, and MUST reach the camera, the microphone and the
+38.194 A page's `navigator.mediaDevices` and `navigator.geolocation` in the window the native app's
+executable opens MUST be present, and MUST reach the camera, the microphone and the
 person's location only once the person allows it through the platform.
 
 ## Agent notes
@@ -4426,11 +4529,11 @@ into the `.app`'s `Contents/Frameworks`, refusing one a file 38.232 copies stand
 38.235 Where `src/macos/lib/Package.swift` stands and no Swift toolchain is installed, `abide build`
 and `abide dev` MUST refuse, naming `xcode-select --install`.
 
-38.236 `APP_LIBRARY_DIR` MUST be the `Contents/Frameworks` of the `.app` the process runs from, where
+38.236 `ABIDE_LIBRARY_DIR` MUST be the `Contents/Frameworks` of the `.app` the process runs from, where
 it runs from one other than the bundle 38.263 names.
 
 38.237 Under `abide dev`, where `src/macos/lib/Package.swift` or `src/macos/lib/Contents/Frameworks`
-stands, `APP_LIBRARY_DIR` MUST be a directory holding what the `.app`'s `Contents/Frameworks` would
+stands, `ABIDE_LIBRARY_DIR` MUST be a directory holding what the `.app`'s `Contents/Frameworks` would
 take from them (38.232, 38.234).
 
 38.238 `abide dev` MUST rebuild the directory 38.237 names when a file under `src/macos/lib`
@@ -4502,10 +4605,11 @@ on the process's main thread, under `abide dev`, a served build and the native a
 38.257 A public function 38.245 exports that is isolated to a global actor MUST run on that actor,
 and one isolated to the main actor on the process's main thread, whether or not it is `async`.
 
-38.258 `abide dev` serving the Mac build MUST open the window 38.70 names on the app it serves once
-that app first boots, at what its `onLauncher` answers (38.80), and MUST refuse on a platform other
-than macOS, naming `abide dev --web`. Given `--headless` it MUST open no window, refuse on no
-platform, and serve the Mac build where 38.268 serves it.
+38.258 `abide dev` serving a native app's build MUST open the window 38.70 names on the app it serves
+once that app first boots, at what its `onLauncher` answers (38.80), and MUST refuse on a platform
+other than that build's where a flag names the build, naming `--headless`. Given `--headless`, or
+on another platform where no flag names the build, it MUST open no window, refuse on no platform,
+and serve the build where 38.268 serves it.
 
 38.259 The window 38.258 opens MUST stay open across every replacement `abide dev` makes (38.15), its
 page reloaded as the reload client reloads a browser's (38.17).
@@ -4531,47 +4635,50 @@ its `entitlements.plist`, its `Contents/` and its `Package.swift`.
 in `src/macos/` MUST be a build error naming where under `src/macos/lib/` it goes, and a `native`
 directory directly in the root holding a file MUST be one naming `src/macos/`.
 
-38.266 `abide check` MUST check every build 38.270 makes given none of `--macos`, `--linux` and
-`--web`, and MUST report once a finding several builds make.
+38.266 `abide check` MUST check every build 38.270 makes given none of `--macos`, `--linux`,
+`--windows` and `--web`, and MUST report once a finding several builds make.
 
-38.267 The build `--macos`, `--linux` or `--web` names, and given none the build 42.23 names, MUST
+38.267 The build `--macos`, `--linux`, `--windows` or `--web` names, and given none the build 42.23 names, MUST
 be the app 38.53 serves and the one `abide routes`, `abide run`, `abide openapi` and `bun test`'s
 preload (38.109) read.
 
-38.268 `abide dev` MUST serve each build `--macos`, `--linux` and `--web` name, and given none every
+38.268 `abide dev` MUST serve each build `--macos`, `--linux`, `--windows` and `--web` name, and given none every
 build 38.270 makes.
 
 38.269 `abide build` MUST write a build's compilation, manifest, client bundle and `public` files into
 a directory named for that build in the output directory beside the app (38.27), and MUST NOT write into another build's.
 
-38.270 `abide build` given none of `--macos`, `--linux`, `--web`, `--visionos` and `--ios` MUST make
-the Mac build where `src/macos/` holds a file, the Linux build where `src/linux/` does, the web
-build where a file of the app's stands outside both or neither holds one, and each shell app where
+38.270 `abide build` given none of `--macos`, `--linux`, `--windows`, `--web`, `--visionos` and `--ios`
+MUST make the Mac build where `src/macos/` holds a file, the Linux build where `src/linux/` does, the
+Windows build where `src/windows/` does, the web build where a file of the app's stands outside all
+three or none holds one, and each shell app where
 its platform directory holds a file.
 
 38.271 `abide build` MUST write each build into a directory of its output named for that build: the
-web build's executable as `web/<name>`, the Linux build's as `linux/<name>`, the Mac build's `.app`
-and its `updates` into `macos`, and under `--headless` the Mac build's executable, which opens no
-window, as `macos/<name>`.
+web build's executable as `web/<name>`; each native app and its `updates` into `macos`, `linux` or
+`windows`; and under `--headless` the build's executable, which opens no window, as `macos/<name>`,
+`linux/<name>` or `windows/<name>.exe`.
 
-38.272 `abide build` MUST refuse `--target` where it makes the Mac build's `.app` or a shell app.
+38.272 `abide build` MUST refuse `--target` where it makes a native app or a shell app.
 
 38.273 `abide` MUST refuse `compile`, `native` and `start` as unknown commands, naming as 38.114's
 near miss the `abide build` spelling that does each one's work.
 
-38.274 `build()` MUST answer the build the work running was made for, `'macos'`, `'linux'` or
-`'web'`: on a server, the build of the `App` answering the scope current (42.24), else the build it
+38.274 `build()` MUST answer the build the work running was made for, `'macos'`, `'linux'`,
+`'windows'` or `'web'`: on a server, the build of the `App` answering the scope current (42.24), else the build it
 entered last, and never one a request names; in a thread a server starts, that server's; and in a
 browser, the build its bundle was made of, written into the bundle when it is made.
 
 38.275 `abide dev` serving several builds MUST serve each from a worker of its own: the web build on
-the port 38.63 and 38.64 give it, then the Mac build and the Linux build, each on the first free
+the port 38.63 and 38.64 give it, then the Mac, Linux and Windows builds, each on the first free
 port above the one before it. A change under one build's directory MUST reload that build alone, and
-the window 38.258 opens MUST open on the Mac build's server alone.
+the window 38.258 opens MUST open on the server of the build of the platform `abide dev` runs on
+alone.
 
 38.276 `abide dev` MUST run each build as an app of its own: the name 38.87 shows with ` Dev` after
-it for the Mac build, ` Linux Dev` for the Linux build and ` Web Dev` for the web build, an
-`APP_DATA_DIR` derived from that name, and for the Mac build the bundle 38.263 runs it as named
+it for the Mac build, ` Linux Dev` for the Linux build, ` Windows Dev` for the Windows build and
+` Web Dev` for the web build, an
+`ABIDE_DATA_DIR` derived from that name, and for the Mac build the bundle 38.263 runs it as named
 apart from the installed app's, executable and identifier alike.
 
 38.277 `abide call`, `abide watch`, `abide openapi`, `abide mcp` and the shell MUST reach, in order:
@@ -4583,70 +4690,77 @@ process.
 names a build other than the command's own MUST refuse, naming both builds, where the app has more
 than one build and a page or an rpc file stands in a build's platform directory.
 
-38.279 `--url` given no value — the last word, or one before another flag — MUST name `APP_URL` as
+38.279 `--url` given no value — the last word, or one before another flag — MUST name `ABIDE_URL` as
 the app configures it, its `onConfig` defaults under the environment, and MUST be refused naming it
 where none is set.
 
-38.280 The native app MUST keep in `server.json`, beside what 38.73 remembers under `APP_DATA_DIR`,
+38.280 The native app MUST keep in `server.json`, beside what 38.73 remembers under `ABIDE_DATA_DIR`,
 the address of the server its launcher serves and the process serving it, written as that server
 starts and removed before it stops, and an address whose process has ended MUST NOT be reached.
 
-38.281 A command of the executable inside a `.app` that reaches neither a connect nor a server
-38.280 keeps MUST open that `.app` without bringing its window to the front, and MUST reach the
-server it starts, or be refused naming this clause where it starts none within 30 seconds.
+38.281 A command of a native app's executable that reaches neither a connect nor a server 38.280
+keeps MUST open that native app — on the Mac without bringing its window to the front — and MUST
+reach the server it starts, or be refused naming this clause where it starts none within 30 seconds.
 
-38.282 The `installCommandLine` role MUST link the executable inside the `.app` into `~/.local/bin`
-under the name 38.46 gives the executable, replacing a link there into a `.app`, and MUST refuse,
-naming it, anything else standing there.
+38.282 The `installCommandLine` role MUST link the native app's executable into `~/.local/bin`
+under the name 38.46 gives the executable, replacing a link there into a native app, and MUST refuse,
+naming it, anything else standing there; on Windows it MUST instead add the directory holding the
+executable to the user's `Path`.
 
-38.283 The `registerMcp` role MUST add the `mcp` of the executable inside the `.app` to the user
+38.283 The `registerMcp` role MUST add the `mcp` of the native app's executable to the user
 scope of Claude Code's configuration, through its `claude mcp add`, under the name 38.46 gives the
 executable, and MUST refuse, naming it, another server of that name.
 
 38.284 The default application menu MUST carry an item of the `installCommandLine` role and one of
 the `registerMcp` role, below the groups 38.88 grows it by.
 
-38.285 The launcher's connect form MUST offer the URL it connected to last, else `APP_URL`.
+38.285 The launcher's connect form MUST offer the URL it connected to last, else `ABIDE_URL`.
 
-38.286 The launcher's start form MUST NOT ask for a field named `APP_` and then anything, save where
+38.286 The launcher's start form MUST NOT ask for a field named `ABIDE_` and then anything, save where
 the `onConfig` schema declares it (38.72).
 
-38.287 A seal 26.30 hands to `login` MUST be kept in the platform's keychain under the URL of the
+38.287 A seal 26.43 answers `login` MUST be kept in the platform's keychain under the URL of the
 app that handed it, MUST be sent as the bearer of each request the command line, the native app's
 update check (38.142), `abide build --publish` (38.289), `handler.at` (16.134), `principal.at`
 (26.31) and `abide dev`'s Develop menu (38.301) make of that app over https or over http to a
 loopback address (`127.0.0.1`, `localhost`, `[::1]`), and of none over other http, save a request
-whose caller names an `authorization` of its own or that carries `ABIDE_WEB_SEAL` (38.357) or the
+whose caller names an `authorization` of its own or that carries `ABIDE_TOKEN` (38.357) or the
 window's seal (38.361), and MUST be replaced by one an answer refreshes (26.29).
 
-38.288 `login` MUST open, in the browser, `/__abide/login/native` on the app `--url` names, else on
-`APP_URL`, its `return` an address on loopback it listens at, MUST keep the seal sent there
-(38.287), and MUST be refused naming this clause where none is sent within five minutes, where the
-app is neither https nor http on loopback (38.287), or, at once, where the app's `Health` answers
-`login` false (25.7).
+38.288 `login` MUST start a device login (26.30) on the app `--url` names, else on `ABIDE_URL`, its
+`name` the app's name (38.87) and the machine's hostname, MUST open its `verificationUriComplete` in
+the browser, the command printing its `verificationUri` and `userCode` as well, MUST ask
+`/__abide/device/token` for its seal at once and then every `interval` seconds, and MUST keep the
+seal it answers (38.287). It MUST be refused naming this clause where the login is denied or lapses,
+and, before any login is started, where the app is neither https nor http on loopback (38.287) or
+the app's `Health` answers `login` false (25.7).
 
-38.289 `abide build --macos --publish` MUST send the update 38.146 writes to `/__abide/releases` on
-`APP_URL`, and MUST be refused naming this clause where `APP_URL` is unset, or naming the answer
+38.289 `abide build --publish` MUST send each update 38.146 writes to `/__abide/releases` on
+`ABIDE_URL`, and MUST be refused naming this clause where `ABIDE_URL` is unset, or naming the answer
 where it is refused.
 
-38.290 `POST /__abide/releases` MUST keep, under `APP_DATA_DIR`, the update it is sent, the zip
+38.290 `POST /__abide/releases` MUST keep, under `ABIDE_DATA_DIR`, the update it is sent, the zip
 before the feed naming it, MUST remove every zip the feed does not name, MUST refuse a feed whose
 version `Bun.semver.order` does not place after the one kept, and MUST refuse a zip whose digest is
 not the one the feed names; `/__abide/releases/latest.json` and `/__abide/releases/<file>` MUST
 answer the kept feed and the zip it names.
 
-38.291 `GET /__abide/install` MUST answer a script that fetches the zip the kept feed names, refuses
-one whose digest is not the feed's, and installs the `.app` it holds into `/Applications`, or
-`~/Applications` where that is not writable.
+38.291 `GET /__abide/install` MUST answer a shell script, and `GET /__abide/install.ps1` a PowerShell
+one, that fetches the archive the kept feed names — on Linux and Windows the feed kept for the
+machine's own `<target>/app` (38.372) — refuses one whose digest is not the feed's, and a machine no
+feed is kept for, naming it, and installs the native app it holds: on macOS the `.app` into
+`/Applications`, or `~/Applications` where that is not writable, and on Linux and Windows as 38.378
+and 38.379 place it.
 
 38.292 The native app's update address MUST be `onLauncher`'s `update`, else `/__abide/releases` on
-`APP_URL` where `APP_URL`'s `Health`, as 38.330 reads it, answers `releases` true (25.8), else none.
+`ABIDE_URL` where `ABIDE_URL`'s `Health`, as 38.330 reads it, answers `releases` true (25.8), else none.
 
-38.293 `/__abide/releases/**` and `/__abide/install` MUST answer 404 where 38.290 keeps nothing.
+38.293 `/__abide/releases/**` MUST answer 404 where 38.290 keeps nothing, and `/__abide/install` and
+`/__abide/install.ps1` where it keeps no native app the script installs.
 
 38.294 The default application menu MUST carry an item of the `login` role, labelled for the host of
-`APP_URL`, where a seal 38.287 keeps is sent to `APP_URL` and its `Health`, as 38.330 reads it, answers `login` true (25.7),
-and picking it MUST log in to `APP_URL` as 38.288 does.
+`ABIDE_URL`, where a seal 38.287 keeps is sent to `ABIDE_URL` and its `Health`, as 38.330 reads it, answers `login` true (25.7),
+and picking it MUST log in to `ABIDE_URL` as 38.288 does.
 
 38.295 `abide data` MUST act on the data folder `abide dev` runs the build it names with (38.276),
 and the executable `abide build` writes MUST refuse it (38.51).
@@ -4655,7 +4769,7 @@ and the executable `abide build` writes MUST refuse it (38.51).
 the folder held as its one backup beside it, replacing the backup before it, and MUST refuse a folder
 the installed app keeps too.
 
-38.297 `GET /__abide/snapshot` MUST answer every file under `APP_DATA_DIR` as a form, each named by
+38.297 `GET /__abide/snapshot` MUST answer every file under `ABIDE_DATA_DIR` as a form, each named by
 its path below it, each SQLite database copied whole while the server serves and its `-wal`, `-shm`
 and `-journal` files left out, carrying as `abide-build` the build answering, and MUST answer 404
 save where an `onSnapshot` the app filed answers true for the caller.
@@ -4663,15 +4777,15 @@ save where an `onSnapshot` the app filed answers true for the caller.
 38.298 A snapshot `abide data pull` or the Develop menu keeps MUST replace the folder whole, and
 MUST be refused where it names a path that is not below the folder.
 
-38.299 `abide data pull` MUST replace the folder with the installed app's data, for the Mac build
-alone, or, with `--from`, with the snapshot the server `--from` names answers, `APP_URL` where
+38.299 `abide data pull` MUST replace the folder with the data of the build's installed native app,
+or, with `--from`, with the snapshot the server `--from` names answers, `ABIDE_URL` where
 `--from` has no value.
 
 38.300 A pull MUST refuse a snapshot whose `abide-build` is not the build pulled into, where the app's
 builds do not answer alike (38.278).
 
 38.301 The window `abide dev` opens MUST carry a Develop menu last before Window: Clear Data, Pull
-from Installed App, Pull from Production where `APP_URL` is set and the app's builds answer alike
+from Installed App, Pull from Production where `ABIDE_URL` is set and the app's builds answer alike
 (38.278), and Show Data Folder. Each MUST stop the app before the folder is replaced and start it
 again after, and a built app's window MUST carry none.
 
@@ -4736,7 +4850,7 @@ that `Info.plist` MUST be abide's with each key the `lib/Info.plist` of its plat
 in place of abide's, save the executable, the identifier, the package type, the platforms, that
 address and `AbideInspectable`.
 
-38.318 `abide build --visionos` and `abide build --ios` MUST write `APP_URL`, as the app's web build
+38.318 `abide build --visionos` and `abide build --ios` MUST write `ABIDE_URL`, as the app's web build
 configures it, as the address 38.317 names, and MUST refuse, naming this clause, where the app
 configures none.
 
@@ -4754,15 +4868,15 @@ writes MUST NOT be inspectable.
 38.321 `POST /__abide/releases` MUST keep nothing, and MUST answer 404, save to a caller an `onRelease`
 the app filed answers true for.
 
-38.322 `POST /__abide/releases` MUST refuse, naming this clause, a feed the key `APP_RELEASE_KEY` names
-did not sign as 38.143 checks it, and a release of any feed where `APP_RELEASE_KEY` names no key.
+38.322 `POST /__abide/releases` MUST refuse, naming this clause, a feed the key `ABIDE_UPDATE_PUBLIC_KEY` names
+did not sign as 38.143 checks it, and a release of any feed where `ABIDE_UPDATE_PUBLIC_KEY` names no key.
 
 38.323 `abide build --macos --headless` MUST refuse where `src/macos/lib/Package.swift` or
 `src/macos/lib/Contents/Frameworks` stands, naming `abide build --macos`: what 38.237 builds from them
 loads only from a `.app`'s `Contents/Frameworks` (38.236), which an executable has none of.
 
 38.324 `dev()` MUST answer `true` in what `abide dev` runs — its server, a thread that server starts,
-and a page it serves, in a browser or its Mac window — and `false` in everything a built app runs,
+and a page it serves, in a browser or its window — and `false` in everything a built app runs,
 save off a browser where 38.327 reads `ABIDE_DEV` as `1`; in a browser, as its bundle was made, written into the
 bundle when it is made.
 
@@ -4783,25 +4897,27 @@ against that build's components, and against the routes 30.26 holds every build'
 38.329 `abide routes` MUST mark the stand-in 23.39 hands a build as relayed to the build that answers
 its file, and MUST NOT list it as one of that build's own handlers.
 
-38.330 The native app MUST read `APP_URL`'s `Health` as it launches and each time 38.142 would read
-the feed under `/__abide/releases` on `APP_URL`, and MUST take each of `login` and `releases` as the
+38.330 The native app MUST read `ABIDE_URL`'s `Health` as it launches and each time 38.142 would read
+the feed under `/__abide/releases` on `ABIDE_URL`, and MUST take each of `login` and `releases` as the
 last `Health` it read carrying that field answered it, and as true where none has.
 
-38.331 `GET /__abide/releases/**` and `GET /__abide/install` MUST answer 404 to a caller no `onInstall`
+38.331 `GET /__abide/releases/**`, `GET /__abide/install` and `GET /__abide/install.ps1` MUST answer 404 to a caller no `onInstall`
 the app filed answers true for, and MUST answer every caller where the app files none.
 
-38.332 The script `/__abide/install` answers MUST fetch the feed and the zip with the query of the
-request it answered.
+38.332 The script `/__abide/install` or `/__abide/install.ps1` answers MUST fetch the feed and the
+archive with the query and the bearer of the request it answered, and MUST be answered
+`cache-control: no-store`.
 
 38.333 The native app MUST read a feed answered 401, 403 or 404 as naming no update, and MUST NOT
 report or show it as a failure.
 
 38.334 Under `@abide/abide/test`, a seal 38.287 keeps MUST be kept in the process's memory alone,
-the keychain neither read nor written, and a login 38.288 opens MUST open no browser: it MUST be
-refused naming this clause where no `loginAs` is held, and where one is MUST be answered by the app
-`loginAs` names, as a request signed in with the principal it names, until it is disposed.
+the keychain neither read nor written, and a login 38.288 starts MUST open no browser: it MUST be
+refused naming this clause where no `loginAs` is held, and where one is MUST be approved at the app
+`loginAs` names, as a request signed in with the principal it names, before it first asks for its
+seal, until it is disposed.
 
-38.335 The name and the `APP_DATA_DIR` 38.276 derives for `abide dev` MUST follow `ABIDE_DEV` as the
+38.335 The name and the `ABIDE_DATA_DIR` 38.276 derives for `abide dev` MUST follow `ABIDE_DEV` as the
 process started with it, and MUST NOT move when it is set or removed after.
 
 38.336 The iOS app's icon MUST be drawn at every size the platform asks for from the PNG the web
@@ -4827,7 +4943,7 @@ the port `onLauncher` answers as `networkPort`, else the port that listener serv
 launch, and where another process holds that port MUST refuse to start, naming it.
 
 38.341 A served build, and the network listener (38.340), MUST listen with the files
-`APP_TLS_CERT` and `APP_TLS_KEY` name as `App.listen`'s `tls` (42.26), and with none where either
+`ABIDE_TLS_CERT` and `ABIDE_TLS_KEY` name as `App.listen`'s `tls` (42.26), and with none where either
 is unset.
 
 38.342 Where `onLauncher` answers `network: true`, the network listener (38.340) MUST refuse 403,
@@ -4838,7 +4954,7 @@ seal's cookie in any answer while it serves plain http (38.341).
 
 38.344 The network listener (38.340) MUST refuse 421, naming this clause, a request whose `host`
 names no address of this machine's interfaces, not this machine's local host name, and no origin
-`APP_ORIGINS` lists, one 36.27 reads included.
+`ABIDE_ORIGINS` lists, one 36.27 reads included.
 
 38.345 `abide lsp` MUST answer a completion at an identifier in a script or an expression with the
 names the text it last checked holds in scope there, save every name abide's lowering declares.
@@ -4868,15 +4984,16 @@ the app's package or crate has been built, since it last did.
 
 38.352 `refusedUpdate` MUST hold why the native app refused the last update it read (38.143) in the
 page its window or the menu bar extra's panel shows, until a read finds an update to stage or none
-newer, and MUST be `undefined` on a server and in a page neither shows.
+newer, and why a headless host refused its own in a page 38.369 answers, and MUST be `undefined` on
+a server and in every other page.
 
 38.353 The window `abide dev --macos` opens MUST draw the menu bar extra from the public file at
 `/icon-menubar-dev.png` as a template image, ahead of the files 38.166 names, and the native app
 `abide build` writes MUST NOT draw it from that file.
 
-38.354 `abide build --linux` MUST write the Linux build's executable for Linux on any platform: for
-each platform `--target` names, else for the architecture of the machine it is made on; and MUST
-refuse, naming this clause, a `--target` that names a platform that is not Linux.
+38.354 `abide build --headless` MUST write each build's executable for that build's operating system
+on any platform: for each platform `--target` names, else for the architecture of the machine it is
+made on; and MUST refuse, naming this clause, a `--target` that names another operating system.
 
 38.355 The native app opened with a URL of a scheme its `Info.plist` registers (38.225), at launch
 or while it runs, MUST bring its window to the front on the page of the app the window shows at the
@@ -4887,14 +5004,14 @@ opened at once it MUST show the last.
 38.356 A URL 38.355 opens whose path leaves the app's mount, or is under `/__abide` below it, MUST
 show the app's own address instead, and no URL MUST take the window to another origin.
 
-38.357 Where `ABIDE_WEB_SEAL` is set, each request 38.287 sends a seal with to the web build the
-stand-in 16.137 names reaches MUST carry `ABIDE_WEB_SEAL` as its bearer in place of a seal 38.287
+38.357 Where `ABIDE_TOKEN` is set, each request 38.287 sends a seal with to the web build the
+stand-in 16.137 names reaches MUST carry `ABIDE_TOKEN` as its bearer in place of a seal 38.287
 keeps, and a request to any other app MUST NOT carry it.
 
-38.358 `ABIDE_WEB_SEAL` MUST be sent over no http but to a loopback address, as 38.287 sends a seal,
+38.358 `ABIDE_TOKEN` MUST be sent over no http but to a loopback address, as 38.287 sends a seal,
 and a process that does not send it for that MUST warn once, on `abide:principal`.
 
-38.359 Where `ABIDE_WEB_SEAL` is set, `login` (38.288) and `principal.at`'s `login` and `clear`
+38.359 Where `ABIDE_TOKEN` is set, `login` (38.288) and `principal.at`'s `login` and `clear`
 (26.35) MUST be refused for the web build 38.357 sends it to, naming this clause.
 
 38.360 The native app MUST keep, beside what 38.73 remembers and in a file its user alone reads, the
@@ -4907,9 +5024,92 @@ is signed out. Where a request carrying that seal as its bearer is answered with
 38.280 keeps MUST send, as the bearer of each request, the seal 38.360 keeps at that moment, in place
 of one 38.287 keeps, and MUST NOT keep in the keychain what an answer refreshes it with.
 
-38.362 The executable in a `.app`, started on macOS with no command and with its stdout or its stderr
-on a terminal while another process has that `.app` open, MUST bring the open one to the front and
+38.362 The Mac build's native app's executable, started with no command and with its stdout or its stderr on a
+terminal while another process has that native app open, MUST bring the open one to the front and
 end, opening no window and starting no app of its own.
+
+38.363 `abide build` MUST write, for each executable of the Linux or the Mac build under `--headless`, `updates/<target>` beside it, `<target>` being the `--target` it was made for or else
+the platform and architecture of the machine it was made on, holding the executable compressed and a
+feed of 38.146's fields naming `<target>` as well, signed as 38.147 states, and with `--publish` MUST
+send each as 38.289 states.
+
+38.364 An update whose feed names a target MUST be kept by 38.290 apart from every other target's and
+the `.app`'s, and answered below `/__abide/releases/<target>/`, and MUST NOT be staged by an
+executable built for another target or by a `.app`.
+
+38.365 The `start` command of an executable 38.363 names MUST read the feed kept for its target under
+`/__abide/releases` on `ABIDE_URL`, as 38.142, 38.143, 38.330 and 38.333 state of the native app,
+where the app files an `onUpdate`, and MUST read none where it files none or `ABIDE_URL` is unset; a
+read of `/__abide/update` standing for the app coming to the front.
+
+38.366 An executable MUST NOT stage an update that does not answer `--version` on the machine it was
+read on.
+
+38.367 A `POST` to `/__abide/update/install` with an update staged MUST stop the app through
+`App.stop`, put the update in the executable's place and start it with the same arguments in the same
+process; and an executable stopped by a signal with one staged MUST put it in its place before it
+exits.
+
+38.368 An executable started by `start` whose last `start` was the first of an update and ended
+before it served MUST put the one the update replaced back in its place and start that, and MUST NOT
+stage the version put back from again.
+
+38.369 `/__abide/update` MUST answer what an executable 38.365 names has staged and why it refused the
+last update it read, and both it and `/__abide/update/install` MUST answer 404 to a caller no
+`onUpdate` answers true for, and in every other build. `StagedUpdate.install` in a page of such an
+executable MUST make 38.367's request, and MUST load the page again once the executable has started.
+
+38.370 `abide build` MUST write the Linux build's native app as a directory holding its executable,
+its icon drawn from the public file at `/icon.png`, and a desktop entry that names the app as 38.87
+does and opens that executable.
+
+38.371 `abide build` MUST write the Windows build's native app as a directory holding its executable
+as `<name>.exe`, carrying an icon drawn at every size from the public file at `/icon.png`, and the
+name 38.87 gives the app and the version 27.3 gives it as its version resource.
+
+38.372 `abide build` MUST write, for the native app of the Linux or the Windows build,
+`updates/<target>/app` beside it, `<target>` named as 38.363 names it, holding the app's directory
+archived and a feed of 38.146's fields naming `<target>/app` as its target, signed as 38.147 states,
+and with `--publish` MUST send it as 38.289 states; 38.364 keeps it, and the native app MUST read the
+feed kept for its own `<target>/app` as 38.142 states.
+
+38.373 The Linux native app's window MUST draw its page with WebKitGTK and the Windows native app's
+with WebView2, and each MUST refuse to open, naming the library and how to install it, on a machine
+that lacks it.
+
+38.374 In the native app of the Linux or Windows build, what a clause says of the Dock MUST hold of
+the taskbar, of the application menu of the menu named for the app first in the menu bar, of AppKit
+of the platform's toolkit, of a sheet of a dialog modal to its window or panel, of Web Inspector of
+the web view's developer tools, and
+of ⌘ in a menu item's `key` of Ctrl, save where the key names Ctrl too, where ⌘ is the Super or
+Windows key.
+
+38.375 In the native app of the Linux or Windows build, the menu bar MUST stand at the top of the
+window and show whenever the window does, whatever 38.165 and 38.183 say of it.
+
+38.376 In the native app of the Linux or Windows build, `vibrancy`, `shadow`, `titlebar`,
+`rememberFrame`, `dock`, `menuBarExtra`, `panelWidth` and `panelHeight` MUST change nothing, and in
+the Linux one `maxWidth`, `maxHeight` and `alwaysOnTop` MUST change nothing either.
+
+38.377 In the Windows native app, the badge 38.188 sets MUST stand in parentheses before the
+window's title, a notification shown MUST replace the one shown before it, and closing one MUST
+leave it shown.
+
+38.378 The script `/__abide/install` answers MUST, on Linux, put the native app's directory under
+`~/.local/opt`, replacing one of the app's standing there, and its desktop entry, pointing at its
+executable and icon there, under `$XDG_DATA_HOME/applications`, or `~/.local/share/applications`
+where that is unset.
+
+38.379 The script `/__abide/install.ps1` answers MUST put the Windows native app's directory under
+`%LOCALAPPDATA%\Programs`, replacing one of the app's standing there, with a Start menu shortcut to
+its executable and an entry in the user's installed apps that removes both.
+
+38.380 `abide build` MUST sign the Windows native app's executable with Authenticode, by the
+certificate whose thumbprint `ABIDE_SIGN_IDENTITY` names, before it archives it (38.372), and MUST warn,
+where that names none, that the executable is unsigned.
+
+38.381 `abide build --linux` making the Linux build's native app MUST be refused, naming
+`--headless`, for an app that files an `onUpdate`, which only an executable 38.363 names reads.
 
 # 39. Head and view transitions
 
@@ -5412,7 +5612,7 @@ its sources were most recently asked for, the one it boots among them.
 
 42.23 `createApp` given `build` MUST boot that build of the app, and given none MUST boot the Mac
 build where `src/macos/` holds a file, else the Linux build where `src/linux/` holds one, else the
-web build.
+Windows build where `src/windows/` holds one, else the web build.
 
 42.24 A `createApp` booting one build of an app in a process that already booted another MUST answer
 that build's own pages, handlers and hooks, and none another build alone carries, and the app booted
@@ -6266,7 +6466,8 @@ write made here (3.10).
 
 46.15 On a server `outbox` MUST answer no calls.
 
-46.16 `outbox` handed a handler MUST answer only the calls for that handler.
+46.16 `outbox` handed a handler MUST answer only the calls for that handler, by any verb it answers,
+and handed a member that sends a write (16.116, 16.117) only the ones that member queued.
 
 46.17 Reading `outbox` MUST subscribe the reader to the calls it answers.
 
@@ -6285,12 +6486,15 @@ at least until the time that header names.
 46.22 A call's `attempts` MUST count every send of it, its first included, whether that send was
 answered, refused or left with no answer.
 
+46.23 An `append` sent to a `ledger`'s `rpc` with an `idempotency-key` header and no `key` MUST be
+appended under that header's value (58.4).
+
 # 47. Databases
 
 47.1 `database` MUST open its database at the first call of the opener it returns, and every later
 call MUST hand back that same `Database` until 47.10 or 47.16 closes it.
 
-47.2 `database` MUST open the file `<name>.sqlite` in `APP_DATA_DIR` where given a name, and MUST
+47.2 `database` MUST open the file `<name>.sqlite` in `ABIDE_DATA_DIR` where given a name, and MUST
 create the directory holding the file it opens where it does not exist.
 
 47.3 `database` MUST open a string holding `/` or `.` as a path, resolved against the process's
@@ -6366,7 +6570,8 @@ cancelled or errored MUST answer a new one. No signal `abortSignal` answers wher
 47.25 A write rolled back MUST hand on no change.
 
 47.26 A change to a table MUST refresh the `GET` of every `rpc` over a `table` of it whose `GET` has
-run, as `refresh` over that `rpc` does, and MUST refresh no value for its `tags`.
+run, as `refresh` over that `rpc` does, and MUST refresh no value for its `tags` but what 47.60's
+`refreshes` names.
 
 47.27 Rows written to a `table`'s `writable` MUST be upserted by its key — `key` where given, else
 the primary key 47.37 reads, else `id` where the table declares none — and the rows written in one
@@ -6496,6 +6701,17 @@ per 47.54 or 47.55.
 call, by any connection, rather than wait for the watch's next look; and MUST begin that look again
 where the app's stop ended it (58.18).
 
+47.60 A change to a table MUST refresh what the `refreshes` of each `table` of it on the same opener or
+`Database` names, or returns for that `Change`, as 16.89's `refreshes` does, from the first use of
+any of them: when 47.26 refreshes its `rpc`, once for every change committed since the last, save a
+change let go per 47.28 before it was read.
+
+47.61 A `table`'s `refreshes` that is a function MUST NOT be called where 47.35's change log is refused,
+nor for a change made before its opener opened a file holding another log.
+
+47.62 A failure of a `table`'s `refreshes` MUST NOT change what the write that called it answers, nor
+keep another change's or another entry's from being refreshed, and MUST be warned on `abide:table`.
+
 # 48. Problem reports
 
 48.1 `report` MUST answer a `ReportDraft` holding among its `traces` the trace it was given, and the
@@ -6528,7 +6744,7 @@ above its send, settling `true` once the draft is sent and `false` once the dial
 and MUST throw outside a browser.
 
 48.10 Neither a `Report` nor a line the server hands a `ReportDraft` MUST hold any secret
-`ABIDE_PRINCIPAL_SECRET` lists (36.5), the seal `ABIDE_WEB_SEAL` holds or the value of a
+`ABIDE_PRINCIPAL_SECRET` lists (36.5), the seal `ABIDE_TOKEN` holds or the value of a
 `ConfigField` whose `input` is `password`, four characters long or longer, each written in its place as `[redacted <name>]`.
 
 48.11 A line a browser sends with a `Report` MUST reach `onReport` naming no trace.
@@ -8506,7 +8722,9 @@ MUST answer a request of any other method with a refusal named `ReadOnly`, at st
 54.7 `fetchAndHandle` MUST make one request per call, and MUST NOT make another whatever it is
 answered.
 
-54.8 An abort of the `signal` a caller passes `fetchAndHandle` MUST be thrown as its reason.
+54.8 An abort of the `signal` a caller passes `fetchAndHandle`, or of the signal `abortSignal` answers
+where it is called and none is passed, MUST be thrown as its reason. A `signal` of `null` MUST leave
+the request with none.
 
 54.9 `fetchAndHandle` MUST reject with a `FetchFailed` at status 502 where its request threw or was
 answered outside 2xx, carrying the status it was answered at, or null where none answered, and why,
@@ -8900,7 +9118,8 @@ through a `store` both were given.
 58.2 `append` MUST keep its entry after every entry kept before it, numbered one past the last, and
 settle to that number.
 
-58.3 An entry a `ledger`'s `schema` refuses MUST be kept nowhere, and `append` MUST reject.
+58.3 An entry a `ledger`'s `schema` refuses MUST be kept nowhere, and `append` MUST reject with the
+`ValidationError` of 15.8 carrying its `Issues`.
 
 58.4 `append` given a `key` an entry still kept was appended under MUST keep nothing, and settle to
 that entry's number.

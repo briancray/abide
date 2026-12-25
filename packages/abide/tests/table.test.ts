@@ -260,3 +260,124 @@ test('a value that called the table is not refreshed by its changes — 47.48', 
     await Bun.sleep(150)
     expect(`count: ${count.get()}, runs: ${runs}`).toBe('count: 1, runs: 1')
 })
+
+/** A `memo` of the deals over `amount`, tagged, and how often it ran. */
+function bigDeals(rows: () => Deal[], tags: string[]) {
+    const counted = { runs: 0 }
+    const names = keyedValue(
+        () => {
+            counted.runs += 1
+            const names: string[] = []
+            for (const deal of rows()) names.push(deal.name)
+            return names.join(',')
+        },
+        { global: true, tags },
+    )()
+    return { names, counted }
+}
+
+// 47.60 — WHAT A TABLE'S CHANGE REFRESHES, named from the change: a write here at once, another
+// connection's commit on the look, and a batch once. THE REVERT: drop `refreshFor` from `changed`, and
+// `names` stays '' throughout.
+test('a change refreshes what the table’s refreshes names for it — 47.60', async () => {
+    const file = `${Bun.env.TMPDIR ?? '/tmp'}/abide-table-refreshes-${crypto.randomUUID()}.sqlite`
+    const db = new Database(file)
+    const other = new Database(file)
+    try {
+        db.run(
+            'CREATE TABLE deals (id TEXT PRIMARY KEY, name TEXT NOT NULL, amount INTEGER NOT NULL)',
+        )
+        const asked: string[] = []
+        const rows = table<Deal>(db, 'deals', {
+            refreshes: (change) => {
+                const id = (change.row ?? change.previous)?.id
+                asked.push(`${change.op} ${id}`)
+                return ['deals', `deal:${id}`]
+            },
+        })
+        const all = bigDeals(() => rows(), ['deals'])
+        const first = bigDeals(() => rows({ id: 'd1' }), ['deal:d1'])
+        watch(all.names, () => {})
+        watch(first.names, () => {})
+        expect([all.names.get(), first.names.get()]).toEqual(['', ''])
+        rows.upsert([
+            { id: 'd1', name: 'Acme', amount: 10 },
+            { id: 'd2', name: 'Globex', amount: 20 },
+        ])
+        flushSync()
+        expect([all.names.get(), first.names.get()]).toEqual([
+            'Acme,Globex',
+            'Acme',
+        ])
+        // One batch of two changes is one refresh of the tag both name.
+        expect(`runs: ${all.counted.runs}, ${first.counted.runs}`).toBe(
+            'runs: 2, 2',
+        )
+        other.run("INSERT INTO deals VALUES ('d3', 'Initech', 30)")
+        await until(() => all.names.get() === 'Acme,Globex,Initech')
+        expect(all.names.get()).toBe('Acme,Globex,Initech')
+        // `d3` is not what the first reads, so it did not run.
+        expect(`runs: ${first.counted.runs}`).toBe('runs: 2')
+        rows.delete({ id: 'd1' })
+        flushSync()
+        expect(first.names.get()).toBe('')
+        expect(asked).toEqual([
+            'insert d1',
+            'insert d2',
+            'insert d3',
+            'delete d1',
+        ])
+    } finally {
+        db.close()
+        other.close()
+        await Bun.file(file).delete()
+    }
+})
+
+// 47.60, 47.41 — A LIST REFRESHES WHATEVER CHANGED, and nothing where the write rolled back. THE REVERT:
+// have `wrote` tell the change inside the transaction, and `runs: 2` before the commit.
+test('a refreshes list is refreshed once the write commits, and not where it rolls back — 47.60, 47.41', async () => {
+    const db = deals()
+    const rows = table<Deal>(db, 'deals', { refreshes: ['listed-deals'] })
+    const all = bigDeals(() => rows(), ['listed-deals'])
+    watch(all.names, () => {})
+    all.names.get()
+    try {
+        db.transaction(() => {
+            rows.upsert({ id: 'd1', name: 'Acme', amount: 10 })
+            throw new Error('rolled back')
+        })()
+    } catch {}
+    await Bun.sleep(150)
+    expect(`runs: ${all.counted.runs}`).toBe('runs: 1')
+    db.transaction(() => {
+        rows.upsert({ id: 'd1', name: 'Acme', amount: 10 })
+        flushSync()
+        expect(`runs: ${all.counted.runs}`).toBe('runs: 1')
+    })()
+    await until(() => all.names.get() === 'Acme')
+    expect(`names: ${all.names.get()}, runs: ${all.counted.runs}`).toBe(
+        'names: Acme, runs: 2',
+    )
+})
+
+// 47.62 — THE WRITE IS KEPT, and another change's refresh with it. THE REVERT: drop the `try` around
+// `ask`; the upsert throws `no d1`.
+test('a refreshes that fails leaves the write and the other changes — 47.62', () => {
+    const db = deals()
+    const rows = table<Deal>(db, 'deals', {
+        refreshes: (change) => {
+            if (change.row?.id === 'd1') throw new Error('no d1')
+            return ['failing-deals']
+        },
+    })
+    const all = bigDeals(() => rows(), ['failing-deals'])
+    watch(all.names, () => {})
+    all.names.get()
+    rows.upsert([
+        { id: 'd1', name: 'Acme', amount: 10 },
+        { id: 'd2', name: 'Globex', amount: 20 },
+    ])
+    flushSync()
+    expect(all.names.get()).toBe('Acme,Globex')
+})

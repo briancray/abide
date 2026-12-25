@@ -255,7 +255,7 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
 
             // The count the public app holds, read from this app's server.
             export const publicCount = () =>
-                getCount.at(config.get().APP_URL as string)()
+                getCount.at(config.get().ABIDE_URL as string)()
         `} />
         <p>A page calls a handler of its own app that calls <code>at</code>. In a browser
             <code>at</code> is refused, because the seal is the server's. To reach the web build

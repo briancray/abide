@@ -320,16 +320,29 @@ function identityOf(opened: Sealed | null): string {
 }
 
 /**
- * 26.30 — this request's principal sealed again for a full life, to hand to the native app signing in,
- * or `undefined` where the caller is not authenticated, or is by an issued seal, which is not renewed (26.40).
+ * The seal this request is signed in with by a person, or `null` where the caller is not
+ * authenticated, or is by an issued seal, which is a machine's and is never sealed again (26.40).
  */
-export async function handedSeal(): Promise<string | undefined> {
+async function personsSeal(): Promise<Sealed | null> {
     const scope = within('login')
     const resolved = await resolvePrincipal()
     const opened = openedSeal(scope)
-    if (!resolved.authenticated || opened === null || opened.issued)
-        return undefined
-    return sealedClaims(opened.claims, Date.now() + ttl())
+    return resolved.authenticated && opened !== null && !opened.issued
+        ? opened
+        : null
+}
+
+/** 26.44, 26.46 — whether this request is signed in by a person rather than by an issued seal. */
+export async function signedInPerson(): Promise<boolean> {
+    return (await personsSeal()) !== null
+}
+
+/** 26.45 — this request's principal sealed again for a full life, for the device login it approves. */
+export async function handedSeal(): Promise<string | undefined> {
+    const opened = await personsSeal()
+    return opened === null
+        ? undefined
+        : sealedClaims(opened.claims, Date.now() + ttl())
 }
 
 /**

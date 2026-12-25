@@ -14,8 +14,9 @@ import { platformOf } from '#server/placement.ts'
 import { ROUTES_TABLE, SERVER_TABLE } from '#server/TABLES.ts'
 import { VIRTUAL_DIRECTORY } from '#server/VIRTUAL_DIRECTORY.ts'
 import { CLIENT_ADDRESS } from '#shared/ADDRESSES.ts'
-import type { Build } from '#shared/BUILDS.ts'
-import { LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
+import { type Build, isNativeBuild } from '#shared/BUILDS.ts'
+import { launcherFile } from '#shared/NATIVE_FILES.ts'
+import { SOURCE_MEMBERS } from '#shared/SOURCE_MEMBERS.ts'
 import { ROUTING_SPECIFIER, WIRE_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
 import {
@@ -67,6 +68,8 @@ export type CompiledApp = Compilation & {
      * (37.1).
      */
     launcherPaints: boolean
+    /** 38.381 — whether a file of the build files `onUpdate`. */
+    filesUpdate: boolean
 }
 
 /**
@@ -251,9 +254,17 @@ export async function compiled(
         sources: layout.own,
         warnings: diagnostics.warnings,
         published: layout.published,
-        launcherPaints: layout.sources.some(
-            (source) => source.relative === LAUNCHER_PAGE && source.paints,
-        ),
+        launcherPaints:
+            isNativeBuild(made) &&
+            layout.sources.some(
+                (source) =>
+                    source.relative === launcherFile(made) && source.paints,
+            ),
+        filesUpdate:
+            layout.sources.some((source) =>
+                source.hooks.includes('onUpdate'),
+            ) ||
+            layout.rpcFiles.some((file) => file.hooks.includes('onUpdate')),
     }
     // 16.2 — an app of rpc files alone is still an app; one of neither has nothing to build, and
     // a check still has its `.ts` to check.
@@ -509,6 +520,8 @@ async function emitApp(
                     ? {
                           verbs: mount.methods,
                           stream: mount.copy?.stream === true,
+                          faces:
+                              mount.copy?.faces ?? SOURCE_MEMBERS.value.members,
                       }
                     : undefined,
             }

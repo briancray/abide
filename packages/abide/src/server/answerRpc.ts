@@ -13,10 +13,12 @@ import { isRecord } from '#shared/isRecord.ts'
 import { mounted as underMount } from '#shared/mount.ts'
 import { parsedJson } from '#shared/parsedJson.ts'
 import { tokenName } from '#shared/pointerToken.ts'
+import { POSITIONS } from '#shared/POSITIONS.ts'
 import { putOwn } from '#shared/putOwn.ts'
 import { collapsed } from '#shared/queryText.ts'
 import { deadlineOf } from '#shared/reactive/producer.ts'
 import { refuse } from '#shared/refuse.ts'
+import type { Positions } from '#shared/rpc.ts'
 import { RPC_SERVER } from '#shared/RPC_SERVER.ts'
 import { argsInURL } from '#shared/rpcRequest.ts'
 import { VERSION_HEADER } from '#shared/VERSION_HEADER.ts'
@@ -28,7 +30,12 @@ import {
     type ErrorPages,
     handlerHeaders,
 } from './answerFailure.ts'
-import { answerValue, namesEtag, sseHeaders } from './answerValue.ts'
+import {
+    answerPositioned,
+    answerValue,
+    namesEtag,
+    sseHeaders,
+} from './answerValue.ts'
 import { callerCookieOf } from './callerOf.ts'
 import { isOwnOrigin, positiveSetting } from './config.ts'
 import { CONTINUE_HEADER } from './CONTINUE_HEADER.ts'
@@ -232,6 +239,17 @@ async function answerOutcome(
     // 500, as a throw that is not a `Failed` is (16.41), where the refusal named its own status. Any
     // other throw goes on to where it went before.
     try {
+        const positions = (
+            found.handler as { [POSITIONS]?: Positions | undefined }
+        )[POSITIONS]
+        if (positions !== undefined && isAsyncIterable(value))
+            return await answerPositioned(
+                value,
+                positions,
+                request,
+                headers,
+                writtenStatus(),
+            )
         return await answerValue(
             outcome.value,
             request,

@@ -5,6 +5,7 @@
 import { afterEach, expect, test } from 'bun:test'
 
 import { installServer } from '#server/installServer.ts'
+import { trace } from '#server/trace.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
 import { RPC_SERVER } from '#shared/RPC_SERVER.ts'
@@ -137,4 +138,28 @@ test('a call through handler.at that reaches no server names the URL and why —
     expect(refused.message).toBe(
         'http://127.0.0.1:9/notes/getNote?id=4 could not be reached: Unable to connect',
     )
+})
+
+// 16.143 — ONE TRACE OVER BOTH APPS: the call names the span it was made in. THE REVERT: hand `remoteCopy`'s
+// transport the request as it is, and the other app starts a trace of its own.
+test('handler.at carries the trace it was called in — 16.143', async () => {
+    const carried: (string | null)[] = []
+    RPC_SERVER.sendTo = () => async (_address, init) => {
+        carried.push(new Headers(init.headers).get('traceparent'))
+        return Response.json('there')
+    }
+    const there = here.at('https://traced.test')
+    await using app = await inMemoryApp({
+        'probe/across.rpc.ts': {
+            default: rpc(async () => {
+                await there({ id: 4 })
+                await there.raw({ id: 4 }, { headers: { traceparent: 'own' } })
+                return trace.headers().traceparent
+            }),
+        },
+    })
+    const answer = await app.fetch(new Request('http://app.test/probe/across'))
+    expect(carried).toEqual([await answer.json(), 'own'])
+    await there({ id: 4 })
+    expect(carried.at(-1)).toBe(null)
 })

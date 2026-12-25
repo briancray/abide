@@ -1,10 +1,13 @@
 // 38.145, 38.148 — THE UPDATE A NATIVE APP'S WINDOW STAGED, AS A PAGE READS IT. The window is
 // played by what it does to a page: an `abide:update` event in, and a message out on `abideUpdate`.
 
-import { expect, test } from 'bun:test'
+import { expect, jest, spyOn, test } from 'bun:test'
 
 import { inReleasedScope } from '#server/requestScope.ts'
 import { flushSync, pendingUpdate } from '#shared'
+import { askUpdate } from '#shared/updateChannel.ts'
+
+import { elapse } from './elapse.ts'
 
 const told = (detail: unknown): void => {
     dispatchEvent(new CustomEvent('abide:update', { detail }))
@@ -50,5 +53,43 @@ test('install asks the window to restart into the update — 38.145', () => {
     } finally {
         told(null)
         delete held.webkit
+    }
+})
+
+// THE REVERTS: `askUpdate` stopping where there is no window's channel leaves the page `undefined`;
+// `told.startedAt === startedAt` dropped loads it again while the old host still answers.
+test('a page of a headless host hears of its update, installs it, and loads again once another host answers — 38.369', async () => {
+    const asked: string[] = []
+    let startedAt = 'before'
+    let staged: unknown = { version: '1.1.0', required: false }
+    const heldFetch = globalThis.fetch
+    const heldBuild = process.env.ABIDE_BUILD
+    const reload = spyOn(location, 'reload').mockImplementation(() => {})
+    process.env.ABIDE_BUILD = 'linux'
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+        asked.push(`${init?.method ?? 'GET'} ${url}`)
+        return Response.json({ startedAt, staged, refused: null })
+    }) as unknown as typeof fetch
+    jest.useFakeTimers()
+    try {
+        askUpdate()
+        await elapse(100)
+        flushSync()
+        expect(pendingUpdate.get()?.version).toBe('1.1.0')
+        pendingUpdate.get()?.install()
+        await elapse(2000)
+        expect(asked).toContain('POST /__abide/update/install')
+        expect(reload).toHaveBeenCalledTimes(0)
+        startedAt = 'after'
+        staged = null
+        await elapse(2000)
+        expect(reload).toHaveBeenCalledTimes(1)
+    } finally {
+        jest.useRealTimers()
+        globalThis.fetch = heldFetch
+        if (heldBuild === undefined) delete process.env.ABIDE_BUILD
+        else process.env.ABIDE_BUILD = heldBuild
+        reload.mockRestore()
+        told(null)
     }
 })

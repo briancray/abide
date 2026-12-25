@@ -1,6 +1,6 @@
 // 38.316-38.320, 38.336-38.338 — THE SHELL APPS: the visionOS app and the iOS app, each a window onto a
 // server, since Bun does not run on either device. A SwiftUI scene holding a `WKWebView` on the address
-// the app is built for — `APP_URL`, the address a launcher's connect offers first (38.285) — compiled
+// the app is built for — `ABIDE_URL`, the address a launcher's connect offers first (38.285) — compiled
 // by `swiftc` against the platform's SDK, its `Info.plist` and entitlements abide's under the author's
 // (`src/<platform>/lib/`, 38.225's merge).
 //

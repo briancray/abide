@@ -515,3 +515,56 @@ test('an rpc over a memo with optional args is called without them — 16.6', as
     const chunks: () => AsyncIterable<string> = () => ticks()
     expect(typeof chunks).toBe('function')
 })
+
+// 16.144 — WHAT STANDS BESIDE A WRITE IS NEVER READ AS ITS OPTIONS: a wire's `{ signal: {} }` is no
+// signal. THE REVERT: hand a source's write `...given`; the run is made and the call answers 500.
+test('a wire names no option of a job but its key — 16.144', async () => {
+    let ran = 0
+    const digest = job(
+        () => {
+            ran += 1
+        },
+        { name: 'rpc-sources-signal', every: 3_600_000 },
+    )
+    await using app = await inMemoryApp({
+        'ops/signal.rpc.ts': { default: rpc(digest) },
+    })
+    const answer = await sent(app, 'POST', '/ops/signal', {
+        given: [1, { signal: {} }],
+    })
+    await digest.stop()
+    expect([ran, answer.split(' ')[0]]).toEqual([1, '200'])
+})
+
+// 46.23, 58.4 — AN APPEND SENT AGAIN UNDER ITS KEY IS ONE ENTRY, whether the call names the key or
+// `outbox` sent it. THE REVERTS: read no header in the face; `[3, 3]` is `[3, 4]`. Read no `key` off the
+// args; the first pair is `[1, 2]`.
+test('an append sent twice under one key is kept once — 46.23, 58.4', async () => {
+    const notes = rpc(ledger<string>())
+    await using app = await inMemoryApp({
+        'ops/keyed.rpc.ts': { default: notes },
+    })
+    const append = async (
+        body: unknown,
+        headers: Record<string, string> = {},
+    ): Promise<unknown> => {
+        const answer = await app.fetch(
+            new Request('http://app.invalid/ops/keyed', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', ...headers },
+                body: JSON.stringify(body),
+            }),
+        )
+        return answer.json()
+    }
+    const named = { given: ['a'], key: 'k' }
+    const plain = { given: ['b'] }
+    const queued = { 'idempotency-key': 'q' }
+    expect([
+        await append(named),
+        await append(named),
+        await append(plain),
+        await append(plain, queued),
+        await append(plain, queued),
+    ]).toEqual([1, 1, 2, 3, 3])
+})

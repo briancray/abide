@@ -18,7 +18,7 @@ const unfile: (() => void)[] = []
 
 beforeAll(async () => {
     process.env.ABIDE_PRINCIPAL_SECRET = SECRET
-    process.env.ABIDE_WEB_SEAL = WEB_SEAL
+    process.env.ABIDE_TOKEN = WEB_SEAL
     await serveLocally('window-secret')
 })
 
@@ -27,7 +27,7 @@ afterEach(() => {
 })
 
 process.on('exit', () => {
-    delete process.env.ABIDE_WEB_SEAL
+    delete process.env.ABIDE_TOKEN
     if (saved === undefined) delete process.env.ABIDE_PRINCIPAL_SECRET
     else process.env.ABIDE_PRINCIPAL_SECRET = saved
 })
@@ -117,7 +117,7 @@ test('a sent report reaches every onReport with its secrets taken out, and the w
     expect(also).toHaveLength(2)
     const [window, stranger] = reports as [Report, Report]
     expect(window.description).toBe(
-        'I pasted [redacted ABIDE_PRINCIPAL_SECRET] and [redacted ABIDE_WEB_SEAL] into the form',
+        'I pasted [redacted ABIDE_PRINCIPAL_SECRET] and [redacted ABIDE_TOKEN] into the form',
     )
     expect(window.platform).toBe('abide-native/1.4.0')
     expect(window.lines.map((line) => line.message)).toEqual([

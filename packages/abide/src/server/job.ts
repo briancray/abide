@@ -5,8 +5,9 @@
 // `memo` — a `memo`'s `ttl` refreshes only what something follows (6.1).
 
 import { isFailed } from '#shared/Failed.ts'
+import { JoinedWork } from '#shared/JoinedWork.ts'
 import { live } from '#shared/live.ts'
-import { log } from '#shared/log.ts'
+import { log, namedLogger } from '#shared/log.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { appStopSignal } from '#shared/reactive/abortSignal.ts'
 import { armTimer } from '#shared/reactive/armTimer.ts'
@@ -21,6 +22,11 @@ import { RPC_SOURCE } from '#shared/RPC_SOURCE.ts'
 import { SOURCE_MEMBERS } from '#shared/SOURCE_MEMBERS.ts'
 
 import { ownedBy } from './requestScope.ts'
+import { rooted } from './trace.ts'
+
+const JOB_NAMESPACE = 'abide:job'
+
+const JOB_LOG = namedLogger(JOB_NAMESPACE)
 
 /** 54.15 — where a job stands, as a page reads it through a handler. */
 export type JobStatus = {
@@ -40,19 +46,17 @@ export type JobStatus = {
     progress: unknown
 }
 
+/** How a run's work ended: what it answered, or what it threw, which may be `undefined` itself. */
+type Ended = { answered: unknown; failed: boolean; failure: unknown }
+
 /** One run's ending: the status it wrote, and what it threw or refused, where it failed. */
 type Ran = { status: JobStatus; failure: unknown }
 
 /**
- * 54.44 — the run in flight, and who holds it: the calls joined to it whose signal has not aborted,
- * and whether a look or a call given no signal joined it, which no signal can end.
+ * 54.44 — the run in flight, and the calls joined to it: held by a look or a call given no signal,
+ * which no signal can end.
  */
-type InFlight = {
-    ran: Promise<Ran>
-    cancel: AbortController
-    callers: number
-    held: boolean
-}
+type InFlight = { ran: Promise<Ran>; waiting: JoinedWork }
 
 /** 54.11 — a job's status beside the ways to run it ahead of its schedule and to end it. */
 export type Job<Input = undefined> = {
@@ -168,6 +172,8 @@ export function job<Input = undefined>(
         options.name === undefined
             ? log.named('job')
             : log.named('job').named(options.name)
+    // 24.11 — what its runs' spans are named: a job, and which.
+    const spanName = options.name === undefined ? 'job' : `job ${options.name}`
     let current: JobStatus = {
         running: false,
         lastRun: null,
@@ -232,24 +238,42 @@ export function job<Input = undefined>(
         }
         let lastError = current.lastError
         let lastResult = current.lastResult
-        let failure: unknown
-        try {
-            // 54.32 — its own owner, whichever request asked for it or look started it.
-            const answered = await ownedBy(signal, () =>
-                work(input, { signal, progress }),
-            )
-            // 54.16 — a run answering a refusal failed, as one throwing did.
-            if (isFailed(answered)) throw answered
+        // 54.32 — its own owner, whichever request asked for it or look started it, and 24.11 — its own
+        // trace, which its failure is logged in.
+        const { answered, failed, failure } = await ownedBy(signal, () =>
+            rooted(
+                {
+                    namespace: JOB_NAMESPACE,
+                    name: spanName,
+                    kind: 'internal',
+                    attributes: {},
+                },
+                JOB_LOG.enabled(),
+                async (): Promise<Ended> => {
+                    try {
+                        const answered = await work(input, { signal, progress })
+                        // 54.16 — a run answering a refusal failed, as one throwing did.
+                        if (isFailed(answered)) throw answered
+                        return { answered, failed: false, failure: undefined }
+                    } catch (error) {
+                        // 54.17 — a run told to stop has not failed.
+                        const failed = !signal.aborted
+                        if (failed) logger.error('run failed', error)
+                        return {
+                            answered: undefined,
+                            failed,
+                            failure: failed ? error : undefined,
+                        }
+                    }
+                },
+                hasFailed,
+            ),
+        )
+        if (failed) lastError = messageOf(failure)
+        else if (!signal.aborted) {
             lastError = null
             // 54.38 — what a run that did not fail answered; a failed one leaves the last good one.
             lastResult = answered
-        } catch (error) {
-            // 54.17 — a run told to stop has not failed.
-            if (!signal.aborted) {
-                lastError = messageOf(error)
-                logger.error('run failed', error)
-                failure = error
-            }
         }
         // 54.38 — a run told to stop moves none of what it would have recorded (54.17).
         let lastTook = current.lastTook
@@ -282,13 +306,10 @@ export function job<Input = undefined>(
         if (running === undefined) {
             if (stopping.signal.aborted)
                 return Promise.resolve({ status: current, failure: undefined })
-            const cancel = new AbortController()
-            const started = runOnce(input, cancel.signal)
+            const waiting = new JoinedWork()
             const inFlight: InFlight = {
-                ran: started,
-                cancel,
-                callers: 0,
-                held: false,
+                ran: runOnce(input, waiting.controller.signal),
+                waiting,
             }
             running = inFlight
             // However it ends: a run whose end throws (an `every` that does) left filed is the rejected
@@ -296,38 +317,15 @@ export function job<Input = undefined>(
             const cleared = (): void => {
                 if (running === inFlight) running = undefined
             }
-            started.then(cleared, cleared)
+            inFlight.ran.then(cleared, cleared)
         }
         const joined = running
         if (told === undefined) {
-            joined.held = true
+            joined.waiting.held = true
             return joined.ran
         }
-        return follow(joined, told)
+        return joined.waiting.wait(joined.ran, told)
     }
-    // 54.44, 54.45 — AS A PIPE'S JOINED ITEM IS FOLLOWED (57.13, 57.24): a call whose signal aborts
-    // leaves with its reason, and the run is aborted once the last call holding it has left.
-    const follow = (joined: InFlight, told: AbortSignal): Promise<Ran> =>
-        new Promise<Ran>((answered, refused) => {
-            joined.callers += 1
-            const leave = (): void => {
-                joined.callers -= 1
-                refused(told.reason)
-                if (joined.callers === 0 && !joined.held)
-                    joined.cancel.abort(told.reason)
-            }
-            told.addEventListener('abort', leave, { once: true })
-            joined.ran.then(
-                (ended) => {
-                    told.removeEventListener('abort', leave)
-                    answered(ended)
-                },
-                (thrown: unknown) => {
-                    told.removeEventListener('abort', leave)
-                    refused(thrown)
-                },
-            )
-        })
     // 54.36 — `Job.run` rejects with what the run threw or refused, as a handler's call does (16.3);
     // the status still records it, and a look's run, which nobody awaits, is logged alone (54.16).
     // A run asked for and not awaited — `void digest.run()` — is not reported twice: its failure is
@@ -453,6 +451,12 @@ export function job<Input = undefined>(
         global: undefined,
         args: undefined,
         columns: undefined,
+        positions: undefined,
     })
     return { status, run, stop, [RPC_SOURCE]: source } as Job<Input>
+}
+
+/** 24.11 — whether a run failed, which closes its span as an error. */
+function hasFailed(ended: Ended): boolean {
+    return ended.failed
 }

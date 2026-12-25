@@ -43,6 +43,21 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
             ],
         },
         {
+            path: 'packages/abide/tests/deviceLogin.test.ts',
+            from: [
+                "test('a form posted from the page approves the login",
+                "test('the approval page carries no stylesheet",
+                'test("the approval page redirects to the app\'s own',
+            ],
+        },
+        {
+            path: 'packages/abide/tests/principalDevice.test.ts',
+            from: [
+                "test('principal.device reads the login a code names",
+                "test('approving through principal.device",
+            ],
+        },
+        {
             path: 'packages/abide/tests/principalSeal.test.ts',
             from: [
                 "test('an issued seal signs its bearer in until the resolver turns it away",
@@ -137,11 +152,56 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
         <p>A request carrying the seal as <code>Authorization: Bearer</code> is signed in as the
             cookie would sign it in, and where both are sent the cookie wins. A seal refreshed for
             it comes back in the <code>abide-seal</code> header, never as a cookie.
-            <code>abide login</code> and the native app's Log In item get a seal this way, from
-            <code>/__abide/login/native</code>, and send it on every call over https, or over http
-            to this machine.</p>
+            <code>abide login</code> and the native app's Log In item get a seal from a device
+            login, and send it on every call over https, or over http to this machine.</p>
         <Code code={`
             curl -H "Authorization: Bearer $SEAL" https://example.com/notes/notes/listNotes
+        `} />
+    </Section>
+
+    <Section level={3} title="Approve a device login in any browser">
+        <p><code>abide login</code> prints a short code and opens <code>/__abide/device</code>
+            with the code in it. Anyone signed in to the app checks the code against the one the
+            terminal shows and presses Approve, in this browser or on a phone. The terminal is
+            then answered the seal. A login over ssh works the same way, because the browser can
+            be on another machine. The page never holds the seal, and a code lapses after ten
+            minutes.</p>
+        <Code code={`
+            $ abide login --url https://example.com/notes
+            abide login: open https://example.com/notes/__abide/device
+            abide login: confirm the code WXZB-KQPT
+            abide login: logged in to https://example.com/notes
+        `} />
+    </Section>
+
+    <Section level={3} title="Draw the device approval page in your app's look">
+        <p>Where <code>ABIDE_DEVICE_URL</code> is unset, abide answers a bare page with no
+            stylesheet and no class, its parts named by <code>data-device-approval-</code>
+            attributes. Set it to a page of the app, and <code>/__abide/device</code> sends the
+            browser there with the code. <code>principal.device(code)</code> reads who is asking,
+            and from where, as the person signed in, and approves or denies it under the app's
+            mount. It reads the login again after either, and when the code in the address
+            changes.</p>
+        <Code language="abide" caption="abide" code={`
+            <script>
+            import { principal, route } from '@abide/abide'
+
+            const login = principal.device(route.query('code', ''))
+            const asking = login.request
+            </script>
+
+            {#if asking}
+                <p>{asking.name} at {asking.address} wants to sign in, showing
+                    {asking.userCode}.</p>
+                {#if asking.state === 'pending'}
+                    <button onclick={() => login.approve()}>Approve</button>
+                    <button onclick={() => login.deny()}>Deny</button>
+                {:else}
+                    <p>{asking.state}</p>
+                {/if}
+            {:else}
+                <p>{login.error?.detail}</p>
+            {/if}
         `} />
     </Section>
 
@@ -181,7 +241,7 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
 
     <Section level={3} title="Log the Mac app in to its web build from a page">
         <p><code>principal.at()</code> is who the Mac app is to its web build at
-            <code>APP_URL</code>, as the web build resolves the seal the Mac app keeps for it.
+            <code>ABIDE_URL</code>, as the web build resolves the seal the Mac app keeps for it.
             <code>login()</code> opens the login the Log In item opens, and <code>clear()</code>
             forgets the seal. The members are read again after either, and after the Log In
             item.</p>

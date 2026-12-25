@@ -178,7 +178,7 @@ async function post(
     }
 }
 
-/** 36.21 — the app, as every OTLP backend names a service: `OTEL_SERVICE_NAME`, else `APP_NAME`. */
+/** 36.21 — the app, as every OTLP backend names a service: `OTEL_SERVICE_NAME`, else `ABIDE_APP_NAME`. */
 function resourceOf(): { attributes: Attribute[] } {
     const identity = appIdentity()
     return {
@@ -248,7 +248,11 @@ function logRecordOf(record: LogRecord) {
 }
 
 // 36.20 — OTLP's span kinds and status codes; a span that went well is left unset, as OTel asks.
-const KIND: Record<Span['kind'], number> = { internal: 1, server: 2 }
+const KIND: Record<Span['kind'], number> = {
+    internal: 1,
+    server: 2,
+    client: 3,
+}
 
 function spanOf(record: LogRecord) {
     const span = record.span as Span

@@ -12,7 +12,7 @@ import {
 
 import { database as openDatabase } from '../database.ts'
 import { SQL_IDENTIFIER } from '../SQL_IDENTIFIER.ts'
-import { madeIn, sqlLog } from './sqlLog.ts'
+import { lookedFor, madeIn, resumeLooks, sqlLog, tellEach } from './sqlLog.ts'
 
 /** 8.41 — one opener per string a store names, so a `Keyed` building a store per entry opens one file. */
 const OPENERS = new Map<string, () => Database>()
@@ -28,8 +28,10 @@ const OPENERS = new Map<string, () => Database>()
  * JSON, and the deadline 8.26 reads, as epoch milliseconds or `NULL` for never.
  *
  * 58.9 — AND AN APPEND FACE, for a `ledger`: a row per entry in `<table>_log` under the same key, and
- * a row per named cursor in `<table>_cursor`, so an append is one row however long the log is; 58.18 —
- * and a watch, hearing what another connection appends.
+ * a row per named cursor in `<table>_cursor`, so an append is one row however long the log is.
+ *
+ * 8.45, 58.18 — AND ONE WATCH FOR THE KEY, as `store.redis` has: its value written, by another connection
+ * or another store of this one, or its log appended to.
  */
 export function database<Stored>(
     database: Database | (() => Database) | string,
@@ -73,13 +75,46 @@ export function database<Stored>(
         return storeKey(key)
     }
     const schema = options?.schema as Schema<unknown> | undefined
+    const rowOf = (db: Database, stored: string): Row | null =>
+        db
+            .query(`SELECT value, expires FROM ${table} WHERE key = ?`)
+            .get(stored) as Row | null
+    // 8.45 — the row as this store last read or wrote it, and what SQLite had counted then.
+    const listeners = new Set<() => void>()
+    let seen: { db: Database; text: string; moves: string } | undefined
+    let forgetLook: (() => void) | undefined
+    const passed = (db: Database, row: Row | null): void => {
+        if (listeners.size === 0) return
+        seen = { db, text: textOf(row), moves: movesOf(db) }
+        resumeLooks()
+    }
+    const look = (): void => {
+        if (seen === undefined) return
+        let db: Database
+        let row: Row | null
+        try {
+            db = acquire()
+            // 47.41 — an open transaction's write is not yet anyone's to hear.
+            if (db.inTransaction) return
+            // THE ROW IS READ ONLY WHERE SOMETHING MOVED: a large value read every look is its whole
+            // text, where the two counts are nothing.
+            const moves = movesOf(db)
+            if (db === seen.db && moves === seen.moves) return
+            row = connection() === db ? rowOf(db, keyed()) : null
+        } catch {
+            return
+        }
+        const before = seen.text
+        passed(db, row)
+        if (textOf(row) !== before) tellEach(listeners)
+    }
+    const log = sqlLog(acquire, table, keyed)
     return {
         get: () => {
             const stored = keyed()
             const db = connection()
-            const row = db
-                .query(`SELECT value, expires FROM ${table} WHERE key = ?`)
-                .get(stored) as { value: string; expires: number | null } | null
+            const row = rowOf(db, stored)
+            passed(db, row)
             if (row === null) return undefined
             const value = storedValue(
                 { value: JSON.parse(row.value), expires: row.expires },
@@ -92,19 +127,48 @@ export function database<Stored>(
             return value as Stored | undefined
         },
         set: (value, retention) => {
-            connection()
-                .query(
-                    `INSERT INTO ${table} (key, value, expires) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, expires = excluded.expires`,
-                )
-                .run(
-                    keyed(),
-                    JSON.stringify(value),
-                    expiresAfter(retention.ttl),
-                )
+            const db = connection()
+            const row: Row = {
+                value: JSON.stringify(value),
+                expires: expiresAfter(retention.ttl),
+            }
+            db.query(
+                `INSERT INTO ${table} (key, value, expires) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, expires = excluded.expires`,
+            ).run(keyed(), row.value, row.expires)
+            passed(db, row)
         },
-        // 58.9, 58.18 — the append face, under the same key.
-        ...sqlLog(acquire, table, keyed),
+        // 58.9 — the append face, under the same key.
+        ...log,
+        watch: (changed) => {
+            const unheard = log.watch?.(changed)
+            if (listeners.size === 0) forgetLook = lookedFor(look)
+            listeners.add(changed)
+            return () => {
+                unheard?.()
+                listeners.delete(changed)
+                if (listeners.size > 0) return
+                seen = undefined
+                forgetLook?.()
+            }
+        },
     }
+}
+
+/** A value as its table keeps it. */
+type Row = { value: string; expires: number | null }
+
+function textOf(row: Row | null): string {
+    return row === null ? '' : `${row.expires} ${row.value}`
+}
+
+/** What SQLite has counted: the commits of other connections, and the rows this one has changed. */
+function movesOf(db: Database): string {
+    const [others, own] = db
+        .query(
+            'SELECT data_version, total_changes() FROM pragma_data_version()',
+        )
+        .values()[0] as [number, number]
+    return `${others} ${own}`
 }
 
 /** Re-keys `table`'s rows under `former` to `current`, where the table exists and holds none under `current`. */

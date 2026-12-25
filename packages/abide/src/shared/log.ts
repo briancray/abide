@@ -35,7 +35,7 @@ export type Span = {
     /** The span it ran under — the caller's, for a request's own — or `''` where none did. */
     parent: string
     name: string
-    kind: 'server' | 'internal'
+    kind: 'server' | 'internal' | 'client'
     /** Milliseconds, measured monotonically (24.4). */
     duration: number
     status: 'ok' | 'error'
@@ -52,13 +52,40 @@ export type Logger = ((...args: unknown[]) => void) & {
     readonly records: Reactive<LogRecord[]>
 }
 
+/** What a span abide opens over work of its own is written as: 24.11, 24.12, 24.13. */
+export type Spanning = {
+    namespace: string
+    name: string
+    kind: Span['kind']
+    /** Read as the span closes, so the work may add what it learned. */
+    attributes: Span['attributes']
+}
+
 /**
- * The slot a line's trace id is read through, filled by the server.
+ * The slots tracing is reached through, filled by the server.
  *
- * Where a line's trace id comes from once section 24 fills it in — a slot rather than an import, so
- * the isomorphic logger does not drag the server's request scope into a browser bundle.
+ * Where a line's trace id comes from once section 24 fills it in — slots rather than an import, so
+ * the isomorphic logger, `pipe` and `fetchAndHandle` do not drag the server's request scope into a
+ * browser bundle. In a browser no work is in a trace: a span is its body run.
  */
-export const TRACE: { current: () => string } = { current: () => '' }
+export const TRACE: {
+    current: () => string
+    /** 24.5 — the `traceparent` an outgoing call carries. */
+    headers: () => Record<string, string>
+    /**
+     * Runs `body` as a span abide opens, closing as an error where it throws or `failed` says so of
+     * what it answered. Reached only where the namespace is enabled: 28.7.
+     */
+    spanned: <T>(
+        spanning: Spanning,
+        body: () => Promise<T>,
+        failed: (answer: T) => boolean,
+    ) => Promise<T>
+} = {
+    current: () => '',
+    headers: () => ({}),
+    spanned: (_spanning, body) => body(),
+}
 
 /**
  * Where each line goes beside the console and `log.records`, filled by the server's OTLP exporter
@@ -115,7 +142,7 @@ let documentDebugRead: string | undefined
 function environment(name: string): string | undefined {
     if (typeof process !== 'undefined') return process.env[name]
     // 28.4 — the app's name, as the server wrote it into the document.
-    if (name === 'APP_NAME') {
+    if (name === 'ABIDE_APP_NAME') {
         const app = documentMeta(APP_META)
         return app === '' ? undefined : app
     }
@@ -320,7 +347,7 @@ export const APP_NAME: { derived: () => string | undefined } = {
 
 /** The name every `log.named` hangs off: the environment's, or the one the app derived (28.4). */
 export function appName(): string {
-    return environment('APP_NAME') ?? APP_NAME.derived() ?? UNNAMED
+    return environment('ABIDE_APP_NAME') ?? APP_NAME.derived() ?? UNNAMED
 }
 
 /**
@@ -364,7 +391,7 @@ export function exportSpan(
 /**
  * The app's logger, under the app's name.
  *
- * THE DEFAULT NAMESPACE IS READ PER LINE, like the format: `APP_NAME` set by a host after this
+ * THE DEFAULT NAMESPACE IS READ PER LINE, like the format: `ABIDE_APP_NAME` set by a host after this
  * module loaded still names the line.
  */
 export const log: Logger = loggerOver(appName)

@@ -78,6 +78,7 @@ export {
     onSnapshot,
     onRelease,
     onInstall,
+    onUpdate,
     onLauncher,
     onPairing,
     onPrincipal,

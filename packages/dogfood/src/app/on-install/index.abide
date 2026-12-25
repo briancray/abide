@@ -12,6 +12,9 @@ import Section from '#src/lib/Section.abide'
             from: [
                 "test('the feed, the zip and the install script answer a caller onInstall lets install",
                 "test('the install script fetches the feed and the zip with the query it was asked with",
+                "test('the install script fetches the feed and the zip with the bearer it was asked with",
+                "test('the install script fetches the Linux app below its target with the bearer it was asked with",
+                "test('the PowerShell script answers once a Windows app is kept, with the query and the bearer",
             ],
         },
         {
@@ -21,8 +24,9 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Let only people who logged in install and update the native app">
-        <p>The web build answers <code>/__abide/install</code>, the feed and the zip below
-            <code>/__abide/releases</code> to anyone while no hook is filed. With one filed it
+        <p>The web build answers <code>/__abide/install</code>, <code>/__abide/install.ps1</code>,
+            and each feed and archive below <code>/__abide/releases</code> to anyone
+            while no hook is filed. With one filed it
             answers only a caller the hook says yes to, and a 404 to everyone else. An installed
             copy that logged in sends its login with every update check, and one that is refused
             sees no update rather than an error.</p>
@@ -37,9 +41,11 @@ import Section from '#src/lib/Section.abide'
 
     <Section level={3} title="Hand out a personal install link">
         <p>The hook runs inside the request, so <code>request()</code> reads the address it was
-            asked at. The install script fetches the feed and the zip with the same query it was
+            asked at. Each install script fetches the feed and the archive with the same query it was
             fetched with, so the pass in <code>curl -fsSL '…/__abide/install?pass=k3v9' | sh</code>
-            reaches all three.</p>
+            reaches all three. A login goes the same way: what <code>principal.seal</code> made,
+            sent as <code>-H 'Authorization: Bearer …'</code>, is sent with all three too, which is
+            what a proxy that checks logins in front of the app reads.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
             import { onInstall, request } from '@abide/abide/server'

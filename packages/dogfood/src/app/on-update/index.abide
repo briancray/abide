@@ -1,0 +1,63 @@
+<script>
+import { url } from '@abide/abide'
+
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+</script>
+
+<Doc
+    seeAlso={[
+        '/native-app/pending-update',
+        '/app/on-release',
+        '/app/on-install',
+        '/native-app',
+    ]}
+    tests={[
+        {
+            path: 'packages/abide/tests/hostUpdates.test.ts',
+            from: ["test('a host stages a newer release and becomes it"],
+        },
+        {
+            path: 'packages/abide/tests/hostUpdates.test.ts',
+            from: ["test('a version that stops before it serves is put back"],
+        },
+    ]}
+>
+    <Section level={3} title="Let a server on your network update itself">
+        <p>The Linux and Mac builds made with <code>--headless</code> read their updates
+            from the web build at <code>ABIDE_URL</code> once this hook is filed. A caller it says
+            yes to sees the update in <a href={url('/native-app/pending-update')}><code>pendingUpdate</code></a>
+            and can install it: the app stops, changes places with the new version and starts it
+            in the same process, so a container keeps running.</p>
+        <Code language="abide" caption="abide" code={`
+            <script server>
+            import { onUpdate } from '@abide/abide/server'
+
+            onUpdate((caller) => caller.authenticated)
+            </script>
+
+            <script>
+            import { pendingUpdate } from '@abide/abide'
+            </script>
+
+            {#if pendingUpdate}
+                <button onclick={() => pendingUpdate?.install()}>
+                    Update to {pendingUpdate.version}
+                </button>
+            {/if}
+
+            <slot />
+        `} />
+    </Section>
+
+    <Section level={3} title="Publish an update for each machine">
+        <p>Each <code>--target</code> is signed and kept apart, and a server installs only the one it
+            was built for. A version that stops before it serves is put back the next time the
+            server starts, and is not offered again. The key is the one the native app's updates
+            are signed with.</p>
+        <Code code={`
+            abide build --linux --headless --publish --target linux-x64,linux-arm64
+        `} />
+    </Section>
+</Doc>

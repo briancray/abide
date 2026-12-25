@@ -50,6 +50,8 @@ const NOT_A_CALL = new Set([
     'super',
     'async',
 ])
+/** A browser's global that neither bun nor the DOM preload has. */
+const BROWSER_ALONE = new Set(['EventSource'])
 
 /**
  * Whether the parameter list opening at `open` is followed by a body — a method written in
@@ -97,7 +99,12 @@ function calledUndeclared(code: string): string[] {
     }
     const undeclared: string[] = []
     for (const name of called)
-        if (!named.has(name) && !NOT_A_CALL.has(name) && !(name in globalThis))
+        if (
+            !named.has(name) &&
+            !NOT_A_CALL.has(name) &&
+            !BROWSER_ALONE.has(name) &&
+            !(name in globalThis)
+        )
             undeclared.push(name)
     return undeclared
 }

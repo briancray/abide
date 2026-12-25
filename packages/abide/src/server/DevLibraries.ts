@@ -19,7 +19,7 @@ const BRIDGE_MODULES = [
 ]
 
 /**
- * 38.237, 38.238 — the directory `abide dev` hands its app as `APP_LIBRARY_DIR`: the libraries
+ * 38.237, 38.238 — the directory `abide dev` hands its app as `ABIDE_LIBRARY_DIR`: the libraries
  * `src/macos/lib/Contents/Frameworks` holds and those the Swift package builds, as the `.app` carries
  * them (38.232, 38.234).
  *

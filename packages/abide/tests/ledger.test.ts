@@ -114,18 +114,19 @@ test('a value whose body reads a ledger holds every entry, and each append — 5
     expect(`after: ${listed.get().length}`).toBe('after: 2')
 })
 
-// 58.3 — WHAT THE SCHEMA REFUSES IS KEPT NOWHERE. THE REVERT: append before the gate, and `kept: 1`.
+// 58.3 — WHAT THE SCHEMA REFUSES IS KEPT NOWHERE, and `append` rejects as an `Rpc` refuses the args it
+// cannot take. THE REVERTS: append before the gate, and `kept: 1`; throw a `TypeError`, `undefined`.
 test('an entry the schema refuses is not kept and the append rejects — 58.3', async () => {
     const amounts = ledger({
         schema: jsonSchema<number>({ type: 'number' }),
     })
-    let said = ''
+    let status: unknown
     try {
         await amounts.append('ten' as never)
     } catch (thrown) {
-        said = (thrown as Error).message.includes('58.3') ? 'refused' : 'other'
+        status = (thrown as { status?: number }).status
     }
-    expect(`${said}, kept: ${await keptIn(amounts)}`).toBe('refused, kept: ')
+    expect(`${status}, kept: ${await keptIn(amounts)}`).toBe('422, kept: ')
 })
 
 // 58.4 — A KEY APPENDED ONCE IS NOT APPENDED AGAIN: the outbox's resend of one call is one entry.

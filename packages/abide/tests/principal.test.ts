@@ -402,31 +402,67 @@ test('a half-spent bearer seal is refreshed in a header, not a cookie — 26.29'
     expect(claims.exp * 1000).toBeGreaterThan(Date.now() + 6 * DAY)
 })
 
-// 26.30 — A BROWSER LOGGED IN HANDS ITS SEAL TO LOOPBACK alone, and an anonymous one hands nothing
-// where the app names no login page.
-// THE REVERT: drop `isLoopbackUrl` from the handler; a return on another host is sent the seal.
-test('the login hands the seal to a loopback return alone — 26.30', async () => {
+// 26.30, 26.43, 26.45 — A BROWSER SIGNED IN APPROVES A DEVICE LOGIN, and the seal goes to the one
+// holding the device code alone, in the answer to its own ask — never to the browser, never in a URL.
+// THE REVERT: answer the seal from `decided` rather than keeping it for the poll; the approving
+// browser is handed it. THE REVERT: drop the `handedSeal` test from `decided`; an anonymous caller
+// approves.
+test('a device login approved in a signed-in browser answers the seal to its own poll alone — 26.30, 26.43, 26.45', async () => {
     const { principal } = await signedIn()
-    const handed = (back: string, cookie?: string) =>
-        Bun.fetch(
-            `${base}/__abide/login/native?return=${encodeURIComponent(back)}`,
-            {
-                redirect: 'manual',
-                headers: cookie === undefined ? {} : { cookie },
+    const posted = (path: string, body: unknown, cookie?: string) =>
+        Bun.fetch(`${base}/__abide/device/${path}`, {
+            method: 'POST',
+            headers: {
+                'content-type': 'application/json',
+                origin: base,
+                ...(cookie === undefined ? {} : { cookie }),
             },
-        )
-    const answer = await handed('http://127.0.0.1:9/abc?x=1', principal)
-    expect(answer.status).toBe(303)
-    const location = new URL(answer.headers.get('location') as string)
-    expect(location.origin).toBe('http://127.0.0.1:9')
-    expect(location.searchParams.get('x')).toBe('1')
-    const seal = location.searchParams.get('seal') as string
+            body: JSON.stringify(body),
+        })
+    const started = (await (
+        await posted('code', { name: 'a laptop' })
+    ).json()) as {
+        deviceCode: string
+        userCode: string
+    }
+    expect(started.userCode).toMatch(
+        /^[BCDFGHJKLMNPQRSTVWXZ]{4}-[BCDFGHJKLMNPQRSTVWXZ]{4}$/,
+    )
+    expect((await posted('approve', { code: started.userCode })).status).toBe(
+        401,
+    )
+    expect(
+        await (
+            await posted('token', { deviceCode: started.deviceCode })
+        ).json(),
+    ).toEqual({
+        state: 'pending',
+    })
+    // 26.30 — case, spaces and hyphens aside.
+    const approval = await posted(
+        'approve',
+        { code: ` ${started.userCode.toLowerCase().replace('-', ' ')}` },
+        principal,
+    )
+    expect(approval.status).toBe(200)
+    expect(JSON.stringify(await approval.json())).not.toContain('seal')
+    const polled = (await (
+        await posted('token', { deviceCode: started.deviceCode })
+    ).json()) as {
+        state: string
+        seal: string
+    }
+    expect(polled.state).toBe('approved')
     const signedInWith = (await (
         await Bun.fetch(`${base}${RPC}/whoami`, {
-            headers: { authorization: `Bearer ${seal}` },
+            headers: { authorization: `Bearer ${polled.seal}` },
         })
     ).json()) as { resolved: { name?: string } }
     expect(signedInWith.resolved.name).toBe('ada')
-    expect((await handed('https://evil.test/abc', principal)).status).toBe(400)
-    expect((await handed('http://127.0.0.1:9/abc')).status).toBe(401)
+    // ENDED BY ITS ANSWER: the code answers no second seal.
+    expect(
+        await (
+            await posted('token', { deviceCode: started.deviceCode })
+        ).json(),
+    ).toEqual({ state: 'ended' })
 })

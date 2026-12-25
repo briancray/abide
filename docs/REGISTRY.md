@@ -65,7 +65,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `**/public/**` | The files answered as authored, at their path below that directory. | 23.15, 23.16, 23.18, 36.10, 36.11, 36.12, 36.13, 36.14, 36.16, 21.12, 21.13, 21.14, 38.18, 38.19 |
 | `src/public/favicon.ico` | The file answered at `/favicon.ico`. | 36.10 |
 | `src/public/robots.txt` | The file answered at `/robots.txt`. | 36.10 |
-| `src/public/icon.png` · `src/public/icon.icns` | The files answered at `/icon.png` and `/icon.icns`, and the native app's icon. | 36.10, 38.79, 45.15 |
+| `src/public/icon.png` · `src/public/icon.icns` | The files answered at `/icon.png` and `/icon.icns`, and the native app's icon. | 36.10, 38.79, 38.370, 38.371, 45.15 |
 | `src/**/` | A directory of the app's, a segment of the route of every file directly in it. | 23.14, 23.17, 23.22 |
 | `**/index.abide` | The page at its directory's route. | 19.1, 23.3, 23.4, 23.14, 23.18, 35.19 |
 | `**/<name>.abide` | The page at its directory's route and then `<name>`. | 19.1, 23.3, 23.4, 23.14, 23.21, 35.19 |
@@ -78,9 +78,9 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `src/visionos/` · `src/ios/` | The platform directory of a shell app, which serves nothing: its packaging under `lib` alone. | 23.34, 23.35, 23.41 |
 | `src/visionos/lib/Info.plist` · `src/ios/lib/Info.plist` | The keys a shell app's `Info.plist` carries over abide's own. | 38.317 |
 | `src/visionos/lib/entitlements.plist` · `src/ios/lib/entitlements.plist` | The entitlements a shell app is signed with. | 38.319 |
-| `src/windows/` | The platform directory reserved for an app of that platform, holding nothing yet. | 23.34, 23.35, 23.41 |
-| `src/macos/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 23.37, 38.80, 38.82, 38.84, 38.85, 38.107 |
-| `src/macos/menubar.abide` | The page the menu bar extra's panel shows. | 23.37, 38.167, 38.168, 38.169, 38.171, 38.176 |
+| `src/windows/` | The platform directory of what the Windows build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25, 37.32, 38.354 |
+| `src/macos/launcher.abide` · `src/linux/launcher.abide` · `src/windows/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 23.37, 38.80, 38.82, 38.84, 38.85, 38.107 |
+| `src/macos/menubar.abide` · `src/linux/menubar.abide` · `src/windows/menubar.abide` | The page the menu bar extra's panel shows. | 23.37, 38.167, 38.168, 38.169, 38.171, 38.176 |
 | `src/macos/lib/Info.plist` | The keys the native app's `Info.plist` carries over abide's own. | 38.225, 38.226, 38.227, 38.263, 38.264, 38.265, 38.355, 38.356 |
 | `src/macos/lib/entitlements.plist` | The entitlements the native app is signed with over abide's own. | 38.227, 38.228, 38.264, 38.265 |
 | `src/macos/lib/Contents/**` | The files copied into the native app's bundle, at their path below that directory. | 38.232, 38.233, 38.237, 38.264, 38.265 |
@@ -95,7 +95,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `**/node_modules/**/*.abide` | A component a dependency ships as source, compiled with the app that imports it. | 34.23, 34.24, 34.25, 34.26, 34.27, 38.99 |
 | `import '…' with { type: 'routes' }` | A package's directory mounted at the importing file's directory, its pages, layouts, error pages and rpc files answering below it. | 23.19, 23.20 |
 | `bunfig.toml` | The file whose `[serve.static] plugins` the client is built with. | 38.43 |
-| `.env.macos` · `.env.linux` · `.env.web` | The values a platform's build reads over `.env`. | 27.17 |
+| `.env.macos` · `.env.linux` · `.env.windows` · `.env.web` | The values a platform's build reads over `.env`. | 27.17 |
 | `.abide/classes.txt` | The classes the app's `class:` directives write, one per line, for a stylesheet tool to read. | 34.36 |
 | `preload = ["@abide/abide/test"]` | The `[test]` preload a test imports the app's `.abide` files through. | 38.109, 38.223, 38.224, 38.267 |
 
@@ -126,25 +126,26 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | Name | Type | Meaning | Rules |
 | --- | --- | --- | --- |
 | `PORT` | `number` | The listen port. | 36.1, 38.63, 38.64 |
-| `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 36.27, 19.17, 38.279, 38.285, 38.292, 38.294, 38.318, 38.330 |
-| `APP_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24, 36.27, 38.344 |
-| `APP_TLS_CERT` | `string \| null` | The path of the certificate a served build and the native app's network listener serve https with. | 38.341 |
-| `APP_TLS_KEY` | `string \| null` | The path of that certificate's private key. | 38.341 |
-| `APP_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.30, 36.26 |
-| `APP_RELEASE_KEY` | `string \| null` | The public key a release sent to `/__abide/releases` is signed by. | 38.322 |
+| `ABIDE_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 36.27, 19.17, 38.279, 38.285, 38.292, 38.294, 38.318, 38.330 |
+| `ABIDE_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24, 36.27, 38.344 |
+| `ABIDE_TLS_CERT` | `string \| null` | The path of the certificate a served build and the native app's network listener serve https with. | 38.341 |
+| `ABIDE_TLS_KEY` | `string \| null` | The path of that certificate's private key. | 38.341 |
+| `ABIDE_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.46, 36.26 |
+| `ABIDE_DEVICE_URL` | `string \| null` | The address of the app's own page for approving a device login. | 26.46, 36.28 |
+| `ABIDE_UPDATE_PUBLIC_KEY` | `string \| null` | The public key a release sent to `/__abide/releases` is signed by. | 38.322 |
 | `NODE_ENV` | `string` | The environment name, verbatim. | 36.3, 36.15 |
 | `ABIDE_DEV` | `'1' \| null` | Whether a server's work is `abide dev`'s, as `dev()` answers it: set by `abide dev`, and by a test that runs as it. | 38.327, 38.335 |
-| `APP_NAME` | `string` | The app's name, and `log`'s default namespace. | 27.3, 28.4, 38.87 |
-| `APP_VERSION` | `string` | The version beside that name. | 27.3 |
-| `APP_DATA_DIR` | `string` | The platform's per-user data directory. | 27.3, 36.4 |
-| `APP_LIBRARY_DIR` | `string \| null` | The directory holding the native app's own libraries. | 38.236, 38.237, 38.263 |
+| `ABIDE_APP_NAME` | `string` | The app's name, and `log`'s default namespace. | 27.3, 28.4, 38.87 |
+| `ABIDE_APP_VERSION` | `string` | The version beside that name. | 27.3 |
+| `ABIDE_DATA_DIR` | `string` | The platform's per-user data directory. | 27.3, 36.4 |
+| `ABIDE_LIBRARY_DIR` | `string \| null` | The directory holding the native app's own libraries. | 38.236, 38.237, 38.263 |
 | `ABIDE_UPDATE_KEY` | `string \| null` | The key `abide build` signs the native app's updates with. | 38.147 |
-| `ABIDE_SIGN_IDENTITY` | `string \| null` | The code signing identity `abide build` signs the native app with. | 38.218, 38.219, 38.240, 38.242, 38.244, 38.319 |
+| `ABIDE_SIGN_IDENTITY` | `string \| null` | The code signing identity `abide build` signs the native app with. | 38.218, 38.219, 38.240, 38.242, 38.244, 38.319, 38.380 |
 | `ABIDE_PROVISIONING_PROFILE` | `string \| null` | The provisioning profile `abide build` puts in the native app. | 38.229, 38.230, 38.231, 38.319 |
 | `ABIDE_NOTARY_PROFILE` | `string \| null` | The `notarytool` keychain profile `abide build` notarizes the native app with. | 38.239, 38.240, 38.241, 38.244 |
 | `ABIDE_PRINCIPAL_SECRET` | `string \| null` | What seals the principal cookie. | 26.11, 36.5, 38.120, 38.175 |
 | `ABIDE_PRINCIPAL_TTL` | `number` | The principal cookie's life, in ms. | 26.15, 26.16 |
-| `ABIDE_WEB_SEAL` | `string \| null` | The seal the web build issued this machine with `principal.seal`. | 38.357, 38.358, 38.359, 48.10 |
+| `ABIDE_TOKEN` | `string \| null` | The seal the web build issued this machine with `principal.seal`. | 38.357, 38.358, 38.359, 48.10 |
 | `ABIDE_RPC_TIMEOUT` | `number` | The default ms a call may go without progress. | 16.22, 16.58 |
 | `ABIDE_BRIDGE_TOOLS` | `string` | The tools of the visitor's machine `/__abide/pairing` asks a bridge for, separated by commas. | 44.67 |
 | `ABIDE_BRIDGE_FULL` | `boolean` | Whether `/__abide/pairing` asks a bridge for full access. | 44.67 |
@@ -972,7 +973,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | `Args` | `Record<string, JsonValue \| Date \| Blob> \| undefined` | The arguments, in the body on a mutation and in the URL on a `GET` or `DELETE`. | 11.24, 11.86, 11.87, 16.18, 19.15, 19.27, 19.32, 30.28, 11.88, 16.126, 19.33 |
 | `Middleware` | `Middleware<Answer = never, Extra extends object = object, Refused extends Failed<string, unknown> = Failed<string, unknown>> = <Given extends { request: Request } & Extra, Result extends {} \| null \| undefined>(next: (ctx?: Given) => Promise<Result>, ctx: Given) => Result \| Answer \| Refused \| Promise<Result \| Answer \| Refused>` | One rung, written once for every lane whose context carries `Extra`. | 16.8, 16.14, 16.15, 16.16, 16.21, 16.86, 16.121, 37.14, 37.15 |
 | `rpc` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[], const Methods extends readonly Method[] = ['GET']>(body: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: Methods }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, Methods[number]>` | Declares a handler any surface may call, from a body or a `memo`, answering the verbs its value answers by or the ones `methods` names: a value kept per args, a stream where it hands back an async iterable, its options (`ttl`, `global`, `store` and the rest, a `memo`'s) building the value it becomes beside its address. | 16.1, 16.2, 16.5, 16.6, 16.30, 16.31, 16.32, 16.68, 16.76, 16.34, 16.35, 16.36, 16.37, 16.39, 16.105, 16.44, 16.45, 16.46, 16.47, 16.75, 16.50, 16.51, 16.52, 16.64, 12.17, 18.1, 18.3, 18.6, 18.8, 18.10, 18.12, 18.21, 18.24, 18.27, 16.92, 16.93, 16.94, 16.95, 16.96, 16.97, 16.98, 16.99, 16.100, 16.7, 11.2, 16.87, 16.109, 18.40, 18.41, 18.42, 18.43, 18.44, 18.45, 18.46, 18.47, 18.48, 18.49, 16.110, 16.38, 16.53, 19.29, 16.111, 16.112, 16.113, 16.114, 16.119, 16.122, 16.127, 16.128, 16.129, 16.130, 16.131, 16.133 |
-| `rpc` | `<Answers extends readonly unknown[] = unknown[], const Methods extends readonly Method[]>(source: Memo \| Table \| Job \| Pipe \| Ledger, options?: RpcOptions<Args, Answers> & { methods?: Methods }) => Rpc<Value, Args, Failures \| RungRefusals<Answers>, Produced, 'GET', Methods[number]>` | The built form, for a `memo`, a `table`, a `job`, a `pipe` or a `ledger` given an address: its read by `GET`, each other member by its own verb — a memo's only where `methods` names it; a `Reactive` is refused (16.109). | 11.2, 16.1, 16.3, 16.6, 16.111, 16.117, 16.123, 16.125 |
+| `rpc` | `<Answers extends readonly unknown[] = unknown[], const Methods extends readonly Method[]>(source: Memo \| Table \| Job \| Pipe \| Ledger, options?: RpcOptions<Args, Answers> & { methods?: Methods }) => Rpc<Value, Args, Failures \| RungRefusals<Answers>, Produced, 'GET', Methods[number]>` | The built form, for a `memo`, a `table`, a `job`, a `pipe` or a `ledger` given an address: its read by `GET`, each other member by its own verb — a memo's only where `methods` names it; a `Reactive` is refused (16.109). | 11.2, 16.1, 16.3, 16.6, 16.111, 16.117, 16.123, 16.125, 16.144, 19.36, 46.23 |
 | `rpc` | `<Accepted, Shaped = Accepted, Gate = Schema<Accepted>, Answers extends readonly unknown[] = unknown[], const Methods extends readonly Method[] = ['GET']>(value: Held<Accepted>, options?: Omit<Shaping<Accepted, Shaped, Gate>, 'store'> & { store?: KeptIn<undefined, Kept<Shaped>> } & RpcOptions<undefined, Answers> & { methods?: Methods }) => Rpc<Kept<Shaped>, undefined, Refusals<Shaped, Gate, Accepted> \| RungRefusals<Answers>, Kept<Shaped>, 'GET', Methods[number]>` | The value form, for what the handler owns outright, whose options build the value it becomes: read by `GET`, and set and patched where `methods` names `PUT` and `PATCH`. | 16.1, 16.6, 16.7, 16.111, 16.115, 16.116 |
 | `rpc.GET` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(body: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & Omit<RpcOptions<Args, Answers>, 'refreshes'> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'GET'>` | `rpc` answering its value's read alone, its built and value forms beside this one. | 16.111, 16.122 |
 | `rpc.POST` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(body: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'POST'>` | `rpc` over a function answering `POST`. | 16.122 |
@@ -1018,7 +1019,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `handler` | `(args?: Args, options?: { signal?: AbortSignal; offline?: (args: Args) => Value; onprogress?: (sent: number, total: number) => void }) => CallAnswer<Value, Failures, Produced>` | A call of the handler, `offline` being what it settles to where a browser could not get its answer and `onprogress` what hears its body sent. | 16.3, 16.81, 16.82, 16.83, 16.84, 16.126, 16.132 |
+| `handler` | `(args?: Args, options?: { signal?: AbortSignal; offline?: (args: Args) => Value; onprogress?: (sent: number, total: number) => void }) => CallAnswer<Value, Failures, Produced>` | A call of the handler, `offline` being what it settles to where a browser could not get its answer and `onprogress` what hears its body sent. | 16.3, 16.81, 16.82, 16.83, 16.84, 16.142, 16.126, 16.132 |
 | `handler.invalidate` | `(pattern?: Partial<Args>, options?: { caller?: string \| true }) => void` | `invalidate` narrowed to the handler's matching entries. | 7.2, 7.3, 13.4, 13.12, 13.19, 18.37, 18.38, 18.39 |
 | `handler.refresh` | `(pattern?: Partial<Args>, options?: { caller?: string \| true }) => void`, `Sends<'POST', …>` over a `memo` where `methods` names its verb | `refresh` narrowed to the handler's matching entries. | 7.4, 7.5, 13.4, 13.12, 13.19, 18.37, 18.38, 18.39 |
 | `handler.isError` | `<Name extends string>(error: unknown, name: Name) => error is Extract<Failures \| Failed<'HttpError', undefined> \| Annotated<Args>, { name: Name }>` | Whether a caught failure is the one named. | 16.8 |
@@ -1026,7 +1027,7 @@ type Reached = { readonly [REACHED]: true }
 | `handler.patch` | `(args: Args, mutate: (value: Value) => void) => void`, `Sends<'PATCH', …>` where `methods` names its verb | The owner's mutation of the handler's value for those args in place, past every rung — over a value or a `memo`, only where `methods` names `PATCH`. | 11.76, 11.80, 16.111 |
 | `handler.readable` | `(args: Args) => ReadableStream<Value>` | The handler's value for those args now, then after each change. | 11.77 |
 | `handler.raw` | `(args: Args, init?: RequestInit) => Promise<Response>` | The handler's call, handed back as its raw `Response`. | 16.11, 16.42 |
-| `handler.at` | `(url: string) => Omit<typeof handler, 'set' \| 'patch'>` | The handler, as the app at that URL answers it. | 16.134, 16.135, 16.136, 16.141, 38.287 |
+| `handler.at` | `(url: string) => Omit<typeof handler, 'set' \| 'patch'>` | The handler, as the app at that URL answers it. | 16.134, 16.135, 16.136, 16.141, 16.143, 38.287 |
 | `handler.method` | `Sent` | The verb a call is sent with. | 16.2, 16.111, 38.214 |
 | `handler.methods` | `readonly Answered[]` | Every verb it answers at its address, `rpc.method` first. | 16.111, 16.115, 16.116, 16.117 |
 | `handler.url` | `(args?: Args) => string` | The address, resolved against the mount. | 16.9, 16.10, 30.28 |
@@ -1059,6 +1060,7 @@ type Reached = { readonly [REACHED]: true }
 | `abide-seal` | an answer refreshing a principal seal a request carried as a bearer | The seal sealed again, for the caller to keep in its place. | 26.29 |
 | `abide-build` | `/__abide/snapshot`'s answer | The build whose data the snapshot is. | 38.297, 38.300 |
 | `etag` | a file under a `public` directory | The answered bytes, addressed by their content. | 21.13, 21.14 |
+| `abide-log` | the `GET` of an `rpc` over a `ledger` | The log its entries are numbered in, which a reader resuming names. | 18.50, 18.51 |
 | `referrer-policy: strict-origin-when-cross-origin` | a page | The browsers' own default, written down. | 21.6 |
 | `vary` | wherever an answer depends on a request header | Names the header the answer varied on. | 21.7 |
 | `content-security-policy: frame-ancestors 'none'` | a page | The default a write through `response` or `csp` overrides. | 21.18, 21.10 |
@@ -1073,21 +1075,21 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `/__abide/openapi.json` | `'GET'` | The generated OpenAPI document. | 19.21, 19.22, 20.4, 20.5, 20.6, 20.7, 20.10, 20.12, 20.14, 20.22, 36.6 |
+| `/__abide/openapi.json` | `'GET'` | The generated OpenAPI document. | 19.21, 19.22, 19.36, 20.4, 20.5, 20.6, 20.7, 20.10, 20.12, 20.14, 20.22, 36.6 |
 | `OpenApiDocument` | `JsonValue` | OpenAPI 3.1, whose schema dialect is `JsonSchema`. | 20.5 |
 
 ## MCP
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `/__abide/mcp` | `'POST'` | The streamable-http MCP endpoint. | 19.21, 19.22, 20.4, 20.6, 20.7, 20.8, 20.9, 20.11, 20.12, 20.13, 20.15, 20.16, 20.18, 20.19, 20.20, 20.21, 20.22, 36.6, 16.78 |
+| `/__abide/mcp` | `'POST'` | The streamable-http MCP endpoint. | 19.21, 19.22, 19.36, 20.4, 20.6, 20.7, 20.8, 20.9, 20.11, 20.12, 20.13, 20.15, 20.16, 20.18, 20.19, 20.20, 20.21, 20.22, 36.6, 16.78 |
 
 ## `abide call`
 
 | Command | Meaning | Rules |
 | --- | --- | --- |
 | `abide call <address> [args] [--url [<origin>]]` | One call to one handler. | 38.8, 38.61, 38.110, 38.209, 38.277, 38.278, 38.279, 38.361 |
-| `abide login [--url [<origin>]]` | Logs in to the app in the browser, and keeps the login for the command line's calls to it. | 25.7, 38.287, 38.288, 38.359 |
+| `abide login [--url [<origin>]]` | Logs in to the app by a device login approved in a browser on any machine, and keeps the login for the command line's calls to it. | 25.7, 26.30, 38.287, 38.288, 38.359 |
 | `abide watch <address> [args] [--url [<origin>]]` | A live subscription to one of the app's followed `GET`s. | 38.69, 38.277, 38.361 |
 | `abide [--macos] [--linux] [--web] [--url [<origin>]] [--port <n>] [--hostname <host>]` | The interactive shell — on the build it serves, or on the running app it reaches. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.53, 38.54, 38.55, 38.58, 38.326, 38.59, 38.60, 38.62, 38.95, 38.97, 38.100, 38.110, 38.123, 38.136, 38.341, 38.139, 38.267, 38.277, 38.278, 38.279, 38.361 |
 
@@ -1144,7 +1146,13 @@ type Reached = { readonly [REACHED]: true }
 | `principal.seal` | `(claims: Record<string, unknown>, options: { ttl: number }) => string` | A seal for a machine to send as its bearer. | 26.28, 26.38, 26.39, 26.40, 26.41 |
 | `principal.clear` | `() => void` | Signs this caller out. | 18.25, 26.7, 26.9, 26.24 |
 | `principal.at` | `(url?: string) => { authenticated: Reactive<boolean>; expiresAt: Reactive<string \| undefined>; error: Reactive<Problem \| undefined>; resolved: Reactive<Principal>; login(): Promise<void>; clear(): Promise<void> }` | Who this app is to the app at that URL, its web build where none is named. | 26.31, 26.32, 26.33, 26.34, 26.35, 26.36, 26.37, 38.287, 38.288, 38.359 |
-| `/__abide/login/native` | `'GET'` | Hands the seal of a browser logged in to the native app or a command logging in, at the loopback address `return` names, sending an anonymous one to `APP_LOGIN_URL` first. | 26.30 |
+| `principal.device` | `(code: string \| Reactive<string>) => { request: Reactive<{ userCode: string; name: string; address: string \| null; startedAt: string; expiresAt: string; state: 'pending' \| 'approved' \| 'denied' } \| undefined>; error: Reactive<Problem \| undefined>; approve(): Promise<void>; deny(): Promise<void> }` | The device login a code names, read, approved and denied as the person signed in. | 26.44, 26.48, 26.49, 26.50 |
+| `/__abide/device/code` | `'POST'` | Starts a device login for the native app or a command, answering its two codes and the page to approve it on. | 26.30, 26.42 |
+| `/__abide/device/token` | `'POST'` | Answers the one that started a device login whether it is approved yet, and its seal once it is. | 26.43 |
+| `/__abide/device/request` | `'GET'` | The device login a code names, as a page approving it shows it. | 26.44 |
+| `/__abide/device/approve` | `'POST'` | Approves the device login a code names, as the caller signed in. | 26.40, 26.45 |
+| `/__abide/device/deny` | `'POST'` | Denies the device login a code names. | 26.45 |
+| `/__abide/device` | `'GET'` | The page a person signed in approves a device login on: the app's own where `ABIDE_DEVICE_URL` names one, else abide's bare one. | 26.46, 26.47 |
 | `Principal` | `interface Principal { [claim: string]: unknown; authenticated: boolean; expiresAt?: string; error?: Failed<string, unknown> }` | The wire document. | 26.4, 26.10, 26.13, 26.14, 26.15, 26.25, 26.28 |
 | `authenticated` | `boolean` | Whether this caller presented a seal the server accepted. | 26.10 |
 | `expiresAt` | `string \| undefined` | When the seal lapses. | 26.11 |
@@ -1202,8 +1210,8 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `config` | `Reactive<Config>` | The resolved configuration document. | 27.1, 27.9, 27.17 |
-| `Config` | `interface Config { [field: string]: unknown; APP_NAME: string; APP_VERSION: string; APP_DATA_DIR: string }` | The resolved document, widened by what each `onConfig`'s defaults return, and by declaration merging. | 27.12, 27.13, 27.14, 27.15, 27.16 |
+| `config` | `Reactive<Config>` | The resolved configuration document. | 27.1, 27.9, 27.17, 27.18 |
+| `Config` | `interface Config { [field: string]: unknown; ABIDE_APP_NAME: string; ABIDE_APP_VERSION: string; ABIDE_DATA_DIR: string }` | The resolved document, widened by what each `onConfig`'s defaults return, and by declaration merging. | 27.12, 27.13, 27.14, 27.15, 27.16 |
 | `Env` | `Record<string, string \| undefined>` | The process environment as read, before coercion. | 27.2, 27.8 |
 | `config.invalidate` | `() => void` | The trigger over the resolved configuration. | 7.2, 27.5 |
 | `ConfigDefaults` | `(env: Env) => unknown` | The defaults function, synchronous by contract. | 27.4, 27.11 |
@@ -1249,8 +1257,8 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `build` | `() => 'macos' \| 'linux' \| 'web'` | The build the work running was made for. | 38.274 |
-| `Build` | `'macos' \| 'linux' \| 'web'` | A build's name. | 38.274 |
+| `build` | `() => 'macos' \| 'linux' \| 'windows' \| 'web'` | The build the work running was made for. | 38.274 |
+| `Build` | `'macos' \| 'linux' \| 'windows' \| 'web'` | A build's name. | 38.274 |
 
 ## `dev`
 
@@ -1267,7 +1275,7 @@ type Reached = { readonly [REACHED]: true }
 | `Store` | `{ get: () => Stored \| undefined \| Promise<Stored \| undefined>; set: (value: Stored, retention: { ttl: number }) => void \| Promise<void>; watch?: (changed: () => void) => () => void }` | Where a value lives when this process does not. | 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14, 8.15, 8.16, 8.17, 8.18, 8.19, 8.20, 8.21 |
 | `store` | `{ web; indexedDB; cookies }`, and `database` and `redis` beside them from `@abide/abide/server` | The `Store`s abide ships, as one namespace. | 8.22, 8.25, 8.31, 8.34, 8.37, 8.43 |
 | `store.web` | `<Stored>(key: string, options?: { area?: 'local' \| 'session'; schema?: Schema<Stored> }) => Store<Stored>` | A `Store` kept in the browser's Web Storage. | 8.22, 8.23, 8.24, 8.26, 8.27, 8.28, 8.29, 8.30, 8.44 |
-| `store.database` | `<Stored>(database: Database \| (() => Database) \| string, key: string, options?: { table?: string; schema?: Schema<Stored> }) => Store<Stored> & LogStore` | A `Store` kept in a table of the app's SQLite database, a member of `@abide/abide/server`'s `store` alone. | 8.25, 8.26, 8.27, 8.28, 8.29, 8.41, 8.42, 8.44, 58.9, 58.18 |
+| `store.database` | `<Stored>(database: Database \| (() => Database) \| string, key: string, options?: { table?: string; schema?: Schema<Stored> }) => Store<Stored> & LogStore` | A `Store` kept in a table of the app's SQLite database, a member of `@abide/abide/server`'s `store` alone. | 8.25, 8.26, 8.27, 8.28, 8.29, 8.41, 8.42, 8.44, 8.45, 58.9, 58.18 |
 | `store.redis` | `<Stored>(client: RedisClient \| string, key: string, options?: { schema?: Schema<Stored> }) => Store<Stored> & LogStore` | A `Store` kept in a Redis key through `bun`'s `RedisClient`, a member of `@abide/abide/server`'s `store` alone. | 8.26, 8.27, 8.28, 8.29, 8.30, 8.31, 8.32, 8.33, 8.44, 58.9, 58.12, 58.13 |
 | `store.indexedDB` | `<Stored>(key: string, options?: { table?: string; schema?: Schema<Stored> }) => Store<Stored> & LogStore` | A `Store` kept in the browser's IndexedDB. | 8.26, 8.27, 8.28, 8.29, 8.30, 8.34, 8.35, 8.36, 8.44, 58.9, 58.12 |
 | `store.cookies` | `<Stored>(name: string, options?: { path?: string; domain?: string; sameSite?: 'strict' \| 'lax' \| 'none'; secure?: boolean; schema?: Schema<Stored> }) => Store<Stored>` | A `Store` kept in a cookie. | 8.26, 8.27, 8.28, 8.29, 8.30, 8.37, 8.38, 8.39, 8.40, 8.44 |
@@ -1287,7 +1295,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `table` | `<Row extends Record<string, unknown>>(database: Database \| (() => Database), name: string, options?: { key?: keyof Row & string; logged?: (keyof Row & string)[] }) => Table<Row>`, and of a typed opener `<Name extends keyof Tables<typeof opener>>(opener, name: Name) => Table<Row, Written>` | A table of the app's `bun:sqlite` database, described by the database itself: called, its rows; and a stream pair, its changes read out and rows upserted in, from `@abide/abide/server`. | 47.22, 47.23, 47.24, 47.25, 47.26, 47.27, 47.28, 47.32, 47.33, 47.35, 47.37, 47.38, 47.39, 47.40, 47.41, 47.42, 47.45, 47.36, 47.48, 47.52, 47.53, 47.55, 47.57, 47.59 |
+| `table` | `<Row extends Record<string, unknown>>(database: Database \| (() => Database), name: string, options?: { key?: keyof Row & string; logged?: (keyof Row & string)[]; refreshes?: readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[] \| ((change: Change<Row>) => readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[] \| PromiseLike<readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[]>) }) => Table<Row>`, and of a typed opener `<Name extends keyof Tables<typeof opener>>(opener, name: Name) => Table<Row, Written>` | A table of the app's `bun:sqlite` database, described by the database itself: called, its rows; and a stream pair, its changes read out and rows upserted in, from `@abide/abide/server`. | 47.22, 47.23, 47.24, 47.25, 47.26, 47.27, 47.28, 47.32, 47.33, 47.35, 47.37, 47.38, 47.39, 47.40, 47.41, 47.42, 47.45, 47.36, 47.48, 47.52, 47.53, 47.55, 47.57, 47.59, 47.60, 47.61, 47.62 |
 | `Table` | `<Row, Written = Row, Inserted = Written>((match?: Match<Row>) => Row[]) & { insert(rows: Inserted \| readonly Inserted[]): Row[]; upsert(rows: Written \| readonly Written[]): void; update(rows: Partial<Row> \| readonly Partial<Row>[]): void; delete(match: Match<Row>): number; readonly readable: ReadableStream<Change<Row>>; readonly writable: WritableStream<Written>; as<Narrow>(): Table<Row & Narrow, Written & Narrow, Inserted & Narrow> }` | What `table` hands back: its rows read by calling it, inserted, upserted, updated and deleted by key, its changes, and the rows streamed in. | 47.22, 47.30, 47.31, 47.32, 47.33, 47.41, 47.46, 47.49, 47.51 |
 | `Match` | `<Row>{ [Column in keyof Row]?: ColumnMatch<Row[Column]> }` | The columns a `table` call matches, each by a `ColumnMatch`. | 47.32, 47.33 |
 | `ColumnMatch` | `<Value>Value \| null \| readonly (Value \| null)[] \| { gt?: Value; gte?: Value; lt?: Value; lte?: Value; ne?: Value \| null; like?: string }` | What a `table` call matches one column against, all of it JSON. | 47.33 |
@@ -1332,7 +1340,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `ledger` | `<Entry>(options?: LedgerOptions<Entry>) => Ledger<Entry>` | Entries appended and never coalesced, read in order from a position or a named cursor. | 58.1, 58.8, 58.9, 58.10, 58.11, 58.12 |
-| `Ledger` | `<Entry>((from?: number \| { from?: number; live?: boolean; signal?: AbortSignal } \| { cursor: string; live?: boolean; signal?: AbortSignal }) => ReadableStream<Logged<Entry>>) & { append: (entry: Entry, options?: { key?: string }) => Promise<number>; readonly writable: WritableStream<Entry> }` | What `ledger` hands back: called, a read of its entries in order, live or as they stand; the append; and the stream an entry is written to. | 58.2, 58.4, 58.5, 58.6, 58.7, 58.15, 58.16, 58.19, 58.20, 58.21 |
+| `Ledger` | `<Entry>((from?: number \| { from?: number; live?: boolean; signal?: AbortSignal } \| { cursor: string; live?: boolean; signal?: AbortSignal }) => ReadableStream<Logged<Entry>>) & { append: (entry: Entry, options?: { key?: string }) => Promise<number>; readonly writable: WritableStream<Entry> }` | What `ledger` hands back: called, a read of its entries in order, live or as they stand; the append; and the stream an entry is written to. | 58.2, 58.4, 58.5, 58.6, 58.7, 58.15, 58.16, 58.19, 58.20, 58.21, 18.50, 18.51 |
 | `LedgerOptions` | `<Entry>{ store?: LogStore; retain?: number; ttl?: number; schema?: Schema<Entry> }` | Where the entries are kept, how many are and for how long, and what an entry must be. | 58.3, 58.9, 58.10, 58.14 |
 | `Logged` | `<Entry>{ seq: number; at: number; entry: Entry }` | One entry as a ledger keeps it: its number, when it was appended, and what it holds. | 58.2 |
 | `LogStore` | `{ append: (entry: unknown, key: string \| undefined, at: number) => number \| Promise<number>; since: (seq: number) => Logged<unknown>[] \| Promise<Logged<unknown>[]>; last: () => number \| Promise<number>; position: (cursor: string, seq?: number) => number \| Promise<number>; trim: (through: number) => void \| Promise<void>; watch?: (changed: () => void) => () => void; hold?: (wake: () => void) => () => void; origin?: () => string \| Promise<string>; appendAt: (entry: unknown, expected: number, at: number) => number \| undefined \| Promise<number \| undefined> }` | The append face of a `store` a ledger keeps its entries and cursors in. | 58.9, 58.12, 58.17, 58.18, 58.21, 58.22 |
@@ -1384,7 +1392,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `outbox` | `(handler?: Rpc<any, any, any, any>, pattern?: Partial<Args>) => QueuedCall[]` | The calls a browser has queued and not delivered, the refused ones included. | 46.1, 46.2, 46.3, 46.4, 46.5, 46.6, 46.7, 46.8, 46.9, 46.10, 46.14, 46.15, 46.16, 46.17, 13.12, 46.20, 46.21, 18.35 |
+| `outbox` | `(handler?: Rpc<any, any, any, any> \| { method: Method; address?: string }, pattern?: Partial<Args>) => QueuedCall[]` | The calls a browser has queued and not delivered, the refused ones included. | 46.1, 46.2, 46.3, 46.4, 46.5, 46.6, 46.7, 46.8, 46.9, 46.10, 46.14, 46.15, 46.16, 46.17, 13.12, 46.20, 46.21, 18.35 |
 | `handler.outbox` | `(pattern?: Partial<Args>) => QueuedCall[]` | `outbox` narrowed to the handler's calls. | 46.1, 13.12 |
 | `QueuedCall` | `{ id: string; method: 'GET' \| 'POST' \| 'PUT' \| 'PATCH' \| 'DELETE'; url: string; args: Record<string, JsonValue> \| undefined; queuedAt: number; attempts: number; value: Reactive<Value, Value, Failed<string, unknown>>; retry: () => void; discard: () => void }` | One call `outbox` holds. | 46.1, 46.10, 46.22 |
 | `call.value` | `Reactive<Value, Value, Failed<string, unknown>>` | The value a queued call settled. | 46.5, 46.7, 46.18, 46.19 |
@@ -1406,9 +1414,12 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `Span` | `{ id: string; parent: string; name: string; kind: 'server' \| 'internal'; duration: number; status: 'ok' \| 'error'; attributes: Record<string, string \| number> }` | A line's place in its trace, and how the work it timed went. | 24.4, 24.9, 24.10 |
 | `log.records` | `Reactive<LogRecord[]>` | The lines kept, appended to as each is written. | 28.1 |
 | `abide:request` | `debug` | One line per request. | 24.10, 28.8, 36.18 |
+| `abide:job` | `debug` | One span per run of a `job`. | 24.11, 28.8, 36.18 |
+| `abide:pipe` | `debug` | One span per item a `pipe` runs. | 24.12, 28.8 |
+| `abide:fetch` | `debug` | One span per `fetchAndHandle`. | 24.13, 28.8 |
 | `abide:socket` | `debug` | One line per frame on the socket mux. | 28.8 |
 | `abide:lifecycle` | `debug` `error` | A lifecycle hook that ran or threw. | 28.8 |
-| `abide:principal` | `debug` `warning` | A principal set, sealed or cleared, or `ABIDE_WEB_SEAL` unsent. | 28.8, 38.358 |
+| `abide:principal` | `debug` `warning` | A principal set, sealed or cleared, or `ABIDE_TOKEN` unsent. | 28.8, 38.358 |
 | `abide:health` | `warning` | An `onHealth` that threw or answered a non-object. | 25.2, 28.8 |
 | `abide:proxy` | `warning` | A host name among a `trustedIdentity`'s proxies that did not resolve. | 28.8, 54.47 |
 | `abide:mcp` | `debug` `warning` | A handler withheld from MCP, a tool call answered, or a tool published with no description. | 20.3, 20.8, 20.17, 28.8 |
@@ -1418,7 +1429,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `abide:refuse` | `warning` | A message formatter that threw. | 15.13, 28.8 |
 | `abide:reactive` | `warning` | A failed revalidation over a value still being served, or a failed `refreshes` after a write. | 4.12, 16.102, 28.8 |
 | `abide:sql` | `debug` | One span per statement an opener's `sql` or a `table` runs. | 28.8, 47.54, 47.55, 47.56 |
-| `abide:table` | `warning` | A table whose watch stopped on a database refusing its change log. | 28.8, 47.35 |
+| `abide:table` | `warning` | A table whose watch stopped on a database refusing its change log, or whose `refreshes` failed. | 28.8, 47.35, 47.62 |
 | `abide:watch` | `warning` | A `watch` effect or `Disposer` that threw. | 12.6, 28.8 |
 | `abide:hydrate` / `abide:navigate` | `warning` | A hydration or a client-side navigation that went wrong in the browser. | 28.8, 41.10, 41.15, 41.24, 45.10 |
 
@@ -1426,7 +1437,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `trace` | `() => string` | The trace id of the operation this work belongs to. | 24.1 |
+| `trace` | `() => string` | The trace id of the operation this work belongs to. | 24.1, 24.11, 24.12 |
 | `trace.sampled` | `() => boolean` | The caller's sampling decision, carried through verbatim. | 24.2 |
 | `trace.span` | `<T>(name: string, body: () => T, options?: { timing?: boolean }) => T` | Opens a child span around a body. | 24.3, 24.4, 24.6, 24.7, 24.8, 24.9 |
 | `trace.headers` | `() => Record<string, string>` | What an outbound request carries. | 24.5 |
@@ -1450,7 +1461,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `health` | `Rpc<Health, undefined>` | The account of the app this call is in. | 16.4, 25.1, 25.2, 25.3, 25.5 |
-| `Health` | `interface Health { version: string; abide: string; startedAt: string; build: 'macos' \| 'linux' \| 'web'; login: boolean; releases: boolean }` | The app's health account, which an app widens with what its `onHealth` adds. | 25.4, 25.6, 25.7, 25.8, 38.330 |
+| `Health` | `interface Health { version: string; abide: string; startedAt: string; build: 'macos' \| 'linux' \| 'windows' \| 'web'; login: boolean; releases: boolean }` | The app's health account, which an app widens with what its `onHealth` adds. | 25.4, 25.6, 25.7, 25.8, 38.330 |
 | `version` | `string` | The app's version. | — |
 | `abide` | `string` | The framework's version. | — |
 | `startedAt` | `string` | When the process started, ISO-8601. | — |
@@ -1471,7 +1482,13 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `onInstall` | `(answer: (caller: Principal) => boolean \| Promise<boolean>) => () => void` | Who may install the native app from `/__abide/install` and update it from `/__abide/releases`. | 37.13, 38.331, 38.332 |
+| `onInstall` | `(answer: (caller: Principal) => boolean \| Promise<boolean>) => () => void` | Who may install the native app from `/__abide/install` or `/__abide/install.ps1` and update it from `/__abide/releases`. | 37.13, 38.331, 38.332 |
+
+## `onUpdate`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onUpdate` | `(answer: (caller: Principal) => boolean \| Promise<boolean>) => () => void` | Who may see and install a headless host's own update, which it reads only where one is filed. | 37.13, 38.365, 38.369 |
 
 ## `onHealth`
 
@@ -1506,25 +1523,28 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `pendingUpdate` | `Reactive<StagedUpdate \| undefined>` | The update the native app's window has staged, waiting for it to restart. | 38.142, 38.148, 41.32 |
-| `/__abide/releases` | `'POST'` | Keeps an update of the native app `abide build --publish` sends, and answers its feed and zip below it. | 38.290, 38.293, 38.321, 38.322, 38.331, 38.333 |
-| `/__abide/install` | `'GET'` | The script installing the native app from the kept update. | 38.291, 38.293, 38.331, 38.332 |
+| `pendingUpdate` | `Reactive<StagedUpdate \| undefined>` | The update the native app or a headless host has staged, waiting for it to restart. | 38.142, 38.148, 38.365, 41.32 |
+| `/__abide/releases` | `'POST'` | Keeps an update `abide build --publish` sends, and answers its feed and file below it, an executable's under its target and a Linux or Windows native app's under its target's `app`. | 38.290, 38.293, 38.321, 38.322, 38.331, 38.333, 38.364, 38.372 |
+| `/__abide/update` | `'GET'` | What a headless host has staged for itself, to whom an `onUpdate` lets see it. | 38.365, 38.369 |
+| `/__abide/update/install` | `'POST'` | Restarts a headless host into what it staged. | 38.367, 38.369 |
+| `/__abide/install` | `'GET'` | The shell script installing the native app on macOS or Linux from the kept update. | 38.291, 38.293, 38.331, 38.332, 38.378 |
+| `/__abide/install.ps1` | `'GET'` | The PowerShell script installing the native app on Windows from the kept update. | 38.291, 38.293, 38.331, 38.332, 38.379 |
 | `/__abide/snapshot` | `'GET'` | A copy of the app's data folder, to whom an `onSnapshot` lets have it. | 38.297, 38.298 |
 | `StagedUpdate` | `class StagedUpdate { version: string; required: boolean; notes: string \| undefined }` | What `pendingUpdate` holds. | 38.146, 38.148 |
-| `StagedUpdate.install` | `() => void` | Restarts the native app into the update. | 38.144, 38.145 |
-| `UpdateFeed` | `{ version: string; file: string; sha256: string; required: boolean; notes: string \| null; signature: string }` | The signed feed `abide build` writes beside the zipped `.app`, which a native app reads its update from. | 38.143, 38.146, 38.147 |
+| `StagedUpdate.install` | `() => void` | Restarts the native app or the headless host into the update. | 38.144, 38.145, 38.367, 38.368, 38.369 |
+| `UpdateFeed` | `{ version: string; file: string; sha256: string; required: boolean; notes: string \| null; target?: string \| undefined; signature: string }` | The signed feed `abide build` writes beside the archived native app or an executable's compressed copy, which an installed one reads its update from. | 38.143, 38.146, 38.147, 38.363, 38.364, 38.366, 38.372 |
 
 ## `refusedUpdate`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `refusedUpdate` | `Reactive<string \| undefined>` | Why the native app refused the last update it read, for a page to say. | 38.143, 38.352, 41.32 |
+| `refusedUpdate` | `Reactive<string \| undefined>` | Why the native app or a headless host refused the last update it read, for a page to say. | 38.143, 38.352, 41.32 |
 
 ## `onMenu`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `onMenu` | `(read: () => readonly MenuItem[]) => () => void` | The menus a layout or a page adds to the native app's menu bar while it stands. | 38.88, 38.92, 38.170, 38.325 |
+| `onMenu` | `(read: () => readonly MenuItem[]) => () => void` | The menus a layout or a page adds to the native app's menu bar while it stands. | 38.88, 38.92, 38.170, 38.325, 38.374, 38.375 |
 
 ## `menuItem`
 
@@ -1540,8 +1560,8 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `onLauncher` | `(options: () => LauncherOptions) => () => void` | The window the native app opens and the forms its launcher offers. | 38.80, 38.81, 38.83, 38.86, 38.102, 38.107, 38.156, 38.182, 38.187 |
-| `LauncherOptions` | `{ width?: number; height?: number; minWidth?: number; minHeight?: number; maxWidth?: number; maxHeight?: number; titlebar?: 'standard' \| 'hidden' \| 'inset'; vibrancy?: 'titlebar' \| 'selection' \| 'menu' \| 'popover' \| 'sidebar' \| 'headerView' \| 'sheet' \| 'windowBackground' \| 'hudWindow' \| 'fullScreenUI' \| 'toolTip' \| 'contentBackground' \| 'underWindowBackground' \| 'underPageBackground'; appearance?: 'system' \| 'light' \| 'dark'; resizable?: boolean; fullScreen?: boolean; alwaysOnTop?: boolean; shadow?: boolean; rememberFrame?: boolean; inspector?: boolean; panelWidth?: number; panelHeight?: number; update?: string; network?: boolean \| 'http'; networkPort?: number } & ({ start?: true \| 'immediately'; connect?: boolean } \| { start: false; connect?: true }) & ({ dock?: boolean; menuBarExtra?: boolean } \| { dock: 'window'; menuBarExtra: true })` | What an `onLauncher` may answer. | 38.80, 38.81, 38.340, 38.342, 38.343, 38.344, 38.142, 38.143, 38.144, 38.292, 38.150, 38.151, 38.152, 38.154, 38.157, 38.158, 38.159, 38.160, 38.161, 38.162, 38.163, 38.165, 38.166, 38.168, 38.172, 38.173, 38.182, 38.183, 38.184, 38.185, 38.187 |
+| `onLauncher` | `(options: () => LauncherOptions) => () => void` | The window the native app opens and the forms its launcher offers. | 38.80, 38.81, 38.83, 38.86, 38.102, 38.107, 38.156, 38.182, 38.187, 38.373, 38.374 |
+| `LauncherOptions` | `{ width?: number; height?: number; minWidth?: number; minHeight?: number; maxWidth?: number; maxHeight?: number; titlebar?: 'standard' \| 'hidden' \| 'inset'; vibrancy?: 'titlebar' \| 'selection' \| 'menu' \| 'popover' \| 'sidebar' \| 'headerView' \| 'sheet' \| 'windowBackground' \| 'hudWindow' \| 'fullScreenUI' \| 'toolTip' \| 'contentBackground' \| 'underWindowBackground' \| 'underPageBackground'; appearance?: 'system' \| 'light' \| 'dark'; resizable?: boolean; fullScreen?: boolean; alwaysOnTop?: boolean; shadow?: boolean; rememberFrame?: boolean; inspector?: boolean; panelWidth?: number; panelHeight?: number; update?: string; network?: boolean \| 'http'; networkPort?: number } & ({ start?: true \| 'immediately'; connect?: boolean } \| { start: false; connect?: true }) & ({ dock?: boolean; menuBarExtra?: boolean } \| { dock: 'window'; menuBarExtra: true })` | What an `onLauncher` may answer. | 38.80, 38.81, 38.340, 38.342, 38.343, 38.344, 38.142, 38.143, 38.144, 38.292, 38.150, 38.151, 38.152, 38.154, 38.157, 38.158, 38.159, 38.160, 38.161, 38.162, 38.163, 38.165, 38.166, 38.168, 38.172, 38.173, 38.182, 38.183, 38.184, 38.185, 38.187, 38.376 |
 | `Launch` | `{ name: string; start: string \| undefined; connect: string \| undefined; fields: ConfigField[]; url: string; failure: { form: 'start' \| 'connect'; message: string; issues: Record<string, string[]> } \| undefined; focus: 'start' \| 'connect' \| undefined; icon: string \| undefined; accent: string \| undefined }` | The props a launch page is rendered with. | 38.82, 38.83, 38.87, 38.101, 38.285 |
 
 # AI
@@ -1785,11 +1805,11 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | `abide run <file> [args…]` | Runs a script under the abide runtime. | 38.2, 38.57, 38.205, 38.222, 38.267 |
 | `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.203, 38.204, 38.206, 38.210, 38.214, 38.217, 38.251, 38.266, 38.328 |
 | `abide format [--check] [path…]` | The formatter over a `.abide` tree. | 38.25, 38.125, 38.126, 38.127, 38.128, 38.129, 38.137 |
-| `abide routes [--json] [--macos] [--linux] [--web]` | Every address a build of the app answers, the file answering it, what each matcher takes, the rungs each handler names, and where each hook is filed. | 38.108, 38.123, 38.135, 38.267, 38.329 |
-| `abide dev [--macos] [--linux] [--web] [--visionos] [--ios] [--headless] [--port <n>] [--hostname <host>]` | Watches the project and keeps every build the app has up, or the ones named, the Mac one in its window. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.268, 38.275, 38.276, 38.301, 38.320, 38.325 |
-| `abide build [--macos] [--linux] [--web] [--visionos] [--ios] [--headless] [--publish] [--out] [--target] [--required] [--notes <file>] [--unsigned]` | Every platform the app has, or the ones `--macos`, `--linux`, `--web`, `--visionos` and `--ios` name: each build as one standalone executable — the Mac one inside a `.app`, with the update that installs it — and each shell app. | 37.8, 37.10, 37.11, 37.12, 38.5, 38.10, 38.18, 38.25, 38.26, 38.27, 38.30, 38.43, 38.44, 38.45, 38.46, 38.47, 38.48, 38.49, 38.50, 38.51, 38.52, 38.56, 38.66, 38.67, 38.68, 38.70, 38.71, 38.72, 38.73, 38.74, 38.75, 38.76, 38.77, 38.78, 38.79, 38.80, 38.81, 38.82, 38.83, 38.84, 38.85, 38.86, 38.87, 38.88, 38.89, 38.90, 38.91, 38.92, 38.93, 38.94, 38.97, 38.101, 38.102, 38.123, 38.136, 38.139, 38.140, 38.146, 38.147, 38.174, 38.175, 38.176, 38.178, 38.179, 38.180, 38.181, 38.182, 38.186, 38.187, 38.188, 38.189, 38.190, 38.191, 38.192, 38.193, 38.194, 38.210, 38.218, 38.219, 38.225, 38.226, 38.227, 38.228, 38.229, 38.230, 38.231, 38.232, 38.233, 38.234, 38.235, 38.239, 38.240, 38.241, 38.242, 38.243, 38.244, 38.245, 38.249, 38.250, 38.269, 38.270, 38.271, 38.272, 38.273, 38.280, 38.281, 38.289, 44.77, 44.80, 38.316, 38.317, 38.318, 38.319, 38.323, 38.336, 38.337, 38.338, 38.339, 38.349, 38.354, 38.360, 38.361, 38.362 |
-| `abide data clear [--macos] [--linux] [--web]` | Empties the data folder `abide dev` runs the build with, keeping it as its backup. | 38.295, 38.296 |
-| `abide data pull [--from [<origin>]] [--macos] [--linux] [--web]` | Replaces that folder with the installed app's data, or with the snapshot the server `--from` names answers. | 38.287, 38.295, 38.296, 38.298, 38.299, 38.300 |
+| `abide routes [--json] [--macos] [--linux] [--windows] [--web]` | Every address a build of the app answers, the file answering it, what each matcher takes, the rungs each handler names, and where each hook is filed. | 38.108, 38.123, 38.135, 38.267, 38.329 |
+| `abide dev [--macos] [--linux] [--windows] [--web] [--visionos] [--ios] [--headless] [--port <n>] [--hostname <host>]` | Watches the project and keeps every build the app has up, or the ones named, each native one in its window. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.268, 38.275, 38.276, 38.301, 38.320, 38.325 |
+| `abide build [--macos] [--linux] [--windows] [--web] [--visionos] [--ios] [--headless] [--publish] [--out] [--target] [--required] [--notes <file>] [--unsigned]` | Every platform the app has, or the ones `--macos`, `--linux`, `--windows`, `--web`, `--visionos` and `--ios` name: each build as one standalone executable — the Mac, Linux and Windows ones inside their native app, with the update that installs it — and each shell app. | 37.8, 37.10, 37.11, 37.12, 38.5, 38.10, 38.18, 38.25, 38.26, 38.27, 38.30, 38.43, 38.44, 38.45, 38.46, 38.47, 38.48, 38.49, 38.50, 38.51, 38.52, 38.56, 38.66, 38.67, 38.68, 38.70, 38.71, 38.72, 38.73, 38.74, 38.75, 38.76, 38.77, 38.78, 38.79, 38.80, 38.81, 38.82, 38.83, 38.84, 38.85, 38.86, 38.87, 38.88, 38.89, 38.90, 38.91, 38.92, 38.93, 38.94, 38.97, 38.101, 38.102, 38.123, 38.136, 38.139, 38.140, 38.146, 38.147, 38.174, 38.175, 38.176, 38.178, 38.179, 38.180, 38.181, 38.182, 38.186, 38.187, 38.188, 38.189, 38.190, 38.191, 38.192, 38.193, 38.194, 38.210, 38.218, 38.219, 38.225, 38.226, 38.227, 38.228, 38.229, 38.230, 38.231, 38.232, 38.233, 38.234, 38.235, 38.239, 38.240, 38.241, 38.242, 38.243, 38.244, 38.245, 38.249, 38.250, 38.269, 38.270, 38.271, 38.272, 38.273, 38.280, 38.281, 38.289, 44.77, 44.80, 38.316, 38.317, 38.318, 38.319, 38.323, 38.336, 38.337, 38.338, 38.339, 38.349, 38.354, 38.360, 38.361, 38.362, 38.363, 38.370, 38.371, 38.372, 38.373, 38.377, 38.380, 38.381 |
+| `abide data clear [--macos] [--linux] [--windows] [--web]` | Empties the data folder `abide dev` runs the build with, keeping it as its backup. | 38.295, 38.296 |
+| `abide data pull [--from [<origin>]] [--macos] [--linux] [--windows] [--web]` | Replaces that folder with the installed app's data, or with the snapshot the server `--from` names answers. | 38.287, 38.295, 38.296, 38.298, 38.299, 38.300 |
 | `abide openapi [--url [<origin>]]` | The OpenAPI document printed rather than served. | 38.9, 38.25, 38.110, 38.111, 38.123, 38.267, 38.277, 38.361 |
 | `abide mcp [--url [<origin>]]` | The app's MCP server over stdio. | 38.9, 38.13, 38.25, 38.110, 38.123, 38.277, 38.361, 44.126 |
 | `abide lsp` | The `.abide` language server, over stdio. | 38.11, 38.34, 38.39, 38.98, 38.116, 38.117, 38.118, 38.130, 38.345 |
@@ -1811,7 +1831,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `createApp` | `(options?: { build?: 'macos' \| 'linux' \| 'web' \| undefined }) => Promise<App>` | The app built and booted, with no socket bound. | 42.23, 42.24, 42.25, 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
+| `createApp` | `(options?: { build?: 'macos' \| 'linux' \| 'windows' \| 'web' \| undefined }) => Promise<App>` | The app built and booted, with no socket bound. | 42.23, 42.24, 42.25, 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
 | `App` | `interface App` | What a host, a test or a script holds the app as. | 42.12, 42.13 |
 | `App.fetch` | `(request: Request, options?: { principal?: Record<string, unknown>; caller?: string }) => Promise<Response>` | The whole request path, entered in process. | 42.5, 42.6, 42.20, 42.21 |
 | `App.run` | `<Result>(fn: () => Result \| Promise<Result>, options?: { request?: Request; principal?: Record<string, unknown>; caller?: string }) => Promise<Result>` | One scope around a function, and nothing else. | 42.7, 42.8, 42.19, 42.21, 11.38 |

@@ -18,7 +18,7 @@ export function expiresAfter(ttl: number): number | null {
 /**
  * The key a shipped store keeps `key` under: the app's package name, then `key` (8.29).
  *
- * THE PACKAGE'S NAME, NOT `APP_NAME`: that is a display name, which one build may set and another
+ * THE PACKAGE'S NAME, NOT `ABIDE_APP_NAME`: that is a display name, which one build may set and another
  * not, and which an app may rename — every value kept under it would be left behind. The data
  * folder is named by the package for the same reason (27.3). A server reads it off the app's
  * `package.json`, a browser off the `<meta>` the server wrote. Read per call, as `log.named` reads
@@ -37,8 +37,8 @@ function packageName(): string {
 
 /**
  * 8.44 — what each operation of the store kept under `key` calls first: `move(former, current)`,
- * once per former key — `APP_NAME`, then `key`, as 8.29 kept values before it named the package.
- * Nothing at all where the app sets no `APP_NAME` of its own, since the two keys are then one.
+ * once per former key — `ABIDE_APP_NAME`, then `key`, as 8.29 kept values before it named the package.
+ * Nothing at all where the app sets no `ABIDE_APP_NAME` of its own, since the two keys are then one.
  *
  * A move that fails is tried again by the next operation.
  */

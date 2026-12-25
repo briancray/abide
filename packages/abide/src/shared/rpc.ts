@@ -34,6 +34,7 @@ import { compose, type Rung } from './Middleware.ts'
 import { unmounted } from './mount.ts'
 import { outbox, type QueuedCall } from './outbox.ts'
 import type { PipeStatus } from './pipe.ts'
+import { POSITIONS } from './POSITIONS.ts'
 import { principalRotated } from './principalRotated.ts'
 import { answerOfCall } from './reactive/answerOfCall.ts'
 import {
@@ -337,7 +338,7 @@ export type RpcOptions<
  * trigger options: `[whoAmI, undefined, { caller: true }]` is `whoAmI.refresh(undefined, { caller:
  * true })`, the calling browser's copies alone.
  */
-type Refreshed = readonly (
+export type Refreshed = readonly (
     | string
     | Selection
     | readonly [
@@ -509,7 +510,10 @@ type Served<Writes extends boolean, Read extends boolean> = {
             {
                 upsert: Sends<
                     'PUT',
-                    (rows: Row | readonly Row[]) => Promise<unknown>
+                    (
+                        rows: Row | readonly Row[],
+                        options?: CallOptions<Row | readonly Row[]>,
+                    ) => Promise<unknown>
                 >
             }
         > &
@@ -521,6 +525,9 @@ type Served<Writes extends boolean, Read extends boolean> = {
                     'PATCH',
                     (
                         rows: Partial<Row> | readonly Partial<Row>[],
+                        options?: CallOptions<
+                            Partial<Row> | readonly Partial<Row>[]
+                        >,
                     ) => Promise<unknown>
                 >
             }
@@ -528,7 +535,15 @@ type Served<Writes extends boolean, Read extends boolean> = {
         Answering<
             Methods,
             'DELETE',
-            { delete: Sends<'DELETE', (match: Match<Row>) => Promise<unknown>> }
+            {
+                delete: Sends<
+                    'DELETE',
+                    (
+                        match: Match<Row>,
+                        options?: CallOptions<Match<Row>>,
+                    ) => Promise<unknown>
+                >
+            }
         >
     // 16.117 — a job: its status read and followed, and a run started ahead of its schedule.
     <
@@ -553,7 +568,15 @@ type Served<Writes extends boolean, Read extends boolean> = {
         Answering<
             Methods,
             'POST',
-            { run: Sends<'POST', (input?: Input) => Promise<Status>> }
+            {
+                run: Sends<
+                    'POST',
+                    (
+                        input?: Input,
+                        options?: CallOptions<Input | undefined, Status>,
+                    ) => Promise<Status>
+                >
+            }
         >
     // 16.117 — a ledger: its entries read in order from a position or a cursor, and appended to.
     <
@@ -578,7 +601,17 @@ type Served<Writes extends boolean, Read extends boolean> = {
         Answering<
             Methods,
             'POST',
-            { append: Sends<'POST', (entry: Entry) => Promise<number>> }
+            {
+                append: Sends<
+                    'POST',
+                    (
+                        entry: Entry,
+                        options?: CallOptions<Entry, number> & {
+                            key?: string | undefined
+                        },
+                    ) => Promise<number>
+                >
+            }
         >
     // 16.117 — a pipe: its status read and followed, and an item pushed through it for its answer.
     <
@@ -603,7 +636,12 @@ type Served<Writes extends boolean, Read extends boolean> = {
         Answering<
             Methods,
             'POST',
-            { push: Sends<'POST', (input: In) => Promise<Out>> }
+            {
+                push: Sends<
+                    'POST',
+                    (input: In, options?: CallOptions<In, Out>) => Promise<Out>
+                >
+            }
         >
     // 16.1 — a plain value given an address, held as `reactive` holds one, which takes a `reactive`'s options beside the
     // address's (16.6), and no source's (11.81). Never a function: a handler's function is its body,
@@ -684,8 +722,14 @@ type HeldWrites<Methods extends readonly Method[], Args, Value> = Answering<
         { patch: Sends<'PATCH', Memo<Value, Args>['patch']> }
     >
 
-/** 16.117 — a member of an `rpc`'s face, carrying the verb it is sent with as an `Rpc` carries its own. */
-type Sends<Verb extends Method, Write> = Write & { readonly method: Verb }
+/**
+ * 16.117 — a member of an `rpc`'s face, carrying the verb it is sent with and the address it is sent to
+ * as an `Rpc` carries its own, so `outbox` is handed one as it is handed an `Rpc` (46.16).
+ */
+type Sends<Verb extends Method, Write> = Write & {
+    readonly method: Verb
+    readonly address: string | undefined
+}
 /** 16.117 — a table as `rpc` reads it: called for rows, and upserted and updated by key. */
 type TableFace<Row> = ((match?: Match<Row>) => Row[]) & {
     upsert(rows: Row | readonly Row[]): void
@@ -993,6 +1037,11 @@ export function declare<Declared extends Method>(
                         streams,
                         () => base,
                         sendTo(base),
+                        (
+                            options as
+                                | { [RPC_SOURCE]?: RpcSource | undefined }
+                                | undefined
+                        )?.[RPC_SOURCE]?.members ?? {},
                     )
                     ;(copy as { at: unknown }).at = rpc.at
                     copies.set(base, copy)
@@ -1126,6 +1175,15 @@ export type RpcSource = {
     args: unknown
     /** 16.118 — the source read and written by `columns` alone, where it has columns. */
     columns: ((columns: readonly string[]) => RpcSource) | undefined
+    /** 18.50 — where its read hands on numbered entries: how one resumes past those a reader holds. */
+    positions: Positions | undefined
+}
+
+/** 18.50 — a log of numbered entries, as a read of it resumes. */
+export type Positions = {
+    /** The log's own name, or one standing in where its store has none, and its last number. */
+    standing(): Promise<{ log: string; last: number }>
+    of(chunk: unknown): number
 }
 
 /** A value carrying its `RpcSource`, built with what hears it change. */
@@ -1228,6 +1286,7 @@ function declared(
         } as never,
     ) as unknown as Record<string, unknown> & {
         methods: readonly Method[]
+        address: string | undefined
         [FACES]: Partial<Record<Method, unknown>>
         refresh(): void
         (args?: unknown): unknown
@@ -1243,24 +1302,48 @@ function declared(
         // as it does on the browser's copy, and each names the verb it is sent with there.
         const own = source.write(member)
         if (own !== undefined)
-            main[member] = async (...given: unknown[]) => own(...given)
+            main[member] = async (...given: unknown[]) => {
+                const answer = await own(...given)
+                // A refusal the source answered rejects, as a call of the `Rpc` does (16.3).
+                if (isFailed(answer)) throw answer
+                return answer
+            }
         const write = main[member] as (...given: unknown[]) => unknown
-        ;(main[member] as { method: Method }).method = verb
+        Object.defineProperties(write, {
+            method: { value: verb },
+            address: { get: () => main.address },
+        })
         // 16.116 — WHAT THE BROWSER SENDS IS WHAT THE MEMBER IS GIVEN, and a `patch` handed a function
         // sends the JSON Patch it made, applied here to the value as it stands.
         faces[verb] = declare(verb)(
             (async (args: {
                 given?: unknown[] | string | undefined
                 ops?: PatchOp[] | string | undefined
+                key?: string | undefined
             }) => {
                 // A `DELETE` carries its args in the query, each member JSON text where no schema
                 // read it back (16.9).
                 const given = jsonOf(args?.given) ?? []
                 const ops = jsonOf(args?.ops)
                 const handed =
-                    ops === undefined
-                        ? given
-                        : [...given, (held: unknown) => applyPatch(held, ops)]
+                    own !== undefined
+                        ? // 16.144 — a source's write is handed the one thing it writes, and the options
+                          // the wire may name: never what stood beside it, which would be read as a
+                          // `signal`. 46.23 — a queued call's key, the same on every send of it.
+                          [
+                              given[0],
+                              {
+                                  key:
+                                      args?.key ??
+                                      RPC_SERVER.request().headers.get(
+                                          'idempotency-key',
+                                      ) ??
+                                      undefined,
+                              },
+                          ]
+                        : ops === undefined
+                          ? given
+                          : [...given, (held: unknown) => applyPatch(held, ops)]
                 const answered = await write(...handed)
                 // 16.115 — an owner write by `PUT` or `PATCH` answers the value it leaves, which the
                 // copy then holds: a `set`'s args are absent where it was handed the value alone.
@@ -1276,6 +1359,8 @@ function declared(
         )
     }
     main[FACES] = faces
+    ;(main as unknown as { [POSITIONS]: Positions | undefined })[POSITIONS] =
+        source.positions
     return main
 }
 
@@ -1454,7 +1539,7 @@ function refreshOrWarn(
  * them settles: 16.101 runs the function in the call's scope, so it may `await principal.resolved`
  * for whose entry the write changed.
  */
-function refreshEach(
+export function refreshEach(
     refreshed: Refreshed | PromiseLike<Refreshed>,
 ): void | Promise<void> {
     if (isThenable(refreshed))

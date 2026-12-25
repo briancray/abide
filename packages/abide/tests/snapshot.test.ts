@@ -40,7 +40,7 @@ beforeAll(async () => {
         { 'layout.abide': LAYOUT, 'index.abide': '<main>home</main>' },
         {
             ...process.env,
-            APP_DATA_DIR: SERVED_DATA,
+            ABIDE_DATA_DIR: SERVED_DATA,
             ABIDE_PRINCIPAL_SECRET: 'snapshot-secret',
         },
         ['--hostname', '127.0.0.1'],
@@ -72,7 +72,7 @@ test('the snapshot is answered to whom onSnapshot lets have it, naming its build
 test('abide data pull --from replaces the folder with the server’s snapshot, and clear empties it — 38.296, 38.299', async () => {
     const local = `${ROOT}/local`
     await Bun.write(`${local}/before.txt`, 'before')
-    const env = { ...process.env, APP_DATA_DIR: local }
+    const env = { ...process.env, ABIDE_DATA_DIR: local }
     const pulled = await spawned(
         ['bun', BIN, 'data', 'pull', '--from', base, '--root', app, '--web'],
         { env },

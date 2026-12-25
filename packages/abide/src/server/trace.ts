@@ -4,11 +4,12 @@
 //
 // THE CURRENT SPAN IS ITS OWN STORAGE rather than a field on the request scope: a span nests inside
 // a request, and `trace.headers` read inside a `trace.span` body has to name that span as the parent
-// (24.5) while a sibling running concurrently names its own.
+// (24.5) while a sibling running concurrently names its own. It holds its trace, which is what work
+// outside every request has one by (24.11): a `job`'s run heads its own.
 
 import { AsyncLocalStorage } from 'node:async_hooks' // bun implements AsyncLocalStorage and has no context-carrying api of its own
 
-import { exportSpan, writeSpan } from '#shared/log.ts'
+import { exportSpan, type Span, type Spanning, writeSpan } from '#shared/log.ts'
 import { randomToken } from '#shared/randomToken.ts'
 import { isReactive } from '#shared/reactive/isReactive.ts'
 import { isThenable } from '#shared/reactive/isThenable.ts'
@@ -17,9 +18,13 @@ import {
     currentRequestScope,
     type RequestScope,
     timed,
+    type Trace,
 } from './requestScope.ts'
 
-const SPAN = new AsyncLocalStorage<string>()
+// `scope` is the request the span opened in: one entered inside it is another operation, and so is the
+// work outside every request a value's run is moved to.
+type Opened = { id: string; trace: Trace; scope: RequestScope | undefined }
+const SPAN = new AsyncLocalStorage<Opened>()
 
 // 24.7 — RFC 9110's `token`, which is all a `server-timing` metric name may be.
 const TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/
@@ -44,14 +49,14 @@ function hex(bytes: number): string {
  * 24.1 — BUILT ON FIRST ASK, and held on the scope for the rest of the request. The caller's trace
  * id is adopted where a valid `traceparent` came in; this process's own span is minted either way.
  */
-function traceOf(scope: RequestScope): NonNullable<RequestScope['trace']> {
+function traceOf(scope: RequestScope): Trace {
     if (scope.trace !== undefined) return scope.trace
     const given = TRACEPARENT.exec(
         scope.request?.headers.get('traceparent') ?? '',
     )
     scope.trace =
         given === null || /^0+$/.test(given[1] as string)
-            ? { id: hex(16), span: hex(8), parent: '', flags: '00' }
+            ? newTrace()
             : {
                   id: given[1] as string,
                   span: hex(8),
@@ -61,121 +66,199 @@ function traceOf(scope: RequestScope): NonNullable<RequestScope['trace']> {
     return scope.trace
 }
 
-function currentSpan(scope: RequestScope): string {
-    return SPAN.getStore() ?? traceOf(scope).span
+function newTrace(): Trace {
+    return { id: hex(16), span: hex(8), parent: '', flags: '00' }
+}
+
+/** The span the work running is in, its request's own where it opened none, or `undefined` in no trace. */
+function current(): Opened | undefined {
+    const scope = currentRequestScope()
+    const opened = SPAN.getStore()
+    if (opened !== undefined && opened.scope === scope) return opened
+    if (scope === undefined) return undefined
+    const trace = traceOf(scope)
+    return { id: trace.span, trace, scope }
 }
 
 /**
  * The current request's trace id, with `sampled`, `span` and `headers` on it.
  *
- * `''` OUTSIDE EVERY SCOPE: there is no operation for the work to belong to.
+ * `''` OUTSIDE EVERY TRACE: there is no operation for the work to belong to.
  */
-export const trace = Object.assign(
-    (): string => {
-        const scope = currentRequestScope()
-        return scope === undefined ? '' : traceOf(scope).id
+export const trace = Object.assign((): string => current()?.trace.id ?? '', {
+    /**
+     * Whether the trace is sampled.
+     *
+     * 24.2 — the caller's flag, verbatim; a trace this process started samples nothing.
+     */
+    sampled(): boolean {
+        const flags = current()?.trace.flags ?? '00'
+        return (Number.parseInt(flags, 16) & 1) === 1
     },
-    {
-        /**
-         * Whether the trace is sampled.
-         *
-         * 24.2 — the caller's flag, verbatim; a trace this process started samples nothing.
-         */
-        sampled(): boolean {
-            const scope = currentRequestScope()
-            return (
-                scope !== undefined &&
-                (Number.parseInt(traceOf(scope).flags, 16) & 1) === 1
+    /**
+     * Runs `body` as a span, logging it when it settles; returns what `body` returns.
+     *
+     * 24.3, 24.4, 24.8 — ONE LINE PER SPAN, written when the body settles: `time` is when it started,
+     * and the duration is `performance.now`'s, which a clock change cannot move. 24.6 — and
+     * one `server-timing` entry where asked for, which only a span closed before the head
+     * went out reaches.
+     */
+    span<T>(
+        name: string,
+        body: () => T,
+        options?: { timing?: boolean | undefined },
+    ): T {
+        const timing = options?.timing === true
+        if (timing && !TOKEN.test(name))
+            throw new Error(
+                `abide: trace.span("${name}", …, { timing: true }) names a server-timing metric, which must be an HTTP token — no spaces, quotes or separators. RULEBOOK 24.7.`,
             )
-        },
-        /**
-         * Runs `body` as a span, logging it when it settles; returns what `body` returns.
-         *
-         * 24.3, 24.4, 24.8 — ONE LINE PER SPAN, written when the body settles: `time` is when it started,
-         * and the duration is `performance.now`'s, which a clock change cannot move. 24.6 — and
-         * one `server-timing` entry where asked for, which only a span closed before the head
-         * went out reaches.
-         */
-        span<T>(
-            name: string,
-            body: () => T,
-            options?: { timing?: boolean | undefined },
-        ): T {
-            const timing = options?.timing === true
-            if (timing && !TOKEN.test(name))
-                throw new Error(
-                    `abide: trace.span("${name}", …, { timing: true }) names a server-timing metric, which must be an HTTP token — no spaces, quotes or separators. RULEBOOK 24.7.`,
-                )
-            const scope = currentRequestScope()
-            if (scope === undefined) return body()
-            // 24.9 — its own id, and the span it opened under.
-            const id = hex(8)
-            const parent = currentSpan(scope)
-            const startedAt = new Date().toISOString()
-            const started = performance.now()
-            const close = (status: 'ok' | 'error'): void => {
-                const duration = performance.now() - started
-                writeSpan(startedAt, `${name} ${duration.toFixed(3)}ms`, {
-                    id,
+        const under = current()
+        if (under === undefined) return body()
+        // 24.9 — its own id, and the span it opened under.
+        const id = hex(8)
+        const parent = under.id
+        const startedAt = new Date().toISOString()
+        const started = performance.now()
+        const close = (status: 'ok' | 'error'): void => {
+            const duration = performance.now() - started
+            writeSpan(startedAt, `${name} ${duration.toFixed(3)}ms`, {
+                id,
+                parent,
+                name,
+                kind: 'internal',
+                duration,
+                status,
+                attributes: {},
+            })
+            if (timing && under.scope !== undefined)
+                timed(under.scope.timing, name, duration)
+        }
+        const succeeded = (): void => close('ok')
+        const failed = (): void => close('error')
+        let result: T
+        try {
+            result = SPAN.run({ ...under, id }, body)
+        } catch (thrown) {
+            failed()
+            throw thrown
+        }
+        if (result instanceof Promise)
+            return result.then(
+                (value) => {
+                    succeeded()
+                    return value
+                },
+                (thrown: unknown) => {
+                    failed()
+                    throw thrown
+                },
+            ) as T
+        // 24.8 — ANY OTHER THENABLE IS WATCHED, NOT WRAPPED, so the caller keeps what it was
+        // handed. A `Reactive` is a value here (1.6) and closes the span now.
+        if (isThenable(result) && !isReactive(result))
+            result.then(succeeded, failed)
+        else succeeded()
+        return result
+    },
+    /**
+     * The `traceparent` header naming the current span, for an outgoing call.
+     *
+     * 24.5.
+     */
+    headers(): Record<string, string> {
+        const under = current()
+        if (under === undefined) return {}
+        return {
+            traceparent: `00-${under.trace.id}-${under.id}-${under.trace.flags}`,
+        }
+    },
+})
+
+/** A new span's id, and the span it opens under: the current one, or `''` outside every trace. */
+export function openedSpan(): { id: string; parent: string } {
+    return { id: hex(8), parent: current()?.id ?? '' }
+}
+
+/**
+ * 24.12, 24.13 — `body` run as a span abide opens over its own work, a `pipe`'s item or a fetch: under the
+ * current span, or heading a trace of its own outside every one, so what it opens has a place too.
+ */
+export function spanned<T>(
+    spanning: Spanning,
+    body: () => Promise<T>,
+    failed: (answer: T) => boolean,
+): Promise<T> {
+    const under = current()
+    if (under === undefined) return rooted(spanning, true, body, failed)
+    return closing(
+        spanning,
+        { ...under, id: hex(8) },
+        under.id,
+        writeSpan,
+        body,
+        failed,
+    )
+}
+
+/**
+ * 24.11 — `body` run outside every request as an operation of its own: a trace, whose heading span is
+ * the run's, `written` as a line, or handed to the exporter alone while one is exporting.
+ */
+export function rooted<T>(
+    spanning: Spanning,
+    written: boolean,
+    body: () => Promise<T>,
+    failed: (answer: T) => boolean,
+): Promise<T> {
+    const trace = newTrace()
+    return closing(
+        spanning,
+        { id: trace.span, trace, scope: currentRequestScope() },
+        '',
+        written ? writeSpan : exportSpan,
+        body,
+        failed,
+    )
+}
+
+/** `body` run in `opened`, its span handed to `write` once it settles, in the trace it ran in. */
+function closing<T>(
+    spanning: Spanning,
+    opened: Opened,
+    parent: string,
+    write: typeof exportSpan,
+    body: () => Promise<T>,
+    failed: (answer: T) => boolean,
+): Promise<T> {
+    return SPAN.run(opened, async () => {
+        const startedAt = new Date().toISOString()
+        const started = performance.now()
+        let status: Span['status'] = 'error'
+        try {
+            const answer = await body()
+            if (!failed(answer)) status = 'ok'
+            return answer
+        } finally {
+            const duration = performance.now() - started
+            const { namespace, name, kind, attributes } = spanning
+            write(
+                startedAt,
+                `${name} ${duration.toFixed(3)}ms`,
+                {
+                    id: opened.id,
                     parent,
                     name,
-                    kind: 'internal',
+                    kind,
                     duration,
                     status,
-                    attributes: {},
-                })
-                if (timing) timed(scope.timing, name, duration)
-            }
-            const succeeded = (): void => close('ok')
-            const failed = (): void => close('error')
-            let result: T
-            try {
-                result = SPAN.run(id, body)
-            } catch (thrown) {
-                failed()
-                throw thrown
-            }
-            if (result instanceof Promise)
-                return result.then(
-                    (value) => {
-                        succeeded()
-                        return value
-                    },
-                    (thrown: unknown) => {
-                        failed()
-                        throw thrown
-                    },
-                ) as T
-            // 24.8 — ANY OTHER THENABLE IS WATCHED, NOT WRAPPED, so the caller keeps what it was
-            // handed. A `Reactive` is a value here (1.6) and closes the span now.
-            if (isThenable(result) && !isReactive(result))
-                result.then(succeeded, failed)
-            else succeeded()
-            return result
-        },
-        /**
-         * The `traceparent` header naming the current span, for an outgoing call.
-         *
-         * 24.5.
-         */
-        headers(): Record<string, string> {
-            const scope = currentRequestScope()
-            if (scope === undefined) return {}
-            const current = traceOf(scope)
-            return {
-                traceparent: `00-${current.id}-${currentSpan(scope)}-${current.flags}`,
-            }
-        },
-    },
-)
-
-/** A new span's id, and the span it opens under: the current one, or `''` outside every scope. */
-export function openedSpan(): { id: string; parent: string } {
-    const scope = currentRequestScope()
-    return {
-        id: hex(8),
-        parent: scope === undefined ? '' : currentSpan(scope),
-    }
+                    attributes,
+                },
+                namespace,
+                'debug',
+            )
+        }
+    })
 }
 
 /**

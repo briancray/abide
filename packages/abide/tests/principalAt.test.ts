@@ -7,8 +7,8 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import { config } from '#server/config.ts'
 import type { App } from '#server/createApp.ts'
-import { LOGIN_BROWSER } from '#server/heldSeals.ts'
 import { installServer } from '#server/installServer.ts'
+import { loginAs } from '#server/loginAs.ts'
 import { settled } from '#server/settled.ts'
 import { principal } from '#shared/principal.ts'
 import { PRINCIPAL_AT } from '#shared/principalAt.ts'
@@ -23,7 +23,6 @@ const SECRET = 'principal-at-secret'
 installServer()
 const { kept, restore } = keptSeals()
 const realFetch = globalThis.fetch
-const realOpen = LOGIN_BROWSER.open
 let web: App
 // The Mac build a page of asks its own server, in 26.36.
 let mac: App
@@ -32,7 +31,7 @@ const bearers: (string | null)[] = []
 
 beforeAll(async () => {
     process.env.ABIDE_PRINCIPAL_SECRET = SECRET
-    process.env.APP_LOGIN_URL = '/login'
+    process.env.ABIDE_LOGIN_URL = '/login'
     web = await inMemoryApp({})
     // THE MAC BUILD reads `principal.at`; the app above only answers as the web build (42.24).
     mac = await inMemoryApp({}, [], 'macos')
@@ -58,10 +57,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
     globalThis.fetch = realFetch
-    LOGIN_BROWSER.open = realOpen
     restore()
     delete process.env.ABIDE_BUILD
-    delete process.env.APP_LOGIN_URL
+    delete process.env.ABIDE_LOGIN_URL
     await web.stop()
     await mac.stop()
 })
@@ -110,13 +108,7 @@ test('clear forgets the seal and login keeps a new one, each read again once don
     await at.clear()
     expect(kept.has(WEB)).toBe(false)
     expect(at.authenticated.get()).toBe(false)
-    LOGIN_BROWSER.open = (address) => {
-        const back = new URL(
-            new URL(address).searchParams.get('return') as string,
-        )
-        back.searchParams.set('seal', sealOf({ name: 'grace' }))
-        void realFetch(back)
-    }
+    using _approved = loginAs(web, { name: 'grace' })
     await at.login()
     expect(at.authenticated.get()).toBe(true)
     expect(at.resolved.get().name).toBe('grace')
@@ -133,13 +125,7 @@ test('settled waits on a login a click started — 26.37', async () => {
     const at = principal.at(WEB)
     await at.clear()
     expect(at.authenticated.get()).toBe(false)
-    LOGIN_BROWSER.open = (address) => {
-        const back = new URL(
-            new URL(address).searchParams.get('return') as string,
-        )
-        back.searchParams.set('seal', sealOf({ name: 'hedy' }))
-        void realFetch(back)
-    }
+    using _approved = loginAs(web, { name: 'hedy' })
     const button = document.createElement('button')
     button.addEventListener('click', () => void at.login())
     button.click()
@@ -232,17 +218,17 @@ test('principal.at is refused in the web build — 26.34', async () => {
 })
 
 // 26.33 — WITH NO URL IT IS THE WEB BUILD A STAND-IN REACHES, refused as one is: under `bun test`, an
-// `APP_URL` off this machine is never read (16.139). THE REVERT: read `APP_URL` as given for no URL
+// `ABIDE_URL` off this machine is never read (16.139). THE REVERT: read `ABIDE_URL` as given for no URL
 // in `appOf`; the deployed web build is asked, and the error names no clause.
 test('principal.at with no URL reaches the web build as a stand-in does, on this machine under a test — 26.33', async () => {
-    process.env.APP_URL = 'https://web.invalid'
+    process.env.ABIDE_URL = 'https://web.invalid'
     config.invalidate()
     try {
         const { error } = await principal.at().resolved
         expect(error?.status).toBe(503)
         expect(error?.detail).toContain('RULEBOOK 16.139')
     } finally {
-        delete process.env.APP_URL
+        delete process.env.ABIDE_URL
         config.invalidate()
     }
 })

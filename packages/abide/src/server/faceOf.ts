@@ -65,7 +65,13 @@ export type RpcFileFace = {
      * 23.39 — where the file is the web build's and this build is another: the server's module is
      * then a stand-in reaching the web build (`elsewhere`), never the file.
      */
-    elsewhere: { verbs: readonly Method[]; stream: boolean } | undefined
+    elsewhere:
+        | {
+              verbs: readonly Method[]
+              stream: boolean
+              faces: Readonly<Record<string, Method>>
+          }
+        | undefined
 }
 
 /**

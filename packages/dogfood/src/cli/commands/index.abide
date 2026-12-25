@@ -56,15 +56,15 @@ import Terminal from '#src/lib/Terminal.abide'
             ./dist/web/my-app start --port 8080
         `} />
         <p>With no <code>--web</code>, <code>--macos</code>, <code>--linux</code>,
-            <code>--visionos</code> or <code>--ios</code> it builds every platform the app has that this machine can make. <code>--target</code> builds
+            <code>--windows</code>, <code>--visionos</code> or <code>--ios</code> it builds every platform the app has that this machine can make. <code>--target</code> builds
             the executable for another machine; several, comma-separated, write one each, named
-            with the platform. <code>--linux</code> writes an executable for Linux from any
-            machine, for that machine's architecture where no <code>--target</code> names
+            with the platform. <code>--headless</code> writes a build's executable with no window
+            from any machine, for that machine's architecture where no <code>--target</code> names
             another.</p>
         <Code code={`
             abide build --web --target linux-x64
             abide build --web --target linux-x64,linux-arm64
-            abide build --linux --target linux-x64
+            abide build --linux --headless --target linux-x64
         `} />
     </Section>
 

@@ -518,7 +518,7 @@ test('a completion offers the fields onConfig declared — 38.98', async () => {
     }
     const labels = answered.result.items.map((item) => item.label)
     expect(labels).toContain('RETRIES')
-    expect(labels).toContain('APP_NAME')
+    expect(labels).toContain('ABIDE_APP_NAME')
 })
 
 // 38.345 — AN IDENTIFIER OFFERS THE NAMES IN SCOPE, and none of the lowering's own. THE REVERT: drop

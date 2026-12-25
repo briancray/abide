@@ -1,13 +1,22 @@
 // `fetch`, ASKED ONCE, ITS BODY READ AS ITS TYPE SAYS: 54.7-54.10, 54.23-54.27. Isomorphic, as
 // `fetch` is: on a server a call carries the server's credentials, in a browser the page's.
 // NO POLICY OF ITS OWN: an answer held for a while is a `memo` over the call (11.45), and the
-// retries, their spacing and a deadline are a `pipe`'s (57.9-57.12), which hands the call the signal
-// its attempt aborts with.
+// retries, their spacing and a deadline are a `pipe`'s (57.9-57.12), whose signal it ends on as it
+// ends on any owner's (54.8).
 
 import { isFailed, isFailedNamed } from './Failed.ts'
 import { type FetchFailed, fetchFailed } from './fetchFailed.ts'
 import { readBody, refusedBy } from './handle.ts'
+import { namedLogger, TRACE } from './log.ts'
+import { abortSignal } from './reactive/abortSignal.ts'
 import { runSchema, type Schema } from './Schema.ts'
+
+const FETCH_NAMESPACE = 'abide:fetch'
+
+// What a page's own path is read under, where no span is written.
+const NO_ORIGIN = 'http://page'
+
+const FETCH_LOG = namedLogger(FETCH_NAMESPACE)
 
 /** `fetch`'s own options, and the reading and the gate beside them. */
 export type FetchOptions<T> = RequestInit & {
@@ -87,16 +96,46 @@ async function answeredFor<T>(
         : fetchFailed({ status: null, reason: 'shape' })
 }
 
-async function asked<T>(
+/** 24.13 — the request, as a span where `abide:fetch` is enabled, and with nothing measured where not. */
+function asked<T>(
     url: string | URL,
     options: FetchOptions<T>,
 ): Promise<unknown> {
+    if (!FETCH_LOG.enabled() || !URL.canParse(url, NO_ORIGIN))
+        return requested(url, options, undefined)
+    const { origin, pathname } = new URL(url, NO_ORIGIN)
+    const method = options.method?.toUpperCase() ?? 'GET'
+    // Its query is where a key travels, and is not written.
+    const attributes = {
+        'http.request.method': method,
+        'url.full': `${origin}${pathname}`,
+    }
+    return TRACE.spanned(
+        {
+            namespace: FETCH_NAMESPACE,
+            name: `${method} ${origin}${pathname}`,
+            kind: 'client',
+            attributes,
+        },
+        () => requested(url, options, attributes),
+        isFailed,
+    )
+}
+
+async function requested<T>(
+    url: string | URL,
+    options: FetchOptions<T>,
+    attributes: Record<string, string | number> | undefined,
+): Promise<unknown> {
     const { as, schema: _schema, ...init } = options
+    // 54.8 — THE WORK THIS IS CALLED IN IS WHAT ENDS IT, as it ends a `pipe`'s item and a thread
+    // (57.13, 55.8): a replaced `memo` run left its request going. `null` is `fetch`'s own "none".
+    if (init.signal === undefined) init.signal = abortSignal()
     let response: Response
     try {
         response = await fetch(url, init)
     } catch (thrown) {
-        // 54.8 — a caller's abort is theirs, and is thrown as it is.
+        // 54.8 — an abort is thrown as it is.
         if (init.signal?.aborted) throw init.signal.reason
         const failure = fetchFailed({ status: null, reason: 'network' })
         // 54.27 — what `fetch` threw — a refused certificate, a name nothing resolves — for the
@@ -104,6 +143,8 @@ async function asked<T>(
         failure.cause = thrown
         return failure
     }
+    if (attributes !== undefined)
+        attributes['http.response.status_code'] = response.status
     if (!response.ok) return refusedBy(response)
     // 54.10 — handed back past the status check alone: what it carries is the caller's to read.
     return as === 'response' ? response : readBody(response, as)

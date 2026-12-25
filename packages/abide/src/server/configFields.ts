@@ -51,13 +51,13 @@ export function configFields(
             declared = { ...declared, ...document.properties }
         for (const name of document?.required ?? []) required.add(name)
     }
-    // 38.286 — A DEFAULT NAMED `APP_` IS ABIDE'S OWN SETTING (`APP_URL`, `APP_NAME`), set as the app is
+    // 38.286 — A DEFAULT NAMED `ABIDE_` IS ABIDE'S OWN SETTING (`ABIDE_URL`, `ABIDE_APP_NAME`), set as the app is
     // built rather than asked of whoever starts it: only a schema that declares one puts it on the form.
     const properties: Record<string, Property> =
         declared ??
         Object.fromEntries(
             Object.keys(defaults)
-                .filter((name) => !name.startsWith('APP_'))
+                .filter((name) => !name.startsWith('ABIDE_'))
                 .map((name) => [name, {}]),
         )
     const fields: ConfigField[] = []

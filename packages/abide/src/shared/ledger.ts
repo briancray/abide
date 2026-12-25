@@ -257,9 +257,7 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
         if (schema !== undefined) {
             const checked = runSchema(schema, entry)
             if (checked.issues !== null)
-                throw new TypeError(
-                    'abide: a ledger refused an entry its schema does not accept. RULEBOOK 58.3.',
-                )
+                throw refuse.validation(checked.issues as never)
             value = checked.value
         }
         // Ahead of the append, so a store that would not say keeps nothing.
@@ -425,6 +423,13 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
         global: true,
         args: LEDGER_READ,
         columns: undefined,
+        positions: {
+            standing: async () => ({
+                log: (await log.origin?.()) ?? 'log',
+                last: await log.last(),
+            }),
+            of: (chunk) => (chunk as Logged<unknown>).seq,
+        },
     })
     return Object.defineProperties(read, {
         [RPC_SOURCE]: { value: source },
@@ -458,6 +463,8 @@ function memoryLog(): LogStore {
     let first = 1
     let last = 0
     const keyed = new Map<string, number>()
+    // 58.17 — another process's, or another ledger's, counts from 1 too.
+    const origin = crypto.randomUUID()
     const cursors = new Map<string, number>()
     const append = (entry: unknown, key: string | undefined, at: number) => {
         if (key !== undefined) {
@@ -479,6 +486,7 @@ function memoryLog(): LogStore {
             return entries.slice(from, from + LOG_PAGE)
         },
         last: () => last,
+        origin: () => origin,
         position: (cursor, seq) => {
             if (seq !== undefined) cursors.set(cursor, seq)
             return cursors.get(cursor) ?? 0

@@ -1,4 +1,4 @@
-// 38.287 — THE SEAL AN APP HANDED OVER (26.30), kept in the platform's keychain under the URL of the
+// 38.287 — THE SEAL A DEVICE LOGIN ANSWERED (26.43), kept in the platform's keychain under the URL of the
 // app that handed it, and sent as the bearer (26.28) of every call made to that app over https or to
 // this machine — the command line's, the native app's update check's, `abide build --publish`'s and
 // `principal.at`'s.
@@ -7,27 +7,26 @@
 // show it to every hop between — save http to this machine, which has no hop between, and is where
 // `abide dev` serves the web build. A seal refreshed in an answer (26.29) replaces the one kept.
 //
-// 38.357 — A MACHINE NOBODY LOGS IN ON has no browser and often no keychain: `ABIDE_WEB_SEAL` holds the
+// 38.357 — A MACHINE NOBODY LOGS IN ON has no browser and often no keychain: `ABIDE_TOKEN` holds the
 // seal its web build issued it (26.38), sent to that app alone in place of any kept.
 //
 // 38.361 — THE NATIVE APP'S OWN SERVER IS SENT THE WINDOW'S SEAL by a command of its executable, so the
 // command calls as whoever the window is signed in as, with no login of its own.
 
-import { HEALTH_ADDRESS, LOGIN_ADDRESS } from '#shared/ADDRESSES.ts'
+import { hostname } from 'node:os' // Bun has no hostname api: the name a device login is approved under
+
+import { HEALTH_ADDRESS } from '#shared/ADDRESSES.ts'
+import { isFailed } from '#shared/Failed.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { namedLogger } from '#shared/log.ts'
-import { randomToken } from '#shared/randomToken.ts'
 import { refuse } from '#shared/refuse.ts'
 import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
-import { webBuildUrl, webSeal } from './config.ts'
-import { LOOPBACK } from './LOOPBACK.ts'
-import { isLoopbackUrl } from './nativeLogin.ts'
+import { shownName, webBuildUrl, webSeal } from './config.ts'
+import { pollDeviceLogin, startDeviceLogin } from './deviceLogin.ts'
+import { isLoopbackUrl } from './isLoopbackUrl.ts'
 import { opened } from './opened.ts'
 import { SEAL_HEADER } from './SEAL_HEADER.ts'
-
-/** 38.288 — how long `login` waits for the browser to hand the seal back: a person logging in. */
-const LOGIN_TIMEOUT_MILLISECONDS = 5 * 60 * 1000
 
 /** Where seals are kept: the platform's keychain, through Bun's — a test swaps it for a map. */
 export const SEALS: {
@@ -43,9 +42,26 @@ export const SEALS: {
     },
 }
 
-/** Where a login is opened: the platform's browser — a test swaps it for one that logs in at once. */
-export const LOGIN_BROWSER: { open: (url: string) => void } = {
-    open: (url) => opened(url),
+/** 38.288 — what a device login started answers, for a person to approve it (26.30). */
+export type DeviceStarted = {
+    userCode: string
+    verificationUri: string
+    verificationUriComplete: string
+}
+
+/**
+ * Where a login is approved: the platform's browser, opened on the approval page with the code in it —
+ * a test swaps it for one that approves at once. Where no browser opens, as over ssh, the person
+ * opens the page the command printed on a machine of their own.
+ */
+export const LOGIN_BROWSER: {
+    open: (started: DeviceStarted) => void | Promise<void>
+} = {
+    open: (started) => {
+        try {
+            opened(started.verificationUriComplete)
+        } catch {}
+    },
 }
 
 const SERVICE = 'abide'
@@ -56,7 +72,7 @@ function sealTravels(app: string): boolean {
     return url !== null && (url.protocol === 'https:' || isLoopbackUrl(url))
 }
 
-/** 38.357 — the seal `ABIDE_WEB_SEAL` holds, where the app at `app` is the web build it is for. */
+/** 38.357 — the seal `ABIDE_TOKEN` holds, where the app at `app` is the web build it is for. */
 function configuredSeal(app: string): string | undefined {
     const web = webBuildUrl()
     return web !== undefined &&
@@ -70,7 +86,7 @@ export function refuseConfigured(app: string, action: string): void {
     if (configuredSeal(app) !== undefined)
         throw refuse(
             409,
-            `${app} is signed in to with ABIDE_WEB_SEAL, so there is nothing to ${action}. Unset it to log in here. RULEBOOK 38.359.`,
+            `${app} is signed in to with ABIDE_TOKEN, so there is nothing to ${action}. Unset it to log in here. RULEBOOK 38.359.`,
         )
 }
 
@@ -78,7 +94,7 @@ const PRINCIPAL_LOG = namedLogger('abide:principal')
 let warnedUnsent = false
 
 /**
- * The headers a call to the app at `app` carries: `ABIDE_WEB_SEAL`, else the seal kept for it, as the
+ * The headers a call to the app at `app` carries: `ABIDE_TOKEN`, else the seal kept for it, as the
  * bearer, where it travels.
  */
 export async function sealedHeaders(
@@ -90,7 +106,7 @@ export async function sealedHeaders(
         if (configured !== undefined && !warnedUnsent) {
             warnedUnsent = true
             PRINCIPAL_LOG.warning(
-                `ABIDE_WEB_SEAL is not sent to ${app}, which is neither https nor on this machine. RULEBOOK 38.358.`,
+                `ABIDE_TOKEN is not sent to ${app}, which is neither https nor on this machine. RULEBOOK 38.358.`,
             )
         }
         return {}
@@ -215,7 +231,7 @@ export async function offeredBy(
     }
 }
 
-/** 38.294 — the label of the native app's login item, where a seal travels to `APP_URL` and it offers a login. */
+/** 38.294 — the label of the native app's login item, where a seal travels to `ABIDE_URL` and it offers a login. */
 export function loginLabel(
     app: string | undefined,
     offered: Offered,
@@ -230,19 +246,23 @@ export function loginLabel(
     return `Log In to ${new URL(app).host}…`
 }
 
+/** Waits `seconds`: what a test swaps for no wait. */
+export const POLL_WAIT: { wait: (seconds: number) => Promise<void> } = {
+    wait: (seconds) => Bun.sleep(seconds * 1000),
+}
+
 /**
- * 38.288 — logs in to the app at `app`: opens its login (26.30) with `open`, listening on loopback
- * for the seal it hands back, and keeps it. Refuses an app a seal does not travel to (neither https nor on this machine), or that its health
- * account, read through `fetcher`, says offers no login, and one that sends no seal within `within`
- * milliseconds.
+ * 38.288 — logs in to the app at `app`: starts a device login on it (26.30), hands what it answered
+ * to `open`, asks for the seal at once and then at each interval until the login is approved, denied
+ * or lapses (26.43), and keeps the seal. Refuses an app a seal does not travel to (neither https nor on
+ * this machine), and one whose health account says it offers no login. Both calls are the app's own
+ * handlers through `handler.at` (16.134).
  *
  * THE ONE LOGIN: the `login` command's, the `login` role's (38.294) and `principal.at`'s (26.35).
  */
 export async function logIn(
     app: string,
-    open: (url: string) => void = LOGIN_BROWSER.open,
-    within = LOGIN_TIMEOUT_MILLISECONDS,
-    fetcher: typeof fetch = fetch,
+    open: (started: DeviceStarted) => void | Promise<void> = LOGIN_BROWSER.open,
 ): Promise<void> {
     const base = withoutTrailingSlash(app)
     refuseConfigured(base, 'log in to')
@@ -251,46 +271,33 @@ export async function logIn(
             400,
             `${base} is neither https nor on this machine, and a seal is kept and sent over nothing else. RULEBOOK 38.287, 38.288.`,
         )
-    if (!(await offeredBy(base, OFFERED_UNREAD, fetcher)).login)
+    if (!(await offeredBy(base, OFFERED_UNREAD)).login)
         throw refuse(
             404,
-            `${base} names no login page (APP_LOGIN_URL). RULEBOOK 38.288.`,
+            `${base} names no login page (ABIDE_LOGIN_URL). RULEBOOK 38.288.`,
         )
-    const nonce = randomToken(16, 'hex')
-    const { promise, resolve } = Promise.withResolvers<string>()
-    const listener = Bun.serve({
-        hostname: LOOPBACK,
-        port: 0,
-        fetch(request) {
-            const url = new URL(request.url)
-            const seal = url.searchParams.get('seal')
-            if (url.pathname !== `/${nonce}` || seal === null)
-                return new Response('not found', { status: 404 })
-            resolve(seal)
-            return new Response(
-                `Logged in to ${base}. You can close this tab.`,
-                {
-                    headers: { 'content-type': 'text/plain; charset=utf-8' },
-                },
-            )
-        },
+    const started = await startDeviceLogin.at(base)({
+        name: `${shownName()} on ${hostname()}`,
     })
-    const back = `http://${LOOPBACK}:${listener.port}/${nonce}`
-    let seal: string | undefined
-    try {
-        open(`${base}${LOGIN_ADDRESS}?return=${encodeURIComponent(back)}`)
-        seal = await Promise.race([
-            promise,
-            Bun.sleep(within).then(() => undefined),
-        ])
-    } finally {
-        // NOT FORCED, so the page telling the browser it is logged in reaches it.
-        void listener.stop()
+    if (isFailed(started)) throw started
+    // AWAITED, so a test's `loginAs` has approved before the first ask, which then waits no interval.
+    await open(started)
+    for (;;) {
+        const polled = await pollDeviceLogin.at(base)({
+            deviceCode: started.deviceCode,
+        })
+        if (isFailed(polled)) throw polled
+        if (polled.state === 'approved' && polled.seal !== undefined) {
+            await SEALS.set(base, polled.seal)
+            return
+        }
+        if (polled.state === 'denied')
+            throw refuse(403, 'the login was denied. RULEBOOK 38.288.')
+        if (polled.state === 'ended')
+            throw refuse(
+                408,
+                `the login was not approved within ${Math.round(started.expiresIn / 60)} minutes. RULEBOOK 38.288.`,
+            )
+        await POLL_WAIT.wait(started.interval)
     }
-    if (seal === undefined)
-        throw refuse(
-            408,
-            `no login reached this machine within ${Math.round(within / 1000)} seconds. RULEBOOK 38.288.`,
-        )
-    await SEALS.set(base, seal)
 }

@@ -20,5 +20,6 @@ export function valueSource(value: unknown): RpcSource {
         global: promised ? undefined : true,
         args: undefined,
         columns: undefined,
+        positions: undefined,
     }
 }

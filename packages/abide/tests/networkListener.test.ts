@@ -1,5 +1,5 @@
 // 38.340-38.344, 42.26, 42.27, 44.127 — THE NATIVE APP ON THE NETWORK: a listener of its own beside
-// the window's, https from the files `APP_TLS_CERT` and `APP_TLS_KEY` name, and its guard. The guard is
+// the window's, https from the files `ABIDE_TLS_CERT` and `ABIDE_TLS_KEY` name, and its guard. The guard is
 // checked here in process; anything that binds a socket is a script spawned, for `serve.test.ts`'s
 // reason — the DOM preload's `Response` is one `Bun.serve` refuses.
 
@@ -84,15 +84,15 @@ test('the network listener refuses a host this machine does not answer to — 38
 // 38.344, 36.27 — A HOST LISTED AS HTTPS IS ONE THE APP ANSWERS TO when a proxy hands it over as plain
 // http. THE REVERT: drop the `secured` arm of `listedOrigin`; the proxied host is refused 421.
 test('the network listener answers a host listed as https that a proxy hands over as http — 38.344, 36.27', () => {
-    const before = process.env.APP_ORIGINS
-    process.env.APP_ORIGINS = 'https://proxied.example'
+    const before = process.env.ABIDE_ORIGINS
+    process.env.ABIDE_ORIGINS = 'https://proxied.example'
     config.invalidate()
     try {
         const asked = new Request(OWN, { headers: { host: 'proxied.example' } })
         expect(networkGuard('http').admit(asked, false)).toBeUndefined()
     } finally {
-        if (before === undefined) delete process.env.APP_ORIGINS
-        else process.env.APP_ORIGINS = before
+        if (before === undefined) delete process.env.ABIDE_ORIGINS
+        else process.env.ABIDE_ORIGINS = before
         config.invalidate()
     }
 })

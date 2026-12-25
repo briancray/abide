@@ -4,7 +4,10 @@
 // `Values` a handler returned — framed one chunk per pull (16.32, 16.44–16.47).
 
 import { isFailed, problemOf } from '#shared/Failed.ts'
+import { heldPosition, positionIn } from '#shared/heldPosition.ts'
 import { isAsyncIterable } from '#shared/isAsyncIterable.ts'
+import { LOG_HEADER } from '#shared/LOG_HEADER.ts'
+import type { Positions } from '#shared/rpc.ts'
 
 import { compressAnswer } from './compressAnswer.ts'
 import { prefers } from './prefers.ts'
@@ -158,6 +161,48 @@ async function answerStream(
 }
 
 /**
+ * 18.50 — a read of numbered entries, past those its reader's `Last-Event-ID` names in the log it is of.
+ *
+ * SKIPPED FROM THE RUN EVERY READER OF THESE ARGS SHARES, rather than read from the position: a run is
+ * held per args (16.115), and one for each place a connection dropped would be a live read for each.
+ */
+export async function answerPositioned(
+    value: AsyncIterable<unknown>,
+    positions: Positions,
+    request: Request,
+    headers: Headers,
+    status: number,
+): Promise<Response> {
+    const { log, last } = await positions.standing()
+    headers.set(LOG_HEADER, log)
+    const held = positionIn(log, request.headers.get('last-event-id'))
+    // A number past the log's last is another log's under this one's name.
+    const resumed = held !== undefined && held <= last
+    const chunks = resumed ? past(value, held, positions) : chunksOf(value)
+    return framed(
+        chunks,
+        prefers(request, 'text/event-stream', 'application/jsonl')
+            ? 'sse'
+            : 'jsonl',
+        headers,
+        status,
+        // A RESUMED READ'S HEAD GOES OUT AT ONCE: its next entry may be a day off, and a connection that
+        // dropped before then would have had no answer.
+        resumed ? undefined : await chunks.next(),
+        linesType(request),
+        (chunk) => heldPosition(log, positions.of(chunk)),
+    )
+}
+
+async function* past(
+    value: AsyncIterable<unknown>,
+    held: number,
+    positions: Positions,
+): AsyncGenerator<unknown> {
+    for await (const chunk of value) if (positions.of(chunk) > held) yield chunk
+}
+
+/**
  * The type one JSON value per line is answered as: NDJSON's where the reader asks for it by that
  * name, and `application/jsonl` otherwise — the same bytes either way (16.45).
  */
@@ -175,6 +220,7 @@ export function framed(
     status: number,
     first?: IteratorResult<unknown>,
     lines = 'application/jsonl',
+    idOf?: (chunk: unknown) => string,
 ): Response {
     // 16.75 — whatever the framing: a proxy holding frames back until the end undoes one per pull.
     // An event stream's head says so itself.
@@ -186,7 +232,7 @@ export function framed(
         )
         headers.set('x-accel-buffering', 'no')
     }
-    return new Response(bodyOf(chunks, framing, first), {
+    return new Response(bodyOf(chunks, framing, first, idOf), {
         status,
         headers,
     })
@@ -212,6 +258,8 @@ export function bodyOf(
     chunks: AsyncIterator<unknown>,
     framing: Framing,
     first?: IteratorResult<unknown>,
+    // 18.50 — an event's `id`, where its chunks are numbered.
+    idOf?: (chunk: unknown) => string,
 ): ReadableStream<Uint8Array> {
     let pulled = first
     // 12.5 — the request's scope stays open while the body is read in it.
@@ -279,7 +327,7 @@ export function bodyOf(
                     ENCODER.encode(
                         streamEvent(
                             undefined,
-                            undefined,
+                            idOf?.(chunk),
                             JSON.stringify(chunk),
                         ),
                     ),

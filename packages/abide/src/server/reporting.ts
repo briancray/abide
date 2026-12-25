@@ -39,7 +39,7 @@ function secrets(): [name: string, value: string][] {
             found.push(['ABIDE_PRINCIPAL_SECRET', secret])
     const seal = webSeal()
     if (seal !== undefined && seal.length >= SHORTEST_SECRET)
-        found.push(['ABIDE_WEB_SEAL', seal])
+        found.push(['ABIDE_TOKEN', seal])
     for (const field of configFields({})) {
         if (field.input !== 'password') continue
         const value = resolved[field.name] ?? process.env[field.name]

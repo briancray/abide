@@ -20,7 +20,6 @@
 import {
     type Answer,
     answered,
-    answeredValue,
     answerFrom,
     answerOf,
     noAnswer,
@@ -32,6 +31,7 @@ import type { CopyOptions } from '#shared/CopyOptions.ts'
 import { isFailed } from '#shared/Failed.ts'
 import { answerChunks } from '#shared/framing.ts'
 import { HandlerRoute } from '#shared/HandlerRoute.ts'
+import { heldPosition } from '#shared/heldPosition.ts'
 import type { JsonValue } from '#shared/JsonValue.ts'
 import { standForLoadCall, startingLoadCall } from '#shared/loadCall.ts'
 import { randomToken } from '#shared/randomToken.ts'
@@ -46,8 +46,10 @@ import { closedRun, standIn } from '#shared/reactive/producer.ts'
 import { declare, type Method } from '#shared/rpc.ts'
 import { rpcRequest } from '#shared/rpcRequest.ts'
 import { startedEarly, takeLandedCall } from '#shared/takeEarlyCall.ts'
+import { writeArgs, type WriteOptions } from '#shared/writeArgs.ts'
 
 import { enqueue, undelivered } from './outboxQueue.ts'
+import { RetryTimer } from './RetryTimer.ts'
 import { continueOverMux, followRpc, streamOverMux } from './socketWire.ts'
 
 /** The browser's `Rpc` for a handler: the server's declaration over a body that fetches. */
@@ -109,7 +111,7 @@ export function wire(
         const request = requestOf(args, queuedId)
         // A reload no call started — a refresh, or the one `whenOnline` asks — that gets no answer
         // waits before asking again, where asking at once would get none on every tick.
-        const retryIn = offline === undefined ? UNANSWERED_RETRY_MS : 0
+        const reloading = offline === undefined
         if (method === 'GET') {
             if (offline === undefined) offline = standIns.get(request.key)
             else standIns.set(request.key, offline)
@@ -132,7 +134,7 @@ export function wire(
         const stoodIn = (failed: Answer): unknown => {
             const value = (offline as (args: unknown) => unknown)(args)
             if (queued === undefined) {
-                whenOnline(args, request.key, retryIn)
+                whenOnline(args, request.key, reloading, failed.retryAt)
                 return standIn(value)
             }
             return enqueue(queued, standing as { value: unknown }, value).then(
@@ -144,6 +146,7 @@ export function wire(
             return Promise.resolve(stoodIn(noAnswer()))
         const settle = (answer: Answer): unknown => {
             if (answer.ok) answeredOnce.add(request.key)
+            if (answer.ok && !answer.kept) retries.delete(request.key)
             if (
                 offline !== undefined &&
                 unanswered(answer) &&
@@ -154,7 +157,7 @@ export function wire(
             // 16.85 — A COPY THE WORKER KEPT IS NOT THE SERVER'S ANSWER: held as written here, and
             // asked of the network once there is one.
             if (answer.kept) {
-                whenOnline(args, request.key, 0)
+                whenOnline(args, request.key, false, undefined)
                 return standIn(answered(answer, request))
             }
             return answered(answer, request)
@@ -163,18 +166,32 @@ export function wire(
         return answer instanceof Promise ? answer.then(settle) : settle(answer)
     }
     // 16.81, 16.85 — A COPY HOLDING A STAND-IN ASKS THE NETWORK AGAIN once there is one: now, past the
-    // landing (or `delay` past it), where the browser says it is online, and when it says so otherwise.
+    // landing, where the browser says it is online, and when it says so otherwise — and backing off as
+    // every retry does (`retryWait`) where the load that got no answer was itself a reload, or the key
+    // was asked again already: a worker's copy answering for a server that is down asked on every tick.
     // One reload armed a key, however many loads went unanswered before it fires.
     const armed = new Set<string>()
-    const whenOnline = (args: unknown, key: string, delay: number): void => {
+    const retries = new Map<string, RetryTimer>()
+    const whenOnline = (
+        args: unknown,
+        key: string,
+        reloading: boolean,
+        notBefore: number | undefined,
+    ): void => {
         if (method !== 'GET' || armed.has(key)) return
         armed.add(key)
         const again = (): void => {
             armed.delete(key)
             entryOf(args).refresh()
         }
-        if (navigator.onLine) setTimeout(again, delay)
-        else addEventListener('online', again, { once: true })
+        const asked = retries.get(key)
+        const retry =
+            asked ??
+            new RetryTimer(UNANSWERED_FLOOR_MS, UNANSWERED_CEILING_MS, again)
+        retries.set(key, retry)
+        if (!navigator.onLine) addEventListener('online', again, { once: true })
+        else if (reloading || asked !== undefined) retry.later(notBefore)
+        else setTimeout(again)
     }
     // 16.32 — A STREAMING HANDLER'S COPY IS A STREAM OF ITS OWN, whose chunks land as the answer's
     // lines arrive: collected into one value, a page reading it showed nothing until the handler's
@@ -186,42 +203,85 @@ export function wire(
         // 16.49 — read on the first line: the core's pump takes the first step inside the reach, so
         // this runs while the call that started the load still has its signal set.
         const { signal, onprogress } = startingLoadCall()
-        const restart = (): void => entryOf(args).refresh()
-        // 16.93 — A `GET` IS READ OVER THE MUX, holding no http connection while it streams, save
-        // one the page's early-call script already started (41.20, 16.97) and one the mux sends back.
-        const muxed =
-            method === 'GET' && !startedEarly(request.key)
-                ? await streamOverMux(address, request.url, signal, restart)
-                : undefined
-        const answer =
-            muxed ?? (await answerOf(request, true, signal, onprogress))
-        if (answer.ok) answeredOnce.add(request.key)
-        follow(args, answer)
-        if (answer.body !== undefined && answer.body !== null) {
-            // 16.97 — THE EARLY CALL HANDS THE REST TO THE MUX in its last line, which is read to the
-            // end of its body rather than cancelled, so the http leg finishes as an answer does.
-            let token: string | undefined
-            for await (const chunk of answerChunks(
-                answer.body,
-                answer.framing,
-            )) {
-                const continuation = continuationOf(chunk)
-                if (continuation === undefined) yield chunk
-                else token = continuation
+        // 18.50 — the log its entries are of, where they are numbered, and the last one landed: what a
+        // read cut by the connection's close is carried on past, in the run it is already.
+        let log: string | undefined
+        let last = 0
+        let dropped = false
+        const again = (): void => entryOf(args).refresh()
+        const restart = (sameCaller: boolean): void => {
+            if (sameCaller && log !== undefined) dropped = true
+            else again()
+        }
+        for (let resuming = false; ; resuming = true) {
+            // 16.93 — A `GET` IS READ OVER THE MUX, holding no http connection while it streams, save
+            // one the page's early-call script already started (41.20, 16.97) and one the mux sends back.
+            const muxed =
+                method === 'GET' && (resuming || !startedEarly(request.key))
+                    ? await streamOverMux(
+                          address,
+                          request.url,
+                          signal,
+                          restart,
+                          resuming
+                              ? heldPosition(log as string, last)
+                              : undefined,
+                      )
+                    : undefined
+            // Another log, or an answer only http can carry, is read from its start.
+            if (
+                resuming &&
+                (muxed === undefined || (muxed.ok && muxed.log !== log))
+            ) {
+                void muxed?.body?.cancel()
+                return again()
             }
-            if (token === undefined) return
-            const rest = await continueOverMux(address, token, signal, restart)
-            if (rest.body !== undefined && rest.body !== null) {
-                yield* answerChunks(rest.body, rest.framing)
+            const answer =
+                muxed ?? (await answerOf(request, true, signal, onprogress))
+            if (!resuming) {
+                if (answer.ok) answeredOnce.add(request.key)
+                follow(args, answer)
+                log = answer.log
+            }
+            if (answer.body === undefined || answer.body === null) {
+                const value = answered(answer, request)
+                if (isFailed(value)) throw value
+                if (Array.isArray(value)) yield* value
                 return
             }
-            const refused = answered(rest, request)
-            if (isFailed(refused)) throw refused
-            return
+            // 16.97 — THE EARLY CALL HANDS THE REST TO THE MUX in its last line, which is read to the
+            // end of its body rather than cancelled, so the http leg finishes as an answer does.
+            let body: Answer = answer
+            while (body.body !== undefined && body.body !== null) {
+                let token: string | undefined
+                try {
+                    for await (const chunk of answerChunks(
+                        body.body,
+                        body.framing,
+                    )) {
+                        const continuation = continuationOf(chunk)
+                        if (continuation === undefined) {
+                            if (log !== undefined)
+                                last = (chunk as { seq: number }).seq
+                            yield chunk
+                        } else token = continuation
+                    }
+                } catch (refused) {
+                    // 58.15 — what it was carried on past was let go: read again from its start.
+                    if (resuming && isFailed(refused) && refused.status === 410)
+                        return again()
+                    throw refused
+                }
+                if (token === undefined) break
+                body = await continueOverMux(address, token, signal, restart)
+                if (body.body === undefined || body.body === null) {
+                    const refused = answered(body, request)
+                    if (isFailed(refused)) throw refused
+                }
+            }
+            if (!dropped) return
+            dropped = false
         }
-        const value = answered(answer, request)
-        if (isFailed(value)) throw value
-        if (Array.isArray(value)) yield* value
     }
     // 18.3, 18.9 — the version the answer named, and 18.14 — the `max-age` left of its life, where
     // it named one: `max-age=0` is a life the server rounded down to nothing, and stale now.
@@ -291,6 +351,7 @@ export function wire(
             options?.faces === undefined || options.held === true,
             methods,
             route,
+            address,
         )
     if (document !== undefined)
         (rpc as unknown as Record<typeof ARGS_DOCUMENT, JsonValue>)[
@@ -329,20 +390,53 @@ function sendsMembers(
     held: boolean,
     methods: readonly Method[],
     route: HandlerRoute,
+    address: string,
 ): void {
     const setHere = copy.set.bind(copy)
     const patchHere = copy.patch.bind(copy)
     // Taken before the loop: a memo whose `methods` names `POST` has a `refresh` face, and a reload
     // read off `copy` after it was replaced would send the face again.
     const refreshHere = copy.refresh.bind(copy)
-    const send = (
+    const send = async (
         verb: Method,
         body: Record<string, unknown>,
+        options?: WriteOptions,
     ): Promise<unknown> => {
-        const request = rpcRequest(verb, route, body, 'no-store')
+        const offline = options?.offline
+        // 46.10, 46.23 — one that may be queued carries its key from its first send.
+        const id = offline === undefined ? undefined : randomToken(16, 'hex')
+        const request = rpcRequest(verb, route, body, 'no-store', id)
+        // 16.144 — an `Rpc`'s own way with a mutation no server answered (16.81-16.83): never a load of
+        // the copy, which would join two writes given the same thing.
+        const stoodIn = async (failed: Answer): Promise<unknown> => {
+            const value = (offline as NonNullable<typeof offline>)(
+                (body.given as unknown[])[0],
+            )
+            const kept = await enqueue(
+                {
+                    id: id as string,
+                    method: verb,
+                    address,
+                    url: request.url,
+                    args: body as Record<string, JsonValue>,
+                },
+                { value: undefined },
+                value,
+            )
+            return kept ? value : settledOr(answered(failed, request))
+        }
+        if (offline !== undefined && undelivered() !== 0)
+            return stoodIn(noAnswer())
         // Through `answerOf`, as every call is: a principal the member rotated reaches every tab
         // (26.24), and no answer is a 503 (16.79).
-        return Promise.resolve(answeredValue(request))
+        const answer = await answerOf(
+            request,
+            false,
+            options?.signal,
+            options?.onprogress,
+        )
+        if (offline !== undefined && unanswered(answer)) return stoodIn(answer)
+        return settledOr(answered(answer, request))
     }
     // 16.116, 16.117 — a held write keeps what the server answered, and reads again where it failed.
     const sendHeld = (
@@ -351,8 +445,7 @@ function sendsMembers(
         args: unknown[],
     ): void => {
         void send(verb, body).then(
-            (value) =>
-                isFailed(value) ? refreshHere() : setHere(...args, value),
+            (value) => setHere(...args, value),
             () => refreshHere(),
         )
     }
@@ -380,10 +473,22 @@ function sendsMembers(
                 sendHeld(verb, { given: args, ops }, args)
             }
         else
-            copy[member] = (...given: unknown[]): Promise<unknown> =>
-                send(verb, { given }).finally(() => refreshHere())
-        ;(copy[member] as { method: Method }).method = verb
+            copy[member] = (
+                written?: unknown,
+                options?: WriteOptions,
+            ): Promise<unknown> => {
+                return send(verb, writeArgs(written, options), options).finally(
+                    () => refreshHere(),
+                )
+            }
+        Object.assign(copy[member] as object, { method: verb, address })
     }
+}
+
+/** `value`, or its throw where it is a refusal: a member's promise rejects as an `Rpc`'s call does (16.3). */
+function settledOr(value: unknown): unknown {
+    if (isFailed(value)) throw value
+    return value
 }
 
 /** The token a chunk carries where it is an early call's continuation rather than a chunk (16.97). */
@@ -395,8 +500,9 @@ function continuationOf(chunk: unknown): string | undefined {
         : undefined
 }
 
-/** How long a reload that got no answer waits to ask again where the browser says it is online. */
-const UNANSWERED_RETRY_MS = 5_000
+/** The least and the most a reload that got no answer waits to ask again where the browser says it is online. */
+const UNANSWERED_FLOOR_MS = 5_000
+const UNANSWERED_CEILING_MS = 60_000
 
 /**
  * The build's copy options as a value takes them, `deepEqual` resolved to its function.

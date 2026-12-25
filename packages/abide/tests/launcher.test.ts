@@ -41,7 +41,7 @@ import { pageBridge } from '#server/pageBridge.ts'
 import { registerMcp } from '#server/registerMcp.ts'
 import { LISTENING } from '#server/requestScope.ts'
 import { windowBridge } from '#server/windowBridge.ts'
-import { LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
+import { launcherFile } from '#shared/NATIVE_FILES.ts'
 
 import { appFixture, buildApp, serveApp } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
@@ -229,16 +229,16 @@ test('the menu bar extra lists a menu named for the app in place — 38.170', ()
 
 // THE REVERT is the folder named off the package alone: it answers the derived folder where
 // `/tmp/faster-dev` is due, and two builds of one app share one `native.json`.
-test('the launcher remembers under the APP_DATA_DIR the environment sets — 38.73', () => {
-    const asFound = process.env.APP_DATA_DIR
+test('the launcher remembers under the ABIDE_DATA_DIR the environment sets — 38.73', () => {
+    const asFound = process.env.ABIDE_DATA_DIR
     try {
-        process.env.APP_DATA_DIR = '/tmp/faster-dev'
+        process.env.ABIDE_DATA_DIR = '/tmp/faster-dev'
         expect(launcherDataDirectory()).toBe('/tmp/faster-dev')
-        delete process.env.APP_DATA_DIR
-        expect(launcherDataDirectory()).toBe(derived().APP_DATA_DIR as string)
+        delete process.env.ABIDE_DATA_DIR
+        expect(launcherDataDirectory()).toBe(derived().ABIDE_DATA_DIR as string)
     } finally {
-        if (asFound === undefined) delete process.env.APP_DATA_DIR
-        else process.env.APP_DATA_DIR = asFound
+        if (asFound === undefined) delete process.env.ABIDE_DATA_DIR
+        else process.env.ABIDE_DATA_DIR = asFound
     }
 })
 
@@ -405,7 +405,7 @@ onLauncher(() => ({ width: 1200 }))
     expect(built.exitCode, built.stderr).toBe(0)
     const before = HOOKS.launcher.length
     await servedBuild(app, buildDirectory(app), undefined)
-    await import(`${app}/${LAUNCHER_PAGE}`)
+    await import(`${app}/${launcherFile('macos')}`)
     expect(HOOKS.launcher.length).toBe(before + 1)
     expect(launcherOf(HOOKS.launcher.at(-1)?.item())).toMatchObject({
         width: 1200,
@@ -587,7 +587,7 @@ test('a URL the app is opened with reaches the app’s own pages alone — 38.35
         'notes:///a/../../other',
         'notes:///%2e%2e/other',
         'notes:///..\\other',
-        'notes:///__abide/login/native?return=x',
+        'notes:///__abide/device?code=x',
         'notes://__abide',
         'notes:///%5F_abide/login',
         'notes:///a/..//__abide/login',
@@ -1232,10 +1232,10 @@ test('an address that is none opens in no window of the app — 38.176', () => {
 // 38.285, 38.286 — THE PUBLIC URL IS SET AS THE APP IS BUILT, NOT ASKED OF WHOEVER STARTS IT: the
 // connect form offers it where nothing was connected to, and the start form leaves a default named
 // `APP_` off unless a schema declares it. THE REVERT: keep every default's name in `configFields`;
-// `APP_URL` is a field on the form. Drop `publicUrl()` from `connectOffered`; the form offers ''.
-test('the connect form offers APP_URL, and the start form asks for no APP_ default — 38.285, 38.286', async () => {
+// `ABIDE_URL` is a field on the form. Drop `publicUrl()` from `connectOffered`; the form offers ''.
+test('the connect form offers ABIDE_URL, and the start form asks for no ABIDE_ default — 38.285, 38.286', async () => {
     const unfile = onConfig(() => ({
-        APP_URL: 'https://app.test/health',
+        ABIDE_URL: 'https://app.test/health',
         NATIVE_TEST_REGION: 'eu',
     }))
     const directory = `${tmpdir()}/abide-native-${crypto.randomUUID()}`

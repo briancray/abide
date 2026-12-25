@@ -10,7 +10,7 @@ import { defineConfig, devices } from '@playwright/test'
 // apart by project name rather than by a config each.
 const PORT = 3131
 const BASE = `http://localhost:${PORT}`
-// THE SUB-PATH ARM IS A SERVER OF ITS OWN. `APP_URL`'s path is the mount (19.17, 16.10), and one
+// THE SUB-PATH ARM IS A SERVER OF ITS OWN. `ABIDE_URL`'s path is the mount (19.17, 16.10), and one
 // process has one — so the same build is served twice, the second below `/docs`.
 const SUB_PORT = 3132
 const SUB_BASE = `http://localhost:${SUB_PORT}/docs`
@@ -75,7 +75,7 @@ export default defineConfig({
             // artifact both serve, which is 16.10's whole claim.
             command: `bun ../abide/bin/abide.ts --web --port ${SUB_PORT} < /dev/null`,
             cwd: 'packages/dogfood',
-            env: { APP_URL: SUB_BASE },
+            env: { ABIDE_URL: SUB_BASE },
             url: `${SUB_BASE}/`,
             reuseExistingServer: !process.env.CI,
             stdout: 'pipe',

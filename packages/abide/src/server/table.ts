@@ -18,11 +18,18 @@ import type { Database } from 'bun:sqlite'
 
 import { isFailed } from '#shared/Failed.ts'
 import { isPlainData } from '#shared/isPlainData.ts'
-import { anotherLog, type Ledger, ledger } from '#shared/ledger.ts'
+import {
+    anotherLog,
+    type Ledger,
+    ledger,
+    type Logged as LoggedEntry,
+} from '#shared/ledger.ts'
 import { namedLogger } from '#shared/log.ts'
+import { LOG_PAGE } from '#shared/LOG_PAGE.ts'
 import type { Match } from '#shared/Match.ts'
+import { isThenable } from '#shared/reactive/isThenable.ts'
 import { refuse } from '#shared/refuse.ts'
-import type { RpcSource } from '#shared/rpc.ts'
+import { refreshEach, type Refreshed, type RpcSource } from '#shared/rpc.ts'
 import { RPC_SOURCE } from '#shared/RPC_SOURCE.ts'
 import { SOURCE_MEMBERS } from '#shared/SOURCE_MEMBERS.ts'
 
@@ -113,6 +120,14 @@ type TableOptions<Row> = {
     key?: (keyof Row & string) | undefined
     /** 47.40 — the columns a change records beside the key's; every column by default. */
     logged?: readonly (keyof Row & string)[] | undefined
+    /**
+     * 47.60 — what a committed change to the table `refresh`es beside its own `rpc`: a list, or what
+     * returns one for the change — `(change) => [`item:${change.row?.id}`]`.
+     */
+    refreshes?:
+        | Refreshed
+        | ((change: Change<Row>) => Refreshed | PromiseLike<Refreshed>)
+        | undefined
 }
 
 /** 47.45 — the row a typed opener's table reads, and the row it writes. */
@@ -146,7 +161,8 @@ type WrittenAs<Row> = {
 /**
  * A table of `database`: called, its rows, or those `match` names (47.32), a plain read that follows
  * nothing (47.48); `readable` its changes from the moment it is first read, `writable` the rows to
- * upsert by its key (47.22-47.28). A change refreshes the `GET` of an `rpc` over it (47.26).
+ * upsert by its key (47.22-47.28). A change refreshes the `GET` of an `rpc` over it (47.26), and what
+ * its `refreshes` names (47.60).
  */
 export function table<Row extends Record<string, unknown> = never>(
     database: Database | (() => Database),
@@ -179,6 +195,8 @@ export function table<Row extends Record<string, unknown>>(
             `abide: table ${name}'s key ${JSON.stringify(key)} is not an SQL identifier.`,
         )
     logging(name, options?.logged)
+    if (options?.refreshes !== undefined)
+        refreshing(database, name, options.refreshes as Refreshes)
     const acquire = typeof database === 'function' ? database : () => database
     // 47.36 — nothing is opened here: the database, its change log and the table's watch wait for the
     // table's first use, so a module declaring tables can be imported without a file.
@@ -196,7 +214,7 @@ export function table<Row extends Record<string, unknown>>(
     const wrote = (db: Database, count: number): number => {
         if (count === 0) return count
         const watch = watchOf(database, connection, name)
-        if (watch.broken) changed(watch)
+        if (watch.broken) changed(watch, undefined, undefined)
         else if (!db.inTransaction) watch.log.look()
         return count
     }
@@ -268,6 +286,7 @@ export function table<Row extends Record<string, unknown>>(
             look,
             global: true,
             args,
+            positions: undefined,
             // 16.118 — a match or a write naming a column `columns` leaves out is refused at 400.
             columns: (columns) => ({
                 read: (match?: Match<Row>) => {
@@ -294,6 +313,7 @@ export function table<Row extends Record<string, unknown>>(
                 global: true,
                 args,
                 columns: undefined,
+                positions: undefined,
             }),
         }
     }
@@ -463,6 +483,26 @@ function logging(name: string, logged: readonly string[] | undefined): void {
         LOGGED.set(name, columns)
     }
     for (const column of logged) columns.add(column)
+}
+
+/** 47.60 — what one `table` was given as `refreshes`. */
+type Refreshes = NonNullable<TableOptions<Record<string, unknown>>['refreshes']>
+
+/**
+ * 47.60 — per database or opener, what the `table`s of each name were given: filed as each is declared,
+ * which opens nothing (47.36), so a table used through one is refreshed for by every other.
+ */
+const REFRESHES = new WeakMap<object, Map<string, Set<Refreshes>>>()
+
+function refreshing(owner: object, name: string, refreshes: Refreshes): void {
+    let names = REFRESHES.get(owner)
+    if (names === undefined) {
+        names = new Map()
+        REFRESHES.set(owner, names)
+    }
+    const filed = names.get(name)
+    if (filed === undefined) names.set(name, new Set([refreshes]))
+    else filed.add(refreshes)
 }
 
 /** `acquire`'s `Database`, with `name`'s change log and triggers made on it (47.23). */
@@ -775,6 +815,8 @@ function prepare(db: Database, name: string, key: string | undefined): void {
  * far each of them has read, which the watch keeps the log for (47.28).
  */
 type Watch = {
+    owner: object
+    name: string
     log: SqlLog
     followers: Set<() => void>
     broken: boolean
@@ -812,6 +854,8 @@ function watchOf(
         return standing
     }
     const watch: Watch = {
+        owner,
+        name,
         log: sqlLog(connection, CHANGE_LOG, () => name),
         followers: new Set(),
         broken: false,
@@ -834,21 +878,94 @@ function watchOf(
         }
         return watch
     }
-    watch.log.watch?.(() => changed(watch))
+    watch.log.watch((from) => changed(watch, from, connection))
     // 47.26 — the baseline taken as the table is first used, so a write before the first look is heard.
     watch.log.resume()
     return watch
 }
 
-/** 47.26 — a change to the watched table, told to each `rpc` over it; 47.28 — and the log kept short. */
-function changed(watch: Watch): void {
+/**
+ * 47.26, 47.60 — a change to the watched table, told to each `rpc` over it and to what its `refreshes`
+ * name; 47.28 — and the log kept short. `from` is the last change passed before, `undefined` where
+ * what changed cannot be read.
+ */
+function changed(
+    watch: Watch,
+    from: number | undefined,
+    connection: (() => Database) | undefined,
+): void {
     for (const heard of watch.followers) heard()
+    const given = REFRESHES.get(watch.owner)?.get(watch.name)
+    if (given !== undefined) refreshFor(watch, given, from, connection)
     if (watch.broken) return
     let least = Number.POSITIVE_INFINITY
     for (const reader of watch.readers)
         if (reader.position < least) least = reader.position
     const through = Math.min(watch.log.last() - CHANGES_KEPT, least)
     if (through > 0) watch.log.trim(through)
+}
+
+/**
+ * 47.60 — what each `refreshes` names for the changes past `from`, refreshed as one: a tag a thousand
+ * rows name is refreshed once.
+ */
+function refreshFor(
+    watch: Watch,
+    given: ReadonlySet<Refreshes>,
+    from: number | undefined,
+    connection: (() => Database) | undefined,
+): void {
+    const warn = (failure: unknown): void =>
+        WATCH_LOG.warning(
+            `the refreshes of ${watch.name} failed, and its change is kept. RULEBOOK 47.62.`,
+            failure,
+        )
+    const named = new Set<Refreshed[number]>()
+    const asking: ((change: Change<Record<string, unknown>>) => unknown)[] = []
+    for (const refreshes of given)
+        if (typeof refreshes === 'function') asking.push(refreshes)
+        else for (const entry of refreshes) named.add(entry)
+    if (asking.length > 0 && from !== undefined && connection !== undefined) {
+        const { coded } = describe(connection(), watch.name)
+        const settle = (answered: unknown): void => {
+            if (isThenable(answered))
+                Promise.resolve(refreshEach(answered as never)).catch(warn)
+            else for (const entry of answered as Refreshed) named.add(entry)
+        }
+        for (let at = from; ;) {
+            const page = watch.log.since(at) as LoggedEntry<Logged>[]
+            for (const { entry } of page) {
+                const change = changeOf<Record<string, unknown>>(entry, coded)
+                for (const ask of asking)
+                    try {
+                        settle(ask(change))
+                    } catch (failure) {
+                        warn(failure)
+                    }
+            }
+            const last = page.at(-1)
+            if (last === undefined || page.length < LOG_PAGE) break
+            at = last.seq
+        }
+    }
+    if (named.size === 0) return
+    try {
+        // A list holds no promise, so this one is refreshed as it returns.
+        void refreshEach([...named])
+    } catch (failure) {
+        warn(failure)
+    }
+}
+
+/** One logged change as a reader is handed it: its rows' coded columns decoded (47.38). */
+function changeOf<Row>(logged: Logged, coded: CodedColumn[]): Change<Row> {
+    const rowOf = (row: Record<string, unknown> | null): Row | undefined =>
+        row === null ? undefined : (decodeRows([row], coded)[0] as Row)
+    return {
+        op: logged.op,
+        row: rowOf(logged.row),
+        previous: rowOf(logged.previous),
+    }
 }
 
 /**
@@ -879,11 +996,6 @@ function changesOf<Row>(
         ended = true
         watch.readers.delete(reading)
     }
-    const rowOf = (
-        row: Record<string, unknown> | null,
-        coded: CodedColumn[],
-    ): Row | undefined =>
-        row === null ? undefined : (decodeRows([row], coded)[0] as Row)
     const stream = new ReadableStream<Change<Row>>(
         {
             pull: async (controller) => {
@@ -900,12 +1012,7 @@ function changesOf<Row>(
                     }
                     reading.position = next.value.seq
                     const { coded } = describe(connection(), name)
-                    const { op, row, previous } = next.value.entry
-                    controller.enqueue({
-                        op,
-                        row: rowOf(row, coded),
-                        previous: rowOf(previous, coded),
-                    })
+                    controller.enqueue(changeOf<Row>(next.value.entry, coded))
                 } catch (thrown) {
                     // 47.24 — a row that does not decode ends this stream as a failed read does, and the
                     // next `readable` is a new one. The source is let go of: it may have failed on nothing.

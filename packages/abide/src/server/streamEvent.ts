@@ -75,7 +75,7 @@ export function heldBody(
  */
 export function streamEvent(
     name: string | undefined,
-    id: number | undefined,
+    id: number | string | undefined,
     data: string,
 ): string {
     return `${name === undefined ? '' : `event: ${name}\n`}${id === undefined ? '' : `id: ${id}\n`}data: ${data}\n\n`

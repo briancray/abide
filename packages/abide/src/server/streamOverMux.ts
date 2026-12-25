@@ -12,6 +12,7 @@
 // on, and the browser is sent the token that takes it over http (`parkedAnswers`).
 
 import { carriesBytes } from '#shared/framing.ts'
+import { LOG_HEADER } from '#shared/LOG_HEADER.ts'
 import type { StreamHead } from '#shared/muxFrames.ts'
 import { PARKED_HEADER } from '#shared/PARKED_HEADER.ts'
 import { VERSION_HEADER } from '#shared/VERSION_HEADER.ts'
@@ -29,8 +30,14 @@ const UPGRADE_HEADERS = [
     'sec-websocket-extensions',
     'sec-websocket-protocol',
 ]
-// What a copy reads off an answer's head: its framing, its life (18.14) and its version (18.5).
-const HEAD_HEADERS = ['content-type', 'cache-control', VERSION_HEADER]
+// What a copy reads off an answer's head: its framing, its life (18.14), its version (18.5) and its log
+// (18.50).
+const HEAD_HEADERS = [
+    'content-type',
+    'cache-control',
+    VERSION_HEADER,
+    LOG_HEADER,
+]
 
 const END = new Frame('end', undefined, undefined, undefined)
 const HTTP = new Frame('http', undefined, undefined, undefined)
@@ -52,6 +59,7 @@ export async function streamOverMux(
     answer: ((request: Request) => Promise<Response>) | undefined,
     signal: AbortSignal,
     parkedToken?: string,
+    held?: string,
 ): Promise<void> {
     const url = URL.parse(named, upgrade.url)
     if (
@@ -67,6 +75,8 @@ export async function streamOverMux(
     headers.set('accept', 'application/x-ndjson')
     // 16.99 — a parked answer's token, presented as the browser would present it over http.
     if (parkedToken !== undefined) headers.set(PARKED_HEADER, parkedToken)
+    // 18.50 — what the reader holds already, as an event stream's reader says it over http.
+    if (held !== undefined) headers.set('last-event-id', held)
     // THE RUN'S OWN SIGNAL, which the stream's ends abort until the answer is parked: from then on it
     // is the http request that takes it whose hanging up ends it.
     const run = new AbortController()

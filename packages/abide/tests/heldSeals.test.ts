@@ -1,25 +1,41 @@
-// 38.287, 38.288 — THE SEAL A COMMAND KEEPS: handed over in the browser, kept under the app's URL, and
+// 38.287, 38.288 — THE SEAL A COMMAND KEEPS: answered a device login approved in a browser, kept under the app's URL, and
 // sent to that app over https, or over http to this machine alone. The keychain is swapped for a map: nothing here touches it.
 
 import { afterEach, expect, test } from 'bun:test'
 
 import {
+    type DeviceStarted,
     healthOf,
     keepRefreshed,
     logIn,
     loginLabel,
     OFFERED_UNREAD,
     offeredBy,
+    POLL_WAIT,
     sealedFetch,
     sealedHeaders,
 } from '#server/heldSeals.ts'
+import { installServer } from '#server/installServer.ts'
 
 import { answering } from './answering.ts'
 import { keptSeals } from './keptSeals.ts'
 
 const { kept } = keptSeals()
 
-afterEach(() => kept.clear())
+installServer()
+const realWait = POLL_WAIT.wait
+const realFetch = globalThis.fetch
+
+/** `fetcher` as every call this process makes: `handler.at` sends through it (16.134). */
+function serving(fetcher: typeof fetch): void {
+    globalThis.fetch = fetcher
+}
+
+afterEach(() => {
+    kept.clear()
+    POLL_WAIT.wait = realWait
+    globalThis.fetch = realFetch
+})
 
 // 38.287 — SENT TO THE APP IT WAS KEPT FOR, OVER HTTPS OR TO THIS MACHINE, and a refreshed one
 // replaces it. THE REVERT: drop the https check in `sealTravels`; the http app off this machine is
@@ -54,71 +70,92 @@ test('a kept seal is the bearer of a call to its app over https or on this machi
     expect(kept.get('http://app.test/health')).toBe('sealed')
 })
 
-// 38.288 — `login` OPENS THE APP'S LOGIN WITH A LOOPBACK RETURN and keeps what comes back to it, or
-// gives up naming the clause. THE REVERT: drop `SEALS.set` from `logIn`; nothing is kept.
-test('logging in keeps the seal handed back to the loopback return — 38.288', async () => {
-    let opened = ''
-    let answered: Promise<Response> | undefined
-    await logIn(
-        'https://app.test/health/',
-        (address) => {
-            opened = address
-            const back = new URL(
-                new URL(address).searchParams.get('return') as string,
-            )
-            back.searchParams.set('seal', 'handed')
-            answered = fetch(back)
-        },
-        undefined,
-        answering(account(true)),
-    )
-    expect(
-        opened.startsWith(
-            'https://app.test/health/__abide/login/native?return=http%3A%2F%2F127.0.0.1%3A',
-        ),
-    ).toBe(true)
+// 38.288 — `login` STARTS A DEVICE LOGIN, hands its codes to the browser, and asks for the seal at
+// each interval until it is approved, keeping it — or gives up naming the clause where it is denied or
+// lapses. THE REVERT: drop `SEALS.set` from `logIn`; nothing is kept. THE REVERT: drop the
+// `POLL_WAIT.wait`; it asks with no interval between.
+test('logging in keeps the seal a device login answers once approved, asking at its interval — 38.288', async () => {
+    const waited: number[] = []
+    POLL_WAIT.wait = async (seconds) => void waited.push(seconds)
+    const opened: DeviceStarted[] = []
+    const asked: string[] = []
+    serving(device([pending(), pending(), approved('handed')], asked))
+    await logIn('https://app.test/health/', (started) => {
+        opened.push({
+            userCode: started.userCode,
+            verificationUri: started.verificationUri,
+            verificationUriComplete: started.verificationUriComplete,
+        })
+    })
+    expect(opened).toEqual([STARTED])
+    expect(waited).toEqual([5, 5])
     expect(kept.get('https://app.test/health')).toBe('handed')
-    expect(await (await (answered as Promise<Response>)).text()).toContain(
-        'Logged in to https://app.test/health',
-    )
+    expect(asked).toContain('https://app.test/health/__abide/device/code')
     // 38.288 — THE WEB BUILD `abide dev` SERVES on this machine logs in too. THE REVERT: drop the
     // loopback arm of `sealTravels`; it is refused as not https.
-    await logIn(
-        'http://127.0.0.1:3000',
-        (address) => {
-            const back = new URL(
-                new URL(address).searchParams.get('return') as string,
-            )
-            back.searchParams.set('seal', 'local')
-            void fetch(back)
-        },
-        undefined,
-        answering(account(true)),
-    )
+    serving(device([approved('local')]))
+    await logIn('http://127.0.0.1:3000', () => {})
     expect(kept.get('http://127.0.0.1:3000')).toBe('local')
-    await expect(
-        logIn('https://app.test', () => {}, 50, answering(account(true))),
-    ).rejects.toThrow('RULEBOOK 38.288')
+    // THE REVERT: drop the `denied` arm from `logIn`; the denied login asks on, forever.
+    serving(device([Response.json({ state: 'denied' })]))
+    await expect(logIn('https://app.test', () => {})).rejects.toThrow(
+        'denied. RULEBOOK 38.288',
+    )
+    serving(device([Response.json({ state: 'ended' })]))
+    await expect(logIn('https://app.test', () => {})).rejects.toThrow(
+        'not approved within 10 minutes. RULEBOOK 38.288',
+    )
+    expect(kept.has('https://app.test')).toBe(false)
 })
 
 // 38.288 — ONE LOGIN REFUSES WHAT EVERY CALLER OF IT WOULD: an app over http off this machine, whose
-// seal would be kept and never sent (38.287), and one whose health account offers no login, each before any browser is
-// opened — the `login` command's, the Log In item's and `principal.at`'s alike. THE REVERT: drop the
-// https check from `sealTravels`; the http app's login is opened and times out. THE REVERT: drop the
-// `offeredBy` check; the app offering none has its login opened and times out.
-test('logging in refuses an app over http off this machine and one offering no login, opening nothing — 38.288', async () => {
-    const opened: string[] = []
-    const open = (address: string) => {
-        opened.push(address)
-    }
-    await expect(
-        logIn('http://app.test', open, 50, answering(account(true))),
-    ).rejects.toThrow('is neither https nor on this machine')
-    await expect(
-        logIn('https://app.test', open, 50, answering(account(false))),
-    ).rejects.toThrow('names no login page')
+// seal would be kept and never sent (38.287), and one whose health account offers no login, each before
+// any login is started — the `login` command's, the Log In item's and `principal.at`'s alike. THE
+// REVERT: drop the https check from `sealTravels`; the http app's login is started. THE REVERT: drop
+// the `offeredBy` check; the app offering none has its login started.
+test('logging in refuses an app over http off this machine and one offering no login, starting nothing — 38.288', async () => {
+    const asked: string[] = []
+    const opened: DeviceStarted[] = []
+    const open = (started: DeviceStarted) => void opened.push(started)
+    serving(device([], asked))
+    await expect(logIn('http://app.test', open)).rejects.toThrow(
+        'is neither https nor on this machine',
+    )
+    serving(answering(account(false), asked))
+    await expect(logIn('https://app.test', open)).rejects.toThrow(
+        'names no login page',
+    )
     expect(opened).toEqual([])
+    expect(asked.some((address) => address.includes('/__abide/device'))).toBe(
+        false,
+    )
 })
+
+const STARTED: DeviceStarted = {
+    userCode: 'BCDF-GHJK',
+    verificationUri: 'https://app.test/__abide/device',
+    verificationUriComplete: 'https://app.test/__abide/device?code=BCDF-GHJK',
+}
+
+const pending = () => Response.json({ state: 'pending' })
+const approved = (seal: string) => Response.json({ state: 'approved', seal })
+
+/** An app offering a login whose device login is answered, at each ask for its seal, the next of `polls`. */
+function device(polls: Response[], asked: string[] = []): typeof fetch {
+    return (async (address: string | URL | Request) => {
+        const url = String(address)
+        asked.push(url)
+        if (url.endsWith('/__abide/health')) return account(true)()
+        if (url.endsWith('/__abide/device/code'))
+            return Response.json({
+                ...STARTED,
+                deviceCode: 'device-secret',
+                expiresIn: 600,
+                interval: 5,
+            })
+        return polls.shift() ?? Response.json({ state: 'ended' })
+    }) as unknown as typeof fetch
+}
 
 /** A health account answering `login` and `releases` as given; `undefined` leaves a field out. */
 const account = (login: unknown, releases?: unknown) => () =>
@@ -177,7 +214,7 @@ test('the health account says what the app offers, and an account unread keeps t
     ).toEqual({ login: false, releases: false })
 })
 
-// 38.294 — THE LOGIN ITEM STANDS for an APP_URL a seal travels to that offers a login. THE REVERT:
+// 38.294 — THE LOGIN ITEM STANDS for an ABIDE_URL a seal travels to that offers a login. THE REVERT:
 // drop the `offered.login` test from `loginLabel`; the app offering no login shows the item.
 test('the login item is labelled for an https or loopback app that offers a login — 38.294', () => {
     expect(loginLabel('https://app.test/health', OFFERED_UNREAD)).toBe(

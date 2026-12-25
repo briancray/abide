@@ -47,6 +47,8 @@ class LoopbackSocket {
             op: string
             id: number
             url?: string
+            token?: string
+            held?: string
         }
         if (frame.op === 'unsub') this.streams.get(frame.id)?.abort()
         if (frame.op !== 'stream') return
@@ -72,6 +74,8 @@ class LoopbackSocket {
                 ((request) =>
                     globalThis.fetch(request.url, { signal: request.signal })),
             ending.signal,
+            frame.token,
+            frame.held,
         )
     }
 

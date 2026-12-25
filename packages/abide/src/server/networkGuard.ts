@@ -45,7 +45,7 @@ export function networkGuard(network: true | 'http'): ListenerGuard {
 
 /**
  * Whether `request`'s `host` names one of this machine's addresses, its host name, or an origin
- * `APP_URL` or `APP_ORIGINS` lists. 38.344. Read per request: an address a network hands out moves.
+ * `ABIDE_URL` or `ABIDE_ORIGINS` lists. 38.344. Read per request: an address a network hands out moves.
  */
 function answersTo(request: Request, secure: boolean): boolean {
     const host = request.headers.get('host')

@@ -29,7 +29,7 @@ import Section from '#src/lib/Section.abide'
         {
             path: 'packages/abide/tests/webSeal.test.ts',
             from: [
-                "test('ABIDE_WEB_SEAL is the bearer of a call to the web build alone",
+                "test('ABIDE_TOKEN is the bearer of a call to the web build alone",
             ],
         },
         {
@@ -45,24 +45,24 @@ import Section from '#src/lib/Section.abide'
     <Section level={3} title="Serve the app under a sub-path">
         <p>Every page, handler and asset answers below the path, with nothing rebuilt. Addresses
             built with <code>url</code> follow it.</p>
-        <Code code={`APP_URL=https://example.com/docs ./dist/web/my-app start`} />
+        <Code code={`ABIDE_URL=https://example.com/docs ./dist/web/my-app start`} />
     </Section>
 
     <Section level={3} title="Serve the Linux build behind an https proxy">
         <p>List the address the browser uses. The proxy hands the app plain http, and a host listed
             as <code>https</code> is read as https, so links the app writes to itself, as a bridge
             pairing link, open. Have the proxy pass <code>Host</code> on as it came.</p>
-        <Code code={`APP_ORIGINS=https://nas.local PORT=3001 ./dist/linux/my-app start`} />
+        <Code code={`ABIDE_ORIGINS=https://nas.local PORT=3001 ./dist/linux/my-app start`} />
     </Section>
 
     <Section level={3} title="Set one platform's values in `.env.macos`, `.env.linux` or `.env.web`">
         <p>Beside <code>.env</code>, <code>.env.macos</code> is read over it in the Mac app,
             <code>.env.linux</code> in the Linux build and <code>.env.web</code> on the website. A
-            value the process was started with still wins over all of them. Here the Mac app keeps the website's address in <code>APP_URL</code>,
+            value the process was started with still wins over all of them. Here the Mac app keeps the website's address in <code>ABIDE_URL</code>,
             which it calls and updates from, while it serves on its own machine.</p>
         <Code code={`
             # .env.macos
-            APP_URL=https://example.com/notes
+            ABIDE_URL=https://example.com/notes
         `} />
     </Section>
 
@@ -74,10 +74,10 @@ import Section from '#src/lib/Section.abide'
 
     <Section level={3} title="Sign a NAS or a server in to the web build">
         <p>Set the seal the web build issued it with <code>principal.seal</code>, where there is no
-            browser to log in through. Every call to the web build at <code>APP_URL</code> then
+            browser to log in through. Every call to the web build at <code>ABIDE_URL</code> then
             carries it, over https, or over http to the same machine. No other app is sent it.</p>
         <Code code={`
-            APP_URL=https://example.com/notes ABIDE_WEB_SEAL=$SEAL ./dist/linux/my-app start
+            ABIDE_URL=https://example.com/notes ABIDE_TOKEN=$SEAL ./dist/linux/my-app start
         `} />
     </Section>
 

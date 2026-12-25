@@ -1079,7 +1079,7 @@ console.log(JSON.stringify(pendingWork().loading))
     expect(run.output.trim()).toBe('[]')
 })
 
-// 38.224 — ONE IDENTITY UNDER TEST, `createApp` OR NOT: `APP_DATA_DIR` names the same folder on
+// 38.224 — ONE IDENTITY UNDER TEST, `createApp` OR NOT: `ABIDE_DATA_DIR` names the same folder on
 // either side of a boot. A test opens the file outside `createApp`, and a thread its call starts
 // inside one is handed the configuration that call was made under (55.15) — so a second derivation
 // is a second file. THE REVERT: drop `APP_PACKAGE` from `preload.ts`; the test file opens
@@ -1104,7 +1104,7 @@ import { config, createApp } from '@abide/abide/server'
 import { notes } from '#src/lib/notes.server.ts'
 import { noted } from '#src/lib/noted.worker.ts'
 
-const outside = config.get().APP_DATA_DIR
+const outside = config.get().ABIDE_DATA_DIR
 
 test('written outside createApp', () => {
     notes().query('INSERT INTO notes (text) VALUES (?)').run('the test')
@@ -1114,7 +1114,7 @@ test('written by a thread inside createApp, and read where the test wrote', asyn
     await using app = await createApp()
     const inside = await app.run(async () => {
         await noted('the thread')
-        return config.get().APP_DATA_DIR
+        return config.get().ABIDE_DATA_DIR
     })
     expect(notes().query('SELECT text FROM notes ORDER BY id').all()).toEqual([
         { text: 'the test' },
@@ -1210,12 +1210,12 @@ test('the web component mounts under the Mac build', async () => {
 })
 
 // 38.334 — A LOGIN UNDER TEST: kept in memory and answered by the app `loginAs` names, opening no
-// browser. The app logs in to itself, served on loopback as its own `APP_URL`, and the keychain is a
+// browser. The app logs in to itself, served on loopback as its own `ABIDE_URL`, and the keychain is a
 // stand-in that counts each ask. THE REVERT: drop the `SEALS` swap from `preload.ts`; the seal goes
 // to the keychain stand-in, `principal.at` reads signed out, and the run reports `0 pass`. THE
 // REVERT: hand `LOGIN_BROWSER.open` a browser that does nothing in place of `refusedLogin` (never
-// the platform's, which a revert would open); the first login waits out its five minutes rather
-// than refusing, and the run times out.
+// the platform's, which a revert would open); the first login asks for its seal for ten minutes
+// rather than refusing, and the run times out.
 test('a login under test opens no browser, is answered by loginAs, and keeps its seal in memory — 38.334', async () => {
     const cwd = temporaryModule({
         'package.json': JSON.stringify({
@@ -1241,8 +1241,8 @@ test('logged in by loginAs, read back by principal.at', async () => {
     const free = Bun.serve({ port: 0, fetch: () => new Response() })
     const { port } = free
     await free.stop()
-    process.env.APP_URL = \`http://127.0.0.1:\${port}\`
-    process.env.APP_LOGIN_URL = '/signIn'
+    process.env.ABIDE_URL = \`http://127.0.0.1:\${port}\`
+    process.env.ABIDE_LOGIN_URL = '/signIn'
     config.invalidate()
     await using app = await createApp({ build: 'macos' })
     await app.listen({ port, hostname: '127.0.0.1' })

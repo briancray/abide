@@ -23,6 +23,8 @@ const settledFetch = ((...given: Parameters<typeof fetchAndHandle>) =>
 const asked = new Map<string, number>()
 // When `/slow-down` was asked, each time.
 const answeredAt: number[] = []
+// Settled once the service hears a request of `/hung` end.
+const hungUp = Promise.withResolvers<unknown>()
 
 const service = Bun.serve({
     hostname: '127.0.0.1',
@@ -61,6 +63,11 @@ const service = Bun.serve({
                 status: 429,
                 headers: { 'retry-after': '30' },
             })
+        if (pathname === '/hung') {
+            request.signal.addEventListener('abort', hungUp.resolve)
+            await hungUp.promise
+            return new Response('late')
+        }
         if (pathname === '/stalled') {
             // The service taking its time, past any deadline these tests set.
             await Bun.sleep(500)
@@ -312,4 +319,20 @@ test("a pipe over fetchAndHandle waits out a 429's Retry-After — 57.10, 57.11,
     expect(await piped(at('/slow-down'))).toEqual({ name: 'Hopper & Co' })
     const [first, second] = answeredAt as [number, number]
     expect(`held: ${second - first >= 900}`).toBe('held: true')
+})
+
+// 54.8, 57.25 — WORK THAT ENDS TAKES ITS FETCH WITH IT, no signal handed along: a step past its
+// `timeout` ends the request it is waiting on. THE REVERT: drop the `abortSignal()` default, and the
+// service never hears `/hung` end — `heard: false`.
+test('a fetch given no signal ends with the work it was called in — 54.8, 57.25', async () => {
+    const asking = pipe([(url: string) => fetchAndHandle(url)], { timeout: 40 })
+    // Not awaited: the pipe waits for its step, and bun ends an idle request itself after 10 s.
+    const settled = asking(at('/hung')).catch(() => undefined)
+    const heard = await Promise.race([
+        hungUp.promise.then(() => true),
+        Bun.sleep(1_000).then(() => false),
+    ])
+    hungUp.resolve(undefined)
+    await settled
+    expect(`heard: ${heard}`).toBe('heard: true')
 })

@@ -14,6 +14,7 @@ import { PRIVATE_EXPORT } from '#server/PRIVATE_EXPORT.ts'
 import { rpcFileMount } from '#server/rpcFileMount.ts'
 import { PRIVATE_HANDLERS_ADDRESS } from '#shared/ADDRESSES.ts'
 import { parseRoutePattern } from '#shared/routePattern.ts'
+import type { Method } from '#shared/rpc.ts'
 import { surfaceName } from '#shared/surfaceName.ts'
 
 import {
@@ -21,7 +22,7 @@ import {
     type PlacedSource,
     strayHook,
 } from './appLayout.ts'
-import { declaredExports } from './declaredExports.ts'
+import { type DeclaredExport, declaredExports } from './declaredExports.ts'
 import type { Diagnostics } from './Diagnostics.ts'
 import type { TypeSession } from './TypeSession.ts'
 
@@ -157,11 +158,11 @@ export async function handlersUnder(
                     scope,
                     matchers: {},
                     private: true,
-                    cli: false,
-                    mcp: false,
                     description: each.description,
                     middleware: each.middleware,
                     ...ownVerb(each, method),
+                    cli: false,
+                    mcp: false,
                 })
             diagnostics.warn(each.unread)
         }
@@ -170,31 +171,35 @@ export async function handlersUnder(
 }
 
 /**
- * What only the verb `each` declares carries, `undefined` or `false` on every other verb it mounts:
- * 16.117 — a write's face takes what its member is given, which the read's args say nothing of.
+ * What `method` carries of what `each` declares: all of it on the verb a call sends, and on every other
+ * what its member's type says of that write (19.36), which the read's own says nothing of.
  */
-function ownVerb<
-    Declared extends {
-        method: unknown
-        copy: unknown
-        result: unknown
-        args: unknown
-        defaults: unknown
-        takesRecord: boolean
-    },
->(
-    each: Declared,
-    method: unknown,
-): {
-    [Key in 'copy' | 'result' | 'args' | 'defaults']: Declared[Key] | undefined
-} & { takesRecord: boolean } {
-    const own = method === each.method
+function ownVerb(
+    each: DeclaredExport,
+    method: Method,
+): Pick<
+    Mount,
+    'copy' | 'result' | 'args' | 'defaults' | 'takesRecord' | 'cli' | 'mcp'
+> {
+    if (method === each.method)
+        return {
+            copy: each.copy,
+            result: each.result,
+            args: each.args,
+            defaults: each.defaults,
+            takesRecord: each.takesRecord,
+            cli: each.cli,
+            mcp: each.mcp,
+        }
+    const write = each.writes?.[method]
     return {
-        copy: own ? each.copy : undefined,
-        result: own ? each.result : undefined,
-        args: own ? each.args : undefined,
-        defaults: own ? each.defaults : undefined,
-        takesRecord: own && each.takesRecord,
+        copy: undefined,
+        result: write?.result,
+        args: write?.args,
+        defaults: undefined,
+        takesRecord: false,
+        cli: write?.cli ?? each.cli,
+        mcp: write?.mcp ?? each.mcp,
     }
 }
 

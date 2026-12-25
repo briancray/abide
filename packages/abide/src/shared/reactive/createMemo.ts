@@ -203,6 +203,7 @@ function memoSource(this: object): RpcSource {
         global: undefined,
         args: undefined,
         columns: undefined,
+        positions: undefined,
     }
 }
 

@@ -10,8 +10,8 @@ import { isOwnOrigin } from './config.ts'
 /**
  * The `Origin` a request came from when it is not the app's own, and `null` when it is.
  *
- * 36.2 — the app's own are `APP_URL`'s and each `APP_ORIGINS` lists, and the request's where
- * no `APP_URL` is declared.
+ * 36.2 — the app's own are `ABIDE_URL`'s and each `ABIDE_ORIGINS` lists, and the request's where
+ * no `ABIDE_URL` is declared.
  */
 export function crossingOrigin(
     origin: string | null,

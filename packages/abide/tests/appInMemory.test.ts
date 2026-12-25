@@ -124,7 +124,7 @@ test('a call under a mount sets the idle timeout on the request the listener rec
         timeout: (request: Request, seconds: number) =>
             set.push([request === received, seconds]),
     } as never
-    process.env.APP_URL = 'http://app.test/app'
+    process.env.ABIDE_URL = 'http://app.test/app'
     try {
         await using app = await inMemoryApp(INVOICES)
         const status = (await app.fetch(received)).status
@@ -136,7 +136,7 @@ test('a call under a mount sets the idle timeout on the request the listener rec
             status: 200,
         })
     } finally {
-        delete process.env.APP_URL
+        delete process.env.ABIDE_URL
         config.invalidate()
     }
 })

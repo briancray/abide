@@ -48,6 +48,7 @@ import type { ProviderEvent, ToolAnswer } from './assistant.ts'
 import { bearerOf } from './bearerOf.ts'
 import { callerOf } from './callerOf.ts'
 import { APP_PACKAGE, config } from './config.ts'
+import { ExpiringCodes } from './ExpiringCodes.ts'
 import { fileIn } from './fileIn.ts'
 import { HOOKS, inOrder } from './hooks.ts'
 import { Inbox } from './Inbox.ts'
@@ -119,16 +120,12 @@ const IDLE_GRACE = 30_000
 
 // Each code minted and unspent: the pairing it is for, who it was minted for, what it asks, and the
 // app's note on why (44.91).
-const CODES = new Map<
-    string,
-    {
-        key: string
-        expires: number
-        holder: string
-        tools: string[]
-        note: string | undefined
-    }
->()
+const CODES = new ExpiringCodes<{
+    key: string
+    holder: string
+    tools: string[]
+    note: string | undefined
+}>(CODE_LIFETIME)
 const BY_KEY = new Map<string, Bridge>()
 const BY_TOKEN = new Map<string, Bridge>()
 const WATCHERS = new Map<string, Set<() => void>>()
@@ -343,20 +340,14 @@ export function mintCode(
     tools: readonly string[] = [],
     note?: string,
 ): { code: string; expires: number } {
-    const now = Date.now()
-    for (const [code, pairing] of CODES)
-        if (pairing.expires <= now) CODES.delete(code)
-    const code = randomToken(12, 'base64url')
-    const expires = now + CODE_LIFETIME
-    CODES.set(code, {
+    const held = CODES.hold({
         key: pairingKey(caller, signedIn),
-        expires,
         holder: holderOf(caller, signedIn),
         tools: [...tools],
         note,
     })
     minted = true
-    return { code, expires }
+    return held
 }
 
 /**
@@ -700,10 +691,7 @@ export async function* pairingStatus(
                 watchingKey = key
                 pairing = undefined
             }
-            if (
-                pairing === undefined ||
-                standingCode(pairing.code) === undefined
-            )
+            if (pairing === undefined || CODES.get(pairing.code) === undefined)
                 pairing = mintCode(caller, signedIn, tools, note)
             const agent = agentFor(key, local)
             const state: PairingState = {
@@ -754,7 +742,7 @@ export function pairingNow(
     const key = pairingKey(caller, signedIn)
     const at = `${key}\n${tools.join(',')}\n${note ?? ''}`
     let standing = STANDING.get(at)
-    if (standing === undefined || standingCode(standing.code) === undefined) {
+    if (standing === undefined || CODES.get(standing.code) === undefined) {
         if (standing !== undefined) clearTimeout(standing.expiry)
         const { code, expires } = mintCode(caller, signedIn, tools, note)
         const expiry = setTimeout(() => {
@@ -880,9 +868,8 @@ function pair(request: Request): Response {
     if (holder !== null) return holderAnswer(holder)
     const code = query.get('code')
     if (code === null) return resume(request)
-    const pairing = standingCode(code)
     // 44.14 — a code pairs once.
-    CODES.delete(code)
+    const pairing = CODES.take(code)
     if (pairing === undefined) return unknownCode()
     const standing = BY_KEY.get(pairing.key)
     if (standing !== undefined) {
@@ -913,7 +900,7 @@ function pair(request: Request): Response {
 // app's name, which the bridge's question shows with the site (44.42), and the note the code was minted
 // with, which it shows as the app's own words (44.91).
 function holderAnswer(code: string): Response {
-    const pairing = standingCode(code)
+    const pairing = CODES.get(code)
     if (pairing === undefined) return unknownCode()
     return Response.json({
         holder: pairing.holder,
@@ -954,14 +941,6 @@ function agentNamed(said: string | null): AgentName {
     return said !== null && Object.hasOwn(AGENTS, said)
         ? (said as AgentName)
         : 'claudeCode'
-}
-
-/** What `code` was minted with, while it is unspent and unexpired. */
-function standingCode(code: string) {
-    const pairing = CODES.get(code)
-    return pairing === undefined || pairing.expires <= Date.now()
-        ? undefined
-        : pairing
 }
 
 function unknownCode(): Response {

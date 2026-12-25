@@ -18,7 +18,7 @@ import Terminal from '#src/lib/Terminal.abide'
             path: 'packages/abide/tests/heldSeals.test.ts',
             from: [
                 "test('a kept seal is the bearer of a call to its app over https or on this machine alone",
-                "test('logging in keeps the seal handed back to the loopback return",
+                "test('logging in keeps the seal a device login answers once approved",
             ],
         },
         {
@@ -37,9 +37,9 @@ import Terminal from '#src/lib/Terminal.abide'
         <Code code={`
             abide call handlers/search name=2
         `} />
-        <p><code>--url</code> given no address calls the app <code>APP_URL</code> names; given
+        <p><code>--url</code> given no address calls the app <code>ABIDE_URL</code> names; given
             none at all, the call boots the app where it is run. Run in this site's directory against
-            this site, which <code>APP_URL</code> names, when this page loaded. The answer, then a
+            this site, which <code>ABIDE_URL</code> names, when this page loaded. The answer, then a
             refusal of the same call without its argument:</p>
         <Terminal command="abide call handlers/search name=2 --url" />
         <Terminal command="abide call handlers/search --url" />
@@ -64,11 +64,12 @@ import Terminal from '#src/lib/Terminal.abide'
     </Section>
 
     <Section level={3} title="Call an app that needs a login with `abide login`">
-        <p><code>abide login</code> opens the app's login in the browser and keeps the login
-            in the keychain. Every call the command line then makes to that app over https, or over http on this machine, carries
+        <p><code>abide login</code> prints a code and opens the app's page for approving it.
+            Approve it in any browser signed in to the app, on this machine or another, and the
+            login is kept in the keychain. Every call the command line then makes to that app over https, or over http on this machine, carries
             it, so a handler behind a login answers as it would to you in a page. With no
-            <code>--url</code> it logs in to <code>APP_URL</code>, and an app whose
-            <code>APP_LOGIN_URL</code> is unset has no login to give.</p>
+            <code>--url</code> it logs in to <code>ABIDE_URL</code>, and an app whose
+            <code>ABIDE_LOGIN_URL</code> is unset has no login to give.</p>
         <Code code={`
             abide login --url https://example.com/notes
             abide call notes/listNotes --url https://example.com/notes

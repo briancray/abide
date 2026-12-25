@@ -402,7 +402,7 @@ test('a feed answering 401, 403 or 404 is no update, read again in an hour — 3
     }
 })
 
-// 38.292, 38.330 — A FEED `APP_URL`'S ACCOUNT SAYS IS NOT KEPT IS NOT READ, and is asked again at
+// 38.292, 38.330 — A FEED `ABIDE_URL`'S ACCOUNT SAYS IS NOT KEPT IS NOT READ, and is asked again at
 // the next check. THE REVERT: drop the `offered` test from `checked`; the feed is read.
 test('a feed whose web build keeps no release is not read, and is asked again each check — 38.292, 38.330', async () => {
     const reads: string[] = []
@@ -540,7 +540,7 @@ test('onLauncher takes an update address, and refuses one that is not a URL — 
     )
 })
 
-// 38.78, 38.87 — THE APP IS SHOWN BY ITS `APP_NAME` and kept by its package's name: the bundle's
+// 38.78, 38.87 — THE APP IS SHOWN BY ITS `ABIDE_APP_NAME` and kept by its package's name: the bundle's
 // name, its display name and the `.app` are `Faster`, read from the `onConfig` its root layout files
 // as `abide build` runs — past a schema that requires what only the start form supplies — and the
 // executable and the identifier the platform keeps the app's state under stay `faster-app`. THE
@@ -555,7 +555,7 @@ test('onLauncher takes an update address, and refuses one that is not a URL — 
 // in its own directory of `dist` (38.46). THE REVERT: answer `['macos']` alone from `buildsNamed`;
 // `dist/web/faster-app` is not there.
 test.skipIf(process.platform !== 'darwin')(
-    'abide build names the bundle by APP_NAME and keeps its executable and identifier, signed ad hoc where no identity is named, and writes the web build beside it — 38.78, 38.87, 38.194, 38.218, 38.219, 38.270, 38.271',
+    'abide build names the bundle by ABIDE_APP_NAME and keeps its executable and identifier, signed ad hoc where no identity is named, and writes the web build beside it — 38.78, 38.87, 38.194, 38.218, 38.219, 38.270, 38.271',
     async () => {
         const app = temporaryModule({
             'package.json': JSON.stringify({
@@ -567,7 +567,7 @@ test.skipIf(process.platform !== 'darwin')(
             'src/layout.abide': `<script server>
 import { onConfig } from '@abide/abide/server'
 
-onConfig(() => ({ APP_NAME: 'Faster' }), {
+onConfig(() => ({ ABIDE_APP_NAME: 'Faster' }), {
     schema: {
         '~standard': {
             version: 1,

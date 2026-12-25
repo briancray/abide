@@ -6,8 +6,13 @@
 import { type Dirent, readdirSync } from 'node:fs' // bun has no synchronous directory listing of its own
 
 import { MENU_BAR_ADDRESS } from '#shared/ADDRESSES.ts'
-import { isPlatform, type Platform } from '#shared/BUILDS.ts'
-import { LAUNCHER_PAGE, MENU_BAR_PAGE } from '#shared/NATIVE_FILES.ts'
+import {
+    BUILDS,
+    isNativeBuild,
+    isPlatform,
+    type Platform,
+} from '#shared/BUILDS.ts'
+import { launcherFile, menuBarFile } from '#shared/NATIVE_FILES.ts'
 
 import { BRIDGED_LANGUAGES } from './bridgedFileOf.ts'
 import { RESERVED_DIRECTORIES } from './RESERVED_DIRECTORIES.ts'
@@ -134,23 +139,28 @@ export function platformOf(relative: string): Platform | undefined {
 }
 
 /**
- * THE MAC APP'S OWN TWO PAGES, AND WHERE EACH ANSWERS (23.37): the launcher at no address — the
+ * EACH NATIVE APP'S OWN TWO PAGES, AND WHERE EACH ANSWERS (23.37): the launcher at no address — the
  * launcher answers it — and the menu bar extra's in abide's namespace (38.167). Each keeps its
  * platform directory in its position, and neither is a route of the app.
  */
-const NATIVE_PAGES: ReadonlyMap<string, string | undefined> = new Map([
-    [LAUNCHER_PAGE, undefined],
-    [MENU_BAR_PAGE, MENU_BAR_ADDRESS],
-])
+const NATIVE_PAGES: ReadonlyMap<string, string | undefined> = (() => {
+    const pages = new Map<string, string | undefined>()
+    for (const build of BUILDS)
+        if (isNativeBuild(build)) {
+            pages.set(launcherFile(build), undefined)
+            pages.set(menuBarFile(build), MENU_BAR_ADDRESS)
+        }
+    return pages
+})()
 
-/** Whether `relative` is one of the Mac app's own two pages. 23.37. */
+/** Whether `relative` is one of a native app's own two pages. 23.37. */
 export function isNativePage(relative: string): boolean {
     return NATIVE_PAGES.has(relative)
 }
 
 /**
  * Where the app's own file at `relative` is placed: its path with its platform directory dropped
- * (23.34), save the Mac app's own two pages, which keep theirs (23.37).
+ * (23.34), save a native app's own two pages, which keep theirs (23.37).
  */
 export function positionOf(relative: string): string {
     if (NATIVE_PAGES.has(relative)) return relative

@@ -53,8 +53,10 @@ import {
     argsTakeRecord,
     DEEPEST,
     holdsUndefined,
+    memberTypeOf,
     resultSchemaOf,
     type Walk,
+    writeSchemaOf,
 } from './argsSchemaOf.ts'
 import { type Diagnosis, diagnosisAt, type Diagnostics } from './Diagnostics.ts'
 import { literalJson } from './literalJson.ts'
@@ -213,6 +215,17 @@ async function exportsIn(
                             throw new Error(
                                 `abide: ${path} — \`${exported.name}\` answers a \`${inUrl}\`, whose args ride in its URL, and takes a \`Blob\` at \`${fileAt}\`, which a URL cannot carry. Declare it \`rpc.POST\`, \`rpc.PUT\` or \`rpc.PATCH\`. RULEBOOK 16.131.`,
                             )
+                        const writes =
+                            declared === undefined ||
+                            handlerType === undefined ||
+                            declared.methods.length < 2
+                                ? undefined
+                                : await writesOf(
+                                      checker,
+                                      handlerType,
+                                      value,
+                                      declared,
+                                  )
                         // 16.37 — no value a tool or the shell can publish, or no file either can send.
                         const offSurfaces =
                             declared?.answersResponse === true ||
@@ -247,6 +260,7 @@ async function exportsIn(
                             result: declared?.copy?.stream
                                 ? undefined
                                 : await resultSchemaOf(checker, value),
+                            writes,
                             unread,
                         }
                     } catch (thrown) {
@@ -267,7 +281,7 @@ async function exportsIn(
 
 /** The verb a declared export is mounted at. */
 type Declared = Mount['method']
-type DeclaredExport = Pick<
+export type DeclaredExport = Pick<
     Mount,
     | 'name'
     | 'cli'
@@ -290,8 +304,72 @@ type DeclaredExport = Pick<
     methods: Method[]
     /** 16.113 — the address its options name, where they name one as a literal. */
     address: string | undefined
+    /** 19.36 — what each verb but `method` is sent and answers. */
+    writes: Writes | undefined
     /** 18.15 — what its copy's options declare and the build could not read. */
     unread: Diagnosis[]
+}
+
+/** 19.36 — by verb: the schema a write is held to, what it answers, and whether a tool may send it. */
+type Writes = Partial<
+    Record<Method, Pick<Mount, 'args' | 'result' | 'cli' | 'mcp'>>
+>
+
+/** 19.36 — each write of a source's or a value's face, as its member's type says. */
+async function writesOf(
+    checker: Checker,
+    rpc: Type,
+    value: Type | undefined,
+    declared: {
+        methods: readonly Method[]
+        copy: CopyOptions | undefined
+        cli: boolean | undefined
+        mcp: boolean | undefined
+    },
+): Promise<Writes> {
+    const writes: Writes = {}
+    // A plain value's copy is written no faces (`valueFaces`).
+    const faces = declared.copy?.faces ?? SOURCE_MEMBERS.value.members
+    const held = declared.copy?.faces === undefined || declared.copy.held
+    for (const [member, verb] of Object.entries(faces)) {
+        if (!declared.methods.includes(verb)) continue
+        const args = await writeSchemaOf(
+            checker,
+            rpc,
+            member,
+            held === true,
+            value,
+        )
+        // 16.115 — an owner's write answers the value it leaves.
+        const answered =
+            held === true
+                ? member === 'refresh'
+                    ? undefined
+                    : value
+                : await answeredBy(checker, rpc, member)
+        // 16.37 — a file is one no tool and no shell can send.
+        const sendable =
+            args === undefined || formatAt(args, 'binary') === undefined
+        writes[verb] = {
+            args,
+            result: await resultSchemaOf(checker, answered),
+            cli: declared.cli ?? sendable,
+            mcp: declared.mcp ?? sendable,
+        }
+    }
+    return writes
+}
+
+/** What a call of `rpc`'s `member` settles to. */
+async function answeredBy(
+    checker: Checker,
+    rpc: Type,
+    member: string,
+): Promise<Type | undefined> {
+    const typed = await memberTypeOf(checker, rpc, member)
+    const returned =
+        typed === undefined ? undefined : await callReturnOf(checker, typed)
+    return returned === undefined ? undefined : checker.getAwaitedType(returned)
 }
 
 /**

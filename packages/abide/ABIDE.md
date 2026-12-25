@@ -81,7 +81,7 @@ affected code saying what it did, and tell the user.
 - `bun run dev` — serves the app on a local port and rebuilds when a file changes.
 - `bun run build` then `bun run start` — the production build, and the app served from it.
 - The native app `abide build` writes, opened from the Finder, prints to
-  `~/Library/Logs/<package name>/<package name>.log`, the folder named after `APP_DATA_DIR`'s last
+  `~/Library/Logs/<package name>/<package name>.log`, the folder named after `ABIDE_DATA_DIR`'s last
   folder where the app sets one (RULEBOOK 38.186). Its first lines say how the
   rest read; the launch before and anything past 5 MB are in `.1.log` to `.4.log` beside it, newest
   first. `grep` or `tail` it rather than reading it whole.
@@ -125,7 +125,7 @@ affected code saying what it did, and tell the user.
   machine its owner runs carries under `src/linux/` (`abide build --linux`, no window), and what
   only the website carries under `src/web/`; everything else is in every build (RULEBOOK 23.34). A
   shared file imports none of them, and none imports another, save an rpc file of `src/web/`, which
-  any file may import: outside the website it calls the website at `APP_URL` (23.38, 23.39). Code
+  any file may import: outside the website it calls the website at `ABIDE_URL` (23.38, 23.39). Code
   the Mac and Linux builds share goes in the shared tree. The `.app`'s `Info.plist`,
   entitlements and Swift package live in `src/macos/lib/` (38.264).
 - Put a module in the `lib/` beside the pages that use it, and in `src/lib/` only once pages in
@@ -231,9 +231,10 @@ affected code saying what it did, and tell the user.
   file (55.15, 55.16). `stalls` from `@abide/harness/server` shows where a call still holds it.
 - Where another process or thread writes a `database` file — a script, a second server, a worker
   file's export — read it through a `table`: an `rpc` over the table is refreshed by any commit to
-  it (RULEBOOK 47.26), and a value reading it some other way is refreshed from its `readable`, as
-  `deals.readable.pipeTo(new WritableStream({ write: () => refresh({ tags: ['deals'] }) }))`. A
-  table called is a plain read, refreshing nothing (47.48). Do not poll `PRAGMA data_version`.
+  it (RULEBOOK 47.26), and a `memo` or a joined read made from it is refreshed by what the table's
+  `refreshes` names for each change (47.60), as
+  ``table(db, 'deals', { refreshes: (change) => ['deals', `deal:${(change.row ?? change.previous)?.id}`] })``.
+  A table called is a plain read, refreshing nothing (47.48). Do not poll `PRAGMA data_version`.
 - `assistant` runs in a `global` handler, its conversation ending when the app stops rather than
   when the first reader leaves, with no tools (RULEBOOK 44.57, 44.101). Do not hand a provider a
   signal of your own to keep it alive.

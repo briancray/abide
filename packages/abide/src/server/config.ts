@@ -15,6 +15,7 @@ import { build } from '#shared/build.ts'
 import { atAppUrl, type Build, BUILDS } from '#shared/BUILDS.ts'
 import { dev as isDev } from '#shared/dev.ts'
 import { isRecord } from '#shared/isRecord.ts'
+import { mounted } from '#shared/mount.ts'
 import { numberFromText } from '#shared/numberFromText.ts'
 import type { HoldsCell } from '#shared/reactive/cellShape.ts'
 import { processWide } from '#shared/reactive/index.ts'
@@ -29,6 +30,7 @@ import { appOf } from './appOf.ts'
 import { executableName } from './executableName.ts'
 import { type Env, HOOKS, inOrder } from './hooks.ts'
 import { packageDirectory } from './packageDirectory.ts'
+import { RENAMED_SETTINGS } from './RENAMED_SETTINGS.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
 
 /** The fields of an app's `package.json` 27.3 derives from. */
@@ -63,9 +65,9 @@ export function packageUnder(root: string): AppPackage {
  */
 export interface Config {
     [field: string]: unknown
-    APP_NAME: string
-    APP_VERSION: string
-    APP_DATA_DIR: string
+    ABIDE_APP_NAME: string
+    ABIDE_APP_VERSION: string
+    ABIDE_DATA_DIR: string
 }
 
 // What a preload derives beside 27.3's three — the test preload's principal secret (38.120). Declared
@@ -84,7 +86,7 @@ const BUNDLED =
 const BUNDLE_LIBRARIES: Record<string, string> =
     BUNDLED === undefined
         ? {}
-        : { APP_LIBRARY_DIR: `${BUNDLED}/Contents/Frameworks` }
+        : { ABIDE_LIBRARY_DIR: `${BUNDLED}/Contents/Frameworks` }
 
 /** Adds `values` to the derived layer, so every `onConfig` default and the env still win (27.2). */
 export function addDerived(values: Record<string, string>): void {
@@ -93,7 +95,7 @@ export function addDerived(values: Record<string, string>): void {
 }
 
 // 55.15 — A THREAD ANSWERS THE CONFIGURATION ITS CALL WAS MADE UNDER: it runs no `onConfig` and was
-// handed no `package.json`, so resolving its own would derive another `APP_DATA_DIR`. Declared above
+// handed no `package.json`, so resolving its own would derive another `ABIDE_DATA_DIR`. Declared above
 // `config`, which resolves as it is built.
 let handed: Config | undefined
 
@@ -107,6 +109,7 @@ const CONFIGS = {
     web: processWide(() => resolve('web')),
     macos: processWide(() => resolve('macos')),
     linux: processWide(() => resolve('linux')),
+    windows: processWide(() => resolve('windows')),
 } satisfies Record<Build, unknown>
 
 /** The resolved configuration: abide's derived values, then `onConfig`'s defaults, then the env. */
@@ -148,9 +151,11 @@ function resolve(entering: Build): Config {
 function unchecked(entering: Build): Record<string, unknown> {
     const env: Env = { ...process.env }
     // 27.11 — handed what 27.3 derives under the environment, so a default can be built on
-    // `APP_DATA_DIR` without deriving it a second time.
+    // `ABIDE_DATA_DIR` without deriving it a second time.
     const derivedValues = derived()
     const document: Record<string, unknown> = { ...derivedValues }
+    // What the app itself sets, by its defaults or its environment: what abide derived is not in it.
+    const declared: Record<string, unknown> = { ...env }
     // 27.6, 37.7 — EVERY `onConfig`'S DEFAULTS, merged over the ones before it.
     for (const { defaults } of inOrder(HOOKS.config, entering)) {
         const given = defaults?.({ ...derivedValues, ...env }) ?? {}
@@ -160,7 +165,9 @@ function unchecked(entering: Build): Record<string, unknown> {
                 'abide: onConfig returned a promise. ConfigDefaults is synchronous; read what the defaults need before registering them. RULEBOOK 27.4.',
             )
         Object.assign(document, given as Record<string, unknown>)
+        Object.assign(declared, given as Record<string, unknown>)
     }
+    refuseRenamed(declared)
     // 27.8 — THE ENVIRONMENT, COERCED TO THE DEFAULT IT OVERRIDES; a value that will not coerce leaves
     // the default standing.
     for (const [name, text] of Object.entries(env)) {
@@ -172,13 +179,28 @@ function unchecked(entering: Build): Record<string, unknown> {
 }
 
 /**
- * 38.87 — the name the native app shows: `APP_NAME` where `onConfig`'s defaults or the environment
+ * 27.18 — throws where `declared` sets a name abide no longer reads. BOTH SET IS NO REFUSAL: a
+ * deployment is given the new name before the build that reads it, and keeps the old one until then.
+ */
+function refuseRenamed(declared: Record<string, unknown>): void {
+    const left: string[] = []
+    for (const [former, name] of Object.entries(RENAMED_SETTINGS))
+        if (declared[former] !== undefined && declared[name] === undefined)
+            left.push(`${former} is now ${name}`)
+    if (left.length > 0)
+        throw new Error(
+            `abide: ${left.join(', ')}. Rename it in the environment or in onConfig's defaults. RULEBOOK 27.18.`,
+        )
+}
+
+/**
+ * 38.87 — the name the native app shows: `ABIDE_APP_NAME` where `onConfig`'s defaults or the environment
  * carry one, else the package name as 38.46 names the executable. Read before any schema, which may
  * require what only the launcher's start form supplies.
  */
 export function shownName(): string {
-    const named = declaredString('APP_NAME')
-    return named !== undefined && named !== derived().APP_NAME
+    const named = declaredString('ABIDE_APP_NAME')
+    return named !== undefined && named !== derived().ABIDE_APP_NAME
         ? ownName(named)
         : ownName(executableName(APP_PACKAGE.current.name))
 }
@@ -196,6 +218,7 @@ export function ownName(name: string, dev = devBuild()): string {
 const DEV_SUFFIXES: Record<Build, string> = {
     macos: ' Dev',
     linux: ' Linux Dev',
+    windows: ' Windows Dev',
     web: ' Web Dev',
 }
 
@@ -205,14 +228,14 @@ function devBuild(): Build | undefined {
 }
 
 /**
- * 38.73 — where the native launcher remembers what it did: `APP_DATA_DIR` as the environment and
+ * 38.73 — where the native launcher remembers what it did: `ABIDE_DATA_DIR` as the environment and
  * `onConfig`'s defaults set it, else the derived one — read before any schema, for `shownName`'s
  * reason, and before any start, since what a start sends is among what it remembers. `dev`: the
  * build whose dev folder it is (38.276), where the reader is not that build's dev server.
  */
 export function launcherDataDirectory(dev = devBuild()): string {
     const named = APP_PACKAGE.current.name ?? UNNAMED
-    const directory = declaredString('APP_DATA_DIR')
+    const directory = declaredString('ABIDE_DATA_DIR')
     return directory !== undefined &&
         directory !== dataDirectory(ownName(named))
         ? directory
@@ -241,16 +264,16 @@ export function derived(): Record<string, string> {
     const name = manifest.name ?? UNNAMED
     return {
         ...ADDED,
-        APP_NAME: name,
-        APP_VERSION: manifest.version ?? UNVERSIONED,
+        ABIDE_APP_NAME: name,
+        ABIDE_APP_VERSION: manifest.version ?? UNVERSIONED,
         // 36.4 — A PATH, and never created here: an app that wants the directory makes it, or opens a
         // `database` (47.2).
-        APP_DATA_DIR: dataDirectory(ownName(name)),
+        ABIDE_DATA_DIR: dataDirectory(ownName(name)),
         ...BUNDLE_LIBRARIES,
     }
 }
 
-/** 27.3's `APP_DATA_DIR` for an app named `name`, on this platform. */
+/** 27.3's `ABIDE_DATA_DIR` for an app named `name`, on this platform. */
 export function dataDirectory(name: string): string {
     const home = homedir()
     if (process.platform === 'darwin')
@@ -264,8 +287,8 @@ export function dataDirectory(name: string): string {
 // PEEKED, so a log line written inside an effect does not subscribe it to the configuration.
 export function derivedAppName(): string | undefined {
     const resolved = config.peek()
-    return typeof resolved?.APP_NAME === 'string'
-        ? resolved.APP_NAME
+    return typeof resolved?.ABIDE_APP_NAME === 'string'
+        ? resolved.ABIDE_APP_NAME
         : undefined
 }
 
@@ -277,8 +300,8 @@ export function derivedAppName(): string | undefined {
 export function appIdentity(): { name: string; version: string } {
     const resolved = config.peek()
     return {
-        name: String(resolved?.APP_NAME ?? UNNAMED),
-        version: String(resolved?.APP_VERSION ?? UNVERSIONED),
+        name: String(resolved?.ABIDE_APP_NAME ?? UNNAMED),
+        version: String(resolved?.ABIDE_APP_VERSION ?? UNVERSIONED),
     }
 }
 
@@ -315,16 +338,16 @@ export function listSetting(name: string): string[] {
     return listed
 }
 
-// 36.2 — `APP_URL`, parsed once per text it holds, and `undefined` where there is none or it will not
+// 36.2 — `ABIDE_URL`, parsed once per text it holds, and `undefined` where there is none or it will not
 // parse. Read through the configuration, so an environment that moves it moves every address.
-// 36.25 — A BUILD THAT IS NOT THE WEB ONE HAS NO PUBLIC ADDRESS: there `APP_URL` names the public app it
+// 36.25 — A BUILD THAT IS NOT THE WEB ONE HAS NO PUBLIC ADDRESS: there `ABIDE_URL` names the public app it
 // calls, never the origin or the mount it is served at, so it reads as none.
 let appUrlFor: string | undefined
 let appUrlIs: URL | undefined
 let mountIs = ''
 function appUrl(entering: Build): URL | undefined {
     const declared = atAppUrl(entering)
-        ? CONFIGS[entering].peek()?.APP_URL
+        ? CONFIGS[entering].peek()?.ABIDE_URL
         : undefined
     const text = typeof declared === 'string' ? declared : ''
     if (text !== appUrlFor) {
@@ -338,13 +361,13 @@ function appUrl(entering: Build): URL | undefined {
     return appUrlIs
 }
 
-// 36.23 — `APP_ORIGINS`, parsed once per text it and `APP_URL` hold: `APP_URL`'s origin, then each
-// entry, a bare host taking `APP_URL`'s scheme, or `https:` where there is none.
+// 36.23 — `ABIDE_ORIGINS`, parsed once per text it and `ABIDE_URL` hold: `ABIDE_URL`'s origin, then each
+// entry, a bare host taking `ABIDE_URL`'s scheme, or `https:` where there is none.
 let listedFor: string | undefined
 let listedAre: ReadonlySet<string> = new Set()
 function listedOrigins(): ReadonlySet<string> {
     const base = appUrl(build())
-    const declared = config.peek()?.APP_ORIGINS
+    const declared = config.peek()?.ABIDE_ORIGINS
     const text = typeof declared === 'string' ? declared : ''
     const key = `${base?.origin ?? ''} ${text}`
     if (key !== listedFor) {
@@ -352,7 +375,7 @@ function listedOrigins(): ReadonlySet<string> {
         const scheme = base?.protocol ?? 'https:'
         const origins = new Set<string>()
         if (base !== undefined) origins.add(base.origin)
-        for (const trimmed of listSetting('APP_ORIGINS')) {
+        for (const trimmed of listSetting('ABIDE_ORIGINS')) {
             const parsed = URL.parse(
                 trimmed.includes('://') ? trimmed : `${scheme}//${trimmed}`,
             )
@@ -364,45 +387,62 @@ function listedOrigins(): ReadonlySet<string> {
 }
 
 /**
- * 36.25, 38.279 — the app's public URL, `APP_URL` as the configuration's layers give it, trailing
+ * 36.25, 38.279 — the app's public URL, `ABIDE_URL` as the configuration's layers give it, trailing
  * slash dropped, in every build; `undefined` where none is set. Read before any schema checks the
  * document, which may require what only the launcher's start form supplies.
  */
 export function publicUrl(): string | undefined {
-    const declared = declaredString('APP_URL')
+    const declared = declaredString('ABIDE_URL')
     return declared === undefined ? undefined : withoutTrailingSlash(declared)
 }
 
-/** 16.137, 16.140 — the web build every other build reaches: the one `abide dev` serves, else `APP_URL`. */
+/** 16.137, 16.140 — the web build every other build reaches: the one `abide dev` serves, else `ABIDE_URL`. */
 export function webBuildUrl(): string | undefined {
     return process.env.ABIDE_DEV_WEB_URL ?? publicUrl()
 }
 
-/** 38.357 — `ABIDE_WEB_SEAL`, the seal the web build issued this machine: `undefined` where none is set. */
+/** 38.357 — `ABIDE_TOKEN`, the seal the web build issued this machine: `undefined` where none is set. */
 export function webSeal(): string | undefined {
-    return declaredString('ABIDE_WEB_SEAL')
+    return declaredString('ABIDE_TOKEN')
 }
 
 /**
- * 36.26 — `APP_LOGIN_URL`, the address of the app's login page, as configured: `undefined` where none
+ * 36.26 — `ABIDE_LOGIN_URL`, the address of the app's login page, as configured: `undefined` where none
  * is set. A path is read below the app's mount by the one sending a browser there.
  */
 export function loginUrl(): string | undefined {
-    return declaredString('APP_LOGIN_URL')
+    return declaredString('ABIDE_LOGIN_URL')
+}
+
+/** 36.28 — `ABIDE_DEVICE_URL`, the address of the app's own device approval page: `undefined` where none is set. */
+export function deviceUrl(): string | undefined {
+    return declaredString('ABIDE_DEVICE_URL')
 }
 
 /**
- * 38.341 — the files `APP_TLS_CERT` and `APP_TLS_KEY` name, which a served build and the native app's
+ * 36.26, 36.28 — a setting naming a page, as the request at `url` reaches it: as written where it is a
+ * URL, and below the app's mount on its own origin where it is a path.
+ */
+export function pageSetting(setting: string, url: URL | string): URL {
+    return new URL(
+        setting.includes('://')
+            ? setting
+            : `${ownOrigin(url)}${mounted(setting)}`,
+    )
+}
+
+/**
+ * 38.341 — the files `ABIDE_TLS_CERT` and `ABIDE_TLS_KEY` name, which a served build and the native app's
  * network listener serve https with: `undefined` where either is unset.
  */
 export function tlsFiles(): { cert: string; key: string } | undefined {
-    const cert = declaredString('APP_TLS_CERT')
-    const key = declaredString('APP_TLS_KEY')
+    const cert = declaredString('ABIDE_TLS_CERT')
+    const key = declaredString('ABIDE_TLS_KEY')
     return cert === undefined || key === undefined ? undefined : { cert, key }
 }
 
 /**
- * The origin `APP_URL` or `APP_ORIGINS` lists for a request naming `requested`, or `undefined` where
+ * The origin `ABIDE_URL` or `ABIDE_ORIGINS` lists for a request naming `requested`, or `undefined` where
  * neither lists one. 36.23, 36.27, 38.344.
  *
  * 36.27 — A PROXY TAKING HTTPS OFF hands the app plain http under the host the browser asked for, so
@@ -418,11 +458,11 @@ export function listedOrigin(requested: string): string | undefined {
 }
 
 /**
- * 38.322 — `APP_RELEASE_KEY`, the public key a release sent to `/__abide/releases` must be signed by:
+ * 38.322 — `ABIDE_UPDATE_PUBLIC_KEY`, the public key a release sent to `/__abide/releases` must be signed by:
  * `undefined` where none is set.
  */
 export function releaseKey(): string | undefined {
-    return declaredString('APP_RELEASE_KEY')?.trim() || undefined
+    return declaredString('ABIDE_UPDATE_PUBLIC_KEY')?.trim() || undefined
 }
 
 /**
@@ -443,8 +483,8 @@ function declaredString(field: string): string | undefined {
 }
 
 /**
- * The app's own origin for the request at `url`: the one `APP_URL` or `APP_ORIGINS` lists for it, else
- * `APP_URL`'s, and the request's where no `APP_URL` is declared. 36.2, 36.24, 36.27.
+ * The app's own origin for the request at `url`: the one `ABIDE_URL` or `ABIDE_ORIGINS` lists for it, else
+ * `ABIDE_URL`'s, and the request's where no `ABIDE_URL` is declared. 36.2, 36.24, 36.27.
  */
 export function ownOrigin(url: URL | string): string {
     const requested = (typeof url === 'string' ? new URL(url) : url).origin
@@ -454,7 +494,7 @@ export function ownOrigin(url: URL | string): string {
 /** Whether `origin` is one of the app's own for the request at `url`. 36.2, 36.24. */
 export function isOwnOrigin(origin: string, url: URL | string): boolean {
     if (origin === ownOrigin(url) || listedOrigins().has(origin)) return true
-    // 36.2 — with no `APP_URL` the request's own is one too, beside the https one 36.27 reads it as: the
+    // 36.2 — with no `ABIDE_URL` the request's own is one too, beside the https one 36.27 reads it as: the
     // same host may be served over plain http as well.
     return (
         appUrl(build()) === undefined &&
@@ -462,7 +502,7 @@ export function isOwnOrigin(origin: string, url: URL | string): boolean {
     )
 }
 
-// 36.2, 16.10 — THE MOUNT IS `APP_URL`'s PATH, trailing slash dropped, and the root where there is
+// 36.2, 16.10 — THE MOUNT IS `ABIDE_URL`'s PATH, trailing slash dropped, and the root where there is
 // none: `entering`'s, the build answering where none is named.
 export function configuredMount(entering: Build = build()): string {
     appUrl(entering)

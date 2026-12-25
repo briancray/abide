@@ -14,13 +14,14 @@ import { readdirSync, rmSync } from 'node:fs' // bun has no sync listing or recu
 
 import { spawned } from '@abide/harness/gate'
 
+import { DISCLAIMED_VARIABLE } from '../../bridge/src/DISCLAIMED_VARIABLE.ts'
 import { addressOf, appFixture, BIN } from './builtApp.ts'
 import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const NAME = `import { config, rpc } from '@abide/abide/server'
 
-export default rpc(() => config.get().APP_NAME)
+export default rpc(() => config.get().ABIDE_APP_NAME)
 `
 
 const FAIL = `import { rpc } from '@abide/abide/server'
@@ -264,10 +265,10 @@ test('--target is refused where the Mac app is built — 38.272', async () => {
     expect(refused.stderr).toContain("--target is the executables'")
 })
 
-// 38.77 — OFF macOS THE NATIVE APP IS REFUSED, NAMING `--web`: the platform is the one bun reports,
-// set to Linux ahead of the command. THE REVERT: drop the platform check from `build`; the build goes
-// on as on a Mac until the Linux it is told it runs on fails it, and nothing names `--web`.
-test('off macOS the native app is refused, naming --web — 38.77', async () => {
+// 38.77 — OFF macOS THE MAC'S NATIVE APP IS REFUSED, NAMING `--headless`: the platform is the one bun
+// reports, set to Linux ahead of the command. THE REVERT: drop the platform check from `build`; the
+// build goes on as on a Mac until the Linux it is told it runs on fails it, and nothing names it.
+test('off macOS the Mac native app is refused, naming --macos --headless — 38.77', async () => {
     const linux = temporaryModule({
         'linux.ts':
             "Object.defineProperty(process, 'platform', { value: 'linux' })\n",
@@ -285,8 +286,10 @@ test('off macOS the native app is refused, naming --web — 38.77', async () => 
         temporaryModule({}),
     ])
     expect(refused.exitCode).toBe(1)
-    expect(refused.stderr).toContain('`--web` makes the web build')
-    expect(refused.stderr).toContain('this is linux')
+    expect(refused.stderr).toContain(
+        '`--macos --headless` makes its executable',
+    )
+    expect(refused.stderr).toContain('this is Linux')
 })
 
 // 38.50 — THE EXECUTABLE'S COMMAND LINE IS `abide`'s, spoken under its own name.
@@ -338,6 +341,22 @@ test('the executable carries none of bun’s own command line — 38.349', async
     )
 })
 
+// 44.125 — THE REVERT: drop the entry's first import; the executable reads the command as one of its
+// own and refuses it.
+test.skipIf(process.platform !== 'darwin')(
+    'the executable becomes the agent a bridge in it starts — 44.125',
+    async () => {
+        const asked = await spawned(
+            [`${where}/ledger`, process.execPath, '-e', 'console.log("agent")'],
+            {
+                cwd: where,
+                env: { ...process.env, [DISCLAIMED_VARIABLE]: '1' },
+            },
+        )
+        expect(asked).toMatchObject({ exitCode: 0, stdout: 'agent\n' })
+    },
+)
+
 test('the executable alone opens a shell on the app it serves, and exit stops it — 38.53, 38.54, 38.326', async () => {
     const started = Bun.spawn([`${where}/ledger`, '--port', '0'], {
         cwd: where,
@@ -369,7 +388,7 @@ test('run takes abide and the handlers from the executable, under its identity �
         `${where}/script.ts`,
         `import { config } from '@abide/abide/server'
 import name from '#src/identity/name.rpc.ts'
-console.log(JSON.stringify({ configured: config.get().APP_NAME, handler: await name(), args: process.argv.slice(2) }))
+console.log(JSON.stringify({ configured: config.get().ABIDE_APP_NAME, handler: await name(), args: process.argv.slice(2) }))
 `,
     )
     const ran = await spawned([`${where}/ledger`, 'run', 'script.ts', 'one'], {

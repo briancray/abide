@@ -63,4 +63,20 @@ import retryRefusedSource from './lib/RetryRefused.abide' with { type: 'text' }
             })
         `} />
     </Section>
+
+    <Section level={3} title="Queue an append to a ledger">
+        <p>Hand <code>append</code> its own <code>offline</code>. A queued entry sent twice is
+            kept once, under the <code>idempotency-key</code> it carries.</p>
+        <Code language="ts" caption="server" code={`
+            // src/entries.rpc.ts
+            import { ledger } from '@abide/abide'
+            import { rpc } from '@abide/abide/server'
+
+            export default rpc(ledger<string>())
+        `} />
+        <Code language="ts" caption="browser" code={`
+            // \`entries\` is that file's default. Its number is not known yet: 0 stands in.
+            const number = await entries.append('Text', { offline: () => 0 })
+        `} />
+    </Section>
 </Doc>

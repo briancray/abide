@@ -75,6 +75,12 @@ import writeByKey from './lib/WriteByKey.abide' with { type: 'text' }
             ],
         },
         {
+            path: 'packages/abide/tests/table.test.ts',
+            from: [
+                "test('a change refreshes what the table’s refreshes names for it — 47.60'",
+            ],
+        },
+        {
             path: 'packages/abide/tests/describedTable.test.ts',
             from: [
                 "test('an insert answers its rows as stored, and an undefined column is not written — 47.49, 47.30'",
@@ -102,6 +108,29 @@ import writeByKey from './lib/WriteByKey.abide' with { type: 'text' }
         <p>Press <code>items.upsert</code>: List reads Item 1, Item 2, Item 3. Press
             <code>items.delete</code>: List reads Item 1, Item 2.</p>
         <Example code={writeByKey}><WriteByKey /></Example>
+    </Section>
+
+    <Section level={3} title="Refresh a memo made from the table with `refreshes`">
+        <p>A committed change refreshes the tags the function names for it, whichever connection
+            wrote the row. A thousand rows naming one tag refresh it once.</p>
+        <Code language="ts" caption="server" code={`
+            import { memo, table } from '@abide/abide/server'
+            import { db } from './db.server.ts'
+
+            const items = table(db, 'items', {
+                refreshes: (change) => [
+                    'items',
+                    \`item:\${(change.row ?? change.previous)?.id}\`,
+                ],
+            })
+
+            export const count = memo(() => items().length, {
+                tags: ['items'],
+            })
+            export const item = memo(({ id }: { id: number }) => items({ id })[0], {
+                tags: ({ id }) => [\`item:\${id}\`],
+            })
+        `} />
     </Section>
 
     <Section level={3} title="Type the rows by the migration that made the table">

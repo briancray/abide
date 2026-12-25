@@ -8,14 +8,17 @@
 // held from one call to the next, as a mutation's never is (16.7).
 
 import { answered, answerFrom, noAnswer } from './answerOf.ts'
+import { FACES } from './FACES.ts'
 import { isFailed } from './Failed.ts'
 import { answerChunks } from './framing.ts'
 import { HandlerRoute } from './HandlerRoute.ts'
 import { startingLoadCall } from './loadCall.ts'
+import { TRACE } from './log.ts'
 import { messageOf } from './messageOf.ts'
 import type { Method } from './rpc.ts'
-import type { Send } from './RPC_SERVER.ts'
+import { RPC_SERVER, type Send } from './RPC_SERVER.ts'
 import { rawInit, rpcRequest } from './rpcRequest.ts'
+import { writeArgs, type WriteOptions } from './writeArgs.ts'
 
 /** What a remote copy is declared with: `declare`, handed in so this module does not import its own importer. */
 type Declarer = (
@@ -26,7 +29,8 @@ type Declarer = (
 /**
  * The handler `method` answers at `address` below the app's root, as the app `base` names answers it,
  * sent through `send` — `base` read at each call, since a stand-in (23.39) is built before the
- * configuration naming its app is — and declared with `options` beside the copy's own.
+ * configuration naming its app is — and declared with `options` beside the copy's own. `members` are
+ * what its face writes by, each to its verb (16.117).
  */
 export function remoteCopy(
     declare: Declarer,
@@ -35,21 +39,33 @@ export function remoteCopy(
     address: string,
     streams: boolean,
     base: () => string,
-    send: Send,
+    transport: Send,
+    members: Readonly<Record<string, Method>>,
     options?: Record<string, unknown>,
 ): Record<string, unknown> {
+    // 16.143 — the caller's trace goes with it, so the two apps' lines are one. Its own `traceparent`
+    // is sent as it named it.
+    const send: Send = (path, init) => {
+        const { traceparent } = TRACE.headers()
+        if (traceparent === undefined) return transport(path, init)
+        const headers = new Headers(init?.headers)
+        if (!headers.has('traceparent')) headers.set('traceparent', traceparent)
+        return transport(path, { ...init, headers })
+    }
     const route = new HandlerRoute(address)
     const sent = (
         args: Record<string, unknown> | undefined,
         signal: AbortSignal | undefined,
+        verb: Method = method,
     ) => {
-        const request = rpcRequest(method, route, args, 'no-store')
-        const call = { method, url: `${base()}${request.url}` }
+        const request = rpcRequest(verb, route, args, 'no-store')
+        const call = { method: verb, url: `${base()}${request.url}` }
         const answer = send(
             request.url,
             signal === undefined ? request.init : { ...request.init, signal },
         ).then(
-            (response) => answerFrom(response, undefined, streams),
+            (response) =>
+                answerFrom(response, undefined, streams && verb === method),
             (error: unknown) => {
                 // An abort is the load's own ending (16.49); anything else reached no server, and
                 // says where and why (16.141).
@@ -94,5 +110,43 @@ export function remoteCopy(
         const asked = rpcRequest(method, route, args)
         return send(asked.url, rawInit(asked, init))
     }
+    const faces: Partial<Record<Method, unknown>> = {}
+    for (const member in members) {
+        const verb = members[member] as Method
+        if (verb === method || !methods.includes(verb)) continue
+        // 16.137 — what a page's write through a stand-in is relayed by: the request it sent, and 46.23 —
+        // the key it was sent under, which the app it reaches reads beside the entry.
+        const face = declare(verb, { streams: false })(
+            async (args: Record<string, unknown> | undefined) => {
+                const key =
+                    args?.key ??
+                    RPC_SERVER.request().headers.get('idempotency-key')
+                const { call, answer } = sent(
+                    key === null ? args : { ...args, key },
+                    startingLoadCall().signal,
+                    verb,
+                )
+                return answered(await answer, call)
+            },
+            options,
+        ) as Record<string, unknown>
+        faces[verb] = face
+        // 16.136 — no owner write.
+        if (member === 'set' || member === 'patch') continue
+        copy[member] = Object.assign(
+            async (written?: unknown, given?: WriteOptions) => {
+                const { call, answer } = sent(
+                    writeArgs(written, given),
+                    given?.signal,
+                    verb,
+                )
+                const value = answered(await answer, call)
+                if (isFailed(value)) throw value
+                return value
+            },
+            { method: verb, address },
+        )
+    }
+    ;(copy as { [FACES]?: unknown })[FACES] = faces
     return copy
 }

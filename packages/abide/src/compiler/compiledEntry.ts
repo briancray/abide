@@ -2,7 +2,7 @@ import { ABIDE_DIRECTORY } from '#server/ABIDE_DIRECTORY.ts'
 import { tablePath } from '#server/abideModules.ts'
 import type { AppPackage } from '#server/config.ts'
 import type { SourceMaps } from '#server/installSourceMaps.ts'
-import type { NativeBuild } from '#server/runNative.ts'
+import type { LauncherParts } from '#server/runNative.ts'
 import { SERVER_TABLE } from '#server/TABLES.ts'
 import type { Build } from '#shared/BUILDS.ts'
 
@@ -10,6 +10,19 @@ import abidePackage from '../../package.json' with { type: 'json' }
 
 // What the executable starts from: the executable `abide build` writes, and the native app's window over it (38.70).
 const INSTALL_SOURCE_MAPS = `${ABIDE_DIRECTORY}src/server/installSourceMaps.ts`
+
+// 44.125 — the bridge's module that becomes the agent it starts, where the executable is run to.
+const DISCLAIMED_EXEC = Bun.fileURLToPath(
+    import.meta.resolve('@abide/bridge/disclaimedExec'),
+)
+
+const REPLACED_EXECUTABLE = `${ABIDE_DIRECTORY}src/server/replacedExecutable.ts`
+
+/**
+ * The name the entry reads the executable's target by, written in as each is compiled: one entry is
+ * compiled for every `--target`. 38.364.
+ */
+export const EXECUTABLE_TARGET = 'ABIDE_EXECUTABLE_TARGET'
 
 const RUNNERS = {
     compiled: {
@@ -66,8 +79,10 @@ export function compiledEntry(app: {
      * `launcher.abide` where that file has markup of its own; `undefined` for `abide build`.
      */
     native:
-        | (Omit<NativeBuild, 'launch'> & { launch: string | undefined })
+        | (Omit<LauncherParts, 'launch'> & { launch: string | undefined })
         | undefined
+    /** 38.365 — the key a headless executable's updates are signed with; `undefined` for the web build's. */
+    updateKey: string | undefined
     /** The app's root, below which the server's table is served (`abideModules`). */
     root: string
     /** 38.97 — each server module's map, by the `.abide` it is served at. */
@@ -84,7 +99,14 @@ export function compiledEntry(app: {
     published: Map<string, string>
 }): string {
     const runner = RUNNERS[app.native === undefined ? 'compiled' : 'native']
-    let imports = `import { ${runner.name} } from ${JSON.stringify(runner.path)}
+    // 38.368 — ahead even of the bridge's: what puts a build that will not start back.
+    const replaced =
+        app.updateKey === undefined
+            ? ''
+            : `import ${JSON.stringify(REPLACED_EXECUTABLE)}\n`
+    // FIRST, so a process started to become an agent does before a module of the app's is evaluated.
+    let imports = `${replaced}import ${JSON.stringify(DISCLAIMED_EXEC)}
+import { ${runner.name} } from ${JSON.stringify(runner.path)}
 import { installSourceMaps } from ${JSON.stringify(INSTALL_SOURCE_MAPS)}
 import * as table from ${JSON.stringify(tablePath(app.root, app.build, SERVER_TABLE))}
 `
@@ -107,7 +129,12 @@ import * as table from ${JSON.stringify(tablePath(app.root, app.build, SERVER_TA
     const native =
         app.native === undefined
             ? `
-    false,`
+    false,
+    ${
+        app.updateKey === undefined
+            ? 'undefined'
+            : `{ target: ${EXECUTABLE_TARGET}, publicKey: ${JSON.stringify(app.updateKey)} }`
+    },`
             : `
     {
         name: ${JSON.stringify(app.native.name)},

@@ -13,6 +13,7 @@ import {
     enterApp,
 } from './createApp.ts'
 import { sendWindowSeal } from './heldSeals.ts'
+import type { ExecutableRelease } from './hostUpdates.ts'
 import {
     launchedServer,
     rememberedConnect,
@@ -40,6 +41,7 @@ export async function runCompiled(
     // and the app's `.abide` modules, each to the module it holds.
     specifiers: Record<string, () => Promise<Record<string, unknown>>>,
     native: boolean,
+    release?: ExecutableRelease,
 ): Promise<void> {
     // REGISTERED AT START AND LOADED ON FIRST IMPORT: an app module a script never names never
     // runs its top level, as it would not under `abide run`.
@@ -55,7 +57,7 @@ export async function runCompiled(
     })
     const load = () => builtSources(parts)
     // 38.277 — THE NATIVE APP IS ENTERED ONCE, before what its window remembers is read: that is under
-    // `APP_DATA_DIR` as its `onConfig` sets it. A boot after boots in what this entered.
+    // `ABIDE_DATA_DIR` as its `onConfig` sets it. A boot after boots in what this entered.
     let entered: Promise<void> | undefined
     const enter = (): Promise<void> => (entered ??= enterApp(origin))
     // 38.49 — THE APP IT HOLDS, whatever the flags say.
@@ -86,6 +88,7 @@ export async function runCompiled(
               }
             : undefined,
         source: undefined,
+        release,
     }
     const code = await runCommands(host, Bun.argv.slice(2))
     if (code !== undefined) process.exit(code)
@@ -97,8 +100,8 @@ const LAUNCH_TIMEOUT_MILLISECONDS = 30_000
 /**
  * What a command of the native app's executable reaches, its window's data under `directory`: the app
  * its launcher connected to last (38.277), else the server it serves (38.280) — the app opened in the
- * background where it serves none (38.281) — else, outside a `.app`, nothing, and the build is booted
- * here. The server it serves is sent the seal its window is signed in with (38.361).
+ * background where it serves none (38.281) — else, from a Mac executable outside a `.app`, nothing,
+ * and the build is booted here. The server it serves is sent the seal its window is signed in with (38.361).
  */
 export async function reachedNatively(
     directory: string,
@@ -106,13 +109,25 @@ export async function reachedNatively(
     const connected = await rememberedConnect(directory)
     if (connected !== undefined) return connected
     const bundle = appOf(process.execPath)
+    // The Mac's executable outside a `.app` is a headless one, with no app to open; on Linux and
+    // Windows the executable is the native app itself, opened as its own process with no command.
+    const opening =
+        bundle !== undefined
+            ? // `-g`: opened in the background, its window not brought to the front.
+              () => opened(bundle, ['-g'])
+            : process.platform === 'darwin'
+              ? undefined
+              : () =>
+                    Bun.spawn([process.execPath], {
+                        stdio: ['ignore', 'ignore', 'ignore'],
+                        detached: true,
+                    }).unref()
     const served =
-        bundle === undefined
+        opening === undefined
             ? await servedNow(directory)
             : await launchedServer(
                   directory,
-                  // `-g`: opened in the background, its window not brought to the front.
-                  () => opened(bundle, ['-g']),
+                  opening,
                   LAUNCH_TIMEOUT_MILLISECONDS,
               )
     if (served !== undefined)
