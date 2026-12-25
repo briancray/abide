@@ -20,6 +20,7 @@ import { APP_NAME, TRACE } from '#shared/log.ts'
 import { MOUNT } from '#shared/mount.ts'
 import { PRINCIPAL } from '#shared/principal.ts'
 import { PRINCIPAL_AT } from '#shared/principalAt.ts'
+import { PRINCIPAL_DEVICE } from '#shared/principalDevice.ts'
 import { RPC_SERVER } from '#shared/RPC_SERVER.ts'
 import { STORE_PACKAGE } from '#shared/storedValue.ts'
 import { UNEXPECTED } from '#shared/UNEXPECTED.ts'
@@ -31,6 +32,7 @@ import {
     positiveSetting,
 } from './config.ts'
 import { cspRung, nonce } from './csp.ts'
+import { SERVER_PRINCIPAL_DEVICE } from './deviceLogin.ts'
 import { handOnError } from './hooks.ts'
 import { recordInRender } from './PageRender.ts'
 import { SERVER_PRINCIPAL } from './principal.ts'
@@ -67,6 +69,8 @@ export function installServer(): void {
     Object.assign(PRINCIPAL, SERVER_PRINCIPAL)
     // 26.31 — the other app's document read here, with the seal kept for it.
     Object.assign(PRINCIPAL_AT, SERVER_PRINCIPAL_AT)
+    // 26.48 — a device login read and decided in the request being served.
+    Object.assign(PRINCIPAL_DEVICE, SERVER_PRINCIPAL_DEVICE)
     // 38.141 — the user agent `isNative` reads its window off.
     REQUEST_AGENT.current = requestAgent
     // 16.11 — the request a handler's rung is handed.

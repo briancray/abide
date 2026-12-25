@@ -51,6 +51,13 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
             ],
         },
         {
+            path: 'packages/abide/tests/principalDevice.test.ts',
+            from: [
+                "test('principal.device reads the login a code names",
+                "test('approving through principal.device",
+            ],
+        },
+        {
             path: 'packages/abide/tests/principalSeal.test.ts',
             from: [
                 "test('an issued seal signs its bearer in until the resolver turns it away",
@@ -171,24 +178,29 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
         <p>Where <code>ABIDE_DEVICE_URL</code> is unset, abide answers a bare page with no
             stylesheet and no class, its parts named by <code>data-device-approval-</code>
             attributes. Set it to a page of the app, and <code>/__abide/device</code> sends the
-            browser there with the code. The page posts the code to approve or deny it, and reads
-            who is asking, and from where, from <code>/__abide/device/request</code>.</p>
+            browser there with the code. <code>principal.device(code)</code> reads who is asking,
+            and from where, as the person signed in, and approves or denies it under the app's
+            mount. It reads the login again after either.</p>
         <Code language="abide" caption="abide" code={`
             <script>
-            import { route } from '@abide/abide'
+            import { principal, route } from '@abide/abide'
 
-            const code = route.query('code', '')
+            const login = principal.device(route.query('code', '').get())
+            const asking = login.request
             </script>
 
-            <h1>Approve the sign-in showing {code}?</h1>
-            <form method="post" action="/__abide/device/approve">
-                <input type="hidden" name="code" value={code} />
-                <button>Approve</button>
-            </form>
-            <form method="post" action="/__abide/device/deny">
-                <input type="hidden" name="code" value={code} />
-                <button>Deny</button>
-            </form>
+            {#if asking}
+                <p>{asking.name} at {asking.address} wants to sign in, showing
+                    {asking.userCode}.</p>
+                {#if asking.state === 'pending'}
+                    <button onclick={() => login.approve()}>Approve</button>
+                    <button onclick={() => login.deny()}>Deny</button>
+                {:else}
+                    <p>{asking.state}</p>
+                {/if}
+            {:else}
+                <p>{login.error?.detail}</p>
+            {/if}
         `} />
     </Section>
 

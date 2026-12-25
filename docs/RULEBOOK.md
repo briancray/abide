@@ -2485,6 +2485,17 @@ in, the device login, its status and its actions as 49.3 names a part — `data-
 `pending`, `approved`, `denied` or `ended`, and show, for a login its `code` names, what 26.44
 answers of it, with forms posting its `code` to approve and deny it while it is pending.
 
+26.48 `principal.device(code)`'s `request` MUST hold what 26.44 answers the caller for `code`, and
+its `error` the refusal 26.44 answers in its place.
+
+26.49 `principal.device(code)`'s `approve` and `deny` MUST approve and deny the login as 26.45 does,
+MUST reject with the refusal 26.45 answers, and MUST read `request` again once each settles,
+settling once it has landed.
+
+26.50 In a browser, `principal.device` MUST read and decide through the server that served the page,
+at `/__abide/device/request`, `/__abide/device/approve` and `/__abide/device/deny` below the app's
+mount.
+
 # 27. Configuration
 
 27.1 `config` MUST throw what `onConfig` threw.

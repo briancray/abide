@@ -27,7 +27,12 @@ import {
     DEVICE_TOKEN_ADDRESS,
 } from '#shared/ADDRESSES.ts'
 import { escapeAttribute, escapeText } from '#shared/escapeText.ts'
+import { type Failed, isFailed } from '#shared/Failed.ts'
 import { mounted } from '#shared/mount.ts'
+import {
+    type DeviceRequest,
+    PRINCIPAL_DEVICE,
+} from '#shared/principalDevice.ts'
 import { randomToken } from '#shared/randomToken.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
@@ -165,7 +170,9 @@ export const pollDeviceLogin = rpc.POST(
 )
 
 /** 26.44 — the login a person's `code` names, or the refusal saying why there is none to show. */
-async function shownLogin(code: unknown): Promise<DeviceLogin | Error> {
+async function shownLogin(
+    code: unknown,
+): Promise<DeviceLogin | Failed<'HttpError', undefined>> {
     if (!(await signedInPerson()))
         return refuse(
             401,
@@ -181,7 +188,7 @@ async function shownLogin(code: unknown): Promise<DeviceLogin | Error> {
 }
 
 /** 26.44 — what a page shows of a device login. */
-function described(login: DeviceLogin) {
+function described(login: DeviceLogin): DeviceRequest {
     return {
         userCode: shownCode(login.userCode),
         name: login.name,
@@ -192,35 +199,60 @@ function described(login: DeviceLogin) {
     }
 }
 
-const requestHandler = rpc(async (args: { code?: unknown } | undefined) => {
-    const login = await shownLogin(args?.code)
-    return login instanceof Error ? login : described(login)
-}, UNLISTED)
+/** 26.44 — the device login `code` names, as this request's caller may read it. */
+async function requested(
+    code: unknown,
+): Promise<DeviceRequest | Failed<'HttpError', undefined>> {
+    const login = await shownLogin(code)
+    return isFailed(login) ? login : described(login)
+}
 
 /** 26.45 — the pending login `code` names approved or denied by the person signed in. */
+async function decide(
+    code: unknown,
+    state: 'approved' | 'denied',
+): Promise<DeviceRequest | Failed<'HttpError', undefined>> {
+    const seal = await handedSeal()
+    if (seal === undefined)
+        return refuse(
+            401,
+            'Log in to the app to approve or deny a device login. RULEBOOK 26.45.',
+        )
+    const login = namedBy(code)
+    if (login === undefined)
+        return refuse(
+            404,
+            'No device login is pending for that code: it lapsed, ended or was never started. RULEBOOK 26.45.',
+        )
+    if (login.state !== 'pending')
+        return refuse(
+            409,
+            `That device login was already ${login.state}. RULEBOOK 26.45.`,
+        )
+    login.state = state
+    login.seal = state === 'approved' ? seal : undefined
+    return described(login)
+}
+
+const requestHandler = rpc(
+    (args: { code?: unknown } | undefined) => requested(args?.code),
+    UNLISTED,
+)
+
 function decided(state: 'approved' | 'denied') {
-    return rpc.POST(async (args: { code?: unknown } | undefined) => {
-        const seal = await handedSeal()
-        if (seal === undefined)
-            return refuse(
-                401,
-                'Log in to the app to approve or deny a device login. RULEBOOK 26.45.',
-            )
-        const login = namedBy(args?.code)
-        if (login === undefined)
-            return refuse(
-                404,
-                'No device login is pending for that code: it lapsed, ended or was never started. RULEBOOK 26.45.',
-            )
-        if (login.state !== 'pending')
-            return refuse(
-                409,
-                `That device login was already ${login.state}. RULEBOOK 26.45.`,
-            )
-        login.state = state
-        login.seal = state === 'approved' ? seal : undefined
-        return described(login)
-    }, UNLISTED)
+    return rpc.POST(
+        (args: { code?: unknown } | undefined) => decide(args?.code, state),
+        UNLISTED,
+    )
+}
+
+/** 26.48, 26.49 — `principal.device` on a server: these same reads and decisions, in this request. */
+export const SERVER_PRINCIPAL_DEVICE: typeof PRINCIPAL_DEVICE = {
+    request: requested,
+    decide: async (code, state) => {
+        const decision = await decide(code, state)
+        if (isFailed(decision)) throw decision
+    },
 }
 
 /** 26.46 — the approval page: the app's where it names one, else abide's own (26.47). */

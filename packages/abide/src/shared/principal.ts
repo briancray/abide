@@ -9,6 +9,7 @@
 import { PRINCIPAL_ADDRESS } from './ADDRESSES.ts'
 import type { Problem } from './Failed.ts'
 import { type PrincipalAt, principalAt, principalOf } from './principalAt.ts'
+import { type PrincipalDevice, principalDevice } from './principalDevice.ts'
 import { onPrincipalRotated } from './principalRotated.ts'
 import { ambient } from './reactive/index.ts'
 import type { Reactive } from './reactive/Reactive.ts'
@@ -178,5 +179,8 @@ export const principal = {
     },
     at(url?: string): PrincipalAt {
         return principalAt(url)
+    },
+    device(code: string): PrincipalDevice {
+        return principalDevice(code)
     },
 }
