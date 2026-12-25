@@ -16,6 +16,7 @@ import { VIRTUAL_DIRECTORY } from '#server/VIRTUAL_DIRECTORY.ts'
 import { CLIENT_ADDRESS } from '#shared/ADDRESSES.ts'
 import type { Build } from '#shared/BUILDS.ts'
 import { LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
+import { SOURCE_MEMBERS } from '#shared/SOURCE_MEMBERS.ts'
 import { ROUTING_SPECIFIER, WIRE_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
 import {
@@ -509,6 +510,8 @@ async function emitApp(
                     ? {
                           verbs: mount.methods,
                           stream: mount.copy?.stream === true,
+                          faces:
+                              mount.copy?.faces ?? SOURCE_MEMBERS.value.members,
                       }
                     : undefined,
             }

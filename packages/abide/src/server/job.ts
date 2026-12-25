@@ -173,8 +173,7 @@ export function job<Input = undefined>(
             ? log.named('job')
             : log.named('job').named(options.name)
     // 24.11 — what its runs' spans are named: a job, and which.
-    const spanName =
-        options.name === undefined ? 'job' : `job ${options.name}`
+    const spanName = options.name === undefined ? 'job' : `job ${options.name}`
     let current: JobStatus = {
         running: false,
         lastRun: null,

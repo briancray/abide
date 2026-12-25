@@ -12,13 +12,7 @@ import {
 
 import { database as openDatabase } from '../database.ts'
 import { SQL_IDENTIFIER } from '../SQL_IDENTIFIER.ts'
-import {
-    lookedFor,
-    madeIn,
-    resumeLooks,
-    sqlLog,
-    tellEach,
-} from './sqlLog.ts'
+import { lookedFor, madeIn, resumeLooks, sqlLog, tellEach } from './sqlLog.ts'
 
 /** 8.41 — one opener per string a store names, so a `Keyed` building a store per entry opens one file. */
 const OPENERS = new Map<string, () => Database>()

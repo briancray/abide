@@ -97,7 +97,10 @@ async function answeredFor<T>(
 }
 
 /** 24.13 — the request, as a span where `abide:fetch` is enabled, and with nothing measured where not. */
-function asked<T>(url: string | URL, options: FetchOptions<T>): Promise<unknown> {
+function asked<T>(
+    url: string | URL,
+    options: FetchOptions<T>,
+): Promise<unknown> {
     if (!FETCH_LOG.enabled() || !URL.canParse(url, NO_ORIGIN))
         return requested(url, options, undefined)
     const { origin, pathname } = new URL(url, NO_ORIGIN)

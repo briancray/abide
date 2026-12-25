@@ -802,3 +802,78 @@ test('a page coming into view sends nothing a Retry-After holds — 46.8, 46.21'
     await Bun.sleep(30)
     expect(sent).toEqual([])
 })
+
+type Appending = {
+    append(
+        entry: unknown,
+        options?: {
+            offline?: (entry: unknown) => unknown
+            key?: string
+            signal?: AbortSignal
+        },
+    ): Promise<unknown>
+}
+
+// 16.144, 46.16 — A SOURCE'S WRITE WAITS IN THE OUTBOX AS A MUTATION DOES: it settles to its stand-in,
+// is found by its member and by its `rpc`, and is sent under one key each time. THE REVERTS: drop
+// `offline` from what `sendsMembers` reads; the first append refuses at 503. Match a call by
+// `handler.method` alone; the `rpc` finds none.
+test("a source's write with no answer is queued and sent again under its key — 16.144, 46.16", async () => {
+    const events = wire(['GET', 'POST'], '/rpc/events', {
+        faces: { append: 'POST' },
+    }) as unknown as Appending & Parameters<typeof outbox>[0]
+    const append = events.append as unknown as Parameters<typeof outbox>[0]
+    network = false
+    const settled = await events.append(
+        { kind: 'a' },
+        { offline: (entry) => ({ waiting: entry }) },
+    )
+    expect(settled).toEqual({ waiting: { kind: 'a' } })
+    expect([
+        outbox(append).length,
+        outbox(events).length,
+        outbox(append)[0]?.args,
+    ]).toEqual([1, 1, { given: [{ kind: 'a' }] }])
+    network = true
+    // 16.83 — behind one not yet delivered, a second waits rather than overtaking it.
+    await events.append({ kind: 'b' }, { offline: () => 'waiting' })
+    await delivered()
+    const posts = sent.filter((each) => each.method === 'POST')
+    const [first, resent, second] = posts
+    expect(outbox().length).toBe(0)
+    expect(posts.length).toBe(3)
+    expect(typeof first?.key).toBe('string')
+    expect(resent?.key).toBe(first?.key as string)
+    expect(second?.key).not.toBe(first?.key as string)
+})
+
+// 16.144 — TWO WRITES OF THE SAME THING ARE TWO: a load is joined by a call given the same args (1.8),
+// and an entry appended twice is two entries. THE REVERT: send a member through a `wire` copy of its
+// verb; one send.
+test('a source written the same thing twice at once is sent twice — 16.144', async () => {
+    const events = wire(['GET', 'POST'], '/rpc/events', {
+        faces: { append: 'POST' },
+    }) as unknown as Appending
+    await Promise.all([events.append('a'), events.append('a')])
+    expect(sent.filter((each) => each.method === 'POST').length).toBe(2)
+})
+
+// 16.144 — a write's `signal` ends its request. THE REVERT: hand `answerOf` no signal; it settles.
+test("a source's write ends with its signal — 16.144", async () => {
+    const events = wire(['GET', 'POST'], '/rpc/events', {
+        faces: { append: 'POST' },
+    }) as unknown as Appending
+    const ended = new AbortController()
+    const signals: (AbortSignal | null | undefined)[] = []
+    const answering = globalThis.fetch
+    globalThis.fetch = (async (_: string, init?: RequestInit) => {
+        signals.push(init?.signal)
+        return Response.json(1)
+    }) as unknown as typeof fetch
+    try {
+        await events.append('a', { signal: ended.signal })
+    } finally {
+        globalThis.fetch = answering
+    }
+    expect(signals[0]).toBe(ended.signal)
+})

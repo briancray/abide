@@ -29,7 +29,7 @@ import { LOG_PAGE } from '#shared/LOG_PAGE.ts'
 import type { Match } from '#shared/Match.ts'
 import { isThenable } from '#shared/reactive/isThenable.ts'
 import { refuse } from '#shared/refuse.ts'
-import { type Refreshed, type RpcSource, refreshEach } from '#shared/rpc.ts'
+import { refreshEach, type Refreshed, type RpcSource } from '#shared/rpc.ts'
 import { RPC_SOURCE } from '#shared/RPC_SOURCE.ts'
 import { SOURCE_MEMBERS } from '#shared/SOURCE_MEMBERS.ts'
 
@@ -932,7 +932,7 @@ function refreshFor(
                 Promise.resolve(refreshEach(answered as never)).catch(warn)
             else for (const entry of answered as Refreshed) named.add(entry)
         }
-        for (let at = from; ; ) {
+        for (let at = from; ;) {
             const page = watch.log.since(at) as LoggedEntry<Logged>[]
             for (const { entry } of page) {
                 const change = changeOf<Record<string, unknown>>(entry, coded)

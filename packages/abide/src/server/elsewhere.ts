@@ -23,13 +23,14 @@ import { isLoopbackUrl } from './nativeLogin.ts'
 import { sendTo } from './remote.ts'
 
 /**
- * The stand-in for the web build's rpc file at `address`, its call sending `verbs`' first: reaching
- * `APP_URL`, or the web build `abide dev` serves beside this one (16.137, 16.140).
+ * The stand-in for the web build's rpc file at `address`, its call sending `verbs`' first and each of
+ * `faces` its own: reaching `APP_URL`, or the web build `abide dev` serves beside this one (16.137, 16.140).
  */
 export function elsewhere(
     verbs: readonly Method[],
     address: string,
     stream: boolean,
+    faces: Readonly<Record<string, Method>>,
 ): unknown {
     const method = verbs[0] as Method
     const copy = remoteCopy(
@@ -45,6 +46,7 @@ export function elsewhere(
                 ? sendTo(app)(path, init)
                 : Promise.resolve(answered(app))
         },
+        faces,
         UNLISTED,
     )
     // Its own `at` (16.134) reaches another app as any handler's does.

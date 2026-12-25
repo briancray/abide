@@ -46,10 +46,19 @@ type ValueOf<Chosen> = Chosen extends {
     outbox(pattern?: never): QueuedCall<infer Value>[]
 }
     ? Value
-    : unknown
+    : Chosen extends (...given: never[]) => Promise<infer Value>
+      ? Value
+      : unknown
 
-/** A handler as `outbox` is handed one: its method and the address it is mounted at. */
-type Handler = { method: Method; address: string | undefined }
+/**
+ * A handler as `outbox` is handed one: the address it is mounted at and the verbs it answers there, or
+ * a member of an `rpc`'s face, by the one verb it sends (16.117).
+ */
+type Handler = {
+    method: Method
+    methods?: readonly Method[] | undefined
+    address: string | undefined
+}
 
 /** A call as a handler is matched against it: its handler, and the args a pattern narrows. */
 type Matched = Pick<ShownCall, 'method' | 'address' | 'args'>
@@ -100,7 +109,7 @@ function forHandler(
     pattern: Record<string, unknown> | undefined,
 ): boolean {
     return (
-        call.method === handler.method &&
+        (handler.methods ?? [handler.method]).includes(call.method) &&
         call.address === handler.address &&
         matchesPattern(call.args, pattern)
     )

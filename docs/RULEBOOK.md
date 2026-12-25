@@ -1627,8 +1627,9 @@ sent at each call, holding no answer from one call to the next.
 
 16.137 In a build other than the web build, the stand-in for an rpc file under `src/web/` (23.39)
 MUST answer as `handler.at` at `APP_URL` does (16.134, 16.136), or at the web build 16.140 names,
-called on a server, and called by a page through its own origin, the answer, refusal, stream or
-upload passed on as the web build answered it; and MUST be listed on no surface (20.1).
+called on a server, and called by a page through its own origin, by any verb the file answers
+(16.111), the answer, refusal, stream or upload passed on as the web build answered it; and MUST be
+listed on no surface (20.1).
 
 16.138 The stand-in 16.137 names MUST refuse each call with 503, naming this clause, where no
 `APP_URL` is set and 16.140 names no web build.
@@ -1652,6 +1653,12 @@ lands.
 
 16.143 A call `handler.at` or a stand-in 16.137 names makes MUST carry the `traceparent` `trace.headers`
 answers where it was made, save one given a `traceparent` of its own.
+
+16.144 A member writing a `table`, a `job`, a `pipe` or a `ledger` through its `rpc` (16.117) MUST
+take, beside what it writes, a call's `signal`, `offline` and `onprogress`, as a call of an `Rpc` takes
+them (16.81-16.84, 16.132), and an `append` its `key` (58.4), and MUST reject where it is refused; each
+call of one in a browser MUST send its own request; and one answered over the wire MUST hand the source
+no option but a `key`.
 
 # 17. Response helpers
 
@@ -1909,8 +1916,8 @@ ranks routes for `navigate`.
 reads, and none MUST be derived where that value may be `undefined`, where the handler streams, or
 where the derivation constrains nothing.
 
-19.22 A `JsonSchema` derived per 19.21 MUST NOT refuse a member its type does not declare, and MUST
-leave unconstrained a value whose type has a method.
+19.22 A `JsonSchema` derived per 19.21 MUST NOT refuse a member its type does not declare, MUST leave
+unconstrained a value whose type has a method, and MUST NOT require a member whose type is `unknown`.
 
 19.23 A `jsonSchema` given no type argument MUST be accepted as the `Schema` of any slot it is given
 to, and MUST NOT change the type of the value that slot gates.
@@ -1953,6 +1960,10 @@ anything else.
 19.35 `mounted` MUST answer the address below the app's root it is handed as the address that is
 served at, the path `APP_URL` names read at run time as 16.10 reads it and the root written as
 19.17 writes it.
+
+19.36 Each verb an `rpc` answers besides its call's MUST be held, and published, per 19.9 and 19.21 by
+the type of the member 16.115 or 16.117 writes it by: a `given` listing what the member takes, beside
+the `ops` of a `patch` and the `key` of an `append`, and what the member answers.
 
 # 20. Generated surfaces
 
@@ -6302,7 +6313,8 @@ write made here (3.10).
 
 46.15 On a server `outbox` MUST answer no calls.
 
-46.16 `outbox` handed a handler MUST answer only the calls for that handler.
+46.16 `outbox` handed a handler MUST answer only the calls for that handler, by any verb it answers,
+and handed a member that sends a write (16.116, 16.117) only the ones that member queued.
 
 46.17 Reading `outbox` MUST subscribe the reader to the calls it answers.
 
@@ -6320,6 +6332,9 @@ at least until the time that header names.
 
 46.22 A call's `attempts` MUST count every send of it, its first included, whether that send was
 answered, refused or left with no answer.
+
+46.23 An `append` sent to a `ledger`'s `rpc` with an `idempotency-key` header and no `key` MUST be
+appended under that header's value (58.4).
 
 # 47. Databases
 
@@ -8950,7 +8965,8 @@ through a `store` both were given.
 58.2 `append` MUST keep its entry after every entry kept before it, numbered one past the last, and
 settle to that number.
 
-58.3 An entry a `ledger`'s `schema` refuses MUST be kept nowhere, and `append` MUST reject.
+58.3 An entry a `ledger`'s `schema` refuses MUST be kept nowhere, and `append` MUST reject with the
+`ValidationError` of 15.8 carrying its `Issues`.
 
 58.4 `append` given a `key` an entry still kept was appended under MUST keep nothing, and settle to
 that entry's number.

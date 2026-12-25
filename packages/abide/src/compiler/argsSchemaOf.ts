@@ -110,6 +110,100 @@ export async function resultSchemaOf(
     return Object.keys(schema).length === 0 ? undefined : schema
 }
 
+/** 16.115 — a JSON Patch, as a write's `ops` carry it. */
+const PATCH_OPS: Schema = {
+    type: 'array',
+    items: {
+        type: 'object',
+        properties: {
+            op: {
+                type: 'string',
+                enum: ['add', 'remove', 'replace', 'move', 'copy', 'test'],
+            },
+            path: { type: 'string' },
+            from: { type: 'string' },
+            value: {},
+        },
+        required: ['op', 'path'],
+    },
+}
+
+/**
+ * 19.36 — the JSON Schema of what one write of an `rpc`'s face is sent: `given`, what its `member` was
+ * handed, and what stands beside it — a `patch`'s `ops`, an `append`'s `key`.
+ *
+ * `held` is a value's or a memo's `set` and `patch`, whose args are the `rpc`'s own ahead of what they
+ * write; any other member takes one thing, its first parameter's type. `value` is what the `rpc` reads.
+ * An envelope is left open to members it does not name: a route's parameters are laid beside these.
+ */
+export async function writeSchemaOf(
+    checker: Checker,
+    rpc: Type,
+    member: string,
+    held: boolean,
+    value: Type | undefined,
+): Promise<Schema | undefined> {
+    const walk: SchemaWalk = { seen: new Map(), depth: 0, result: false }
+    const owner = held && member !== 'refresh'
+    const taken: (Type | undefined)[] = []
+    if (owner) {
+        taken.push(await firstParameterType(checker, rpc))
+        if (member === 'set') taken.push(value)
+    } else {
+        const typed = await memberTypeOf(checker, rpc, member)
+        if (typed === undefined) return undefined
+        taken.push(await firstParameterType(checker, typed))
+    }
+    const items: Schema[] = []
+    let open = false
+    let least = 0
+    for (const type of taken) {
+        const optional = type === undefined || (await holdsUndefined(type))
+        // `undefined` ahead of what is written crosses as `null`.
+        if (optional && owner) items.push({ type: 'null' })
+        if (type === undefined || type.flags & TypeFlags.Undefined) continue
+        const schema = await schemaOf(checker, type, walk)
+        if (Object.keys(schema).length === 0) open = true
+        else items.push(schema)
+        if (!optional && !(type.flags & (TypeFlags.Any | TypeFlags.Unknown)))
+            least += 1
+    }
+    // A value or a memo with no args is `set` with the value alone.
+    if (owner && member === 'set') least = Math.max(least, 1)
+    const given: Schema = {
+        type: 'array',
+        description: `What \`${member}\` is given, in order.`,
+        minItems: least,
+        maxItems: taken.length,
+    }
+    if (!open && items.length > 0)
+        given.items =
+            items.length === 1 ? (items[0] as Schema) : { anyOf: items }
+    const properties: Schema = { given }
+    const required: string[] = least > 0 ? ['given'] : []
+    if (owner && member === 'patch') {
+        properties.ops = PATCH_OPS
+        required.push('ops')
+    }
+    // 58.4 — the key an entry is kept once under.
+    if (member === 'append') properties.key = { type: 'string' }
+    const schema: Schema = { type: 'object', properties }
+    if (required.length > 0) schema.required = required
+    return schema
+}
+
+/** The type `member` of `type` has, or `undefined` where it has none. */
+export async function memberTypeOf(
+    checker: Checker,
+    type: Type,
+    member: string,
+): Promise<Type | undefined> {
+    const property = await checker.getPropertyOfType(type, member)
+    return property === undefined
+        ? undefined
+        : checker.getTypeOfSymbol(property)
+}
+
 async function schemaOf(
     checker: Checker,
     type: Type,
@@ -253,9 +347,11 @@ async function objectOf(
             return {}
         properties[property.name] = await schemaOf(checker, value, walk)
         // A member JSON can leave out is not required, whether `?` said so or `| undefined` did.
+        // 19.22 — an answer's member typed `unknown` may be one, a job's `progress` between runs.
         if (
             (property.flags & SymbolFlags.Optional) === 0 &&
-            !(await holdsUndefined(value))
+            !(await holdsUndefined(value)) &&
+            !(walk.result && value.flags & (TypeFlags.Any | TypeFlags.Unknown))
         )
             required.push(property.name)
     }

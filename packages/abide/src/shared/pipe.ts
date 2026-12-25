@@ -137,7 +137,7 @@ export function pipe<const Steps extends readonly [Step, ...Step[]]>(
     const source = (): RpcSource => ({
         read: runner.status,
         ...SOURCE_MEMBERS.pipe,
-        write: () => (item: unknown) => runner.call(item, undefined),
+        write: () => call as (...given: unknown[]) => unknown,
         follow: () => {},
         look: () => {},
         global: undefined,

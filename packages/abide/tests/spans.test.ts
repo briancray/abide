@@ -151,7 +151,9 @@ test('a request writes no span where abide:request is closed — 24.10, 28.7', a
 })
 
 /** The spans written since `from` lines were kept, with the trace each is in. */
-const spansSince = (from: number): (LogRecord['span'] & { trace: string })[] => {
+const spansSince = (
+    from: number,
+): (LogRecord['span'] & { trace: string })[] => {
     const spans: (LogRecord['span'] & { trace: string })[] = []
     for (const record of log.records.get().slice(from))
         if (record.span !== undefined)
@@ -199,9 +201,12 @@ test('a job’s run is a trace of its own, headed by its span — 24.11, 24.9', 
     const failed = spans.find((span) => span.name === 'job')
     expect(failed?.status).toBe('error')
     // Its failure is logged in its own trace.
-    const logged = log.records.get().find(
-        (record) => record.trace === failed?.trace && record.level === 'error',
-    )
+    const logged = log.records
+        .get()
+        .find(
+            (record) =>
+                record.trace === failed?.trace && record.level === 'error',
+        )
     expect(logged?.message).toContain('run failed')
     await nightly.stop()
     await failing.stop()

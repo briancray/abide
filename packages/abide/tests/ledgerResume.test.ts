@@ -119,10 +119,9 @@ test('a page’s copy is carried on past what it holds once its connection is ba
 // 18.25 — A SIGN-IN IS ANOTHER READER, whose copy is read again from its start. THE REVERT: leave
 // `sameCaller` standing in `reopen`; no 1 is sent again.
 test('a copy whose caller changed is read again from its start — 18.25, 18.51', async () => {
-    const copy = reachOf(
-        wire('GET', `${ORIGIN}/feed`, { stream: true }),
-        { from: 0 },
-    ) as unknown as Copy
+    const copy = reachOf(wire('GET', `${ORIGIN}/feed`, { stream: true }), {
+        from: 0,
+    }) as unknown as Copy
     await until(() => shows(copy) === '1:one 2:two 3:three', 'held all')
     sent.length = 0
     principalRotated(
@@ -139,10 +138,10 @@ test('a copy whose caller changed is read again from its start — 18.25, 18.51'
 // 58.17 — ANOTHER LOG'S NUMBERS SAY NOTHING OF THIS ONE: a ledger in memory, and the app started again.
 // THE REVERT: compare the number alone in `positionIn`; the copy keeps `1:one …` and gains nothing.
 test('a copy whose log is another by the time it is back is read again — 18.51, 58.17', async () => {
-    const copy = reachOf(
-        wire('GET', `${ORIGIN}/feed`, { stream: true }),
-        { from: 0, live: true },
-    ) as unknown as Copy
+    const copy = reachOf(wire('GET', `${ORIGIN}/feed`, { stream: true }), {
+        from: 0,
+        live: true,
+    }) as unknown as Copy
     await until(() => shows(copy).endsWith('4:four'), 'held all')
     calls = ledger<string>()
     for (const entry of ['uno', 'dos', 'tres', 'cuatro', 'cinco'])

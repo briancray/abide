@@ -257,9 +257,7 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
         if (schema !== undefined) {
             const checked = runSchema(schema, entry)
             if (checked.issues !== null)
-                throw new TypeError(
-                    'abide: a ledger refused an entry its schema does not accept. RULEBOOK 58.3.',
-                )
+                throw refuse.validation(checked.issues as never)
             value = checked.value
         }
         // Ahead of the append, so a store that would not say keeps nothing.

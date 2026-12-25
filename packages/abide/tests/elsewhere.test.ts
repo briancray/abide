@@ -31,6 +31,18 @@ export default rpc(async function* ({ to }: { to: number }) {
     for (let at = 1; at <= to; at += 1) yield at
 })
 `,
+    'src/web/notes/events.rpc.ts': `import { ledger } from '@abide/abide'
+import { rpc } from '@abide/abide/server'
+export default rpc(ledger<string>())
+`,
+    'src/macos/notes/record.rpc.ts': `import { rpc } from '@abide/abide/server'
+import events from '#src/web/notes/events.rpc.ts'
+export default rpc.POST(async ({ entry }: { entry: string }) => [
+    await events.append(entry, { key: entry }),
+    await events.append(entry, { key: entry }),
+    await events.append(4 as never).then(() => 'kept', (refusal) => (refusal as { status: number }).status),
+])
+`,
     'src/notes/share.rpc.ts': `import { build } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 import saveNote from '#src/web/notes/saveNote.rpc.ts'
@@ -64,6 +76,11 @@ const report = {
     shared: [shared.status, await shared.json()],
     relayed: [relayed.status, await relayed.json()],
     refused: [refused.status, (await refused.json()).detail],
+    recorded: await (await post('/notes/record', JSON.stringify({ entry: 'a' }))).json(),
+    appended: [
+        await (await post('/notes/events', JSON.stringify({ given: ['b'] }), { 'content-type': 'application/json', 'idempotency-key': 'q' })).json(),
+        await (await post('/notes/events', JSON.stringify({ given: ['b'] }), { 'content-type': 'application/json', 'idempotency-key': 'q' })).json(),
+    ],
     streamed: [streamed.status, (await streamed.text()).trim().split('\\n').map((line) => JSON.parse(line))],
 }
 await app.stop()
@@ -93,6 +110,8 @@ const native = (env: Record<string, string | undefined>) =>
         shared: [number, unknown]
         relayed: [number, unknown]
         refused: [number, string]
+        recorded: unknown
+        appended: unknown
         streamed: [number, unknown]
     }>(['bun', `${app}/host.ts`], {
         cwd: app,
@@ -117,6 +136,15 @@ test('the native build reaches an rpc file of src/web at APP_URL, from its serve
     expect(seen.relayed).toEqual([200, { name: 'b', ran: 'web', size: 7 }])
     expect(seen.refused).toEqual([401, 'log in first'])
     expect(seen.streamed).toEqual([200, [1, 2, 3]])
+})
+
+// 16.137, 16.117 — AND EACH WRITE OF A SOURCE'S FACE, called on the native build's server and relayed
+// from its page, an append's key with it. THE REVERT: hand `remoteCopy` no members; the native build
+// refuses to boot, `events.rpc.ts` answering no POST.
+test("a stand-in of src/web writes by a source's members — 16.137, 46.23", async () => {
+    const seen = await native({ APP_URL: web.base })
+    expect(seen.recorded).toEqual([1, 1, 422])
+    expect(seen.appended).toEqual([2, 2])
 })
 
 // 16.138 — WITH NO `APP_URL` THERE IS NO WEB BUILD TO REACH, and the call is refused naming it.

@@ -20,7 +20,6 @@
 import {
     type Answer,
     answered,
-    answeredValue,
     answerFrom,
     answerOf,
     noAnswer,
@@ -31,8 +30,8 @@ import { CONTINUE_KEY } from '#shared/CONTINUE_KEY.ts'
 import type { CopyOptions } from '#shared/CopyOptions.ts'
 import { isFailed } from '#shared/Failed.ts'
 import { answerChunks } from '#shared/framing.ts'
-import { heldPosition } from '#shared/heldPosition.ts'
 import { HandlerRoute } from '#shared/HandlerRoute.ts'
+import { heldPosition } from '#shared/heldPosition.ts'
 import type { JsonValue } from '#shared/JsonValue.ts'
 import { standForLoadCall, startingLoadCall } from '#shared/loadCall.ts'
 import { randomToken } from '#shared/randomToken.ts'
@@ -47,6 +46,7 @@ import { closedRun, standIn } from '#shared/reactive/producer.ts'
 import { declare, type Method } from '#shared/rpc.ts'
 import { rpcRequest } from '#shared/rpcRequest.ts'
 import { startedEarly, takeLandedCall } from '#shared/takeEarlyCall.ts'
+import { writeArgs, type WriteOptions } from '#shared/writeArgs.ts'
 
 import { enqueue, undelivered } from './outboxQueue.ts'
 import { RetryTimer } from './RetryTimer.ts'
@@ -351,6 +351,7 @@ export function wire(
             options?.faces === undefined || options.held === true,
             methods,
             route,
+            address,
         )
     if (document !== undefined)
         (rpc as unknown as Record<typeof ARGS_DOCUMENT, JsonValue>)[
@@ -389,20 +390,53 @@ function sendsMembers(
     held: boolean,
     methods: readonly Method[],
     route: HandlerRoute,
+    address: string,
 ): void {
     const setHere = copy.set.bind(copy)
     const patchHere = copy.patch.bind(copy)
     // Taken before the loop: a memo whose `methods` names `POST` has a `refresh` face, and a reload
     // read off `copy` after it was replaced would send the face again.
     const refreshHere = copy.refresh.bind(copy)
-    const send = (
+    const send = async (
         verb: Method,
         body: Record<string, unknown>,
+        options?: WriteOptions,
     ): Promise<unknown> => {
-        const request = rpcRequest(verb, route, body, 'no-store')
+        const offline = options?.offline
+        // 46.10, 46.23 — one that may be queued carries its key from its first send.
+        const id = offline === undefined ? undefined : randomToken(16, 'hex')
+        const request = rpcRequest(verb, route, body, 'no-store', id)
+        // 16.144 — an `Rpc`'s own way with a mutation no server answered (16.81-16.83): never a load of
+        // the copy, which would join two writes given the same thing.
+        const stoodIn = async (failed: Answer): Promise<unknown> => {
+            const value = (offline as NonNullable<typeof offline>)(
+                (body.given as unknown[])[0],
+            )
+            const kept = await enqueue(
+                {
+                    id: id as string,
+                    method: verb,
+                    address,
+                    url: request.url,
+                    args: body as Record<string, JsonValue>,
+                },
+                { value: undefined },
+                value,
+            )
+            return kept ? value : settledOr(answered(failed, request))
+        }
+        if (offline !== undefined && undelivered() !== 0)
+            return stoodIn(noAnswer())
         // Through `answerOf`, as every call is: a principal the member rotated reaches every tab
         // (26.24), and no answer is a 503 (16.79).
-        return Promise.resolve(answeredValue(request))
+        const answer = await answerOf(
+            request,
+            false,
+            options?.signal,
+            options?.onprogress,
+        )
+        if (offline !== undefined && unanswered(answer)) return stoodIn(answer)
+        return settledOr(answered(answer, request))
     }
     // 16.116, 16.117 — a held write keeps what the server answered, and reads again where it failed.
     const sendHeld = (
@@ -411,8 +445,7 @@ function sendsMembers(
         args: unknown[],
     ): void => {
         void send(verb, body).then(
-            (value) =>
-                isFailed(value) ? refreshHere() : setHere(...args, value),
+            (value) => setHere(...args, value),
             () => refreshHere(),
         )
     }
@@ -440,10 +473,22 @@ function sendsMembers(
                 sendHeld(verb, { given: args, ops }, args)
             }
         else
-            copy[member] = (...given: unknown[]): Promise<unknown> =>
-                send(verb, { given }).finally(() => refreshHere())
-        ;(copy[member] as { method: Method }).method = verb
+            copy[member] = (
+                written?: unknown,
+                options?: WriteOptions,
+            ): Promise<unknown> => {
+                return send(verb, writeArgs(written, options), options).finally(
+                    () => refreshHere(),
+                )
+            }
+        Object.assign(copy[member] as object, { method: verb, address })
     }
+}
+
+/** `value`, or its throw where it is a refusal: a member's promise rejects as an `Rpc`'s call does (16.3). */
+function settledOr(value: unknown): unknown {
+    if (isFailed(value)) throw value
+    return value
 }
 
 /** The token a chunk carries where it is an early call's continuation rather than a chunk (16.97). */

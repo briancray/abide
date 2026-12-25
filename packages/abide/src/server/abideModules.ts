@@ -603,12 +603,12 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                     realFileOf(args.path),
                 ) as ElsewhereFile
                 if (lane.browser) return { contents: face.client, loader: 'js' }
-                const { verbs, stream } = face.elsewhere as NonNullable<
+                const { verbs, stream, faces } = face.elsewhere as NonNullable<
                     RpcFileFace['elsewhere']
                 >
                 const lines = [
                     `import { elsewhere as __elsewhere } from '${SERVER_RUNTIME_SPECIFIER}'`,
-                    `const __default = __elsewhere(${JSON.stringify(verbs)}, ${JSON.stringify(face.address)}, ${stream})`,
+                    `const __default = __elsewhere(${JSON.stringify(verbs)}, ${JSON.stringify(face.address)}, ${stream}, ${JSON.stringify(faces)})`,
                     'export default __default',
                 ]
                 if (!bundling) lines.push(...heldToFace(face))
