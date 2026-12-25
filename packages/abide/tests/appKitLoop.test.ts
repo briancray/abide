@@ -72,7 +72,7 @@ test("nothing on the native window's main thread waits on bun's own loop", async
         }
     }
     for (const bridge of ['windowBridge', 'pageBridge'])
-        expect(read.get('server/openNativeWindow.ts')).toContain(
+        expect(read.get('server/windowDriver.ts')).toContain(
             `${bridge}.toString()`,
         )
     const waiting: string[] = []

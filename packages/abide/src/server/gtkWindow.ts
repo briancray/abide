@@ -23,6 +23,7 @@ import { homedir } from 'node:os' // bun exposes no home directory of its own
 
 import type { NativeMenuItem } from '#shared/menuItem.ts'
 
+import { freePath } from './freePath.ts'
 import type { Launcher } from './launcherOptions.ts'
 import { nativeUserAgentSuffix } from './nativeUserAgent.ts'
 import { opened } from './opened.ts'
@@ -31,11 +32,12 @@ import { pointerLibrary } from './pointerLibrary.ts'
 import { WEB_SCHEMES } from './WEB_SCHEMES.ts'
 import {
     driveWindow,
-    freePath,
     type MenuChoice,
     menuShortcut,
     type NotificationShown,
     WINDOW_HANDLERS,
+    type WindowSurface,
+    withoutMacRoles,
 } from './windowDriver.ts'
 import { blankPage } from './windowPage.ts'
 import type { WindowHost } from './windowThread.ts'
@@ -515,26 +517,35 @@ function openGtkWindow(
     const shownIds = new Map<string, number>()
     const pageIds = new Map<number, string>()
 
-    const surface = {
+    const evaluate = (script: string): void => {
+        WEBKIT.symbols.webkit_web_view_evaluate_javascript(
+            view,
+            text(script),
+            -1,
+            null,
+            null,
+            null,
+            null,
+            null,
+        )
+    }
+    const edit = (command: string) => (): void => {
+        WEBKIT.symbols.webkit_web_view_execute_editing_command(
+            view,
+            text(command),
+        )
+    }
+    const surface: WindowSurface = {
         load: (address: string) =>
             WEBKIT.symbols.webkit_web_view_load_uri(view, text(address)),
         reload: () => WEBKIT.symbols.webkit_web_view_reload(view),
-        evaluate: (script: string) =>
-            WEBKIT.symbols.webkit_web_view_evaluate_javascript(
-                view,
-                text(script),
-                -1,
-                null,
-                null,
-                null,
-                null,
-                null,
-            ),
-        installScripts: (scripts: readonly string[]) => {
+        evaluate,
+        evaluateEvery: evaluate,
+        installScripts: (window: readonly string[], every: string) => {
             WEBKIT.symbols.webkit_user_content_manager_remove_all_scripts(
                 manager,
             )
-            for (const source of scripts) {
+            for (const source of [...window, every]) {
                 const script = WEBKIT.symbols.webkit_user_script_new(
                     text(source),
                     WEBKIT_INJECT_TOP_FRAME,
@@ -551,28 +562,25 @@ function openGtkWindow(
         },
         front: () => GTK.symbols.gtk_window_present(window),
         close: () => GTK.symbols.gtk_window_close(window),
-        minimize: () => GTK.symbols.gtk_window_minimize(window),
         zoom: () =>
             GTK.symbols.gtk_window_is_maximized(window)
                 ? GTK.symbols.gtk_window_unmaximize(window)
                 : GTK.symbols.gtk_window_maximize(window),
-        fullscreen: () => {
-            if (!options.fullScreen) return
-            if (GTK.symbols.gtk_window_is_fullscreen(window))
-                GTK.symbols.gtk_window_unfullscreen(window)
-            else GTK.symbols.gtk_window_fullscreen(window)
+        roles: {
+            minimize: () => GTK.symbols.gtk_window_minimize(window),
+            fullscreen: () => {
+                if (!options.fullScreen) return
+                if (GTK.symbols.gtk_window_is_fullscreen(window))
+                    GTK.symbols.gtk_window_unfullscreen(window)
+                else GTK.symbols.gtk_window_fullscreen(window)
+            },
+            undo: edit('Undo'),
+            redo: edit('Redo'),
+            cut: edit('Cut'),
+            copy: edit('Copy'),
+            paste: edit('Paste'),
+            selectAll: edit('SelectAll'),
         },
-        edit: (
-            command: 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'selectAll',
-        ) =>
-            WEBKIT.symbols.webkit_web_view_execute_editing_command(
-                view,
-                text(
-                    command === 'selectAll'
-                        ? 'SelectAll'
-                        : `${command[0]?.toUpperCase()}${command.slice(1)}`,
-                ),
-            ),
         setBackground: (color: [number, number, number]) =>
             WEBKIT.symbols.webkit_web_view_set_background_color(
                 view,
@@ -594,8 +602,16 @@ function openGtkWindow(
                 WEBKIT.symbols.webkit_print_operation_new(view),
                 window,
             ),
-        ask: (message: string, cancellable: boolean) =>
-            ask(window, message, cancellable),
+        ask: (message, cancellable, answered) =>
+            void ask(window, message, cancellable).then(answered),
+        // The dialog saying what the check found is all these draw of one.
+        showChecking: () => () => {},
+        // 38.376 — no titlebar is drawn over the page, no Dock follows the window, and the answer to
+        // a request for notifications stands for this run of the app.
+        titlebar: () => [0, 0],
+        dockFollowsWindow: false,
+        permission: 'default',
+        keepPermission: () => {},
         setMenu: (
             menu: NativeMenuItem[],
             choose: (item: MenuChoice) => void,
@@ -665,7 +681,7 @@ function openGtkWindow(
                 close()
                 return menu
             }
-            const model = build(menu)
+            const model = build(withoutMacRoles(menu))
             GTK.symbols.gtk_widget_insert_action_group(
                 window,
                 text('menu'),

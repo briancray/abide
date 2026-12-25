@@ -30,6 +30,7 @@ import { dirname, join } from 'node:path' // bun has no path api of its own
 
 import type { NativeMenuItem } from '#shared/menuItem.ts'
 
+import { freePath } from './freePath.ts'
 import type { Launcher } from './launcherOptions.ts'
 import { nativeUserAgentSuffix } from './nativeUserAgent.ts'
 import type { LauncherThread } from './openNativeWindow.ts'
@@ -39,11 +40,12 @@ import { WEBVIEW2_LOADER } from './WEBVIEW2_LOADER.ts'
 import { webView2LoaderPath } from './webView2Loader.ts'
 import {
     driveWindow,
-    freePath,
     type MenuChoice,
     menuShortcut,
     type NotificationShown,
     WINDOW_HANDLERS,
+    type WindowSurface,
+    withoutMacRoles,
 } from './windowDriver.ts'
 import { blankPage } from './windowPage.ts'
 import type { WindowHost } from './windowThread.ts'
@@ -628,19 +630,63 @@ function openWin32Window(
     let trayAdded = false
     let notificationShown: string | undefined
 
-    const surface = {
+    const evaluate = (script: string): void =>
+        whenReady(() => call(view, 29, [P, P], i32, ptr(wide(script)), null))
+    const edit = (command: string) => (): void =>
+        evaluate(`document.execCommand(${JSON.stringify(command)})`)
+    const fullscreen = (): void => {
+        if (!options.fullScreen) return
+        if (filling) {
+            USER32.symbols.SetWindowLongPtrW(window, GWL_STYLE, restoreStyle)
+            USER32.symbols.SetWindowPos(
+                window,
+                0,
+                restoreRect[0] as number,
+                restoreRect[1] as number,
+                (restoreRect[2] as number) - (restoreRect[0] as number),
+                (restoreRect[3] as number) - (restoreRect[1] as number),
+                SWP_NOZORDER | SWP_FRAMECHANGED,
+            )
+            if (menuBar !== null) USER32.symbols.SetMenu(window, menuBar)
+            filling = false
+            return
+        }
+        restoreStyle = USER32.symbols.GetWindowLongPtrW(window, GWL_STYLE)
+        USER32.symbols.GetWindowRect(window, ptr(restoreRect))
+        const monitor = new Int32Array(10)
+        monitor[0] = 40
+        USER32.symbols.GetMonitorInfoW(
+            USER32.symbols.MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST),
+            ptr(monitor),
+        )
+        USER32.symbols.SetMenu(window, null)
+        USER32.symbols.SetWindowLongPtrW(
+            window,
+            GWL_STYLE,
+            restoreStyle & ~BigInt(WS_OVERLAPPEDWINDOW),
+        )
+        USER32.symbols.SetWindowPos(
+            window,
+            0,
+            monitor[1] as number,
+            monitor[2] as number,
+            (monitor[3] as number) - (monitor[1] as number),
+            (monitor[4] as number) - (monitor[2] as number),
+            SWP_NOZORDER | SWP_FRAMECHANGED,
+        )
+        filling = true
+    }
+    const surface: WindowSurface = {
         load: (address: string) =>
             whenReady(() => call(view, 5, [P], i32, ptr(wide(address)))),
         reload: () => whenReady(() => call(view, 31, [], i32)),
-        evaluate: (script: string) =>
-            whenReady(() =>
-                call(view, 29, [P, P], i32, ptr(wide(script)), null),
-            ),
+        evaluate,
+        evaluateEvery: evaluate,
         // A script that changed replaces its old one for every document after, and runs in the
         // page standing now, as WebKit's user scripts reach it on the Mac and on Linux.
-        installScripts: (installed: readonly string[]) =>
+        installScripts: (window, every) =>
             whenReady(() => {
-                const next = [MESSAGE_HANDLERS_SHIM, ...installed]
+                const next = [MESSAGE_HANDLERS_SHIM, ...window, every]
                 const first = scripts.length === 0
                 for (const [index, script] of next.entries()) {
                     if (scripts[index] === script) continue
@@ -658,7 +704,7 @@ function openWin32Window(
                             scriptIds[index] = wideAt(id, false)
                         }, i32),
                     )
-                    if (!first) surface.evaluate(script)
+                    if (!first) evaluate(script)
                 }
                 scripts = next
             }),
@@ -667,66 +713,20 @@ function openWin32Window(
             USER32.symbols.SetForegroundWindow(window)
         },
         close: () => USER32.symbols.SendMessageW(window, WM_CLOSE, 0n, 0n),
-        minimize: () => USER32.symbols.ShowWindow(window, SW_MINIMIZE),
         zoom: () =>
             USER32.symbols.ShowWindow(
                 window,
                 USER32.symbols.IsZoomed(window) ? SW_RESTORE : SW_MAXIMIZE,
             ),
-        fullscreen: () => {
-            if (!options.fullScreen) return
-            if (filling) {
-                USER32.symbols.SetWindowLongPtrW(
-                    window,
-                    GWL_STYLE,
-                    restoreStyle,
-                )
-                USER32.symbols.SetWindowPos(
-                    window,
-                    0,
-                    restoreRect[0] as number,
-                    restoreRect[1] as number,
-                    (restoreRect[2] as number) - (restoreRect[0] as number),
-                    (restoreRect[3] as number) - (restoreRect[1] as number),
-                    SWP_NOZORDER | SWP_FRAMECHANGED,
-                )
-                if (menuBar !== null) USER32.symbols.SetMenu(window, menuBar)
-                filling = false
-                return
-            }
-            restoreStyle = USER32.symbols.GetWindowLongPtrW(window, GWL_STYLE)
-            USER32.symbols.GetWindowRect(window, ptr(restoreRect))
-            const monitor = new Int32Array(10)
-            monitor[0] = 40
-            USER32.symbols.GetMonitorInfoW(
-                USER32.symbols.MonitorFromWindow(
-                    window,
-                    MONITOR_DEFAULTTONEAREST,
-                ),
-                ptr(monitor),
-            )
-            USER32.symbols.SetMenu(window, null)
-            USER32.symbols.SetWindowLongPtrW(
-                window,
-                GWL_STYLE,
-                restoreStyle & ~BigInt(WS_OVERLAPPEDWINDOW),
-            )
-            USER32.symbols.SetWindowPos(
-                window,
-                0,
-                monitor[1] as number,
-                monitor[2] as number,
-                (monitor[3] as number) - (monitor[1] as number),
-                (monitor[4] as number) - (monitor[2] as number),
-                SWP_NOZORDER | SWP_FRAMECHANGED,
-            )
-            filling = true
-        },
-        edit: (
-            command: 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'selectAll',
-        ) => {
+        roles: {
+            minimize: () => USER32.symbols.ShowWindow(window, SW_MINIMIZE),
+            fullscreen,
+            undo: edit('undo'),
+            redo: edit('redo'),
+            cut: edit('cut'),
+            copy: edit('copy'),
             // A page cannot read the clipboard through `execCommand`, so a paste is typed in.
-            if (command === 'paste') {
+            paste: () => {
                 const text = clipboardText(window)
                 whenReady(() =>
                     call(
@@ -739,9 +739,8 @@ function openWin32Window(
                         null,
                     ),
                 )
-                return
-            }
-            surface.evaluate(`document.execCommand(${JSON.stringify(command)})`)
+            },
+            selectAll: edit('selectAll'),
         },
         setBackground: (shade: [number, number, number]) =>
             whenReady(() => {
@@ -761,22 +760,28 @@ function openWin32Window(
             whenReady(() => {
                 const sixteenth = queried(view, IID_WEBVIEW_16)
                 if (sixteenth !== null) call(sixteenth, 114, [i32], i32, 0)
-                else surface.evaluate('print()')
+                else evaluate('print()')
             }),
-        ask: (message: string, cancellable: boolean) =>
-            new Promise<boolean>((resolve) =>
-                // Out of whatever callback asked, so the dialog's own loop does not run inside it.
-                setImmediate(() =>
-                    resolve(
-                        USER32.symbols.MessageBoxW(
-                            window,
-                            wide(message),
-                            wide(appName),
-                            cancellable ? MB_OKCANCEL : MB_OK,
-                        ) === IDOK,
-                    ),
-                ),
-            ),
+        ask: (message, cancellable, answered) =>
+            // Out of whatever callback asked, so the dialog's own loop does not run inside it.
+            void setImmediate(() => {
+                const accepted =
+                    USER32.symbols.MessageBoxW(
+                        window,
+                        wide(message),
+                        wide(appName),
+                        cancellable ? MB_OKCANCEL : MB_OK,
+                    ) === IDOK
+                answered?.(accepted)
+            }),
+        // The dialog saying what the check found is all these draw of one.
+        showChecking: () => () => {},
+        // 38.376 — no titlebar is drawn over the page, no Dock follows the window, and the answer to
+        // a request for notifications stands for this run of the app.
+        titlebar: () => [0, 0],
+        dockFollowsWindow: false,
+        permission: 'default',
+        keepPermission: () => {},
         setMenu: (
             menu: NativeMenuItem[],
             choose: (item: MenuChoice) => void,
@@ -821,7 +826,7 @@ function openWin32Window(
                 }
             }
             const bar = USER32.symbols.CreateMenu() as Pointer
-            build(menu, bar)
+            build(withoutMacRoles(menu), bar)
             if (!filling) USER32.symbols.SetMenu(window, bar)
             if (menuBar !== null) USER32.symbols.DestroyMenu(menuBar)
             menuBar = bar
@@ -917,9 +922,9 @@ function openWin32Window(
     )
     const environmentMade = handler<number>((result, environment) => {
         if (result !== 0 || environment === null) {
-            void surface
-                .ask(`${appName} needs ${RUNTIME}.`, false)
-                .then(() => driven.quit())
+            surface.ask(`${appName} needs ${RUNTIME}.`, false, () =>
+                driven.quit(),
+            )
             return
         }
         call(
@@ -1043,9 +1048,10 @@ function openWin32Window(
                 if (reached === undefined) return
                 call(args, 1, [], u32)
                 const deferral = got(args, 8)
-                void surface
-                    .ask(`Allow ${appName} to use ${reached}?`, true)
-                    .then((allowed) => {
+                surface.ask(
+                    `Allow ${appName} to use ${reached}?`,
+                    true,
+                    (allowed) => {
                         call(
                             args,
                             7,
@@ -1055,7 +1061,8 @@ function openWin32Window(
                         )
                         call(deferral, 3, [], i32)
                         call(args, 2, [], u32)
-                    })
+                    },
+                )
             }),
         )
         // 38.192 — saved to the person's Downloads folder, under the name it suggests, numbered
@@ -1090,7 +1097,7 @@ function openWin32Window(
             52,
             handler(() => {
                 const wants = gotNumber(view, 54) !== 0
-                if (wants !== filling) surface.fullscreen()
+                if (wants !== filling) fullscreen()
             }),
         )
         // 38.374 — a menu item's shortcut, pressed while the page has the keyboard.

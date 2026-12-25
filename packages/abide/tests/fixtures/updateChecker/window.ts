@@ -18,6 +18,8 @@ import {
     stringOf,
 } from '#server/appKit.ts'
 import { openWakePort, sleepInAppKit } from '#server/appKitLoop.ts'
+import { ask } from '#server/ask.ts'
+import { checkingSheet } from '#server/checkingSheet.ts'
 import type { Checked } from '#server/NativeUpdater.ts'
 import { updateChecker } from '#server/updateChecker.ts'
 import { wakeWindow } from '#server/wakeWindow.ts'
@@ -92,7 +94,6 @@ if (Bun.isMainThread) {
     let fronts = 0
     let restarts = 0
     const pick = updateChecker(
-        window,
         'Crm',
         '1.0.0',
         {
@@ -102,8 +103,13 @@ if (Bun.isMainThread) {
                     held.push(answered)
                 }),
         },
-        () => {
-            fronts += 1
+        {
+            front: () => {
+                fronts += 1
+            },
+            ask: (message, cancellable, answered) =>
+                ask(window, nsString(message), cancellable, answered),
+            showChecking: (cancelled) => checkingSheet(window, cancelled),
         },
         () => {
             restarts += 1

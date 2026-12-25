@@ -1,15 +1,12 @@
 // 38.70 — THE WINDOW THE NATIVE APP'S EXECUTABLE OPENS, over AppKit through `bun:ffi`: a WKWebView and
-// the page's menu bar, on the main thread, which sleeps in AppKit's wait (`appKitLoop`). What it
-// shows is the launcher's thread's to decide, and everything that needs bun's own loop — the
-// session, the updater, a fetch — is asked of that thread rather than done here.
+// the page's menu bar, on the main thread, which sleeps in AppKit's wait (`appKitLoop`). What it does
+// is `windowDriver`'s; this module is how AppKit draws it. What it shows is the launcher's thread's
+// to decide, and everything that needs bun's own loop — the session, the updater, a fetch — is asked
+// of that thread rather than done here.
 
 import { FFIType } from 'bun:ffi'
 
-import {
-    type DevelopRole,
-    isDevelopRole,
-    type NativeMenuItem,
-} from '#shared/menuItem.ts'
+import type { DevelopRole } from '#shared/menuItem.ts'
 
 import {
     blockOnce,
@@ -35,14 +32,10 @@ import {
 } from './appKit.ts'
 import { onSignal, sleepInAppKit } from './appKitLoop.ts'
 import { ask } from './ask.ts'
+import { checkingSheet } from './checkingSheet.ts'
 import { installMenu } from './installMenu.ts'
 import { type Launcher, VIBRANCY_MATERIALS } from './launcherOptions.ts'
-import {
-    menuBar,
-    menuBarExtraMenu,
-    opensInWindow,
-    updateItemLabel,
-} from './menuBar.ts'
+import { menuBarExtraMenu } from './menuBar.ts'
 import { type MenuBarIcon, openMenuBarExtra } from './menuBarExtra.ts'
 import {
     closeNotification,
@@ -53,18 +46,16 @@ import {
 import type { Checked, Staged } from './NativeUpdater.ts'
 import { nativeUserAgent } from './nativeUserAgent.ts'
 import { NOTIFICATION_PERMISSION_KEY } from './NOTIFICATION_PERMISSION_KEY.ts'
-import { pageBridge } from './pageBridge.ts'
-import { toldUpdate } from './toldUpdate.ts'
-import { updateChecker } from './updateChecker.ts'
 import { WEB_SCHEMES } from './WEB_SCHEMES.ts'
 import { WINDOW_STYLE } from './WINDOW_STYLE.ts'
-import { windowBridge } from './windowBridge.ts'
 import {
-    blankPage,
-    kindAndRest,
-    pageEvent,
-    titlebarScript,
-} from './windowPage.ts'
+    type DrivenWindow,
+    driveWindow,
+    PANEL_HANDLERS,
+    WINDOW_HANDLERS,
+    type WindowSurface,
+} from './windowDriver.ts'
+import { blankPage } from './windowPage.ts'
 
 const SIGINT = 2
 const SIGTERM = 15
@@ -148,14 +139,9 @@ export function openNativeWindow(
     }
     // 38.183 — the window opens shown, and its Dock icon with it.
     showDock(options.dock !== false)
-    let quitting = false
-    // 38.145 — `reopen` for a restart the person asked for, so the update installed is opened.
-    const quit = (reopen = false): void => {
-        if (quitting) return
-        quitting = true
-        launcher.quit(reopen)
-    }
-    const restart = (): void => quit(true)
+    // Set once the surface it drives is built, ahead of the first event AppKit hands on.
+    let driven: DrivenWindow<Id>
+    const quit = (): void => driven.quit()
     const nudgeUpdates = (): void => launcher.updates?.nudge()
     const applicationDelegate = send(
         definedClass('AbideApplicationDelegate', {
@@ -231,9 +217,6 @@ export function openNativeWindow(
         null,
     )
     for (const signal of [SIGTERM, SIGINT]) onSignal(signal, () => quit())
-    // A native app outlives a fault in it: it is reported, and the window stays.
-    process.on('unhandledRejection', launcher.report)
-    process.on('uncaughtException', launcher.report)
 
     // 38.157.
     if (options.appearance !== 'system')
@@ -404,13 +387,8 @@ export function openNativeWindow(
 
     // 38.153 — WHAT THE PAGE IS TOLD OF ITS TITLEBAR, installed again whenever it changes: at each
     // navigation, once the window has laid out, and at each turn into and out of full screen.
-    const controller = send(
-        send(view, 'configuration'),
-        'userContentController',
-    )
-    const bridge = `(${windowBridge.toString()})()`
     let fullScreen = false
-    const measuredTitlebar = (): string => {
+    const titlebar = (): [height: number, inset: number] => {
         let height = 0
         let inset = 0
         if (drawnUnder && !fullScreen) {
@@ -428,7 +406,7 @@ export function openNativeWindow(
             // As wide again as the gap the close button keeps from the edge.
             inset = zoomX + zoomWidth + margin
         }
-        return titlebarScript(height, inset)
+        return [height, inset]
     }
     const userScript = (source: string): Id =>
         sendTyped(
@@ -441,46 +419,9 @@ export function openNativeWindow(
             0,
             true,
         ) as Id
-    const tellTitlebar = (): void => {
-        const told = measuredTitlebar()
-        send(controller, 'removeAllUserScripts')
-        send(controller, 'addUserScript:', userScript(bridge))
-        send(controller, 'addUserScript:', userScript(told))
-        send(controller, 'addUserScript:', userScript(pageScript()))
-        send(
-            view,
-            'evaluateJavaScript:completionHandler:',
-            nsString(told),
-            null,
-        )
-    }
-    send(
-        controller,
-        'addScriptMessageHandler:name:',
-        scriptHandler('AbideWindowBridge', (body) => {
-            const [kind, rest] = kindAndRest(body)
-            // 38.155 — the press that posted this is the event AppKit is handling.
-            if (kind === 'drag') {
-                const event = send(application, 'currentEvent')
-                if (event !== null)
-                    send(window, 'performWindowDragWithEvent:', event)
-            } else if (kind === 'zoom') titlebarDoubleClick(window)
-            // 38.156.
-            else if (kind === 'background' && options.vibrancy === undefined) {
-                const color = rest.split(' ').map(Number) as [
-                    number,
-                    number,
-                    number,
-                ]
-                send(window, 'setBackgroundColor:', colorOf(color))
-                launcher.rememberBackground(color)
-            }
-        }),
-        nsString('abideWindow'),
-    )
     const fullScreenChanged = (entered: boolean) => (): void => {
         fullScreen = entered
-        tellTitlebar()
+        driven.titlebarChanged()
     }
     send(
         window,
@@ -524,116 +465,55 @@ export function openNativeWindow(
             'new',
         ),
     )
-    // 38.88 — THE MENU BAR IS THE PAGE'S: the defaults until the page the window loads tells it
-    // what its route exports, and again after every navigation it makes.
-    // 38.148 — EVERY PAGE THE APP SHOWS HEARS OF AN UPDATE: the window's, and the menu bar extra's
-    // panel's once it is built. Each asks on load and is told again when one is staged.
-    // 38.188-38.190 — and each has the badge, `print` and `Notification` of `pageBridge`.
-    const updateViews: Id[] = []
-    let updateBridge: Id = null
-    const dockTile = send(application, 'dockTile')
-    const setBadge = (label: string): void => {
+    // 38.148 — EVERY PAGE THE APP SHOWS, the window's and the menu bar extra's panel's once it is built, each
+    // with what the driver last installed for every one.
+    const views: Id[] = []
+    let everyScript: string | undefined
+    const controllerOf = (page: Id): Id =>
+        send(send(page, 'configuration'), 'userContentController')
+    const evaluate = (page: Id, script: string): void => {
         send(
-            dockTile,
-            'setBadgeLabel:',
-            label === '' ? null : nsString(label === 'flag' ? '•' : label),
+            page,
+            'evaluateJavaScript:completionHandler:',
+            nsString(script),
+            null,
         )
     }
+    const dockTile = send(application, 'dockTile')
     // 38.190 — what the person last answered, kept with the app's settings; `denied` where the
     // process is no `.app`, which has no notifications.
     const center = notificationCenter()
     const defaults = send(objcClass('NSUserDefaults'), 'standardUserDefaults')
     const permissionKey = nsString(NOTIFICATION_PERMISSION_KEY)
-    let permission: NotificationPermission =
-        center === null
-            ? 'denied'
-            : ((stringOf(send(defaults, 'stringForKey:', permissionKey)) ||
-                  'default') as NotificationPermission)
-    const pageScript = (): string =>
-        `(${pageBridge.toString()})(${JSON.stringify(permission)})`
-    const tellPages = (type: string, detail: unknown): void => {
-        for (const told of updateViews)
-            send(
-                told,
-                'evaluateJavaScript:completionHandler:',
-                nsString(pageEvent(type, detail)),
-                null,
-            )
-    }
-    const answerPermission = (granted: boolean): void => {
-        permission = granted ? 'granted' : 'denied'
-        if (center !== null)
-            send(
-                defaults,
-                'setObject:forKey:',
-                nsString(permission),
-                permissionKey,
-            )
-        // The next page each view loads is told it from the start: the window's at each
-        // navigation (`tellTitlebar`), the panel's here.
-        for (const told of updateViews) {
-            if (told === view) continue
-            const panelController = send(
-                send(told, 'configuration'),
-                'userContentController',
-            )
-            send(panelController, 'removeAllUserScripts')
-            send(panelController, 'addUserScript:', userScript(pageScript()))
-        }
-        tellTitlebar()
-        tellPages('permission', permission)
-    }
-    if (center !== null)
-        hearNotifications(center, (id) => {
-            front()
-            tellPages('notification', { id, type: 'click' })
-        })
-    const pageHandler = scriptHandler('AbidePageBridge', (body, message) => {
-        const [kind, rest] = kindAndRest(body)
-        if (kind === 'badge') setBadge(rest)
-        // 38.189.
-        else if (kind === 'print') printPage(send(message, 'webView'))
-        else if (kind === 'permission') {
-            if (center === null) answerPermission(false)
-            else void launcher.requestNotifications().then(answerPermission)
-        } else if (kind === 'notify' && center !== null)
-            showNotification(center, JSON.parse(rest))
-        else if (kind === 'close' && center !== null)
-            closeNotification(center, rest)
-    })
-    const connectPage = (target: Id): void => {
-        updateViews.push(target)
-        const pageController = send(
-            send(target, 'configuration'),
-            'userContentController',
+    if (center !== null) hearNotifications(center, (id) => driven.clicked(id))
+    const handlers = new Map<string, Id>()
+    for (const name of WINDOW_HANDLERS)
+        handlers.set(
+            name,
+            scriptHandler(`Abide${name}Handler`, (body, message) =>
+                driven.hear(name, body, send(message, 'webView')),
+            ),
         )
-        send(
-            pageController,
-            'addScriptMessageHandler:name:',
-            pageHandler,
-            nsString('abidePage'),
-        )
-        send(pageController, 'addUserScript:', userScript(pageScript()))
+    const connectPage = (page: Id, names: readonly string[]): void => {
+        views.push(page)
+        const controller = controllerOf(page)
+        for (const name of names)
+            send(
+                controller,
+                'addScriptMessageHandler:name:',
+                handlers.get(name) as Id,
+                nsString(name),
+            )
+        if (everyScript !== undefined)
+            send(controller, 'addUserScript:', userScript(everyScript))
         // 38.191.
         sendFlag(
-            send(send(target, 'configuration'), 'preferences'),
+            send(send(page, 'configuration'), 'preferences'),
             'setElementFullscreenEnabled:',
             true,
         )
-        updateBridge ??= scriptHandler('AbideUpdateBridge', (asked) => {
-            if (asked === 'ask') {
-                tellPage()
-                tellRefused()
-            } else if (asked === 'install' && updates?.staged !== undefined)
-                restart()
-        })
-        send(
-            pageController,
-            'addScriptMessageHandler:name:',
-            updateBridge,
-            nsString('abideUpdate'),
-        )
     }
+    connectPage(view, WINDOW_HANDLERS)
     // Shows the window where it is hidden, in front of every other app's.
     const front = (): void => {
         // 38.183 — before activating, so the app comes forward with its menu bar.
@@ -641,7 +521,6 @@ export function openNativeWindow(
         sendFlag(application, 'activateIgnoringOtherApps:', true)
         send(window, 'makeKeyAndOrderFront:', null)
     }
-    const updates = launcher.updates
     // 38.166.
     const extra = options.menuBarExtra
         ? openMenuBarExtra(
@@ -653,112 +532,99 @@ export function openNativeWindow(
               uiDelegate,
               () => launcher.shown,
               launcher.hasPage,
-              connectPage,
+              (panel) => connectPage(panel, PANEL_HANDLERS),
               front,
           )
         : undefined
-    let shownMenu: NativeMenuItem[] = []
-    const showMenu = (told: NativeMenuItem[]): void => {
-        shownMenu = told
-        const built = installMenu(
-            menuBar(appName, told, {
-                connect: options.connect,
-                update: updateItemLabel(updates),
-                login: launcher.login,
-                dockFollowsWindow: options.dock === 'window',
-                develop: launcher.develop,
-            }),
-            choose,
-            // 38.170.
-            extra === undefined ? undefined : menuBarExtraMenu(appName, told),
-        )
-        extra?.setMenu(built)
-    }
-    const choose = (item: Exclude<NativeMenuItem, 'separator'>): void => {
-        if (item.role === 'update') return checkForUpdates?.()
-        if (item.role === 'connect') return navigate(`${base}?focus=connect`)
-        // 38.74.
-        if (item.role === 'disconnect')
-            return void launcher.forget().then(() => navigate(base))
-        if (item.role === 'reload') return void send(view, 'reload')
-        // 38.282, 38.283, 38.294 — what it did, or why not, said on the window.
-        if (
-            item.role === 'installCommandLine' ||
-            item.role === 'registerMcp' ||
-            item.role === 'login' ||
-            isDevelopRole(item.role)
-        )
-            return void launcher.perform(item.role).then((told) => {
-                // 26.36 — each page reads its `principal.at` again.
-                if (item.role === 'login') tellPages('principal', null)
-                ask(window, nsString(told), false)
-            })
-        if (item.role === 'window') return front()
-        // 38.184.
-        if (item.role === 'closeWindow') return void send(window, 'close')
-        // 38.90, 38.91 — the page that numbered the item does what it means.
-        if (item.id !== undefined)
-            send(
-                view,
-                'evaluateJavaScript:completionHandler:',
-                nsString(pageEvent('menu', item.id)),
-                null,
-            )
-    }
-    // 38.148 — what the page's `pendingUpdate` holds: the staged update, or nothing.
-    const tellPage = (): void =>
-        tellPages('update', toldUpdate(updates?.staged))
-    // 38.352 — and its `refusedUpdate`.
-    const tellRefused = (): void =>
-        tellPages('update-refused', updates?.refused ?? null)
-    const checkForUpdates =
-        updates === undefined
-            ? undefined
-            : updateChecker(window, appName, version, updates, front, restart)
-    launcher.onOffered = () => showMenu(shownMenu)
-    if (updates !== undefined) {
-        updates.onStaged = () => {
-            showMenu(shownMenu)
-            tellPage()
-        }
-        updates.onRefused = tellRefused
-    }
-    connectPage(view)
-    send(
-        controller,
-        'addScriptMessageHandler:name:',
-        scriptHandler('AbideMenuBridge', (body) => {
-            try {
-                showMenu(JSON.parse(body) as NativeMenuItem[])
-            } catch (thrown) {
-                launcher.report(thrown)
+    const surface: WindowSurface<Id> = {
+        load: (address) => {
+            extra?.closePanel()
+            loadAddress(view, address)
+        },
+        reload: () => void send(view, 'reload'),
+        evaluate: (script) => evaluate(view, script),
+        evaluateEvery: (script) => {
+            for (const page of views) evaluate(page, script)
+        },
+        installScripts: (own, every) => {
+            everyScript = every
+            for (const page of views) {
+                const controller = controllerOf(page)
+                send(controller, 'removeAllUserScripts')
+                if (page === view)
+                    for (const script of own)
+                        send(controller, 'addUserScript:', userScript(script))
+                send(controller, 'addUserScript:', userScript(every))
             }
-        }),
-        nsString('abideMenu'),
-    )
-    const navigate = (address: string): void => {
-        // 38.92.
-        showMenu([])
-        // 38.188 — the launcher's page sets no badge, and the app it leaves keeps none.
-        if (address.startsWith(base)) setBadge('')
-        tellTitlebar()
-        extra?.closePanel()
-        loadAddress(view, address)
+        },
+        titlebar,
+        front,
+        close: () => void send(window, 'close'),
+        zoom: () => titlebarDoubleClick(window),
+        // 38.89 — AppKit answers each of them down the responder chain (`installMenu`).
+        roles: {},
+        // 38.156 — a window drawn over a material has no background of its own.
+        setBackground: (color) => {
+            if (options.vibrancy === undefined)
+                send(window, 'setBackgroundColor:', colorOf(color))
+        },
+        // 38.155 — the press that posted this is the event AppKit is handling.
+        drag: () => {
+            const event = send(application, 'currentEvent')
+            if (event !== null)
+                send(window, 'performWindowDragWithEvent:', event)
+        },
+        print: printPage,
+        ask: (message, cancellable, answered) =>
+            ask(window, nsString(message), cancellable, answered),
+        showChecking: (cancelled) => checkingSheet(window, cancelled),
+        // 38.170 — the menu bar extra's own menu is built with it.
+        setMenu: (menu, choose, added) => {
+            const built = installMenu(
+                menu,
+                choose,
+                extra === undefined
+                    ? undefined
+                    : menuBarExtraMenu(appName, added),
+            )
+            extra?.setMenu(built)
+        },
+        dockFollowsWindow: options.dock === 'window',
+        permission:
+            center === null
+                ? 'denied'
+                : ((stringOf(send(defaults, 'stringForKey:', permissionKey)) ||
+                      'default') as NotificationPermission),
+        keepPermission: (permission) => {
+            if (center !== null)
+                send(
+                    defaults,
+                    'setObject:forKey:',
+                    nsString(permission),
+                    permissionKey,
+                )
+        },
+        notify: (notification) => {
+            if (center !== null) showNotification(center, notification)
+        },
+        closeNotification: (id) => {
+            if (center !== null) closeNotification(center, id)
+        },
+        setBadge: (label) =>
+            void send(
+                dockTile,
+                'setBadgeLabel:',
+                label === '' ? null : nsString(label === 'flag' ? '•' : label),
+            ),
     }
-    showMenu([])
-    // 38.176 — a new window asked for onto the app the window shows is the window, brought forward.
-    showInWindow = (address) => {
-        if (!opensInWindow(address, launcher.shown)) return false
-        navigate(address)
-        front()
-        return true
-    }
+    driven = driveWindow(appName, version, options, base, launcher, surface)
+    showInWindow = driven.showInWindow
 
     front()
     send(application, 'finishLaunching')
 
     sleepInAppKit(application)
-    return navigate
+    return driven.navigate
 }
 
 // What a page asks of its window: a link out opens in the browser, one of a scheme the web view

@@ -1,10 +1,11 @@
-// 38.70, 38.374 — WHAT THE LINUX AND WINDOWS WINDOWS DO, apart from how each draws it: the messages a
+// 38.70, 38.374 — WHAT THE NATIVE APP'S WINDOW DOES, apart from how each platform draws it: the messages a
 // page posts its window, the menu bar's picks, the updates a page hears of, and every navigation —
-// once, over a `WindowSurface` GTK's host (`gtkWindow`) and Win32's (`win32Window`) each implement.
-// The Mac's window does the same over AppKit (`openNativeWindow`), whose sheets, Dock and menu bar
-// extra give it more to do than either.
-
-import { existsSync } from 'node:fs' // bun has no synchronous existence check of its own
+// once, over a `WindowSurface` AppKit's host (`openNativeWindow`), GTK's (`gtkWindow`) and Win32's
+// (`win32Window`) each implement.
+//
+// AN ANSWER IS HANDED TO A CALLBACK, NEVER A PROMISE, where the person gives it: AppKit closes a sheet from
+// inside the wait the main thread sleeps in, and a promise settled there is read only once something
+// else wakes the thread.
 
 import { hotkeyBinding } from '#shared/hotkeyBinding.ts'
 import {
@@ -13,44 +14,67 @@ import {
     type NativeMenuItem,
 } from '#shared/menuItem.ts'
 
-import { checkedMessage } from './checkedMessage.ts'
 import type { Launcher } from './launcherOptions.ts'
 import { menuBar, opensInWindow, updateItemLabel } from './menuBar.ts'
 import type { LauncherThread } from './openNativeWindow.ts'
 import { pageBridge } from './pageBridge.ts'
 import { toldUpdate } from './toldUpdate.ts'
+import { updateChecker } from './updateChecker.ts'
 import { windowBridge } from './windowBridge.ts'
 import { kindAndRest, pageEvent, titlebarScript } from './windowPage.ts'
 
 /** An item a menu bar may hold that is no separator. */
 export type MenuChoice = Exclude<NativeMenuItem, 'separator'>
 
-/** What the driver asks of the platform's window. */
-export type WindowSurface = {
+/** What the driver asks of the platform's window. `Page` is what names a page that posted a message. */
+export type WindowSurface<Page = void> = {
     load(address: string): void
     reload(): void
     /** Runs `script` in the page the window shows. */
     evaluate(script: string): void
-    /** Replaces what every page the window loads is given before its own script runs. */
-    installScripts(scripts: readonly string[]): void
+    /** Runs `script` in every page the app shows: the window's, and the menu bar extra's panel's. */
+    evaluateEvery(script: string): void
+    /**
+     * Replaces what each page is given before its own script runs: `window` what the window's is
+     * alone, and `every` what every page of the app is.
+     */
+    installScripts(window: readonly string[], every: string): void
+    /** 38.153 — how much of the page the titlebar covers, in pixels. */
+    titlebar(): [height: number, inset: number]
     /** Shows the window, in front of every other app's. */
     front(): void
     close(): void
-    minimize(): void
-    /** Fills the screen with the window, or puts it back where it is filled. */
+    /** Does what a double click on a titlebar does: fills the screen, or puts the window back. */
     zoom(): void
-    fullscreen(): void
-    edit(
-        command: 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'selectAll',
-    ): void
+    /** What each role the platform's own menu does not answer does, where it is the window's to do. */
+    roles: Partial<Record<NonNullable<MenuChoice['role']>, () => void>>
     setBackground(color: [number, number, number]): void
     /** 38.155 — moves the window with the pointer from the press that posted `drag`. */
     drag(): void
     /** 38.189. */
-    print(): void
-    /** 38.178 — a dialog modal to the window, answering whether it was accepted. */
-    ask(message: string, cancellable: boolean): Promise<boolean>
-    setMenu(menu: NativeMenuItem[], choose: (item: MenuChoice) => void): void
+    print(page: Page): void
+    /** 38.178 — a dialog modal to the window, telling `answered` whether it was accepted. */
+    ask(
+        message: string,
+        cancellable: boolean,
+        answered?: (accepted: boolean) => void,
+    ): void
+    /**
+     * 38.178 — shows that the update feed is being read, answering what takes that away; `cancelled`
+     * hears the person give up on it.
+     */
+    showChecking(cancelled: () => void): () => void
+    /** Shows `menu`, which `added` — the page's own menus — grew. */
+    setMenu(
+        menu: NativeMenuItem[],
+        choose: (item: MenuChoice) => void,
+        added: NativeMenuItem[],
+    ): void
+    /** 38.184 — whether the Dock follows the window, so Quit closes it. */
+    dockFollowsWindow: boolean
+    /** 38.190 — what the person last answered, as the platform kept it. */
+    permission: NotificationPermission
+    keepPermission(permission: NotificationPermission): void
     /** 38.190 — answering where a click is heard through `clicked`. */
     notify(notification: NotificationShown): void
     closeNotification(id: string): void
@@ -75,7 +99,7 @@ const MAC_ONLY_ROLES: ReadonlySet<string> = new Set<MenuRole>([
 ])
 
 /** `menu` without the items a Linux or Windows window has nothing to do for, nor a separator left doubled. */
-function withoutMacRoles(menu: NativeMenuItem[]): NativeMenuItem[] {
+export function withoutMacRoles(menu: NativeMenuItem[]): NativeMenuItem[] {
     const kept: NativeMenuItem[] = []
     for (const item of menu) {
         if (item === 'separator') {
@@ -125,9 +149,11 @@ export function menuShortcut(
 }
 
 /** What the platform hands the driver: each message a page posted, and each notification clicked. */
-export type DrivenWindow = {
+export type DrivenWindow<Page = void> = {
     /** 38.88, 38.148, 38.155-38.156, 38.188-38.190 — a message a page posted under `handler`. */
-    hear(handler: string, body: string): void
+    hear(handler: string, body: string, page: Page): void
+    /** 38.153 — the titlebar covers more or less of the page than it did. */
+    titlebarChanged(): void
     /** 38.190 — the notification shown under `id` was clicked. */
     clicked(id: string): void
     /** 38.176 — whether `address`, asked for in a new window, is the app's, now shown in the window. */
@@ -137,7 +163,7 @@ export type DrivenWindow = {
     navigate(address: string): void
 }
 
-/** The handlers a page posts its window under, which the platform opens on every page. */
+/** The handlers the window's page posts it under. */
 export const WINDOW_HANDLERS = [
     'abideWindow',
     'abidePage',
@@ -145,18 +171,21 @@ export const WINDOW_HANDLERS = [
     'abideMenu',
 ] as const
 
+/** The ones a page of the menu bar extra's panel posts it under. */
+export const PANEL_HANDLERS = ['abidePage', 'abideUpdate'] as const
+
 /**
  * Drives `surface` as the native app's window: answers what a page posts it, builds its menu bar,
  * tells its pages of updates, and navigates it. Answers what the platform hands on.
  */
-export function driveWindow(
+export function driveWindow<Page = void>(
     appName: string,
     version: string,
     options: Launcher,
     base: string,
     launcher: LauncherThread,
-    surface: WindowSurface,
-): DrivenWindow {
+    surface: WindowSurface<Page>,
+): DrivenWindow<Page> {
     let quitting = false
     // 38.145 — `reopen` for a restart the person asked for, so the update installed is opened.
     const quit = (reopen = false): void => {
@@ -165,20 +194,18 @@ export function driveWindow(
         launcher.quit(reopen)
     }
     const restart = (): void => quit(true)
-    // 38.190 — what the person answered, for this run of the app.
-    let permission: NotificationPermission = 'default'
+    let { permission } = surface
     const bridge = `(${windowBridge.toString()})()`
     const install = (): void =>
-        surface.installScripts([
-            bridge,
-            // 38.153 — a Linux or Windows window draws its page under no titlebar of its own (38.376).
-            titlebarScript(0, 0),
+        surface.installScripts(
+            [bridge, titlebarScript(...surface.titlebar())],
             `(${pageBridge.toString()})(${JSON.stringify(permission)})`,
-        ])
+        )
     const tellPages = (type: string, detail: unknown): void =>
-        surface.evaluate(pageEvent(type, detail))
+        surface.evaluateEvery(pageEvent(type, detail))
     const answerPermission = (granted: boolean): void => {
         permission = granted ? 'granted' : 'denied'
+        surface.keepPermission(permission)
         install()
         tellPages('permission', permission)
     }
@@ -189,48 +216,28 @@ export function driveWindow(
     // 38.352 — and its `refusedUpdate`.
     const tellRefused = (): void =>
         tellPages('update-refused', updates?.refused ?? null)
-    // 38.145, 38.178 — a staged update restarts into it; with none, the feed is read now and what it
-    // found is said in a dialog on the window.
-    let checking = false
-    const checkForUpdates = (): void => {
-        if (updates === undefined) return
-        if (updates.staged !== undefined) return restart()
-        surface.front()
-        if (checking) return
-        checking = true
-        void updates.check().then(async (checked) => {
-            checking = false
-            const staged = checked.outcome === 'staged'
-            if (
-                (await surface.ask(
-                    checkedMessage(appName, version, checked),
-                    staged,
-                )) &&
-                staged
-            )
-                restart()
-        })
-    }
+    const checkForUpdates =
+        updates === undefined
+            ? undefined
+            : updateChecker(appName, version, updates, surface, restart)
     let shownMenu: NativeMenuItem[] = []
     const showMenu = (told: NativeMenuItem[]): void => {
         shownMenu = told
         surface.setMenu(
-            withoutMacRoles(
-                menuBar(appName, told, {
-                    connect: options.connect,
-                    update: updateItemLabel(updates),
-                    login: launcher.login,
-                    // 38.184 — a Linux or Windows window has no Dock to follow it (38.374).
-                    dockFollowsWindow: false,
-                    develop: launcher.develop,
-                }),
-            ),
+            menuBar(appName, told, {
+                connect: options.connect,
+                update: updateItemLabel(updates),
+                login: launcher.login,
+                dockFollowsWindow: surface.dockFollowsWindow,
+                develop: launcher.develop,
+            }),
             choose,
+            told,
         )
     }
     const choose = (item: MenuChoice): void => {
         const role = item.role
-        if (role === 'update') return checkForUpdates()
+        if (role === 'update') return checkForUpdates?.()
         if (role === 'connect') return navigate(`${base}?focus=connect`)
         // 38.74.
         if (role === 'disconnect')
@@ -238,21 +245,11 @@ export function driveWindow(
         if (role === 'reload') return surface.reload()
         if (role === 'quit') return quit()
         if (role === 'close' || role === 'closeWindow') return surface.close()
-        if (role === 'minimize') return surface.minimize()
         if (role === 'zoom') return surface.zoom()
-        if (role === 'fullscreen') return surface.fullscreen()
         if (role === 'window') return surface.front()
-        if (role === 'about')
-            return void surface.ask(`${appName}\n${base}`, false)
-        if (
-            role === 'undo' ||
-            role === 'redo' ||
-            role === 'cut' ||
-            role === 'copy' ||
-            role === 'paste' ||
-            role === 'selectAll'
-        )
-            return surface.edit(role)
+        if (role === 'about') return surface.ask(`${appName}\n${base}`, false)
+        const own = role === undefined ? undefined : surface.roles[role]
+        if (own !== undefined) return own()
         // 38.282, 38.283, 38.294 — what it did, or why not, said on the window.
         if (
             role === 'installCommandLine' ||
@@ -263,10 +260,10 @@ export function driveWindow(
             return void launcher.perform(role).then((told) => {
                 // 26.36 — each page reads its `principal.at` again.
                 if (role === 'login') tellPages('principal', null)
-                void surface.ask(told, false)
+                surface.ask(told, false)
             })
         // 38.90, 38.91 — the page that numbered the item does what it means.
-        if (item.id !== undefined) tellPages('menu', item.id)
+        if (item.id !== undefined) surface.evaluate(pageEvent('menu', item.id))
     }
     const navigate = (address: string): void => {
         // 38.92.
@@ -284,7 +281,7 @@ export function driveWindow(
         }
         updates.onRefused = tellRefused
     }
-    const hear = (handler: string, body: string): void => {
+    const hear = (handler: string, body: string, page: Page): void => {
         const [kind, rest] = kindAndRest(body)
         if (handler === 'abideWindow') {
             if (kind === 'drag') surface.drag()
@@ -301,7 +298,7 @@ export function driveWindow(
             }
         } else if (handler === 'abidePage') {
             if (kind === 'badge') surface.setBadge(rest)
-            else if (kind === 'print') surface.print()
+            else if (kind === 'print') surface.print(page)
             else if (kind === 'permission')
                 void launcher.requestNotifications().then(answerPermission)
             else if (kind === 'notify')
@@ -323,10 +320,15 @@ export function driveWindow(
     // A native app outlives a fault in it: it is reported, and the window stays.
     process.on('unhandledRejection', launcher.report)
     process.on('uncaughtException', launcher.report)
+    // No script is installed ahead of the first navigation: the blank page the window opens on would
+    // report its ground as the app's background (38.156).
     showMenu([])
-    install()
     return {
         hear,
+        titlebarChanged: () => {
+            install()
+            surface.evaluate(titlebarScript(...surface.titlebar()))
+        },
         clicked: (id) => {
             surface.front()
             tellPages('notification', { id, type: 'click' })
@@ -341,18 +343,4 @@ export function driveWindow(
         quit: () => quit(),
         navigate,
     }
-}
-
-/**
- * 38.192 — `name` in `directory`, numbered as a file manager numbers a copy where the name is taken.
- */
-export function freePath(directory: string, name: string): string {
-    const dot = name.lastIndexOf('.')
-    const stem = dot > 0 ? name.slice(0, dot) : name
-    const extension = dot > 0 ? name.slice(dot) : ''
-    const separator = process.platform === 'win32' ? '\\' : '/'
-    let path = `${directory}${separator}${name}`
-    for (let copy = 2; existsSync(path); copy += 1)
-        path = `${directory}${separator}${stem} (${copy})${extension}`
-    return path
 }

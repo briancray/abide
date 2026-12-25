@@ -1,56 +1,39 @@
-import { FFIType } from 'bun:ffi'
-
-import {
-    blockOnce,
-    created,
-    type Id,
-    nsString,
-    send,
-    sendFlag,
-    sendNumber,
-    sendPair,
-} from './appKit.ts'
-import { ask } from './ask.ts'
 import { checkedMessage } from './checkedMessage.ts'
 import type { Checked, Staged } from './NativeUpdater.ts'
-
-const BAR_WIDTH = 230
-const BAR_HEIGHT = 20
-// NSProgressIndicatorStyleBar.
-const BAR_STYLE = 0
+import type { WindowSurface } from './windowDriver.ts'
 
 /**
  * What picking the `update` role does. 38.145 — a staged update is installed by restarting; with
- * none, the feed is read now and the person told what it found, in a sheet on `window` (38.178).
+ * none, the feed is read now and the person told what it found, in a dialog on the window (38.178).
  */
 export function updateChecker(
-    window: Id,
     appName: string,
     version: string,
     updates: { readonly staged: Staged | undefined; check(): Promise<Checked> },
-    front: () => void,
+    surface: Pick<WindowSurface, 'front' | 'ask' | 'showChecking'>,
     restart: () => void,
 ): () => void {
-    // The check whose sheet is open. A symbol, as a later alert can take the address of a released one.
+    // The check under way. A symbol, since one cancelled can still answer after another began.
     let checking: symbol | undefined
     return () => {
         if (updates.staged !== undefined) return restart()
-        front()
+        surface.front()
         if (checking !== undefined) return
         const check = Symbol()
         checking = check
-        const closeSheet = checkingSheet(window, () => {
-            checking = undefined
-        })
+        const over = (): void => {
+            if (checking === check) checking = undefined
+        }
+        const closeChecking = surface.showChecking(over)
         void updates.check().then((checked) => {
             // 38.178 — cancelled, and perhaps checked again since.
             if (checking !== check) return
-            closeSheet()
-            front()
+            over()
+            closeChecking()
+            surface.front()
             const staged = checked.outcome === 'staged'
-            ask(
-                window,
-                nsString(checkedMessage(appName, version, checked)),
+            surface.ask(
+                checkedMessage(appName, version, checked),
                 staged,
                 (accepted) => {
                     if (staged && accepted) restart()
@@ -58,36 +41,4 @@ export function updateChecker(
             )
         })
     }
-}
-
-/**
- * 38.178 — the sheet shown on `window` while the feed is read, answering what closes it; `closed`
- * hears it close, whether by that or by its Cancel button.
- */
-function checkingSheet(window: Id, closed: () => void): () => void {
-    const panel = created('NSAlert')
-    send(panel, 'setMessageText:', nsString('Checking for Updates…'))
-    send(panel, 'addButtonWithTitle:', nsString('Cancel'))
-    const bar = created('NSProgressIndicator')
-    sendNumber(bar, 'setStyle:', BAR_STYLE)
-    sendFlag(bar, 'setIndeterminate:', true)
-    sendPair(bar, 'setFrameSize:', BAR_WIDTH, BAR_HEIGHT)
-    send(panel, 'setAccessoryView:', bar)
-    // The panel holds it now.
-    send(bar, 'release')
-    send(bar, 'startAnimation:', null)
-    const sheet = send(panel, 'window')
-    // A download can keep the sheet open for minutes, and an alert's window refuses Quit.
-    sendFlag(sheet, 'setPreventsApplicationTerminationWhenModal:', false)
-    send(
-        panel,
-        'beginSheetModalForWindow:completionHandler:',
-        window,
-        blockOnce([FFIType.i64], () => {
-            send(bar, 'stopAnimation:', null)
-            send(panel, 'release')
-            closed()
-        }),
-    )
-    return () => void send(window, 'endSheet:', sheet)
 }
