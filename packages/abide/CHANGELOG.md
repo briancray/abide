@@ -1,5 +1,11 @@
 # @abide/abide
 
+## 0.181.0
+
+### Minor Changes
+
+- 0ed71fc: The script `/__abide/install` answers fetches the update with the bearer it was fetched with, as it does the query, so an install works through a proxy that checks a login in front of the app. (38.332)
+
 ## 0.180.0
 
 ### Minor Changes
