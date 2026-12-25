@@ -1,5 +1,24 @@
 # @abide/abide
 
+## 0.179.0
+
+### Minor Changes
+
+- 6bd7fe2: A page reading an `rpc` over a `ledger` carries on past the last entry it holds when its connection drops and comes back, rather than being sent every entry again. An event stream of one gives each entry an `id`, so an `EventSource` resumes by its `Last-Event-ID` too (RULEBOOK 18.50, 18.51).
+- 579ad4c: Breaking: an `rpc` over a source is held to its types on every verb, not on its read alone. Each write a `table`, `job`, `pipe`, `ledger`, `memo` or value answers is published on OpenAPI and MCP with what it takes, and a request that does not hold is refused at 422 before the write runs: a job typed a number no longer runs on text, and a row missing a column its type requires is refused (RULEBOOK 19.36).
+  
+  A write from a page takes `signal`, `offline` and `onprogress`, so one made offline waits in `outbox`, an `append` takes its `key` and is kept once however often it is sent, and a refused write now rejects its promise where it settled to the refusal. A ledger's `schema` refuses with a `ValidationError` in place of a `TypeError`. A Mac build reaching a web build's `rpc` over a source writes to it by the same members, where it failed to start (RULEBOOK 16.144, 46.23, 58.3, 16.137).
+  
+  Migration: a row sent to an `upsert` over HTTP carries every column its type requires, `null` where there is none; code that read a refusal off what a write resolved to catches it instead; and code that caught a ledger's `TypeError` narrows on `ValidationError`.
+- 08390d0: A `Reactive` or `memo` kept in `store.database` hears a value another process, connection or store writes under its key, as one kept in the other shipped stores does. Before, only a `ledger`'s appends were heard (RULEBOOK 8.45).
+- 29fb8a4: `table` takes `refreshes`: the tags, `Selection`s, `memo`s or `Rpc`s a committed change refreshes, as a list or as a function of the `Change`, so a `memo` joined or counted from the table follows it with no `readable` loop. It hears every connection's commits, refreshes a tag once however many rows name it, and runs once a transaction commits (RULEBOOK 47.60).
+- 0303893: Tracing goes past the request. A `job`'s run is a trace of its own: `trace()`, `trace.span` and `trace.headers` work in it, its log lines carry it, and an OTLP exporter is sent its span. `abide:job`, `abide:pipe` and `abide:fetch` in `DEBUG` write a span per run, per item and per `fetchAndHandle`, nested under what called them. A call through `handler.at`, or from a Mac or Linux build to the web build, carries its `traceparent`, so the two apps' lines are one trace (RULEBOOK 24.11, 24.12, 24.13, 16.143).
+- 08390d0: `fetchAndHandle` given no `signal` ends with the work it was called in, as a `pipe`'s item and a worker's thread do: a replaced `memo` run, a `pipe` step past its `timeout`, a request whose caller hung up and the app's stop each end the request it was waiting on, and it rejects with that abort. Pass `signal: null` for a fetch that outlives them (RULEBOOK 54.8).
+
+### Patch Changes
+
+- 08390d0: A `GET` given `offline` whose server stays down is asked again on a wait that doubles from 5 seconds to a minute, and no sooner than a `Retry-After`, rather than every 5 seconds (RULEBOOK 16.142).
+
 ## 0.178.0
 
 ### Minor Changes
