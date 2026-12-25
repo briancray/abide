@@ -143,6 +143,7 @@ export function pipe<const Steps extends readonly [Step, ...Step[]]>(
         global: undefined,
         args: undefined,
         columns: undefined,
+        positions: undefined,
     })
     return Object.defineProperties(call, {
         [RPC_SOURCE]: { value: source },

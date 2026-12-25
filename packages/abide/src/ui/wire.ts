@@ -31,6 +31,7 @@ import { CONTINUE_KEY } from '#shared/CONTINUE_KEY.ts'
 import type { CopyOptions } from '#shared/CopyOptions.ts'
 import { isFailed } from '#shared/Failed.ts'
 import { answerChunks } from '#shared/framing.ts'
+import { heldPosition } from '#shared/heldPosition.ts'
 import { HandlerRoute } from '#shared/HandlerRoute.ts'
 import type { JsonValue } from '#shared/JsonValue.ts'
 import { standForLoadCall, startingLoadCall } from '#shared/loadCall.ts'
@@ -202,42 +203,85 @@ export function wire(
         // 16.49 — read on the first line: the core's pump takes the first step inside the reach, so
         // this runs while the call that started the load still has its signal set.
         const { signal, onprogress } = startingLoadCall()
-        const restart = (): void => entryOf(args).refresh()
-        // 16.93 — A `GET` IS READ OVER THE MUX, holding no http connection while it streams, save
-        // one the page's early-call script already started (41.20, 16.97) and one the mux sends back.
-        const muxed =
-            method === 'GET' && !startedEarly(request.key)
-                ? await streamOverMux(address, request.url, signal, restart)
-                : undefined
-        const answer =
-            muxed ?? (await answerOf(request, true, signal, onprogress))
-        if (answer.ok) answeredOnce.add(request.key)
-        follow(args, answer)
-        if (answer.body !== undefined && answer.body !== null) {
-            // 16.97 — THE EARLY CALL HANDS THE REST TO THE MUX in its last line, which is read to the
-            // end of its body rather than cancelled, so the http leg finishes as an answer does.
-            let token: string | undefined
-            for await (const chunk of answerChunks(
-                answer.body,
-                answer.framing,
-            )) {
-                const continuation = continuationOf(chunk)
-                if (continuation === undefined) yield chunk
-                else token = continuation
+        // 18.50 — the log its entries are of, where they are numbered, and the last one landed: what a
+        // read cut by the connection's close is carried on past, in the run it is already.
+        let log: string | undefined
+        let last = 0
+        let dropped = false
+        const again = (): void => entryOf(args).refresh()
+        const restart = (sameCaller: boolean): void => {
+            if (sameCaller && log !== undefined) dropped = true
+            else again()
+        }
+        for (let resuming = false; ; resuming = true) {
+            // 16.93 — A `GET` IS READ OVER THE MUX, holding no http connection while it streams, save
+            // one the page's early-call script already started (41.20, 16.97) and one the mux sends back.
+            const muxed =
+                method === 'GET' && (resuming || !startedEarly(request.key))
+                    ? await streamOverMux(
+                          address,
+                          request.url,
+                          signal,
+                          restart,
+                          resuming
+                              ? heldPosition(log as string, last)
+                              : undefined,
+                      )
+                    : undefined
+            // Another log, or an answer only http can carry, is read from its start.
+            if (
+                resuming &&
+                (muxed === undefined || (muxed.ok && muxed.log !== log))
+            ) {
+                void muxed?.body?.cancel()
+                return again()
             }
-            if (token === undefined) return
-            const rest = await continueOverMux(address, token, signal, restart)
-            if (rest.body !== undefined && rest.body !== null) {
-                yield* answerChunks(rest.body, rest.framing)
+            const answer =
+                muxed ?? (await answerOf(request, true, signal, onprogress))
+            if (!resuming) {
+                if (answer.ok) answeredOnce.add(request.key)
+                follow(args, answer)
+                log = answer.log
+            }
+            if (answer.body === undefined || answer.body === null) {
+                const value = answered(answer, request)
+                if (isFailed(value)) throw value
+                if (Array.isArray(value)) yield* value
                 return
             }
-            const refused = answered(rest, request)
-            if (isFailed(refused)) throw refused
-            return
+            // 16.97 — THE EARLY CALL HANDS THE REST TO THE MUX in its last line, which is read to the
+            // end of its body rather than cancelled, so the http leg finishes as an answer does.
+            let body: Answer = answer
+            while (body.body !== undefined && body.body !== null) {
+                let token: string | undefined
+                try {
+                    for await (const chunk of answerChunks(
+                        body.body,
+                        body.framing,
+                    )) {
+                        const continuation = continuationOf(chunk)
+                        if (continuation === undefined) {
+                            if (log !== undefined)
+                                last = (chunk as { seq: number }).seq
+                            yield chunk
+                        } else token = continuation
+                    }
+                } catch (refused) {
+                    // 58.15 — what it was carried on past was let go: read again from its start.
+                    if (resuming && isFailed(refused) && refused.status === 410)
+                        return again()
+                    throw refused
+                }
+                if (token === undefined) break
+                body = await continueOverMux(address, token, signal, restart)
+                if (body.body === undefined || body.body === null) {
+                    const refused = answered(body, request)
+                    if (isFailed(refused)) throw refused
+                }
+            }
+            if (!dropped) return
+            dropped = false
         }
-        const value = answered(answer, request)
-        if (isFailed(value)) throw value
-        if (Array.isArray(value)) yield* value
     }
     // 18.3, 18.9 — the version the answer named, and 18.14 — the `max-age` left of its life, where
     // it named one: `max-age=0` is a life the server rounded down to nothing, and stale now.

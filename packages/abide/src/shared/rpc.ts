@@ -18,6 +18,7 @@ import { applyPatch } from './applyPatch.ts'
 import { DATED_ARGS } from './DATED_ARGS.ts'
 import { DERIVED_ARGS } from './DERIVED_ARGS.ts'
 import { FACES } from './FACES.ts'
+import { POSITIONS } from './POSITIONS.ts'
 import { type Failed, isFailed, isFailedNamed } from './Failed.ts'
 import { GLOBAL_GETS } from './GLOBAL_GETS.ts'
 import { HandlerRoute } from './HandlerRoute.ts'
@@ -1126,6 +1127,15 @@ export type RpcSource = {
     args: unknown
     /** 16.118 — the source read and written by `columns` alone, where it has columns. */
     columns: ((columns: readonly string[]) => RpcSource) | undefined
+    /** 18.50 — where its read hands on numbered entries: how one resumes past those a reader holds. */
+    positions: Positions | undefined
+}
+
+/** 18.50 — a log of numbered entries, as a read of it resumes. */
+export type Positions = {
+    /** The log's own name, or one standing in where its store has none, and its last number. */
+    standing(): Promise<{ log: string; last: number }>
+    of(chunk: unknown): number
 }
 
 /** A value carrying its `RpcSource`, built with what hears it change. */
@@ -1276,6 +1286,8 @@ function declared(
         )
     }
     main[FACES] = faces
+    ;(main as unknown as { [POSITIONS]: Positions | undefined })[POSITIONS] =
+        source.positions
     return main
 }
 

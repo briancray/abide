@@ -286,6 +286,7 @@ export function table<Row extends Record<string, unknown>>(
             look,
             global: true,
             args,
+            positions: undefined,
             // 16.118 — a match or a write naming a column `columns` leaves out is refused at 400.
             columns: (columns) => ({
                 read: (match?: Match<Row>) => {
@@ -312,6 +313,7 @@ export function table<Row extends Record<string, unknown>>(
                 global: true,
                 args,
                 columns: undefined,
+                positions: undefined,
             }),
         }
     }

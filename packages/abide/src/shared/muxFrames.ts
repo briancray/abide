@@ -21,6 +21,8 @@ export type BrowserFrame = {
     url?: string | undefined
     /** 16.99 — the token of a parked answer `url` takes, presented as its header rather than in it. */
     token?: string | undefined
+    /** 18.50 — the last entry the copy holds, of the read a dropped connection cut. */
+    held?: string | undefined
 }
 
 /**

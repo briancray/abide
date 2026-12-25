@@ -68,6 +68,18 @@ import retain from './lib/Retain.abide' with { type: 'text' }
                 "test('a cursor read with live false moves the cursor past every entry it handed on — 58.19, 58.6'",
             ],
         },
+        {
+            path: 'packages/abide/tests/ledgerResume.test.ts',
+            from: [
+                "test('a page’s copy is carried on past what it holds once its connection is back — 18.51'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/ledgerResume.test.ts',
+            from: [
+                "test('an event stream of a ledger resumes past its Last-Event-ID — 18.50'",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Read every entry, then each one appended">
@@ -91,6 +103,17 @@ import retain from './lib/Retain.abide' with { type: 'text' }
         <p>Press Append twice, then <code>entries(…)</code>: New reads Entry 1, Entry 2.
             Press <code>entries(…)</code> again: New reads none.</p>
         <Example code={cursor}><Cursor /></Example>
+    </Section>
+
+    <Section level={3} title="Pick up a dropped read where it stopped">
+        <p>A page's copy of a ledger's <code>rpc</code> carries on past the last entry it holds
+            once its connection is back, and an <code>EventSource</code> does the same by the
+            <code>id</code> each event carries. A reader that names another log, or an entry
+            already let go, starts again.</p>
+        <Code language="ts" caption="browser" code={`
+            const feed = new EventSource('/feed')
+            feed.onmessage = ({ data }) => console.log(JSON.parse(data).entry)
+        `} />
     </Section>
 
     <Section level={3} title="Keep only the last entries with `retain`">

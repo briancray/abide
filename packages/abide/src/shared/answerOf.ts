@@ -19,6 +19,7 @@ import {
 } from './framing.ts'
 import { hydrated } from './hydrating.ts'
 import { KEPT_HEADER } from './KEPT_HEADER.ts'
+import { LOG_HEADER } from './LOG_HEADER.ts'
 import { refused, type RefusedCall } from './onRefusal.ts'
 import { parsedJson } from './parsedJson.ts'
 import { principalRotated } from './principalRotated.ts'
@@ -44,6 +45,8 @@ export type Answer = {
     followable: boolean
     /** The version its `ETag` named (18.5). */
     version: number | undefined
+    /** 18.50 — the log the numbered entries it streams are of, or `undefined` where it streams none. */
+    log: string | undefined
     /** The `max-age` its `cache-control` named, in ms (18.14, 21.8). */
     life: number | undefined
     /** 16.85 — whether the worker answered from a copy it kept rather than the network (45.22). */
@@ -247,6 +250,7 @@ export function noAnswer(why = ''): Answer {
         framing: null,
         followable: false,
         version: undefined,
+        log: undefined,
         life: undefined,
         kept: false,
         text: '',
@@ -287,6 +291,7 @@ export function answerFrom(
         framing,
         followable: ok && !binary,
         version: versionInEtag(headers.get(VERSION_HEADER)),
+        log: headers.get(LOG_HEADER) ?? undefined,
         life: seconds === null ? undefined : Number(seconds[1]) * 1000,
         kept: headers.has(KEPT_HEADER),
         text: undefined,

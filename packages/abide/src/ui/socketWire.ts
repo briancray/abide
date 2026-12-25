@@ -206,24 +206,31 @@ class MuxStream {
     settle: (answer: Answer | Promise<Answer> | undefined) => void
     // The body its head opened, once it has; `null` while it has not.
     body: ReadableStreamDefaultController<Uint8Array> | null
-    // A new run in place of this one, for a connection opened again: under another caller (18.25), or
-    // after it closed (16.95).
-    restart: () => void
+    // What a connection opened again does with it: after it closed (16.95), its read carried on where it
+    // can be (18.50), and under another caller (18.25) a new run in place of this one.
+    restart: (sameCaller: boolean) => void
+    // Whether the caller it is answered as is still who is signed in.
+    sameCaller: boolean
     // The address of the socket it is read over, and the load's own signal.
     mux: string
     signal: AbortSignal | undefined
     // 16.99 — the token of the parked answer it takes, sent beside its address rather than in it.
     token: string | undefined
+    // 18.50 — the last entry its copy holds, of the read it carries on.
+    held: string | undefined
 
     constructor(
         id: number,
         url: string,
         settle: (answer: Answer | Promise<Answer> | undefined) => void,
-        restart: () => void,
+        restart: (sameCaller: boolean) => void,
         mux: string,
         signal: AbortSignal | undefined,
         token: string | undefined,
+        held: string | undefined,
     ) {
+        this.held = held
+        this.sameCaller = true
         this.mux = mux
         this.signal = signal
         this.token = token
@@ -236,9 +243,13 @@ class MuxStream {
     }
 
     frame(): BrowserFrame {
-        return this.token === undefined
-            ? { op: 'stream', id: this.id, url: this.url }
-            : { op: 'stream', id: this.id, url: this.url, token: this.token }
+        return {
+            op: 'stream',
+            id: this.id,
+            url: this.url,
+            token: this.token,
+            held: this.held,
+        }
     }
 
     /** Takes a frame of its answer; returns whether the stream is over. */
@@ -339,6 +350,7 @@ class Mux {
      * answered as the caller it opened as (18.16), and a sign-in or sign-out has changed who that is.
      */
     reopen(): void {
+        for (const stream of this.streams.values()) stream.sameCaller = false
         const socket = this.socket
         if (socket === null) return
         socket.onopen = null
@@ -353,12 +365,12 @@ class Mux {
         if (this.wanted()) this.connect()
     }
 
-    /** Runs again each stream that had begun on a socket gone since: a new run in place of it (9.7). */
+    /** Runs again each stream that had begun on a socket gone since: carried on (18.50), or a new run (9.7). */
     private restartBegun(): void {
         for (const stream of this.streams.values()) {
             if (stream.sent || stream.body === null) continue
             this.streams.delete(stream.id)
-            stream.restart()
+            stream.restart(stream.sameCaller)
             stream.body.close()
         }
     }
@@ -372,8 +384,9 @@ class Mux {
     stream(
         url: string,
         signal: AbortSignal | undefined,
-        restart: () => void,
-        token?: string,
+        restart: (sameCaller: boolean) => void,
+        token: string | undefined,
+        held: string | undefined,
     ): Promise<Answer | undefined> {
         if (this.socket?.readyState !== WebSocket.OPEN && !navigator.onLine)
             return Promise.resolve(noAnswer())
@@ -386,6 +399,7 @@ class Mux {
                 this.url,
                 signal,
                 token,
+                held,
             )
             this.streams.set(stream.id, stream)
             // 16.48 — the load's own ending: the server stops it, and the read throws as a fetch's.
@@ -554,15 +568,17 @@ function readAgainWritten(): void {
 
 /**
  * The streaming `GET` `url` names, read over the mux `address` is carried over: its answer, or
- * `undefined` where it is to be called over http. `restart` runs its copy again (16.93, 18.25).
+ * `undefined` where it is to be called over http. `restart` carries its copy on or runs it again, once
+ * the connection it was read over is open again (16.95, 18.25), and `held` is what it holds then (18.50).
  */
 export function streamOverMux(
     address: string,
     url: string,
     signal: AbortSignal | undefined,
-    restart: () => void,
+    restart: (sameCaller: boolean) => void,
+    held: string | undefined,
 ): Promise<Answer | undefined> {
-    return muxFor(address).stream(url, signal, restart)
+    return muxFor(address).stream(url, signal, restart, undefined, held)
 }
 
 /**
@@ -573,12 +589,12 @@ export async function continueOverMux(
     address: string,
     token: string,
     signal: AbortSignal | undefined,
-    restart: () => void,
+    restart: (sameCaller: boolean) => void,
 ): Promise<Answer> {
     const mux = muxFor(address)
     const parked = parkedRequest(mux.url, token)
     return (
-        (await mux.stream(parked.url, signal, restart, token)) ??
+        (await mux.stream(parked.url, signal, restart, token, undefined)) ??
         (await answerOf(parked, true, signal))
     )
 }

@@ -494,6 +494,7 @@ test('every rpc carries the transport refusal in its failures — 16.8', async (
             framing: null,
             followable: false,
             version: undefined,
+            log: undefined,
             life: undefined,
             kept: false,
             text: 'the handler threw',

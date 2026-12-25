@@ -162,7 +162,12 @@ export class MuxConnection {
     }
 
     /** Answers the streaming `GET` `url` names as `id`, in place of whatever `id` was. 16.93. */
-    private stream(id: number, url: string, token: string | undefined): void {
+    private stream(
+        id: number,
+        url: string,
+        token: string | undefined,
+        held: string | undefined,
+    ): void {
         const subscriptions = this.subscriptions
         const ending = new AbortController()
         const stop = (): void => ending.abort()
@@ -176,6 +181,7 @@ export class MuxConnection {
             this.mux.app?.answer,
             AbortSignal.any([ending.signal, this.hangUp.signal]),
             token,
+            held,
         )
             .catch((thrown: unknown) => {
                 if (!ending.signal.aborted) this.peer.send(id, refusal(thrown))
@@ -235,7 +241,7 @@ export class MuxConnection {
             }
         }
         if (frame.op === 'stream')
-            return this.stream(id, frame.url ?? '', frame.token)
+            return this.stream(id, frame.url ?? '', frame.token, frame.held)
         // THE ADDRESS BELOW THE MOUNT, which is what the handlers are keyed by: a browser names it
         // as its wrapper resolved it, which is a whole URL, or a path under the app's mount.
         const address = addressIn(frame.address ?? '')

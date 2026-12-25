@@ -452,6 +452,7 @@ export function job<Input = undefined>(
         global: undefined,
         args: undefined,
         columns: undefined,
+        positions: undefined,
     })
     return { status, run, stop, [RPC_SOURCE]: source } as Job<Input>
 }

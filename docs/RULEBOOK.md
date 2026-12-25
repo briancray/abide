@@ -1473,7 +1473,7 @@ handler again.
 
 16.95 A `GET` call 16.93 reads whose connection to the socket mux closes MUST refuse as 16.79 has it
 where its answer's status had not arrived, and where it had MUST be made again, as 9.7 has a refresh
-run it, once the connection is open again, its copy busy until then.
+run it, once the connection is open again, its copy busy until then, save as 18.51 carries it on.
 
 16.96 A `GET` call 16.93 reads MUST NOT read its answer's body further while a frame of it the
 connection was sent is held unsent, and MUST count toward 18.31's bound while it is read.
@@ -1835,6 +1835,16 @@ seconds, MUST NOT end before 30 seconds of none, and MUST leave the copy stale a
 as a new value, leaving what a reader read from the copy before as it was and each part the writes do
 not reach as the one it held; sent 18.11's writes alone, it MUST write them into the value it holds,
 as 5.7 does.
+
+18.50 A `GET` of an `rpc` over a `ledger` MUST name in its answer the log its entries are numbered in,
+and in a `text/event-stream` answer MUST give each entry, as its event's `id`, that log and its number;
+and asked with a `Last-Event-ID` naming that log and a number not past its last MUST answer at once,
+and hand on none of the entries through that number. Asked with any other, it MUST answer as with none.
+
+18.51 A copy of a `GET` 18.50 answers whose connection to the socket mux closed MUST be carried on past
+the last entry it holds once the connection is open again, in place of the run 16.95 makes, and MUST be
+made again per 16.95 where the log its answer names is another, where an entry past the one it holds
+was let go (58.15), or where the connection is opened again per 18.25.
 
 # 19. Mount paths and schemas
 
