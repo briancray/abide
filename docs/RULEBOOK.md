@@ -4842,8 +4842,8 @@ last `Health` it read carrying that field answered it, and as true where none ha
 38.331 `GET /__abide/releases/**` and `GET /__abide/install` MUST answer 404 to a caller no `onInstall`
 the app filed answers true for, and MUST answer every caller where the app files none.
 
-38.332 The script `/__abide/install` answers MUST fetch the feed and the zip with the query of the
-request it answered.
+38.332 The script `/__abide/install` answers MUST fetch the feed and the zip with the query and the
+bearer of the request it answered, and MUST be answered `cache-control: no-store`.
 
 38.333 The native app MUST read a feed answered 401, 403 or 404 as naming no update, and MUST NOT
 report or show it as a failure.

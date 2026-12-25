@@ -8,6 +8,8 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { mkdir, rm } from 'node:fs/promises' // bun exposes no directory creation or removal of its own
 import { tmpdir } from 'node:os' // bun exposes no temporary directory of its own
 
+import { spawned } from '@abide/harness/gate'
+
 import { updateAddress } from '#server/releases.ts'
 import { sendRelease } from '#server/sendRelease.ts'
 import {
@@ -33,7 +35,7 @@ let stopClosed = (): void => {}
 let stopOpen = (): void => {}
 
 // Theo, named by the proxy in front, is the one caller `onRelease` refuses, and the one `onInstall`
-// lets install only with the pass in the address.
+// lets install only with the pass in the address, or as the bearer.
 const LAYOUT = `<script server>
 import {
     middleware,
@@ -54,7 +56,8 @@ onRelease((caller) => caller.name !== 'theo')
 onInstall(
     (caller) =>
         caller.name !== 'theo' ||
-        new URL(request().url).searchParams.get('pass') === 'theo-may',
+        new URL(request().url).searchParams.get('pass') === 'theo-may' ||
+        request().headers.get('authorization') === 'Bearer theo-may',
 )
 </script>
 
@@ -256,6 +259,33 @@ test('the install script fetches the feed and the zip with the query it was aske
     expect(script).toContain(`query='?pass=theo-may'`)
     expect(script).toContain('"$releases/latest.json$query"')
     expect(script).toContain('"$releases/$file$query"')
+})
+
+// 38.332 — AND THE BEARER, which a proxy in front of the app reads where it reads no query. RUN, up to
+// the feed in hand, since what matters is the header the script's own `curl` sends; the feed is asked for
+// as Theo, whom only the bearer lets by. THE REVERT: drop the `-H` from the script's `fetched`; the feed
+// answers 404, and the script stops saying no build is published.
+test('the install script fetches the feed and the zip with the bearer it was asked with — 38.332', async () => {
+    const answer = await fetch(`${base}/__abide/install`, {
+        headers: {
+            'x-forwarded-user': 'theo',
+            authorization: 'Bearer theo-may',
+        },
+    })
+    expect(answer.headers.get('cache-control')).toBe('no-store')
+    const script = await answer.text()
+    expect(script).toContain('fetched --progress-bar "$releases/$file$query"')
+    const upToFeed = script.slice(0, script.indexOf('file=$(plutil'))
+    const run = await spawned([
+        'sh',
+        '-c',
+        `uname() { echo Darwin; }
+curl() { command curl -H 'x-forwarded-user: theo' "$@"; }
+${upToFeed}
+cat "$work/latest.json"`,
+    ])
+    expect(run.stderr).toBe('')
+    expect(JSON.parse(run.stdout).version).toBe('1.1.0')
 })
 
 // 38.322 — ONLY A FEED THE RELEASE KEY SIGNED. THE REVERT: skip the signature check in the keep; the

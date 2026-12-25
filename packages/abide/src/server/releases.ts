@@ -19,6 +19,7 @@ import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
 import { UNLISTED } from '#shared/UNLISTED.ts'
 
+import { bearerOf } from './bearerOf.ts'
 import { config, ownOrigin, releaseKey } from './config.ts'
 import { HOOKS } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
@@ -193,8 +194,13 @@ const installHandler = rpc(async () => {
     if ((await keptFeed()) === undefined) return refuse(404)
     const asked = new URL(request().url)
     const releases = `${ownOrigin(asked.href)}${mounted(RELEASES_ADDRESS)}`
-    return new Response(installScript(releases, asked.search), {
-        headers: { 'content-type': 'text/x-shellscript; charset=utf-8' },
+    const bearer = bearerOf(request()) ?? ''
+    return new Response(installScript(releases, asked.search, bearer), {
+        headers: {
+            'content-type': 'text/x-shellscript; charset=utf-8',
+            // The bearer rides in it, as the seal does in the login's redirect.
+            'cache-control': 'no-store',
+        },
     })
 }, UNLISTED)
 
@@ -202,14 +208,19 @@ const installHandler = rpc(async () => {
  * 38.291 — the script `curl … | sh` runs: it reads the feed under `releases`, fetches the zip it
  * names, refuses one whose digest is not the feed's, and puts the `.app` in `/Applications` — or
  * `~/Applications` where that is not writable — then opens it. 38.332 — each fetch carries `query`,
- * the one the script was asked with, so a token an `onInstall` reads there reaches the feed and the
- * zip too.
+ * the one the script was asked with, and `bearer`, so what an `onInstall` — or a proxy in front of the
+ * app — reads there reaches the feed and the zip too.
  */
-function installScript(releases: string, query: string): string {
+function installScript(
+    releases: string,
+    query: string,
+    bearer: string,
+): string {
     return `#!/bin/sh
 set -eu
 releases=${shellQuoted(releases)}
 query=${shellQuoted(query)}
+bearer=${shellQuoted(bearer)}
 fail() {
     echo "install: $1" >&2
     exit 1
@@ -217,7 +228,14 @@ fail() {
 [ "$(uname -s)" = Darwin ] || fail "the app runs on macOS alone."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-curl -fsSL "$releases/${FEED_FILE}$query" -o "$work/${FEED_FILE}" || fail "no build is published."
+fetched() {
+    if [ -n "$bearer" ]; then
+        curl -fL -H "authorization: Bearer $bearer" "$@"
+    else
+        curl -fL "$@"
+    fi
+}
+fetched -sS "$releases/${FEED_FILE}$query" -o "$work/${FEED_FILE}" || fail "no build is published."
 file=$(plutil -extract file raw -o - "$work/${FEED_FILE}")
 sha256=$(plutil -extract sha256 raw -o - "$work/${FEED_FILE}")
 version=$(plutil -extract version raw -o - "$work/${FEED_FILE}")
@@ -225,7 +243,7 @@ case "$file" in
     */* | .*) fail "the feed names an unexpected file: $file" ;;
 esac
 echo "Downloading $file…"
-curl -fL --progress-bar "$releases/$file$query" -o "$work/$file"
+fetched --progress-bar "$releases/$file$query" -o "$work/$file"
 echo "$sha256  $work/$file" | shasum -a 256 -c - >/dev/null ||
     fail "the download is not the build the feed names. Nothing was installed."
 ditto -x -k "$work/$file" "$work/app"
