@@ -1416,7 +1416,7 @@ function emitInvocation(
         // (`ChosenRegion`): the watch reads which, and the region swaps.
         const name = region.claim('dc')
         invocation = `const ${name} = new ${lowering.use('ChosenRegion')}(${spread ? spreadAt : found}, ${SCOPE}, ${handed}, ${SHARE_AT})
-${SCOPE}.watch(() => ${name}.show(${chosen}))`
+${SCOPE}.watchBlock(() => ${name}.show(${chosen}))`
     }
     // One line, so the region found and the call made from it share the block each line stands in.
     region.lines.push(
@@ -1504,7 +1504,7 @@ function emitBlock(
     const show = `${name}.show(${take})`
     region.lines
         .push(`const ${name} = new ${lowering.use('ArmRegion')}(${lowering.use('regionFound')}(${at.name}), ${SCOPE}, ${name}_arms, ${mounted})
-${lowering.isLiveChain(block.branches) ? `${SCOPE}.watch(() => ${show})` : show}`)
+${lowering.isLiveChain(block.branches) ? `${SCOPE}.watchBlock(() => ${show})` : show}`)
 }
 
 /**
@@ -1535,7 +1535,7 @@ function emitTry(
     // ONE UNIT, for `emitBlock`'s reason. What the body and the catch do is `TryRegion`'s.
     region.lines
         .push(`const ${name} = new ${lowering.use('TryRegion')}(${lowering.use('regionFound')}(${at.name}), ${SCOPE}, ${name}_arms)
-${SCOPE}.watch(() => ${name}.follow())`)
+${SCOPE}.watchBlock(() => ${name}.follow())`)
 }
 
 /**
@@ -1750,7 +1750,7 @@ function emitList(
     region.lines.push(
         `const ${name} = ${lowering.use('regionFound')}(${position.name})
 const ${name}_list = ${SCOPE}.own(new ${lowering.use('List')}(${name}, ${single ? 'false' : 'true'}, ${name}_key, ${name}_setUp))
-${SCOPE}.watch(() => ${lowering.use('updateList')}(${name}_list, ${name}_subject()))`,
+${SCOPE}.watchBlock(() => ${lowering.use('updateList')}(${name}_list, ${name}_subject()))`,
     )
 }
 

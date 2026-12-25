@@ -9,7 +9,7 @@ import { teardown } from './teardown.ts'
 
 /** What a scope built under a `{#try}` binds through — its `TryRegion` (32.16). */
 type Boundary = {
-    guard<T>(run: () => T, again: () => unknown): T | undefined
+    guard<T>(run: () => T, again: () => unknown, block?: boolean): T | undefined
 }
 
 /** The boundary a scope built now falls under, or `undefined` outside every `{#try}` body. */
@@ -88,6 +88,25 @@ export class Scope {
         // UNDER A BOUNDARY, a throw is the boundary's and the scopes a rerun builds are too, and a
         // failed binding is retried by running it again.
         this.stops.push(watchTracked(() => boundary.guard(effect, effect)))
+    }
+
+    /**
+     * The watch of a block that mounts what it holds — an `{#if}`, a `{#for}`, a component a value
+     * chooses, a `{#try}`.
+     *
+     * 32.16 — APART FROM `watch` FOR ITS RETRY ALONE. Rerun once the body it stands in has left, a
+     * block mounts its arm into nodes no longer on the page, under a scope already stopped: nothing
+     * stops what that arm opened (12.13), or its region has no parent and the refusal took the catch.
+     */
+    watchBlock(effect: Effect): void {
+        const boundary = this.boundary
+        if (boundary === undefined) {
+            this.stops.push(watchTracked(effect))
+            return
+        }
+        this.stops.push(
+            watchTracked(() => boundary.guard(effect, effect, true)),
+        )
     }
 
     /**
