@@ -334,18 +334,17 @@ test('a call that reaches no server refuses with HttpError at 503 — 16.79', as
     }
 })
 
-// 16.79, 16.117 — A FACE MEMBER IS A CALL, and answers no answer as one: the `HttpError` at 503 it
-// answers a server's refusal with, not the browser's `TypeError`. THE REVERT: send the member with
-// `fetch` itself in `sendsMembers` rather than through `answerOf`; this reads `threw TypeError undefined`.
-test('a face member that reaches no server answers HttpError at 503 — 16.79, 16.117', async () => {
+// 16.79, 16.144 — A FACE MEMBER IS A CALL, and refuses as one where nothing answered: the `HttpError` at
+// 503, not the browser's `TypeError`. THE REVERTS: send the member with `fetch` itself in `sendsMembers`
+// rather than through `answerOf`; this reads `threw TypeError undefined`. Answer the refusal in place of
+// `settledOr`'s throw; it reads `served` and the refusal.
+test('a face member that reaches no server refuses with HttpError at 503 — 16.79, 16.144', async () => {
     const shelf = wire(['GET', 'POST'], '/library/shelf', {
         faces: { archive: 'POST' },
     }) as Copy & { archive(): Promise<unknown> }
     unreachable = true
     try {
-        expect(await outcome(shelf.archive())).toBe(
-            'served {"message":"Service Unavailable","name":"HttpError","status":503}',
-        )
+        expect(await outcome(shelf.archive())).toBe('threw HttpError 503')
     } finally {
         unreachable = false
     }
