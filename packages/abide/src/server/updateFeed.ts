@@ -3,7 +3,7 @@
 //
 // THE MAC'S `.app` IS ZIPPED BY `ditto`, which keeps the bundle's symlinks, modes and extended
 // attributes its code signature covers; the Linux and Windows apps' directories are a gzipped
-// tarball `Bun.Archive` writes and reads (38.370).
+// tarball `Bun.Archive` writes and reads (38.372).
 //
 // SIGNED, AND NOT ONLY HASHED: the digest rides in the feed, so a host that can rewrite the zip can
 // rewrite the digest beside it. The signature is over every field the app acts on — `required` and
@@ -27,12 +27,15 @@ export type UpdateFeed = {
     required: boolean
     notes: string | null
     /**
-     * 38.363, 38.370 — the `--target` an executable's update is for, or `<target>/app` a windowed
+     * 38.363, 38.372 — the `--target` an executable's update is for, or `<target>/app` a windowed
      * Linux or Windows app's is; absent from the `.app`'s.
      */
     target?: string | undefined
     signature: string
 }
+
+/** What a build is released as, before its archive is hashed and signed. */
+type Release = Omit<UpdateFeed, 'file' | 'sha256' | 'signature'>
 
 /** The feed's address below what `onLauncher`'s `update` names. */
 export const FEED_FILE = 'latest.json'
@@ -134,12 +137,7 @@ export async function signedFeed(
 export async function publishUpdate(
     app: string,
     directory: string,
-    release: {
-        version: string
-        required: boolean
-        notes: string | null
-        target?: string | undefined
-    },
+    release: Release,
     privateKey: string,
 ): Promise<UpdateFeed> {
     const name = basename(app, '.app')
@@ -149,19 +147,31 @@ export async function publishUpdate(
     for (const entry of await readdir(directory))
         if (entry.startsWith(`${name}-`) && entry.endsWith(extension))
             await rm(`${directory}/${entry}`)
-    if (release.target === undefined)
-        await ran([
-            'ditto',
-            '-c',
-            '-k',
-            '--keepParent',
-            app,
-            `${directory}/${file}`,
-        ])
-    else await Bun.write(`${directory}/${file}`, await archived(app))
-    const sha256 = new Bun.CryptoHasher('sha256')
-        .update(await Bun.file(`${directory}/${file}`).bytes())
-        .digest('hex')
+    const path = `${directory}/${file}`
+    if (release.target !== undefined) {
+        const archive = await archived(app)
+        await Bun.write(path, archive)
+        return writtenFeed(directory, file, archive, release, privateKey)
+    }
+    await ran(['ditto', '-c', '-k', '--keepParent', app, path])
+    return writtenFeed(
+        directory,
+        file,
+        await Bun.file(path).bytes(),
+        release,
+        privateKey,
+    )
+}
+
+/** Writes into `directory` the feed naming `archive`, written there as `file`, and answers it. */
+async function writtenFeed(
+    directory: string,
+    file: string,
+    archive: Uint8Array,
+    release: Release,
+    privateKey: string,
+): Promise<UpdateFeed> {
+    const sha256 = new Bun.CryptoHasher('sha256').update(archive).digest('hex')
     const feed = await signedFeed({ ...release, file, sha256 }, privateKey)
     await Bun.write(
         `${directory}/${FEED_FILE}`,
@@ -223,12 +233,7 @@ export async function verifiedFeed(
 export async function publishExecutable(
     executable: string,
     directory: string,
-    release: {
-        version: string
-        required: boolean
-        notes: string | null
-        target: string
-    },
+    release: Release & { target: string },
     privateKey: string,
 ): Promise<UpdateFeed> {
     await rm(directory, { recursive: true, force: true })
@@ -237,13 +242,7 @@ export async function publishExecutable(
         level: 10,
     })
     await Bun.write(`${directory}/${file}`, packed)
-    const sha256 = new Bun.CryptoHasher('sha256').update(packed).digest('hex')
-    const feed = await signedFeed({ ...release, file, sha256 }, privateKey)
-    await Bun.write(
-        `${directory}/${FEED_FILE}`,
-        `${JSON.stringify(feed, null, 4)}\n`,
-    )
-    return feed
+    return writtenFeed(directory, file, packed, release, privateKey)
 }
 
 /**
@@ -266,7 +265,7 @@ async function archived(app: string): Promise<Uint8Array> {
     return new Bun.Archive(files, { compress: 'gzip' }).bytes()
 }
 
-/** 38.370 — the directory the tarball at `archive` unpacks into `staging`. */
+/** 38.372 — the directory the tarball at `archive` unpacks into `staging`. */
 export async function unpackedDirectory(
     archive: string,
     staging: string,

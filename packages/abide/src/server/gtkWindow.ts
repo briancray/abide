@@ -1,4 +1,4 @@
-// 38.70, 38.366 — THE LINUX NATIVE APP'S WINDOW, over GTK 4 and WebKitGTK through `bun:ffi`: a
+// 38.70, 38.373 — THE LINUX NATIVE APP'S WINDOW, over GTK 4 and WebKitGTK through `bun:ffi`: a
 // `WebKitWebView` and the page's menu bar in a `GtkWindow`, on the main thread, which sleeps in
 // GLib's wait. What it does is `windowDriver`'s; this module is how GTK draws it.
 //
@@ -21,24 +21,23 @@ import {
 } from 'bun:ffi'
 import { homedir } from 'node:os' // bun exposes no home directory of its own
 
-import { hotkeyBinding } from '#shared/hotkeyBinding.ts'
 import type { NativeMenuItem } from '#shared/menuItem.ts'
 
 import type { Launcher } from './launcherOptions.ts'
-import type { MenuBarIcon } from './menuBarExtra.ts'
 import { nativeUserAgentSuffix } from './nativeUserAgent.ts'
 import { opened } from './opened.ts'
 import type { LauncherThread } from './openNativeWindow.ts'
 import { pointerLibrary } from './pointerLibrary.ts'
 import { WEB_SCHEMES } from './WEB_SCHEMES.ts'
 import {
-    blankPage,
     driveWindow,
     freePath,
     type MenuChoice,
+    menuShortcut,
     type NotificationShown,
     WINDOW_HANDLERS,
 } from './windowDriver.ts'
+import { blankPage } from './windowPage.ts'
 import type { WindowHost } from './windowThread.ts'
 
 const P = FFIType.ptr
@@ -51,11 +50,11 @@ const VOID = FFIType.void
 const cstring = FFIType.cstring
 const f64 = FFIType.f64
 
-/** 38.366 — what to install where a library is missing, by the file `dlopen` asked for. */
+/** 38.373 — what to install where a library is missing, by the file `dlopen` asked for. */
 const PACKAGES =
     'WebKitGTK 6.0 and GTK 4 — `libwebkitgtk-6.0-4` on Debian and Ubuntu, `webkitgtk6.0` on Fedora, `webkitgtk-6.0` on Arch'
 
-/** Opens `file`, or throws naming what to install (38.366). */
+/** Opens `file`, or throws naming what to install (38.373). */
 function library<Symbols extends Record<string, FFIFunction>>(
     file: string,
     symbols: Symbols,
@@ -65,7 +64,7 @@ function library<Symbols extends Record<string, FFIFunction>>(
         symbols,
         (missing, reason) =>
             new Error(
-                `abide: the window needs ${PACKAGES}, and ${missing} could not be loaded (${reason}). RULEBOOK 38.366.`,
+                `abide: the window needs ${PACKAGES}, and ${missing} could not be loaded (${reason}). RULEBOOK 38.373.`,
             ),
     )
 }
@@ -78,7 +77,6 @@ const GLIB = library('libglib-2.0.so.0', {
     g_variant_parse: { args: [P, cstring, P, P, P], returns: P },
     g_variant_get_child_value: { args: [P, u64], returns: P },
     g_variant_get_uint32: { args: [P], returns: u32 },
-    g_variant_get_string: { args: [P, P], returns: P },
     g_variant_unref: { args: [P], returns: VOID },
     g_variant_new_string: { args: [cstring], returns: P },
 })
@@ -142,8 +140,6 @@ const GTK = library('libgtk-4.so.1', {
     gtk_widget_insert_action_group: { args: [P, cstring, P], returns: VOID },
     gtk_widget_add_controller: { args: [P, P], returns: VOID },
     gtk_widget_remove_controller: { args: [P, P], returns: VOID },
-    gtk_widget_get_width: { args: [P], returns: i32 },
-    gtk_widget_get_height: { args: [P], returns: i32 },
     gtk_box_new: { args: [i32, i32], returns: P },
     gtk_box_append: { args: [P, P], returns: VOID },
     gtk_box_remove: { args: [P, P], returns: VOID },
@@ -219,7 +215,6 @@ const WEBKIT = library('libwebkitgtk-6.0.so.4', {
         args: [P, cstring, P],
         returns: bool,
     },
-    webkit_policy_decision_use: { args: [P], returns: VOID },
     webkit_policy_decision_ignore: { args: [P], returns: VOID },
     webkit_policy_decision_download: { args: [P], returns: VOID },
     webkit_navigation_policy_decision_get_navigation_action: {
@@ -329,26 +324,28 @@ function setBooleanProperty(
     GOBJECT.symbols.g_object_set_property(object, text(name), ptr(holder))
 }
 
+/** `GDK_BUTTON_PRIMARY`. */
+const PRIMARY_BUTTON = 1
+
 /** A `GdkRGBA`: four floats, each of 0 to 1. */
 function rgba([red, green, blue]: [number, number, number]): Float32Array {
     return new Float32Array([red / 255, green / 255, blue / 255, 1])
 }
 
-/** 38.367 — a `MenuItem`'s `key` in GTK's accelerator spelling, read by `hotkeyBinding` (53.9). */
+/** 38.374 — a `MenuItem`'s `key` in GTK's accelerator spelling. */
 function accelerator(key: string | undefined): string | undefined {
-    if (key === undefined || key === '') return undefined
-    const binding = hotkeyBinding(key)
+    const shortcut = menuShortcut(key)
+    if (shortcut === undefined) return undefined
     let spelled = ''
-    // 38.367 — ⌘, written for the Mac's menu bar, is Ctrl here, save beside a Ctrl of its own.
-    const control = binding.ctrl || binding.mod || binding.meta
-    if (control) spelled += '<Control>'
-    if (binding.shift === true) spelled += '<Shift>'
-    if (binding.alt) spelled += '<Alt>'
-    if (binding.meta && binding.ctrl) spelled += '<Super>'
-    const function_ = /^f([1-9]|1[0-2])$/.exec(binding.key)
+    if (shortcut.control) spelled += '<Control>'
+    if (shortcut.shift) spelled += '<Shift>'
+    if (shortcut.alt) spelled += '<Alt>'
+    if (shortcut.system) spelled += '<Super>'
     const name =
-        GTK_KEY_NAMES[binding.key] ??
-        (function_ === null ? binding.key : `F${function_[1]}`)
+        GTK_KEY_NAMES[shortcut.key] ??
+        (shortcut.functionKey === undefined
+            ? shortcut.key
+            : `F${shortcut.functionKey}`)
     return `${spelled}${name}`
 }
 
@@ -376,7 +373,7 @@ function sleepInGlib(): void {
 
 /**
  * Opens the app's window on a blank page, hands the main thread to GLib, and answers how to point
- * the window at an address. 38.369 — `vibrancy`, `shadow`, `titlebar`, `maxWidth`, `maxHeight`,
+ * the window at an address. 38.376 — `vibrancy`, `shadow`, `titlebar`, `maxWidth`, `maxHeight`,
  * `alwaysOnTop`, `rememberFrame`, `dock` and `menuBarExtra` have nothing in GTK 4 to change.
  */
 function openGtkWindow(
@@ -386,11 +383,10 @@ function openGtkWindow(
     base: string,
     background: [number, number, number] | null,
     launcher: LauncherThread,
-    _menuBarIcon: MenuBarIcon | undefined,
 ): (address: string) => void {
     if (!GTK.symbols.gtk_init_check())
         throw new Error(
-            'abide: the window could not reach a display: DISPLAY and WAYLAND_DISPLAY name none this process can open. RULEBOOK 38.366.',
+            'abide: the window could not reach a display: DISPLAY and WAYLAND_DISPLAY name none this process can open. RULEBOOK 38.373.',
         )
     // 38.157.
     if (options.appearance !== 'system')
@@ -473,10 +469,9 @@ function openGtkWindow(
         x: 0,
         y: 0,
         time: 0,
-        button: 1,
     }
     const presses = GTK.symbols.gtk_gesture_click_new()
-    GTK.symbols.gtk_gesture_single_set_button(presses, 1)
+    GTK.symbols.gtk_gesture_single_set_button(presses, PRIMARY_BUTTON)
     GTK.symbols.gtk_event_controller_set_propagation_phase(
         presses,
         GTK_PHASE_CAPTURE,
@@ -588,7 +583,7 @@ function openGtkWindow(
             GTK.symbols.gdk_toplevel_begin_move(
                 GTK.symbols.gtk_native_get_surface(window),
                 press.device,
-                press.button,
+                PRIMARY_BUTTON,
                 press.x,
                 press.y,
                 press.time,
@@ -754,7 +749,7 @@ function openGtkWindow(
                 null,
             )
         },
-        // 38.188, 38.367 — the count on the app's launcher entry, as the Unity launcher API has it,
+        // 38.188, 38.374 — the count on the app's launcher entry, as the Unity launcher API has it,
         // which docks and panels that show one read.
         setBadge: (label: string) => {
             if (session === null) return
@@ -779,7 +774,14 @@ function openGtkWindow(
             )
         },
     }
-    const driven = driveWindow(appName, options, base, launcher, surface)
+    const driven = driveWindow(
+        appName,
+        version,
+        options,
+        base,
+        launcher,
+        surface,
+    )
     for (const name of WINDOW_HANDLERS) {
         WEBKIT.symbols.webkit_user_content_manager_register_script_message_handler(
             manager,

@@ -1,4 +1,4 @@
-// 38.70, 38.367 — WHAT THE LINUX AND WINDOWS WINDOWS DO, apart from how each draws it: the messages a
+// 38.70, 38.374 — WHAT THE LINUX AND WINDOWS WINDOWS DO, apart from how each draws it: the messages a
 // page posts its window, the menu bar's picks, the updates a page hears of, and every navigation —
 // once, over a `WindowSurface` GTK's host (`gtkWindow`) and Win32's (`win32Window`) each implement.
 // The Mac's window does the same over AppKit (`openNativeWindow`), whose sheets, Dock and menu bar
@@ -6,17 +6,21 @@
 
 import { existsSync } from 'node:fs' // bun has no synchronous existence check of its own
 
+import { hotkeyBinding } from '#shared/hotkeyBinding.ts'
 import {
     isDevelopRole,
     type MenuRole,
     type NativeMenuItem,
 } from '#shared/menuItem.ts'
 
+import { checkedMessage } from './checkedMessage.ts'
 import type { Launcher } from './launcherOptions.ts'
 import { menuBar, opensInWindow, updateItemLabel } from './menuBar.ts'
 import type { LauncherThread } from './openNativeWindow.ts'
 import { pageBridge } from './pageBridge.ts'
+import { toldUpdate } from './toldUpdate.ts'
 import { windowBridge } from './windowBridge.ts'
+import { kindAndRest, pageEvent, titlebarScript } from './windowPage.ts'
 
 /** An item a menu bar may hold that is no separator. */
 export type MenuChoice = Exclude<NativeMenuItem, 'separator'>
@@ -62,7 +66,7 @@ export type NotificationShown = {
     silent: boolean
 }
 
-/** Roles a Linux or Windows window has no counterpart of, left out of its menu bar. 38.367. */
+/** Roles a Linux or Windows window has no counterpart of, left out of its menu bar. 38.374. */
 const MAC_ONLY_ROLES: ReadonlySet<string> = new Set<MenuRole>([
     'hide',
     'hideOthers',
@@ -71,7 +75,7 @@ const MAC_ONLY_ROLES: ReadonlySet<string> = new Set<MenuRole>([
 ])
 
 /** `menu` without the items a Linux or Windows window has nothing to do for, nor a separator left doubled. */
-export function withoutMacRoles(menu: NativeMenuItem[]): NativeMenuItem[] {
+function withoutMacRoles(menu: NativeMenuItem[]): NativeMenuItem[] {
     const kept: NativeMenuItem[] = []
     for (const item of menu) {
         if (item === 'separator') {
@@ -90,12 +94,34 @@ export function withoutMacRoles(menu: NativeMenuItem[]): NativeMenuItem[] {
     return kept
 }
 
-/** A bridge message's kind — its first word — and the rest of it, `''` where there is none. */
-function kindAndRest(body: string): [kind: string, rest: string] {
-    const space = body.indexOf(' ')
-    return space === -1
-        ? [body, '']
-        : [body.slice(0, space), body.slice(space + 1)]
+/** A `MenuItem`'s `key` as a Linux or Windows menu takes it. */
+export type MenuShortcut = {
+    /** The key as `hotkeyBinding` names it (53.9). */
+    key: string
+    /** Its number, where it is one of `F1` to `F12`. */
+    functionKey: number | undefined
+    control: boolean
+    shift: boolean
+    alt: boolean
+    /** The Super or Windows key. */
+    system: boolean
+}
+
+/** 38.374 — `key`'s shortcut: ⌘, written for the Mac's menu bar, is Ctrl, save beside a Ctrl of its own. */
+export function menuShortcut(
+    key: string | undefined,
+): MenuShortcut | undefined {
+    if (key === undefined || key === '') return undefined
+    const binding = hotkeyBinding(key)
+    const numbered = /^f([1-9]|1[0-2])$/.exec(binding.key)
+    return {
+        key: binding.key,
+        functionKey: numbered === null ? undefined : Number(numbered[1]),
+        control: binding.ctrl || binding.mod || binding.meta,
+        shift: binding.shift === true,
+        alt: binding.alt,
+        system: binding.meta && binding.ctrl,
+    }
 }
 
 /** What the platform hands the driver: each message a page posted, and each notification clicked. */
@@ -125,6 +151,7 @@ export const WINDOW_HANDLERS = [
  */
 export function driveWindow(
     appName: string,
+    version: string,
     options: Launcher,
     base: string,
     launcher: LauncherThread,
@@ -141,19 +168,15 @@ export function driveWindow(
     // 38.190 — what the person answered, for this run of the app.
     let permission: NotificationPermission = 'default'
     const bridge = `(${windowBridge.toString()})()`
-    // 38.153 — a Linux or Windows window draws its page under no titlebar of its own (38.369).
-    const titlebar =
-        "document.documentElement.style.setProperty('--abide-titlebar-height','0px');document.documentElement.style.setProperty('--abide-titlebar-inset','0px')"
     const install = (): void =>
         surface.installScripts([
             bridge,
-            titlebar,
+            // 38.153 — a Linux or Windows window draws its page under no titlebar of its own (38.376).
+            titlebarScript(0, 0),
             `(${pageBridge.toString()})(${JSON.stringify(permission)})`,
         ])
     const tellPages = (type: string, detail: unknown): void =>
-        surface.evaluate(
-            `dispatchEvent(new CustomEvent('abide:${type}', { detail: ${JSON.stringify(detail)} }))`,
-        )
+        surface.evaluate(pageEvent(type, detail))
     const answerPermission = (granted: boolean): void => {
         permission = granted ? 'granted' : 'denied'
         install()
@@ -161,19 +184,8 @@ export function driveWindow(
     }
     const updates = launcher.updates
     // 38.148 — what the page's `pendingUpdate` holds: the staged update, or nothing.
-    const tellUpdate = (): void => {
-        const staged = updates?.staged
-        tellPages(
-            'update',
-            staged === undefined
-                ? null
-                : {
-                      version: staged.version,
-                      required: staged.required,
-                      notes: staged.notes,
-                  },
-        )
-    }
+    const tellUpdate = (): void =>
+        tellPages('update', toldUpdate(updates?.staged))
     // 38.352 — and its `refusedUpdate`.
     const tellRefused = (): void =>
         tellPages('update-refused', updates?.refused ?? null)
@@ -188,23 +200,13 @@ export function driveWindow(
         checking = true
         void updates.check().then(async (checked) => {
             checking = false
-            if (checked.outcome === 'current')
-                await surface.ask(`${appName} is the latest version.`, false)
-            else if (checked.outcome === 'unreachable')
-                await surface.ask(
-                    `Updates could not be checked. ${checked.reason}.`,
-                    false,
-                )
-            else if (checked.outcome === 'refused')
-                await surface.ask(
-                    `The update was refused: ${checked.reason}.`,
-                    false,
-                )
-            else if (
-                await surface.ask(
-                    `${appName} ${checked.staged.version} is ready. Restart to install it now?`,
-                    true,
-                )
+            const staged = checked.outcome === 'staged'
+            if (
+                (await surface.ask(
+                    checkedMessage(appName, version, checked),
+                    staged,
+                )) &&
+                staged
             )
                 restart()
         })
@@ -218,7 +220,7 @@ export function driveWindow(
                     connect: options.connect,
                     update: updateItemLabel(updates),
                     login: launcher.login,
-                    // 38.184 — a Linux or Windows window has no Dock to follow it (38.367).
+                    // 38.184 — a Linux or Windows window has no Dock to follow it (38.374).
                     dockFollowsWindow: false,
                     develop: launcher.develop,
                 }),
@@ -264,10 +266,7 @@ export function driveWindow(
                 void surface.ask(told, false)
             })
         // 38.90, 38.91 — the page that numbered the item does what it means.
-        if (item.id !== undefined)
-            surface.evaluate(
-                `dispatchEvent(new CustomEvent('abide:menu', { detail: ${item.id} }))`,
-            )
+        if (item.id !== undefined) tellPages('menu', item.id)
     }
     const navigate = (address: string): void => {
         // 38.92.
@@ -342,13 +341,6 @@ export function driveWindow(
         quit: () => quit(),
         navigate,
     }
-}
-
-/** The page a window opens on before the launcher's first: the last background, or the platform's ground. */
-export function blankPage(background: [number, number, number] | null): string {
-    return background !== null
-        ? `<!doctype html><style>:root{background:rgb(${background.join(' ')})}</style>`
-        : '<!doctype html><style>:root{color-scheme:light dark;background:#f5f5f7}@media (prefers-color-scheme:dark){:root{background:#1c1c1e}}</style>'
 }
 
 /**

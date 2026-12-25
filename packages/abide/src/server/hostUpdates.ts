@@ -24,7 +24,7 @@ import type { App } from './createApp.ts'
 import { OFFERED_UNREAD, offeredBy } from './heldSeals.ts'
 import { HOOKS, inOrder, reportUnexpected } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
-import { type Checked, NativeUpdater } from './NativeUpdater.ts'
+import { type Checked, NativeUpdater, RETRY_INTERVAL } from './NativeUpdater.ts'
 import { allowedBy } from './principal.ts'
 import { ran } from './ran.ts'
 import {
@@ -33,6 +33,7 @@ import {
     served,
     trying,
 } from './replacedExecutable.ts'
+import { toldUpdate } from './toldUpdate.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
 
 /** What `abide build` built into a headless executable to update it by. */
@@ -42,7 +43,6 @@ export type ExecutableRelease = {
     publicKey: string
 }
 
-const DUE_INTERVAL = 60 * 1000
 const STARTED_AT = new Date(performance.timeOrigin).toISOString()
 
 const HOST: {
@@ -102,7 +102,10 @@ export function keepHostCurrent(
     HOST.app = app
     HOST.updater = updater
     void reported(updater.check())
-    setInterval(() => void reported(updater.checkWhenDue(false)), DUE_INTERVAL)
+    setInterval(
+        () => void reported(updater.checkWhenDue(false)),
+        RETRY_INTERVAL,
+    )
 }
 
 /** 38.143 — a feed that refused is reported, and kept for the page that asks. */
@@ -130,17 +133,9 @@ const readHandler = rpc(async () => {
         return refuse(404)
     // A page is somebody at the app, as the Mac app coming to the front is.
     void reported(updater.checkWhenDue(true))
-    const { staged } = updater
     return {
         startedAt: STARTED_AT,
-        staged:
-            staged === undefined
-                ? null
-                : {
-                      version: staged.version,
-                      required: staged.required,
-                      notes: staged.notes,
-                  },
+        staged: toldUpdate(updater.staged),
         refused: HOST.refused ?? null,
     } satisfies HostUpdate
 }, UNLISTED)

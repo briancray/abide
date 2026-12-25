@@ -262,7 +262,7 @@ export async function serveDev(
                 windowed || libraries?.directory !== undefined
                     ? await devHost(options.root, shown)
                     : undefined
-            // 38.366 — WebView2's loader, which the Windows window opens from abide's cache.
+            // 38.373 — WebView2's loader, which the Windows window opens from abide's cache.
             if (windowed && made === 'windows') await webView2Loader()
             return {
                 compilation: compilationOf(compiled),

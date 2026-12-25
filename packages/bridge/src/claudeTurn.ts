@@ -33,6 +33,7 @@ import {
 } from './grant.ts'
 import { readLines } from './readLines.ts'
 import { scratchDirectory } from './scratchDirectory.ts'
+import { resultBlocks } from './StreamedAnswer.ts'
 import { tailOf } from './tailOf.ts'
 
 // Every tool of that server, as `--allowedTools` names them.
@@ -79,8 +80,6 @@ type CodeLine = {
     is_error?: boolean
     result?: string
 }
-
-type ResultContent = Extract<ProviderEvent, { type: 'tool_result' }>['content']
 
 /** Claude Code's flag for an option named in camelCase: `fallbackModel` is `--fallback-model`. */
 function flagOf(option: string): string {
@@ -167,27 +166,6 @@ async function launchFlags(
             '--strict-mcp-config',
         )
     return { flags, grant, allowed: allowed ?? [] }
-}
-
-/** What a tool answered, as the Messages API's blocks for a `tool_result`: its words, and its images. */
-function blocksOf(content: Answered[] | string | undefined): ResultContent {
-    if (typeof content === 'string') return [{ type: 'text', text: content }]
-    const blocks: ResultContent = []
-    for (const piece of content ?? [])
-        if (piece.type === 'text' && piece.text !== undefined)
-            blocks.push({ type: 'text', text: piece.text })
-        else if (piece.type === 'image' && piece.source !== undefined)
-            blocks.push(piece as ResultContent[number])
-        else if (piece.type === 'image' && piece.data !== undefined)
-            blocks.push({
-                type: 'image',
-                source: {
-                    type: 'base64',
-                    media_type: piece.mimeType as 'image/png',
-                    data: piece.data,
-                },
-            })
-    return blocks
 }
 
 /**
@@ -383,7 +361,10 @@ async function start(
                     reading.report({
                         type: 'tool_result',
                         tool_use_id: block.tool_use_id as string,
-                        content: blocksOf(block.content),
+                        content:
+                            typeof block.content === 'string'
+                                ? [{ type: 'text', text: block.content }]
+                                : resultBlocks(block.content ?? []),
                         is_error: block.is_error === true,
                     })
         } else if (line.type === 'result') {

@@ -89,8 +89,11 @@ function toolNameOf(server: string): string {
 }
 
 /** A directory of the visitor's home, or the one `variable` names in its place. */
-function homeDirectory(variable: string, underHome: string): string {
-    const named = Bun.env[variable]
+export function homeDirectory(
+    variable: string | undefined,
+    underHome: string,
+): string {
+    const named = variable === undefined ? undefined : Bun.env[variable]
     return named === undefined || named === ''
         ? `${Bun.env.HOME ?? Bun.env.USERPROFILE ?? ''}${underHome}`
         : named
@@ -133,35 +136,36 @@ function asMcpServers(
     return configured
 }
 
-/** The MCP servers `agent` holds for the visitor wherever it runs, as an MCP config's `mcpServers`. */
-async function userServers(
-    agent: AgentName,
-): Promise<Record<string, unknown> | undefined> {
-    if (agent === 'codex') {
-        const { mcp_servers } = Bun.TOML.parse(
-            await Bun.file(
-                `${homeDirectory('CODEX_HOME', '/.codex')}/config.toml`,
-            ).text(),
-        ) as { mcp_servers?: Record<string, NamedServer> }
-        return asMcpServers(mcp_servers ?? {})
+/** The MCP servers each agent holds for the visitor wherever it runs, as an MCP config's `mcpServers`. */
+const USER_SERVERS: Record<AgentName, () => Promise<Record<string, unknown>>> =
+    {
+        claudeCode: async () => {
+            const directory = homeDirectory('CLAUDE_CONFIG_DIR', '/.claude')
+            const servers = await pluginServers(directory)
+            try {
+                // What `claude mcp add --scope user` writes, beside that directory where none is named.
+                const { mcpServers } = await Bun.file(
+                    `${homeDirectory('CLAUDE_CONFIG_DIR', '')}/.claude.json`,
+                ).json()
+                Object.assign(servers, mcpServers)
+            } catch {}
+            return servers
+        },
+        codex: async () => {
+            const { mcp_servers } = Bun.TOML.parse(
+                await Bun.file(
+                    `${homeDirectory('CODEX_HOME', '/.codex')}/config.toml`,
+                ).text(),
+            ) as { mcp_servers?: Record<string, NamedServer> }
+            return asMcpServers(mcp_servers ?? {})
+        },
+        antigravity: async () => {
+            const { mcpServers } = (await Bun.file(
+                `${homeDirectory(undefined, '/.gemini')}/config/mcp_config.json`,
+            ).json()) as { mcpServers?: Record<string, NamedServer> }
+            return asMcpServers(mcpServers ?? {})
+        },
     }
-    if (agent === 'antigravity') {
-        const { mcpServers } = (await Bun.file(
-            `${homeDirectory('', '/.gemini')}/config/mcp_config.json`,
-        ).json()) as { mcpServers?: Record<string, NamedServer> }
-        return asMcpServers(mcpServers ?? {})
-    }
-    const directory = homeDirectory('CLAUDE_CONFIG_DIR', '/.claude')
-    const servers = await pluginServers(directory)
-    try {
-        // What `claude mcp add --scope user` writes, beside that directory where none is named.
-        const { mcpServers } = await Bun.file(
-            `${homeDirectory('CLAUDE_CONFIG_DIR', '')}/.claude.json`,
-        ).json()
-        Object.assign(servers, mcpServers)
-    } catch {}
-    return servers
-}
 
 /**
  * The MCP servers the visitor's `agent` is configured with, by the name its tools carry: those of each
@@ -182,7 +186,7 @@ export async function visitorServers(
         // An agent rewrites this file while it runs, so a read caught mid-write is no servers rather
         // than a failed turn — the visitor named no source to be told about.
         try {
-            read.push({ mcpServers: (await userServers(agent)) ?? {} })
+            read.push({ mcpServers: await USER_SERVERS[agent]() })
         } catch {}
     }
     if (sources !== undefined)
@@ -211,12 +215,15 @@ export async function visitorServers(
     return servers
 }
 
-/** What a site asking for `asked` is given by a visitor who granted `granted` and is configured with `configured`. 44.29. */
+/**
+ * What a site asking for `asked` is given by a visitor who granted `granted` and is configured with `configured`,
+ * whose agent `givesEach` of its own tools apart from the rest or gives none. 44.29, 44.132.
+ */
 export function grantOf(
     asked: readonly string[],
     granted: ReadonlySet<string>,
     configured: ReadonlyMap<string, unknown>,
-    agent: AgentName = 'claudeCode',
+    givesEach: boolean,
 ): Grant {
     const grant: Grant = {
         builtIn: [],
@@ -229,9 +236,8 @@ export function grantOf(
     for (const tool of asked) {
         const server = serverOf(tool)
         if (server === undefined) {
-            // 44.132 — Claude Code alone is run with some of its own tools and not the rest.
             if (!granted.has(tool)) grant.ungranted.push(tool)
-            else if (agent === 'claudeCode') grant.builtIn.push(tool)
+            else if (givesEach) grant.builtIn.push(tool)
             else grant.allOrNone.push(tool)
             continue
         }
@@ -290,7 +296,7 @@ export async function grantFor(
             granted,
             configured,
             // Run full, an agent has every tool of its own.
-            full ? 'claudeCode' : agent,
+            full || AGENTS[agent].givesEach,
         ),
         args: full ? [...visitorArgs] : args,
     }

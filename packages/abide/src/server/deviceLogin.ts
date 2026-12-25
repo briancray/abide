@@ -60,7 +60,6 @@ type DeviceLogin = {
     name: string
     address: string | null
     startedAt: number
-    expiresAt: number
     state: 'pending' | 'approved' | 'denied'
     seal: string | undefined
 }
@@ -123,7 +122,6 @@ export const startDeviceLogin = rpc.POST(
                 'Too many device logins are pending. Try again in a few minutes. RULEBOOK 26.42.',
             )
         const from = request.ip()
-        const now = Date.now()
         const login: DeviceLogin = {
             deviceCode: '',
             userCode: '',
@@ -133,8 +131,7 @@ export const startDeviceLogin = rpc.POST(
                     : 'A device',
             address:
                 typeof from === 'object' && from !== null ? from.address : null,
-            startedAt: now,
-            expiresAt: now + LIFE_SECONDS * 1000,
+            startedAt: Date.now(),
             state: 'pending',
             seal: undefined,
         }
@@ -169,21 +166,11 @@ export const pollDeviceLogin = rpc.POST(
     UNLISTED,
 )
 
-/** 26.44 — the login a person's `code` names, or the refusal saying why there is none to show. */
-async function shownLogin(
-    code: unknown,
-): Promise<DeviceLogin | Failed<'HttpError', undefined>> {
-    if (!(await signedInPerson()))
-        return refuse(
-            401,
-            'Log in to the app to see a device login. RULEBOOK 26.44.',
-        )
-    return (
-        namedBy(code) ??
-        refuse(
-            404,
-            'No device login is pending for that code: it lapsed, ended or was never started. RULEBOOK 26.44.',
-        )
+/** The refusal of a code that names no login, citing `clause`. */
+function noLogin(clause: string): Failed<'HttpError', undefined> {
+    return refuse(
+        404,
+        `No device login is pending for that code: it lapsed, ended or was never started. RULEBOOK ${clause}.`,
     )
 }
 
@@ -194,7 +181,9 @@ function described(login: DeviceLogin): DeviceRequest {
         name: login.name,
         address: login.address,
         startedAt: new Date(login.startedAt).toISOString(),
-        expiresAt: new Date(login.expiresAt).toISOString(),
+        expiresAt: new Date(
+            login.startedAt + LIFE_SECONDS * 1000,
+        ).toISOString(),
         state: login.state,
     }
 }
@@ -203,8 +192,13 @@ function described(login: DeviceLogin): DeviceRequest {
 async function requested(
     code: unknown,
 ): Promise<DeviceRequest | Failed<'HttpError', undefined>> {
-    const login = await shownLogin(code)
-    return isFailed(login) ? login : described(login)
+    if (!(await signedInPerson()))
+        return refuse(
+            401,
+            'Log in to the app to see a device login. RULEBOOK 26.44.',
+        )
+    const login = namedBy(code)
+    return login === undefined ? noLogin('26.44') : described(login)
 }
 
 /** 26.45 — the pending login `code` names approved or denied by the person signed in. */
@@ -219,11 +213,7 @@ async function decide(
             'Log in to the app to approve or deny a device login. RULEBOOK 26.45.',
         )
     const login = namedBy(code)
-    if (login === undefined)
-        return refuse(
-            404,
-            'No device login is pending for that code: it lapsed, ended or was never started. RULEBOOK 26.45.',
-        )
+    if (login === undefined) return noLogin('26.45')
     if (login.state !== 'pending')
         return refuse(
             409,

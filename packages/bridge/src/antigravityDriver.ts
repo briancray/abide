@@ -13,11 +13,18 @@ import type { ProviderEvent } from '@abide/abide/server'
 
 import type { AgentOptions, AgentProcess, Driver, Launch } from './agent.ts'
 import { effortWithin } from './effortWithin.ts'
-import { SERVER_NAME, takeFlag, visitorServers } from './grant.ts'
+import {
+    homeDirectory,
+    SERVER_NAME,
+    takeFlag,
+    visitorServers,
+} from './grant.ts'
 import { launchOf } from './launchOf.ts'
 import { grantedName, MACHINE_SERVER, machineServer } from './machineServer.ts'
+import { promptBlocks, type PromptWriter } from './promptBlocks.ts'
 import { RefusedRequest, RpcProcess } from './RpcProcess.ts'
 import { scratchDirectory } from './scratchDirectory.ts'
+import { SITE_PROMPT } from './SITE_PROMPT.ts'
 import { allowedByPage, toolsAt } from './siteServer.ts'
 import { resultBlocks, StreamedAnswer } from './StreamedAnswer.ts'
 
@@ -84,65 +91,29 @@ function writtenName(name: string): string {
     return name.replace(/[^A-Za-z0-9_-]/g, '_')
 }
 
-/** A Messages API block of the prompt, as ACP writes one. */
-function blockOf(block: unknown): unknown[] {
-    const { type, text, source, title, content } = block as {
-        type: string
-        text?: string
-        title?: string
-        source?:
-            | string
-            | {
-                  type: string
-                  media_type?: string
-                  data?: string
-                  url?: string
-                  content?: string | unknown[]
+const PROMPT: PromptWriter = {
+    words: (said) => ({ type: 'text', text: said }),
+    attached: (type, source, title) => {
+        if (source.type !== 'base64') return undefined
+        if (type === 'image')
+            return {
+                type: 'image',
+                mimeType: source.media_type,
+                data: source.data,
+            }
+        return type === 'document'
+            ? {
+                  type: 'resource',
+                  resource: {
+                      uri: `attachment:///${encodeURIComponent(title ?? 'document.pdf')}`,
+                      mimeType: source.media_type,
+                      blob: source.data,
+                  },
               }
-        content?: unknown[]
-    }
-    const words = (said: string): unknown => ({ type: 'text', text: said })
-    if (type === 'text') return text === '' ? [] : [words(text ?? '')]
-    if (type === 'search_result')
-        return [
-            words(`<search_result title="${title}" source="${source}">`),
-            ...(content ?? []).flatMap(blockOf),
-            words('</search_result>'),
-        ]
-    if (typeof source === 'object') {
-        if (type === 'image' && source.type === 'base64')
-            return [
-                {
-                    type: 'image',
-                    mimeType: source.media_type,
-                    data: source.data,
-                },
-            ]
-        if (type === 'document' && source.type === 'base64')
-            return [
-                {
-                    type: 'resource',
-                    resource: {
-                        uri: `attachment:///${encodeURIComponent(title ?? 'document.pdf')}`,
-                        mimeType: source.media_type,
-                        blob: source.data,
-                    },
-                },
-            ]
-        if (type === 'document' && source.type === 'text')
-            return [
-                words(
-                    `<document title="${title ?? ''}">\n${source.data}\n</document>`,
-                ),
-            ]
-        if (type === 'document' && source.type === 'content')
-            return typeof source.content === 'string'
-                ? [words(source.content)]
-                : (source.content ?? []).flatMap(blockOf)
-    }
-    throw new Error(
+            : undefined
+    },
+    refusal: (type) =>
         `Antigravity can’t be handed this ${type}: it takes words, and images and files whole.`,
-    )
 }
 
 /** An MCP server of the visitor's `--mcp-config`, as ACP hands one to a session. */
@@ -361,7 +332,7 @@ async function start(
         const kept: Record<string, unknown> = {}
         try {
             const settings = await Bun.file(
-                `${Bun.env.HOME ?? Bun.env.USERPROFILE ?? ''}/.gemini/antigravity-cli/settings.json`,
+                `${homeDirectory(undefined, '/.gemini')}/antigravity-cli/settings.json`,
             ).json()
             for (const setting of SIGN_IN_SETTINGS)
                 if (settings[setting] !== undefined)
@@ -370,8 +341,7 @@ async function start(
             // Signed in with Google, there is no setting that says so.
         }
         const said = [
-            config.systemPrompt ??
-                'You answer the person at a website, with the tools it gives you.',
+            config.systemPrompt ?? SITE_PROMPT,
             config.appendSystemPrompt ?? '',
         ]
         await Promise.all([
@@ -496,7 +466,9 @@ async function start(
             signal.addEventListener('abort', stop, { once: true })
             if (signal.aborted) stop()
             try {
-                const blocks = prompt.flatMap(blockOf)
+                const blocks = prompt.flatMap((block) =>
+                    promptBlocks(block, PROMPT),
+                )
                 const opened = await sessionOf()
                 const broken = Promise.withResolvers<never>()
                 broken.promise.catch(() => {})

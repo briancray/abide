@@ -16,7 +16,7 @@ export type Build = (typeof BUILDS)[number]
 export type NativeBuild = Exclude<Build, 'web'>
 
 /**
- * 38.365 — each native build's operating system as `process.platform` names it, and as Bun's
+ * 38.354, 38.363 — each native build's operating system as `process.platform` names it, and as Bun's
  * `--target` names it after `bun-`.
  */
 export const NATIVE_SYSTEMS: Readonly<
@@ -32,9 +32,14 @@ export function isNativeBuild(build: Build): build is NativeBuild {
     return build !== 'web'
 }
 
-/** 38.365 — the platform this process's native app is: its operating system and architecture. */
-export function nativePlatform(build: NativeBuild): string {
-    return `${NATIVE_SYSTEMS[build].target}-${process.arch}`
+/**
+ * 38.372 — the target this process's native app names in its feed, and is kept under: `undefined` for
+ * the Mac's `.app`, whose feed is the one at the releases' root.
+ */
+export function nativeFeedTarget(build: NativeBuild): string | undefined {
+    return build === 'macos'
+        ? undefined
+        : `${NATIVE_SYSTEMS[build].target}-${process.arch}/app`
 }
 
 /** Every platform directory below the root, the builds first. 23.34. */
@@ -52,8 +57,7 @@ export type Platform = (typeof PLATFORMS)[number]
 
 /**
  * What each platform is, read wherever a platform is decided on rather than spelled per site: its
- * name as a person reads it; what its directory may hold (everything, as a build's does; its
- * packaging under `lib` alone — 23.41); whether its app is a window, made on its own platform alone
+ * name as a person reads it; whether its app is a window, made on its own platform alone
  * (38.77, 38.270, 38.258), and whether `--headless` makes it without one (38.258);
  * and the build that serves it — its own, or for a window on another's server, that one's (38.316).
  */
@@ -62,7 +66,6 @@ export const PLATFORM_FACTS: Readonly<
         Platform,
         {
             name: string
-            holds: 'everything' | 'lib'
             window: boolean
             headless: boolean
             servedBy: Build
@@ -71,42 +74,36 @@ export const PLATFORM_FACTS: Readonly<
 > = {
     web: {
         name: 'the web build',
-        holds: 'everything',
         window: false,
         headless: false,
         servedBy: 'web',
     },
     macos: {
         name: 'the Mac app',
-        holds: 'everything',
         window: true,
         headless: true,
         servedBy: 'macos',
     },
     linux: {
         name: 'the Linux app',
-        holds: 'everything',
         window: true,
         headless: true,
         servedBy: 'linux',
     },
     windows: {
         name: 'the Windows app',
-        holds: 'everything',
         window: true,
         headless: true,
         servedBy: 'windows',
     },
     visionos: {
         name: 'the visionOS app',
-        holds: 'lib',
         window: true,
         headless: false,
         servedBy: 'web',
     },
     ios: {
         name: 'the iOS app',
-        holds: 'lib',
         window: true,
         headless: false,
         servedBy: 'web',

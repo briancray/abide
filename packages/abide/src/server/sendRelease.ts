@@ -1,5 +1,5 @@
-// 38.289 — `abide build --macos --publish`: the update `abide build` wrote beside the `.app` (38.146),
-// sent to the releases `ABIDE_URL` keeps (38.290), carrying the seal `login` kept for it (38.287).
+// 38.289 — `abide build --publish`: the update `abide build` wrote beside what it built (38.146, 38.363,
+// 38.372), sent to the releases `ABIDE_URL` keeps (38.290), carrying the seal `login` kept for it (38.287).
 
 import { RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
 import { messageOf } from '#shared/messageOf.ts'

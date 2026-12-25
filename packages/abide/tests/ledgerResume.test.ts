@@ -13,9 +13,9 @@ import { reachOf } from '#shared/rpc.ts'
 import { resetSocketWire } from '#ui/socketWire.ts'
 import { wire } from '#ui/wire.ts'
 
-import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { inMemoryApp } from './inMemoryApp.ts'
 import { installMuxLoopback } from './muxLoopback.ts'
+import { until } from './until.ts'
 
 // An origin of this file's own, as the muxes are process-wide.
 const ORIGIN = 'http://ledger-resume.test'
@@ -71,14 +71,6 @@ function drop(): void {
     const socket = sockets.at(-1) as (typeof sockets)[number]
     socket.readyState = 3
     socket.onclose?.()
-}
-
-async function until(holds: () => boolean, what: string): Promise<void> {
-    const givenUp = Date.now() + HANG_MILLISECONDS
-    while (!holds()) {
-        if (Date.now() > givenUp) throw new Error(`never ${what}`)
-        await Bun.sleep(5)
-    }
 }
 
 type Copy = {

@@ -37,7 +37,7 @@ function appOf(
     if (build() === 'web')
         return refuse(
             501,
-            "principal.at is the Mac and Linux builds': the web build keeps no seal for another app and has no browser to log in through. Read it from one of those. RULEBOOK 26.34.",
+            "principal.at is a native build's: the web build keeps no seal for another app and has no browser to log in through. Read it from one. RULEBOOK 26.34.",
         )
     if (url === undefined)
         return reachedWebBuild('principal.at reads the web build')

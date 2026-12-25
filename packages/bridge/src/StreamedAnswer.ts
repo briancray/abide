@@ -151,12 +151,16 @@ export function resultBlocks(
         text?: string
         data?: string
         mimeType?: string
+        /** An image the Messages API's own way, as Claude Code writes one. */
+        source?: unknown
     }[],
 ): ResultContent {
     const blocks: ResultContent = []
     for (const piece of content)
         if (piece.type === 'text' && piece.text !== undefined)
             blocks.push({ type: 'text', text: piece.text })
+        else if (piece.type === 'image' && piece.source !== undefined)
+            blocks.push(piece as ResultContent[number])
         else if (piece.type === 'image' && piece.data !== undefined)
             blocks.push({
                 type: 'image',

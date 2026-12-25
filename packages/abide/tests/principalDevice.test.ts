@@ -81,7 +81,7 @@ const looked = async (code: string, principal?: Record<string, unknown>) =>
         )
     ).json()
 
-// THE REVERT: read the request in `SERVER_PRINCIPAL_DEVICE` without `shownLogin`'s sign-in test; the
+// THE REVERT: read the request in `SERVER_PRINCIPAL_DEVICE` without `requested`'s sign-in test; the
 // anonymous caller reads who is asking.
 test('principal.device reads the login a code names as the person signed in, and refuses anyone else — 26.48', async () => {
     const { userCode } = await started()

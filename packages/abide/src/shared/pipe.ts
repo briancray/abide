@@ -189,7 +189,6 @@ function pulled(
     return iterator.next()
 }
 
-/** A streaming step's attempt that yielded: the first chunk, and the rest to come. */
 const PIPE_NAMESPACE = 'abide:pipe'
 
 const PIPE_LOG = namedLogger(PIPE_NAMESPACE)
@@ -199,6 +198,7 @@ function refusedWalk(walked: Walked): boolean {
     return walked.refusal !== undefined
 }
 
+/** A streaming step's attempt that yielded: the first chunk, and the rest to come. */
 class Streamed {
     first: IteratorResult<unknown>
     iterator: AsyncIterator<unknown>

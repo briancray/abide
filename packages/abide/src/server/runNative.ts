@@ -2,9 +2,9 @@
 // it is the executable `abide build` writes (`runCompiled`), so a terminal still reaches every one.
 //
 // ONE PROCESS, TWO THREADS, ONE ENTRY. The main thread holds the window (`openNativeWindow`) and
-// sleeps in AppKit's wait (`appKitLoop`); the launcher's thread — a worker the main thread starts on
+// sleeps in its toolkit's wait (`appKitLoop` on the Mac); the launcher's thread — a worker the main thread starts on
 // the same entry — holds the app, the launcher's own page, the session and the updater, so the app
-// goes on answering while AppKit holds the main thread through a resize or a menu (38.179). The app
+// goes on answering while the toolkit holds the main thread through a resize or a menu (38.179). The app
 // is served on loopback for the window alone. The window's half — the main thread's and what the two
 // threads post — is `windowThread`'s.
 
@@ -15,7 +15,7 @@ import {
     isNativeBuild,
     NATIVE_SYSTEMS,
     type NativeBuild,
-    nativePlatform,
+    nativeFeedTarget,
 } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { principal } from '#shared/principal.ts'
@@ -329,7 +329,7 @@ async function launch(
         return reading
     }
     // 38.372 — a Linux or Windows app's feed is its target's `app`, below the Mac's at the root.
-    const target = made === 'macos' ? undefined : `${nativePlatform(made)}/app`
+    const target = nativeFeedTarget(made)
     const updater =
         update === undefined || bundled === undefined
             ? undefined
@@ -379,16 +379,12 @@ async function launch(
         // 38.294 — logged in to `ABIDE_URL` in the browser, as `login` does.
         login: () => loggedIn(appUrl),
         installCommandLine: () =>
-            commandLine(
-                'installCommandLine',
-                executableName(origin.package.name),
-                bundled,
+            installed(bundled, () =>
+                commandLineInstalled(executableName(origin.package.name)),
             ),
         registerMcp: () =>
-            commandLine(
-                'registerMcp',
-                executableName(origin.package.name),
-                bundled,
+            installed(bundled, () =>
+                mcpRegistered(executableName(origin.package.name)),
             ),
         check: () => reported(updater?.check()),
         clearData: undeveloped,
@@ -461,34 +457,33 @@ async function loggedIn(app: string | undefined): Promise<string> {
     }
 }
 
-/**
- * 38.282, 38.283 — what picking `role` did, as a sentence for the window: the native executable linked
- * as `name` into `~/.local/bin`, or added to Claude Code as `name`'s MCP server — or why not.
- */
-async function commandLine(
-    role: 'installCommandLine' | 'registerMcp',
-    name: string,
+/** What `work` did for the installed app at `app`, as a sentence for the window — or why it could not. */
+async function installed(
     app: string | undefined,
+    work: () => Promise<string>,
 ): Promise<string> {
     // 38.142's reason: an executable outside a `.app` is one being tried, and moves.
     if (app === undefined)
         return 'This app is not installed: the command line is the installed app’s.'
-    const path = Bun.env.PATH ?? ''
-    try {
-        if (role === 'installCommandLine')
-            return process.platform === 'win32'
-                ? await addedToPath(dirname(process.execPath), name)
-                : await installCommandLine(
-                      process.execPath,
-                      name,
-                      `${Bun.env.HOME ?? ''}/.local/bin`,
-                      path,
-                  )
-        const claude = Bun.which('claude', { PATH: path })
-        if (claude === null)
-            return 'Claude Code is not installed: install it, then add this app again.'
-        return await registerMcp(claude, name, process.execPath)
-    } catch (thrown) {
-        return messageOf(thrown)
-    }
+    return work().catch(messageOf)
+}
+
+/** 38.282 — puts the native executable on the person's path as `name`. */
+async function commandLineInstalled(name: string): Promise<string> {
+    return process.platform === 'win32'
+        ? addedToPath(dirname(process.execPath), name)
+        : installCommandLine(
+              process.execPath,
+              name,
+              `${Bun.env.HOME ?? ''}/.local/bin`,
+              Bun.env.PATH ?? '',
+          )
+}
+
+/** 38.283 — adds the native executable to Claude Code as `name`'s MCP server. */
+async function mcpRegistered(name: string): Promise<string> {
+    const claude = Bun.which('claude', { PATH: Bun.env.PATH ?? '' })
+    if (claude === null)
+        return 'Claude Code is not installed: install it, then add this app again.'
+    return registerMcp(claude, name, process.execPath)
 }

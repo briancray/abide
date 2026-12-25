@@ -54,10 +54,17 @@ import type { Checked, Staged } from './NativeUpdater.ts'
 import { nativeUserAgent } from './nativeUserAgent.ts'
 import { NOTIFICATION_PERMISSION_KEY } from './NOTIFICATION_PERMISSION_KEY.ts'
 import { pageBridge } from './pageBridge.ts'
+import { toldUpdate } from './toldUpdate.ts'
 import { updateChecker } from './updateChecker.ts'
 import { WEB_SCHEMES } from './WEB_SCHEMES.ts'
 import { WINDOW_STYLE } from './WINDOW_STYLE.ts'
 import { windowBridge } from './windowBridge.ts'
+import {
+    blankPage,
+    kindAndRest,
+    pageEvent,
+    titlebarScript,
+} from './windowPage.ts'
 
 const SIGINT = 2
 const SIGTERM = 15
@@ -390,9 +397,7 @@ export function openNativeWindow(
         nsString(
             options.vibrancy !== undefined
                 ? '<!doctype html>'
-                : background !== null
-                  ? `<!doctype html><style>:root{background:rgb(${background.join(' ')})}</style>`
-                  : '<!doctype html><style>:root{color-scheme:light dark;background:#f5f5f7}@media (prefers-color-scheme:dark){:root{background:#1c1c1e}}</style>',
+                : blankPage(background),
         ),
         null,
     )
@@ -405,7 +410,7 @@ export function openNativeWindow(
     )
     const bridge = `(${windowBridge.toString()})()`
     let fullScreen = false
-    const titlebarScript = (): string => {
+    const measuredTitlebar = (): string => {
         let height = 0
         let inset = 0
         if (drawnUnder && !fullScreen) {
@@ -423,7 +428,7 @@ export function openNativeWindow(
             // As wide again as the gap the close button keeps from the edge.
             inset = zoomX + zoomWidth + margin
         }
-        return `document.documentElement.style.setProperty('--abide-titlebar-height','${height}px');document.documentElement.style.setProperty('--abide-titlebar-inset','${inset}px')`
+        return titlebarScript(height, inset)
     }
     const userScript = (source: string): Id =>
         sendTyped(
@@ -437,7 +442,7 @@ export function openNativeWindow(
             true,
         ) as Id
     const tellTitlebar = (): void => {
-        const told = titlebarScript()
+        const told = measuredTitlebar()
         send(controller, 'removeAllUserScripts')
         send(controller, 'addUserScript:', userScript(bridge))
         send(controller, 'addUserScript:', userScript(told))
@@ -551,9 +556,7 @@ export function openNativeWindow(
             send(
                 told,
                 'evaluateJavaScript:completionHandler:',
-                nsString(
-                    `dispatchEvent(new CustomEvent('abide:${type}', { detail: ${JSON.stringify(detail)} }))`,
-                ),
+                nsString(pageEvent(type, detail)),
                 null,
             )
     }
@@ -698,25 +701,13 @@ export function openNativeWindow(
             send(
                 view,
                 'evaluateJavaScript:completionHandler:',
-                nsString(
-                    `dispatchEvent(new CustomEvent('abide:menu', { detail: ${item.id} }))`,
-                ),
+                nsString(pageEvent('menu', item.id)),
                 null,
             )
     }
     // 38.148 — what the page's `pendingUpdate` holds: the staged update, or nothing.
-    const tellPage = (): void => {
-        const staged = updates?.staged
-        const detail =
-            staged === undefined
-                ? null
-                : {
-                      version: staged.version,
-                      required: staged.required,
-                      notes: staged.notes,
-                  }
-        tellPages('update', detail)
-    }
+    const tellPage = (): void =>
+        tellPages('update', toldUpdate(updates?.staged))
     // 38.352 — and its `refusedUpdate`.
     const tellRefused = (): void =>
         tellPages('update-refused', updates?.refused ?? null)
@@ -1021,14 +1012,6 @@ function scriptHandler(
         }),
         'new',
     )
-}
-
-/** A bridge message's kind — its first word — and the rest of it, `''` where there is none. */
-function kindAndRest(body: string): [kind: string, rest: string] {
-    const space = body.indexOf(' ')
-    return space === -1
-        ? [body, '']
-        : [body.slice(0, space), body.slice(space + 1)]
 }
 
 /** An opaque `NSColor` of sRGB bytes. */

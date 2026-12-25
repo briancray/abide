@@ -360,6 +360,7 @@ function launchPreview(
     request: Request,
 ): Response {
     const answering = (async () => {
+        const made = build()
         const options = launcherOptions()
         const offers = typeof options === 'string' ? undefined : options
         const back = DEV_OPEN_ADDRESS
@@ -371,8 +372,8 @@ function launchPreview(
         return launchAnswer(
             launchPage,
             launchDocument(
-                isNativeBuild(build())
-                    ? start.compilation.files[launcherFile(build() as never)]
+                isNativeBuild(made)
+                    ? start.compilation.files[launcherFile(made)]
                     : undefined,
             ),
             {

@@ -36,7 +36,7 @@ export async function webView2Loader(): Promise<string> {
     )
     if (!response.ok)
         throw new Error(
-            `abide: ${WEBVIEW2_LOADER} could not be taken from NuGet (${response.status}). RULEBOOK 38.366.`,
+            `abide: ${WEBVIEW2_LOADER} could not be taken from NuGet (${response.status}). RULEBOOK 38.373.`,
         )
     const archive = join(unpacking, 'webview2.zip')
     await Bun.write(archive, response)

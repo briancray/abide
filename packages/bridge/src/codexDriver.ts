@@ -15,8 +15,10 @@ import { effortWithin } from './effortWithin.ts'
 import { SERVER_NAME, takeFlag, visitorServers } from './grant.ts'
 import { launchOf } from './launchOf.ts'
 import { grantedName, MACHINE_SERVER, machineServer } from './machineServer.ts'
+import { promptBlocks, type PromptWriter } from './promptBlocks.ts'
 import { RpcProcess } from './RpcProcess.ts'
 import { scratchDirectory } from './scratchDirectory.ts'
+import { SITE_PROMPT } from './SITE_PROMPT.ts'
 import { allowedByPage, calledAt, toolsAt } from './siteServer.ts'
 import { resultBlocks, StreamedAnswer } from './StreamedAnswer.ts'
 
@@ -98,59 +100,21 @@ function answerOf(item: Item): ToolAnswer {
     }
 }
 
-/** A Messages API block of the prompt, as Codex is handed one. */
-function inputOf(block: unknown): unknown[] {
-    const { type, text, source, title, content } = block as {
-        type: string
-        text?: string
-        title?: string
-        source?:
-            | string
-            | {
-                  type: string
-                  media_type?: string
-                  data?: string
-                  url?: string
-                  content?: string | unknown[]
-              }
-        content?: unknown[]
-    }
-    const words = (said: string): unknown => ({
-        type: 'text',
-        text: said,
-        text_elements: [],
-    })
-    if (type === 'text') return text === '' ? [] : [words(text ?? '')]
-    if (type === 'search_result')
-        return [
-            words(`<search_result title="${title}" source="${source}">`),
-            ...(content ?? []).flatMap(inputOf),
-            words('</search_result>'),
-        ]
-    if (typeof source === 'object') {
-        if (type === 'image' && source.type === 'base64')
-            return [
-                {
-                    type: 'image',
-                    url: `data:${source.media_type};base64,${source.data}`,
-                },
-            ]
-        if (type === 'image' && source.type === 'url')
-            return [{ type: 'image', url: source.url }]
-        if (type === 'document' && source.type === 'text')
-            return [
-                words(
-                    `<document title="${title ?? ''}">\n${source.data}\n</document>`,
-                ),
-            ]
-        if (type === 'document' && source.type === 'content')
-            return typeof source.content === 'string'
-                ? [words(source.content)]
-                : (source.content ?? []).flatMap(inputOf)
-    }
-    throw new Error(
+const PROMPT: PromptWriter = {
+    words: (said) => ({ type: 'text', text: said, text_elements: [] }),
+    attached: (type, source) => {
+        if (type !== 'image') return undefined
+        if (source.type === 'base64')
+            return {
+                type: 'image',
+                url: `data:${source.media_type};base64,${source.data}`,
+            }
+        return source.type === 'url'
+            ? { type: 'image', url: source.url }
+            : undefined
+    },
+    refusal: (type) =>
         `Codex can’t be handed this ${type}: it takes words, images and files of text.`,
-    )
 }
 
 /** The tools of the turn at `mcpUrl` and of `machine`, as Codex is handed tools of its client's. */
@@ -437,9 +401,7 @@ async function start(
                       environments: [],
                       dynamicTools: await dynamicTools(mcpUrl, machine?.url),
                       // Both are asked for whole, so neither is Codex's own in the site's name.
-                      baseInstructions:
-                          config.systemPrompt ??
-                          'You answer the person at a website, with the tools it gives you.',
+                      baseInstructions: config.systemPrompt ?? SITE_PROMPT,
                       developerInstructions: config.appendSystemPrompt ?? '',
                   }),
         })
@@ -477,7 +439,9 @@ async function start(
             signal.addEventListener('abort', stop, { once: true })
             if (signal.aborted) stop()
             try {
-                const input = prompt.flatMap(inputOf)
+                const input = prompt.flatMap((block) =>
+                    promptBlocks(block, PROMPT),
+                )
                 const { id, model, effort } = await threadOf()
                 const over = Promise.withResolvers<void>()
                 reading = {

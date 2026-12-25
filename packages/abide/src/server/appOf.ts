@@ -10,7 +10,7 @@ export function appOf(executable: string): string | undefined {
 /**
  * The native app of `build` an executable at `executable` runs from: the Mac's `.app`, or
  * `undefined` outside one, and the Linux and Windows apps' directory, which holds it wherever it is.
- * 38.78, 38.363, 38.364.
+ * 38.78, 38.370, 38.371.
  */
 export function nativeAppOf(
     executable: string,

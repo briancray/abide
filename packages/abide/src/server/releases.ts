@@ -31,6 +31,7 @@ import { bearerOf } from './bearerOf.ts'
 import { config, ownOrigin, releaseKey } from './config.ts'
 import { HOOKS } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
+import { powershellQuoted } from './powershellQuoted.ts'
 import { allowedBy } from './principal.ts'
 import { request } from './requestScope.ts'
 import { shellQuoted } from './shellQuoted.ts'
@@ -70,6 +71,7 @@ type KeptFeed = { version: string; file: string }
  * installed copy answers without reading the disk.
  */
 const KEPT = new Map<string, Promise<KeptFeed | undefined>>()
+const TARGETS = new Map<string, Promise<Set<string>>>()
 
 /** The kept feed, or `undefined` where nothing is kept. */
 function keptFeed(target?: string): Promise<KeptFeed | undefined> {
@@ -87,9 +89,11 @@ function keptFeed(target?: string): Promise<KeptFeed | undefined> {
     return held
 }
 
-/** 25.8 — whether a release is kept, so the feed below `/__abide/releases` answers (38.293). */
-export async function keepsRelease(): Promise<boolean> {
-    if ((await keptFeed()) !== undefined) return true
+/**
+ * The targets a release is kept for, as each is kept below the releases — `linux-x64`,
+ * `linux-x64/app` — held as `KEPT` is.
+ */
+function keptTargets(): Promise<Set<string>> {
     const directory = releasesDirectory()
     let held = TARGETS.get(directory)
     if (held === undefined) {
@@ -100,15 +104,27 @@ export async function keepsRelease(): Promise<boolean> {
                 Array.fromAsync(new Bun.Glob(pattern).scan(directory)),
             ),
         )
-            .then((found) => found.some((feeds) => feeds.length > 0))
-            .catch(() => false)
+            .then((found) => {
+                const targets = new Set<string>()
+                for (const feeds of found)
+                    for (const feed of feeds)
+                        targets.add(
+                            feed
+                                .slice(0, -FEED_FILE.length - 1)
+                                .replaceAll('\\', '/'),
+                        )
+                return targets
+            })
+            .catch(() => new Set<string>())
         TARGETS.set(directory, held)
     }
     return held
 }
 
-/** Whether a directory of releases keeps a target's, held as `KEPT` is. */
-const TARGETS = new Map<string, Promise<boolean>>()
+/** 25.8 — whether a release is kept, so the feed below `/__abide/releases` answers (38.293). */
+export async function keepsRelease(): Promise<boolean> {
+    return (await keptFeed()) !== undefined || (await keptTargets()).size > 0
+}
 
 /** The keep under way, which the next one waits for. */
 let keeping: Promise<void> = Promise.resolve()
@@ -180,8 +196,7 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
     await writeWhole(`${directory}/${file}`, zip)
     await writeWhole(`${directory}/${FEED_FILE}`, feed)
     KEPT.set(directory, Promise.resolve({ version, file }))
-    if (target !== undefined)
-        TARGETS.set(releasesDirectory(), Promise.resolve(true))
+    if (target !== undefined) (await keptTargets()).add(target)
     for (const entry of await readdir(directory))
         if (/\.(?:zip|zst|tar\.gz)$/.test(entry) && entry !== file)
             await rm(`${directory}/${entry}`, { force: true })
@@ -227,7 +242,7 @@ function installer(
         return new Response(script(releases, asked.search, bearer), {
             headers: {
                 'content-type': `${type}; charset=utf-8`,
-                // The bearer rides in it, as the seal does in the login's redirect.
+                // The bearer rides in it.
                 'cache-control': 'no-store',
             },
         })
@@ -338,15 +353,10 @@ fi
 
 /** Whether a Linux or Windows native app — `system` — is kept below a target's `app` (38.372). */
 async function keepsAppFor(system: 'linux' | 'windows'): Promise<boolean> {
-    const glob = new Bun.Glob(`${system}-*/app/${FEED_FILE}`)
-    return Array.fromAsync(glob.scan(releasesDirectory()))
-        .then((feeds) => feeds.length > 0)
-        .catch(() => false)
-}
-
-/** `text` as a PowerShell string nothing in it is read inside. */
-function powershellQuoted(text: string): string {
-    return `'${text.replaceAll("'", "''")}'`
+    for (const target of await keptTargets())
+        if (target.startsWith(`${system}-`) && target.endsWith('/app'))
+            return true
+    return false
 }
 
 /**

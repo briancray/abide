@@ -36,6 +36,7 @@ import {
 } from '#server/RESERVED_DIRECTORIES.ts'
 import {
     type Build,
+    isBuild,
     isPlatform,
     type Platform,
     PLATFORM_FACTS,
@@ -241,11 +242,10 @@ function refuseUnserved(
     platform: Platform,
     refusals: Diagnostics,
 ): void {
-    const { holds } = PLATFORM_FACTS[platform]
-    if (holds === 'everything') return
+    if (isBuild(platform)) return
     for (const path of filesBelow(root, platform)) {
         const file = path.slice(platform.length + 1)
-        if (holds === 'lib' && file.startsWith('lib/')) {
+        if (file.startsWith('lib/')) {
             // Any bridged language, not Swift alone: what a server module imports has no server here.
             const language = bridgedLanguageOf(file)
             if (language !== undefined)

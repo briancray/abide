@@ -98,7 +98,7 @@ import {
     isNativeBuild,
     NATIVE_SYSTEMS,
     type NativeBuild,
-    nativePlatform,
+    nativeFeedTarget,
     type Platform,
     PLATFORM_FACTS,
     PLATFORMS,
@@ -442,7 +442,7 @@ async function executables(
  * its update beside it.
  *
  * 38.10, 38.70 — the executable, started from `runNative`: inside a `.app` named after the app on
- * the Mac (38.78), and in a directory named so on Linux (38.363) and Windows (38.364).
+ * the Mac (38.78), and in a directory named so on Linux (38.370) and Windows (38.371).
  */
 async function nativeApp(
     root: string,
@@ -573,7 +573,7 @@ async function nativeApp(
     if (typeof out === 'number') return out
     // 38.146, 38.372 — archived AFTER signing, so the update is the build this command just wrote:
     // the Mac's `.app` at the releases' root, a Linux or Windows app's below its target's `app`.
-    const target = made === 'macos' ? undefined : `${nativePlatform(made)}/app`
+    const target = nativeFeedTarget(made)
     const updates =
         target === undefined
             ? `${dirname(out)}/updates`
@@ -585,7 +585,7 @@ async function nativeApp(
             version: identity.version ?? UNVERSIONED,
             required: values.required === true,
             notes,
-            ...(target === undefined ? {} : { target }),
+            target,
         },
         key.privateKey,
     )
@@ -682,10 +682,15 @@ async function macBundle(
     if (signer !== undefined) signing.push('--timestamp')
     let signed = true
     for (const nested of await nestedCode(`${out}/Contents`, executable))
-        if (!(signed = await spawnedTool('codesign', [...signing, nested])))
+        if (
+            !(signed = await spawnedTool('abide build --macos', 'codesign', [
+                ...signing,
+                nested,
+            ]))
+        )
             break
     if (signed)
-        signed = await spawnedTool('codesign', [
+        signed = await spawnedTool('abide build --macos', 'codesign', [
             ...signing,
             '--entitlements',
             entitlements,
@@ -779,7 +784,7 @@ async function nativeDirectory(
         )
         return out
     }
-    const signed = await spawnedTool('signtool', [
+    const signed = await spawnedTool(command, 'signtool', [
         'sign',
         '/sha1',
         signer,
@@ -971,7 +976,7 @@ async function compileExecutable(
     platform: string | undefined,
     outfile: string,
     library: string | undefined,
-    // 38.364 — the Windows executable's icon, version resource, and no console of its own.
+    // 38.371 — the Windows executable's icon, version resource, and no console of its own.
     windows?: {
         hideConsole: boolean
         icon?: string
@@ -1093,7 +1098,7 @@ async function writeIcon(root: string, resources: string): Promise<boolean> {
     for (const size of [16, 32, 128, 256, 512])
         for (const scale of [1, 2])
             drawn.push(
-                spawnedTool('sips', [
+                spawnedTool('abide build --macos', 'sips', [
                     '-z',
                     String(size * scale),
                     String(size * scale),
@@ -1103,7 +1108,7 @@ async function writeIcon(root: string, resources: string): Promise<boolean> {
                 ]),
             )
     if (!(await Promise.all(drawn)).every(Boolean)) return false
-    return await spawnedTool('iconutil', [
+    return await spawnedTool('abide build --macos', 'iconutil', [
         '-c',
         'icns',
         iconset,
@@ -1114,7 +1119,7 @@ async function writeIcon(root: string, resources: string): Promise<boolean> {
 
 /**
  * 38.79 — the public file the app's icon is drawn from: on the Mac `/icon.icns`, else `/icon.png`;
- * elsewhere `/icon.png` (38.363, 38.364).
+ * elsewhere `/icon.png` (38.370, 38.371).
  */
 async function publishedIcon(
     root: string,
@@ -1129,12 +1134,16 @@ async function publishedIcon(
     return undefined
 }
 
-/** Runs one of macOS's own tools, warning with what it wrote where it fails; answers whether it ran. */
-async function spawnedTool(tool: string, args: string[]): Promise<boolean> {
+/** Runs one of the platform's own tools for `command`, warning with what it wrote where it fails; answers whether it ran. */
+async function spawnedTool(
+    command: string,
+    tool: string,
+    args: string[],
+): Promise<boolean> {
     return ran([tool, ...args]).then(
         () => true,
         (thrown: Error) => {
-            console.warn(`abide build --macos: ${thrown.message}`)
+            console.warn(`${command}: ${thrown.message}`)
             return false
         },
     )
@@ -1518,7 +1527,7 @@ async function dev(
     const named = platformsFlagged(values)
     const simulators: { platform: ShellPlatform; device: string }[] = []
     for (const platform of named ?? [])
-        if (!isBuild(platform) && PLATFORM_FACTS[platform].holds === 'lib') {
+        if (!isBuild(platform)) {
             const device = await shellSimulator(platform as ShellPlatform)
             if (device instanceof Error) {
                 console.error(`abide dev --${platform}: ${device.message}`)

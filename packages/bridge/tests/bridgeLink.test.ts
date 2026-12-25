@@ -420,6 +420,7 @@ test('an MCP tool is given only where granted and its server configured — 44.2
             'mcp__drive__files',
         ]),
         configured,
+        true,
     )
     expect(grant).toEqual({
         builtIn: ['WebSearch'],

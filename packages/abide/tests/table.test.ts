@@ -14,7 +14,7 @@ import {
 } from '#shared/reactive/abortSignal.ts'
 import { keyedValue } from '#shared/reactive/index.ts'
 
-import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
+import { until } from './until.ts'
 
 type Deal = { id: string; name: string; amount: number }
 
@@ -24,12 +24,6 @@ function deals(): Database {
         'CREATE TABLE deals (id TEXT PRIMARY KEY, name TEXT NOT NULL, amount INTEGER NOT NULL)',
     )
     return db
-}
-
-/** Waits for `done`, with a deadline, rather than sleeping a fixed time. */
-async function until(done: () => boolean): Promise<void> {
-    const deadline = Date.now() + HANG_MILLISECONDS
-    while (!done() && Date.now() < deadline) await Bun.sleep(10)
 }
 
 /** The first `count` changes `stream` hands on, then the stream let go. */

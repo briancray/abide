@@ -1,6 +1,7 @@
 import { lstat, mkdir, readlink, rm, symlink } from 'node:fs/promises' // bun exposes no symlink read, link or stat of its own
 
 import { appOf } from './appOf.ts'
+import { powershellQuoted } from './powershellQuoted.ts'
 import { ran } from './ran.ts'
 
 /**
@@ -41,7 +42,7 @@ export async function addedToPath(
     directory: string,
     name: string,
 ): Promise<string> {
-    const quoted = `'${directory.replaceAll("'", "''")}'`
+    const quoted = powershellQuoted(directory)
     const script = `$path = [Environment]::GetEnvironmentVariable('Path', 'User'); if ($null -eq $path) { $path = '' }; $parts = $path -split ';' | Where-Object { $_ -ne '' }; if ($parts -notcontains ${quoted}) { [Environment]::SetEnvironmentVariable('Path', (($parts + ${quoted}) -join ';'), 'User') }`
     await ran(['powershell.exe', '-NoProfile', '-Command', script])
     return `Installed \`${name}\`: run it in a new terminal.`

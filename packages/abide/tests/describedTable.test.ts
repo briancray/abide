@@ -15,6 +15,7 @@ import {
 } from '#shared/reactive/abortSignal.ts'
 
 import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
+import { until } from './until.ts'
 
 let opened = 0
 
@@ -22,12 +23,6 @@ let opened = 0
 function opener(...migrations: string[]) {
     opened += 1
     return database(`described-${opened}`, { migrations })
-}
-
-/** Waits for `done`, with a deadline, rather than sleeping a fixed time. */
-async function until(done: () => boolean): Promise<void> {
-    const deadline = Date.now() + HANG_MILLISECONDS
-    while (!done() && Date.now() < deadline) await Bun.sleep(10)
 }
 
 /** The first `count` changes `stream` hands on, then the stream let go. */

@@ -1,4 +1,4 @@
-// 38.70, 38.366 — THE WINDOWS NATIVE APP'S WINDOW, over Win32 and WebView2 through `bun:ffi`: a
+// 38.70, 38.373 — THE WINDOWS NATIVE APP'S WINDOW, over Win32 and WebView2 through `bun:ffi`: a
 // top-level window with the page's menu bar, and a WebView2 controller filling its client area, on
 // the main thread, which sleeps in `GetMessageW`. What it does is `windowDriver`'s; this module is
 // how Windows draws it.
@@ -28,11 +28,9 @@ import {
 import { existsSync } from 'node:fs' // bun has no synchronous file probe
 import { dirname, join } from 'node:path' // bun has no path api of its own
 
-import { hotkeyBinding } from '#shared/hotkeyBinding.ts'
 import type { NativeMenuItem } from '#shared/menuItem.ts'
 
 import type { Launcher } from './launcherOptions.ts'
-import type { MenuBarIcon } from './menuBarExtra.ts'
 import { nativeUserAgentSuffix } from './nativeUserAgent.ts'
 import type { LauncherThread } from './openNativeWindow.ts'
 import { pointerLibrary } from './pointerLibrary.ts'
@@ -40,13 +38,14 @@ import { WEB_SCHEMES } from './WEB_SCHEMES.ts'
 import { WEBVIEW2_LOADER } from './WEBVIEW2_LOADER.ts'
 import { webView2LoaderPath } from './webView2Loader.ts'
 import {
-    blankPage,
     driveWindow,
     freePath,
     type MenuChoice,
+    menuShortcut,
     type NotificationShown,
     WINDOW_HANDLERS,
 } from './windowDriver.ts'
+import { blankPage } from './windowPage.ts'
 import type { WindowHost } from './windowThread.ts'
 
 const P = FFIType.ptr
@@ -85,7 +84,6 @@ const USER32 = windowsLibrary('user32.dll', {
     ShowWindow: { args: [P, i32], returns: i32 },
     SetForegroundWindow: { args: [P], returns: i32 },
     IsZoomed: { args: [P], returns: i32 },
-    DestroyWindow: { args: [P], returns: i32 },
     SetWindowTextW: { args: [P, P], returns: i32 },
     GetClientRect: { args: [P, P], returns: i32 },
     GetDpiForWindow: { args: [P], returns: u32 },
@@ -439,33 +437,28 @@ const VIRTUAL_KEYS: Record<string, [number, string]> = {
 }
 
 function accelerator(key: string | undefined): Accelerator | undefined {
-    if (key === undefined || key === '') return undefined
-    const binding = hotkeyBinding(key)
-    const function_ = /^f([1-9]|1[0-2])$/.exec(binding.key)
-    const named = VIRTUAL_KEYS[binding.key]
+    const shortcut = menuShortcut(key)
+    if (shortcut === undefined) return undefined
+    const { control, shift, alt, system, functionKey } = shortcut
     const [virtual, name] =
-        named ??
-        (function_ !== null
-            ? [0x70 + Number(function_[1]) - 1, `F${function_[1]}`]
+        VIRTUAL_KEYS[shortcut.key] ??
+        (functionKey !== undefined
+            ? [0x70 + functionKey - 1, `F${functionKey}`]
             : [
-                  USER32.symbols.VkKeyScanW(binding.key.charCodeAt(0)) & 0xff,
-                  binding.key.toUpperCase(),
+                  USER32.symbols.VkKeyScanW(shortcut.key.charCodeAt(0)) & 0xff,
+                  shortcut.key.toUpperCase(),
               ])
-    // 38.367 — ⌘, written for the Mac's menu bar, is Ctrl here, save beside a Ctrl of its own.
-    const control = binding.ctrl || binding.mod || binding.meta
-    const windows = binding.meta && binding.ctrl
-    const shift = binding.shift === true
     let label = ''
     if (control) label += 'Ctrl+'
     if (shift) label += 'Shift+'
-    if (binding.alt) label += 'Alt+'
-    if (windows) label += 'Win+'
+    if (alt) label += 'Alt+'
+    if (system) label += 'Win+'
     return {
         key: virtual,
         control,
         shift,
-        alt: binding.alt,
-        windows,
+        alt,
+        windows: system,
         label: `${label}${name}`,
     }
 }
@@ -512,7 +505,7 @@ function clipboardText(window: Pointer): string {
 /** Where a page's `webkit.messageHandlers.<name>.postMessage(body)` reaches the window: `name`, a newline, `body`. */
 const MESSAGE_HANDLERS_SHIM = `(() => { const handlers = {}; for (const name of ${JSON.stringify(WINDOW_HANDLERS)}) handlers[name] = { postMessage: (body) => chrome.webview.postMessage(name + '\\n' + String(body)) }; Object.defineProperty(globalThis, 'webkit', { value: { messageHandlers: handlers }, configurable: true }) })()`
 
-/** Loads WebView2's loader, or throws naming what is missing (38.366). */
+/** Loads WebView2's loader, or throws naming what is missing (38.373). */
 function loader() {
     const beside = join(dirname(process.execPath), WEBVIEW2_LOADER)
     const file = existsSync(beside) ? beside : webView2LoaderPath()
@@ -525,14 +518,14 @@ function loader() {
         })
     } catch (thrown) {
         throw new Error(
-            `abide: the window needs ${WEBVIEW2_LOADER} beside the app, and ${file} could not be loaded (${(thrown as Error).message}). RULEBOOK 38.366.`,
+            `abide: the window needs ${WEBVIEW2_LOADER} beside the app, and ${file} could not be loaded (${(thrown as Error).message}). RULEBOOK 38.373.`,
         )
     }
 }
 
 /**
  * Opens the app's window on a blank page, hands the main thread to `GetMessageW`, and answers how
- * to point the window at an address. 38.369 — `vibrancy`, `shadow`, `titlebar`, `rememberFrame`,
+ * to point the window at an address. 38.376 — `vibrancy`, `shadow`, `titlebar`, `rememberFrame`,
  * `dock` and `menuBarExtra` have nothing here to change.
  */
 function openWin32Window(
@@ -542,7 +535,6 @@ function openWin32Window(
     base: string,
     background: [number, number, number] | null,
     launcher: LauncherThread,
-    _menuBarIcon: MenuBarIcon | undefined,
 ): (address: string) => void {
     OLE32.symbols.CoInitializeEx(null, COINIT_APARTMENTTHREADED)
     registerClass()
@@ -858,14 +850,21 @@ function openWin32Window(
         closeNotification: (id: string) => {
             if (notificationShown === id) notificationShown = undefined
         },
-        // 38.188, 38.370 — Windows draws no count on a taskbar button an app has not drawn itself,
+        // 38.188, 38.377 — Windows draws no count on a taskbar button an app has not drawn itself,
         // so the badge stands before the window's title, as a browser tab shows one.
         setBadge: (label: string) => {
             badge = label === 'flag' ? '•' : label
             showTitle()
         },
     }
-    const driven = driveWindow(appName, options, base, launcher, surface)
+    const driven = driveWindow(
+        appName,
+        version,
+        options,
+        base,
+        launcher,
+        surface,
+    )
 
     windowProcedure = (hwnd, message, wParam, lParam) => {
         if (hwnd !== window) return -1n
@@ -948,7 +947,7 @@ function openWin32Window(
     )
     if (created !== 0)
         throw new Error(
-            `abide: the window needs ${RUNTIME} (WebView2 answered 0x${(created >>> 0).toString(16)}). RULEBOOK 38.366.`,
+            `abide: the window needs ${RUNTIME} (WebView2 answered 0x${(created >>> 0).toString(16)}). RULEBOOK 38.373.`,
         )
 
     const configure = (): void => {
@@ -1094,7 +1093,7 @@ function openWin32Window(
                 if (wants !== filling) surface.fullscreen()
             }),
         )
-        // 38.367 — a menu item's shortcut, pressed while the page has the keyboard.
+        // 38.374 — a menu item's shortcut, pressed while the page has the keyboard.
         listen(
             controller,
             19,

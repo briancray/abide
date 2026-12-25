@@ -219,7 +219,7 @@ test('an approval posted from another origin is refused — 26.45, 16.13', async
     ).toEqual({ state: 'pending' })
 })
 
-// THE REVERT: drop the `handedSeal` test from `shownLogin`; an anonymous caller reads who is asking.
+// THE REVERT: drop the `signedInPerson` test from `requested`; an anonymous caller reads who is asking.
 test('a signed-in caller reads the login a code names, and an anonymous one is refused — 26.44', async () => {
     const login = await started('the nas')
     const read = (user?: string) =>
