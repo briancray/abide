@@ -63,11 +63,14 @@ export function lookedFor(look: () => void): () => void {
 }
 
 /** 58.22 — every listener is told, and the first throw is the look's once they are. */
-export function tellEach(listeners: ReadonlySet<() => void>): void {
+export function tellEach<Told extends unknown[]>(
+    listeners: ReadonlySet<(...told: Told) => void>,
+    ...told: Told
+): void {
     const thrown: unknown[] = []
     for (const listener of [...listeners])
         try {
-            listener()
+            listener(...told)
         } catch (error) {
             thrown.push(error)
         }
@@ -124,7 +127,12 @@ export function lastSql(table: string, log: string): string {
 }
 
 /** A log kept in SQLite: the append face, its last number read at once, and the watch's own look. */
-export type SqlLog = Omit<LogStore, 'last' | 'origin'> & {
+export type SqlLog = Omit<LogStore, 'last' | 'origin' | 'watch'> & {
+    /**
+     * Calls `changed` with the last number passed before, so what moved can be read past it — or
+     * `undefined` where the log is now another's (58.17), which that number says nothing of.
+     */
+    watch: (changed: (from: number | undefined) => void) => () => void
     last: () => number
     origin: () => string
     look: () => void
@@ -150,18 +158,34 @@ export function sqlLog(
     // in one says nothing of another (58.17) — and those told it moved.
     let seen: number | undefined
     let seenIn: Database | undefined
-    const listeners = new Set<() => void>()
+    let seenOrigin: string | undefined
+    const listeners = new Set<(from: number | undefined) => void>()
     // 58.21 — each read waiting on this log.
     const waits = new Set<() => void>()
     let origin: { db: Database; id: string } | undefined
     const made = madeIn(acquire, (db) => logTables(db, table))
+    // 58.17 — the file's log, read once per `Database`.
+    const originOf = (db: Database): string => {
+        if (origin?.db !== db)
+            origin = {
+                db,
+                id: (
+                    db.query(`SELECT id FROM ${table}_origin`).get() as {
+                        id: string
+                    }
+                ).id,
+            }
+        return origin.id
+    }
+    const passed = (db: Database, now: number): void => {
+        if (db !== seenIn) seenOrigin = originOf(db)
+        seen = now
+        seenIn = db
+    }
     const connection = (): Database => {
         const db = made()
         if (listeners.size > 0) {
-            if (seen === undefined && !db.inTransaction) {
-                seen = lastOf(db)
-                seenIn = db
-            }
+            if (seen === undefined && !db.inTransaction) passed(db, lastOf(db))
             resumeLooks()
         }
         return db
@@ -180,11 +204,12 @@ export function sqlLog(
             for (const wake of [...waits]) wake()
             return
         }
-        const moved = seen !== undefined && (now !== seen || db !== seenIn)
-        seen = now
-        seenIn = db
+        const before = seen
+        const beforeOrigin = seenOrigin
+        const moved = before !== undefined && (now !== before || db !== seenIn)
+        passed(db, now)
         if (!moved) return
-        tellEach(listeners)
+        tellEach(listeners, seenOrigin === beforeOrigin ? before : undefined)
     }
     return {
         append: (entry, entryKey, at) => {
@@ -261,20 +286,7 @@ export function sqlLog(
                 ).run(name, through)
             })()
         },
-        // 58.17 — the file's log, read once per `Database`.
-        origin: () => {
-            const db = connection()
-            if (origin?.db !== db)
-                origin = {
-                    db,
-                    id: (
-                        db.query(`SELECT id FROM ${table}_origin`).get() as {
-                            id: string
-                        }
-                    ).id,
-                }
-            return origin.id
-        },
+        origin: () => originOf(connection()),
         // 58.18 — a watch begins at the log's next use, so a ledger made at import opens nothing.
         watch: (changed) => {
             listeners.add(changed)

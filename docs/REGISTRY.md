@@ -1287,7 +1287,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `table` | `<Row extends Record<string, unknown>>(database: Database \| (() => Database), name: string, options?: { key?: keyof Row & string; logged?: (keyof Row & string)[] }) => Table<Row>`, and of a typed opener `<Name extends keyof Tables<typeof opener>>(opener, name: Name) => Table<Row, Written>` | A table of the app's `bun:sqlite` database, described by the database itself: called, its rows; and a stream pair, its changes read out and rows upserted in, from `@abide/abide/server`. | 47.22, 47.23, 47.24, 47.25, 47.26, 47.27, 47.28, 47.32, 47.33, 47.35, 47.37, 47.38, 47.39, 47.40, 47.41, 47.42, 47.45, 47.36, 47.48, 47.52, 47.53, 47.55, 47.57, 47.59 |
+| `table` | `<Row extends Record<string, unknown>>(database: Database \| (() => Database), name: string, options?: { key?: keyof Row & string; logged?: (keyof Row & string)[]; refreshes?: Refreshed \| ((change: Change<Row>) => Refreshed \| PromiseLike<Refreshed>) }) => Table<Row>`, and of a typed opener `<Name extends keyof Tables<typeof opener>>(opener, name: Name) => Table<Row, Written>` | A table of the app's `bun:sqlite` database, described by the database itself: called, its rows; and a stream pair, its changes read out and rows upserted in, from `@abide/abide/server`. | 47.22, 47.23, 47.24, 47.25, 47.26, 47.27, 47.28, 47.32, 47.33, 47.35, 47.37, 47.38, 47.39, 47.40, 47.41, 47.42, 47.45, 47.36, 47.48, 47.52, 47.53, 47.55, 47.57, 47.59, 47.60, 47.61, 47.62 |
 | `Table` | `<Row, Written = Row, Inserted = Written>((match?: Match<Row>) => Row[]) & { insert(rows: Inserted \| readonly Inserted[]): Row[]; upsert(rows: Written \| readonly Written[]): void; update(rows: Partial<Row> \| readonly Partial<Row>[]): void; delete(match: Match<Row>): number; readonly readable: ReadableStream<Change<Row>>; readonly writable: WritableStream<Written>; as<Narrow>(): Table<Row & Narrow, Written & Narrow, Inserted & Narrow> }` | What `table` hands back: its rows read by calling it, inserted, upserted, updated and deleted by key, its changes, and the rows streamed in. | 47.22, 47.30, 47.31, 47.32, 47.33, 47.41, 47.46, 47.49, 47.51 |
 | `Match` | `<Row>{ [Column in keyof Row]?: ColumnMatch<Row[Column]> }` | The columns a `table` call matches, each by a `ColumnMatch`. | 47.32, 47.33 |
 | `ColumnMatch` | `<Value>Value \| null \| readonly (Value \| null)[] \| { gt?: Value; gte?: Value; lt?: Value; lte?: Value; ne?: Value \| null; like?: string }` | What a `table` call matches one column against, all of it JSON. | 47.33 |
@@ -1421,7 +1421,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `abide:refuse` | `warning` | A message formatter that threw. | 15.13, 28.8 |
 | `abide:reactive` | `warning` | A failed revalidation over a value still being served, or a failed `refreshes` after a write. | 4.12, 16.102, 28.8 |
 | `abide:sql` | `debug` | One span per statement an opener's `sql` or a `table` runs. | 28.8, 47.54, 47.55, 47.56 |
-| `abide:table` | `warning` | A table whose watch stopped on a database refusing its change log. | 28.8, 47.35 |
+| `abide:table` | `warning` | A table whose watch stopped on a database refusing its change log, or whose `refreshes` failed. | 28.8, 47.35, 47.62 |
 | `abide:watch` | `warning` | A `watch` effect or `Disposer` that threw. | 12.6, 28.8 |
 | `abide:hydrate` / `abide:navigate` | `warning` | A hydration or a client-side navigation that went wrong in the browser. | 28.8, 41.10, 41.15, 41.24, 45.10 |
 

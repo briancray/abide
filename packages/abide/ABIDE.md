@@ -232,9 +232,10 @@ affected code saying what it did, and tell the user.
   file (55.15, 55.16). `stalls` from `@abide/harness/server` shows where a call still holds it.
 - Where another process or thread writes a `database` file — a script, a second server, a worker
   file's export — read it through a `table`: an `rpc` over the table is refreshed by any commit to
-  it (RULEBOOK 47.26), and a value reading it some other way is refreshed from its `readable`, as
-  `deals.readable.pipeTo(new WritableStream({ write: () => refresh({ tags: ['deals'] }) }))`. A
-  table called is a plain read, refreshing nothing (47.48). Do not poll `PRAGMA data_version`.
+  it (RULEBOOK 47.26), and a `memo` or a joined read made from it is refreshed by what the table's
+  `refreshes` names for each change (47.60), as
+  ``table(db, 'deals', { refreshes: (change) => ['deals', `deal:${(change.row ?? change.previous)?.id}`] })``.
+  A table called is a plain read, refreshing nothing (47.48). Do not poll `PRAGMA data_version`.
 - `assistant` runs in a `global` handler, its conversation ending when the app stops rather than
   when the first reader leaves, with no tools (RULEBOOK 44.57, 44.101). Do not hand a provider a
   signal of your own to keep it alive.

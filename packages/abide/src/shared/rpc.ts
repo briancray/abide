@@ -337,7 +337,7 @@ export type RpcOptions<
  * trigger options: `[whoAmI, undefined, { caller: true }]` is `whoAmI.refresh(undefined, { caller:
  * true })`, the calling browser's copies alone.
  */
-type Refreshed = readonly (
+export type Refreshed = readonly (
     | string
     | Selection
     | readonly [
@@ -1454,7 +1454,7 @@ function refreshOrWarn(
  * them settles: 16.101 runs the function in the call's scope, so it may `await principal.resolved`
  * for whose entry the write changed.
  */
-function refreshEach(
+export function refreshEach(
     refreshed: Refreshed | PromiseLike<Refreshed>,
 ): void | Promise<void> {
     if (isThenable(refreshed))

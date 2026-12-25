@@ -6392,7 +6392,8 @@ cancelled or errored MUST answer a new one. No signal `abortSignal` answers wher
 47.25 A write rolled back MUST hand on no change.
 
 47.26 A change to a table MUST refresh the `GET` of every `rpc` over a `table` of it whose `GET` has
-run, as `refresh` over that `rpc` does, and MUST refresh no value for its `tags`.
+run, as `refresh` over that `rpc` does, and MUST refresh no value for its `tags` but what 47.60's
+`refreshes` names.
 
 47.27 Rows written to a `table`'s `writable` MUST be upserted by its key — `key` where given, else
 the primary key 47.37 reads, else `id` where the table declares none — and the rows written in one
@@ -6521,6 +6522,17 @@ per 47.54 or 47.55.
 47.59 A call of a `GET` 47.26 refreshes MUST answer every change committed to the table before the
 call, by any connection, rather than wait for the watch's next look; and MUST begin that look again
 where the app's stop ended it (58.18).
+
+47.60 A change to a table MUST refresh what the `refreshes` of each `table` of it on the same opener or
+`Database` names, or returns for that `Change`, as 16.89's `refreshes` does, from the first use of
+any of them: when 47.26 refreshes its `rpc`, once for every change committed since the last, save a
+change let go per 47.28 before it was read.
+
+47.61 A `table`'s `refreshes` that is a function MUST NOT be called where 47.35's change log is refused,
+nor for a change made before its opener opened a file holding another log.
+
+47.62 A failure of a `table`'s `refreshes` MUST NOT change what the write that called it answers, nor
+keep another change's or another entry's from being refreshed, and MUST be warned on `abide:table`.
 
 # 48. Problem reports
 
