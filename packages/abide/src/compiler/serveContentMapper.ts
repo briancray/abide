@@ -82,10 +82,12 @@ async function answer(projects: Projects, message: Message): Promise<unknown> {
         const root =
             configFileName === '' ? undefined : appRootOf(configFileName)
         projects.roots.set(projectHandle, root)
-        const identified = await identityOf(root)
-        if (root !== undefined)
-            projects.identified(root, identified.configIdentity)
-        return identified
+        const texts = await typedTexts(root)
+        if (root !== undefined) projects.identified(root, texts)
+        return {
+            configIdentity: identityOf(texts),
+            watchedFiles: [...texts.keys()],
+        }
     }
     if (message.method === 'closeProject') {
         const { projectHandle } = message.params as { projectHandle: string }
@@ -99,17 +101,22 @@ class Projects {
     /** Each open project's handle, to the root of the app its config stands in. */
     readonly roots = new Map<string, string | undefined>()
     private readonly apps = new Map<string, MappedApp>()
-    private readonly identities = new Map<string, string>()
+    private readonly texts = new Map<string, Map<string, string>>()
 
     /**
      * Records what the app at `root` stands at. TypeScript asks for every file again the moment it
      * has moved, which is ahead of the app's own watcher: answered from before the move, the answer
      * would be kept under the new identity.
      */
-    identified(root: string, identity: string): void {
-        if (this.identities.get(root) === identity) return
-        this.identities.set(root, identity)
-        this.apps.get(root)?.moved()
+    identified(root: string, texts: Map<string, string>): void {
+        const before = this.texts.get(root)
+        this.texts.set(root, texts)
+        const app = this.apps.get(root)
+        if (app === undefined) return
+        for (const [path, text] of texts)
+            if (before?.get(path) !== text) app.moved(path)
+        for (const path of before?.keys() ?? [])
+            if (!texts.has(path)) app.moved(path)
     }
 
     /** The app `fileName` is read in: its project's, so a package's file is typed as the app has it. */
@@ -143,29 +150,41 @@ class Projects {
 
 /**
  * 38.351 — what a file is typed as is decided by the app around it, and a bridged file's by its
- * native build, so both are the project's identity: TypeScript keeps no file mapped under another
- * one, and asks again when a watched file is written.
+ * native build, so each is watched and its text's hash kept here, in one order.
  */
-async function identityOf(
+async function typedTexts(
     root: string | undefined,
-): Promise<{ configIdentity: string; watchedFiles: string[] }> {
-    if (root === undefined) return { configIdentity: '', watchedFiles: [] }
-    const watchedFiles: string[] = []
+): Promise<Map<string, string>> {
+    const texts = new Map<string, string>()
+    if (root === undefined) return texts
+    const paths: string[] = []
     for (const { built } of Object.values(BRIDGED_LANGUAGES))
-        watchedFiles.push(bridgedManifestPath(root, built))
+        paths.push(bridgedManifestPath(root, built))
     for (const path of TYPED_FILES.scanSync({ cwd: root, absolute: true }))
-        if (!path.includes('/node_modules/')) watchedFiles.push(path)
-    watchedFiles.sort()
-    const texts = await Promise.all(
-        watchedFiles.map(async (path) => {
+        if (!path.includes('/node_modules/')) paths.push(path)
+    paths.sort()
+    const hashes = await Promise.all(
+        paths.map(async (path) => {
             const file = Bun.file(path)
-            return (await file.exists()) ? Bun.hash(await file.bytes()) : ''
+            return (await file.exists())
+                ? String(Bun.hash(await file.bytes()))
+                : ''
         }),
     )
+    for (let at = 0; at < paths.length; at += 1)
+        texts.set(paths[at] as string, hashes[at] as string)
+    return texts
+}
+
+/**
+ * 38.351 — the project's identity: TypeScript keeps no file mapped under another one, and asks again
+ * when a watched file is written.
+ */
+function identityOf(texts: Map<string, string>): string {
+    if (texts.size === 0) return ''
     let written = ''
-    for (let at = 0; at < watchedFiles.length; at += 1)
-        written += `${watchedFiles[at]}:${texts[at]};`
-    return { configIdentity: String(Bun.hash(written)), watchedFiles }
+    for (const [path, text] of texts) written += `${path}:${text};`
+    return String(Bun.hash(written))
 }
 
 /** What a `.abide`'s types can come from, below the app's root. */

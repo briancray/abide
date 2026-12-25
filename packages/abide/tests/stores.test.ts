@@ -21,7 +21,7 @@ import { flushSync, reactive } from '#shared'
 import { COOKIES, Cookies } from '#shared/cookies.ts'
 import { STORE_PACKAGE } from '#shared/storedValue.ts'
 
-import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
+import { until } from './until.ts'
 
 // A SCOPED PACKAGE NAME, so every key below carries the prefix 8.29 adds and the cookie name has to
 // encode the `@` and `/` a token refuses — and an `ABIDE_APP_NAME` that is not it, as an app showing a
@@ -534,11 +534,32 @@ test('store.database hears another writer’s value, and not its own — 8.45', 
     }
 })
 
-/** Waits for `holds`, or fails at the hang deadline. */
-async function until(holds: () => boolean): Promise<void> {
-    const givenUp = Date.now() + HANG_MILLISECONDS
-    while (!holds()) {
-        if (Date.now() > givenUp) throw new Error('never held')
-        await Bun.sleep(10)
+// 8.45, 58.18 — A POLL ASKS ONCE PER `Database`, HOWEVER MANY KEYS ARE WATCHED: with nothing moved it runs
+// the one read of what SQLite has counted, and no key's row nor log. THE REVERT: call `look()` with no
+// `counts` in `resumeLooks`; each poll runs two reads a key, 200 over the wait.
+test('a poll of many watched values asks their Database once — 8.45, 58.18', async () => {
+    const db = new Database(':memory:')
+    const unheard: ((() => void) | undefined)[] = []
+    try {
+        for (let at = 0; at < 20; at += 1) {
+            const kept = store.database<number>(db, `poll-${at}`)
+            unheard.push(kept.watch?.(() => {}))
+            kept.set(at, KEPT_FOREVER)
+        }
+        // Past the first poll, which looks for each key's log.
+        await Bun.sleep(150)
+        const query = db.query.bind(db)
+        let reads = 0
+        db.query = ((sql: string) => {
+            reads += 1
+            return query(sql)
+        }) as typeof db.query
+        await until(() => reads > 0)
+        // Five polls or so; a loaded machine makes fewer, never more.
+        await Bun.sleep(250)
+        expect(reads).toBeLessThan(20)
+    } finally {
+        for (const forget of unheard) forget?.()
+        db.close()
     }
-}
+})

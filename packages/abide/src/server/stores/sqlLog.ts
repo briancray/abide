@@ -2,8 +2,9 @@
 // the log a `table`'s triggers write its changes to (47.23), so both are read by one reader (58.5).
 //
 // 58.18 — ONE POLL FOR EVERY LOG WATCHED IN THE PROCESS. bun:sqlite has no update hook, and a commit
-// another connection makes is seen only by reading, so each watched log's last number is read every
-// `LOOK_EVERY` ms — an index read, and nothing more where nothing moved. The poll runs while the app
+// another connection makes is seen only by reading, so each `Database` watched is asked what it has counted
+// every `LOOK_EVERY` ms, once however many logs and values it holds, and only where that moved is a
+// log's last number read. The poll runs while the app
 // does, and is begun again by the next use of a log or call of a table's `rpc` (47.59), so a closed
 // database is never reopened by it — save where a read is waiting on a log, which outlasts the app's
 // stop and is looked for past it.
@@ -19,8 +20,14 @@ import { unrefTimer } from '#shared/reactive/unrefTimer.ts'
 /** 58.18 — how often each watched log's last number is read. */
 const LOOK_EVERY = 50
 
+/** What says whether anything in a `Database` moved. */
+type Counts = (db: Database) => string
+
+/** A look, handed by the poll what it has counted already; one asked for at once is handed nothing. */
+type Look = (counts?: Counts) => void
+
 /** 8.45, 58.18 — the look of each log and each value watched in this process, and the one timer making them. */
-const WATCHED = new Set<() => void>()
+const WATCHED = new Set<Look>()
 let timer: ReturnType<typeof setInterval> | undefined
 /** 58.18 — reads waiting past a watched log's last entry: while one is, the poll outlasts a stop. */
 let held = 0
@@ -43,10 +50,21 @@ export function resumeLooks(): void {
             timer = undefined
             return
         }
+        // One read per `Database` per poll: every key kept in it asks the same question. It is made
+        // ahead of any row, so what is committed after it is a move at the next poll.
+        const counted = new Map<Database, string>()
+        const counts = (db: Database): string => {
+            let moves = counted.get(db)
+            if (moves === undefined) {
+                moves = movesOf(db)
+                counted.set(db, moves)
+            }
+            return moves
+        }
         for (const look of WATCHED)
             // 58.22 — one log's listener throwing keeps no other log from its look.
             try {
-                look()
+                look(counts)
             } catch (thrown) {
                 LOOK_LOG.warning('a change was told to what threw.', thrown)
             }
@@ -55,11 +73,21 @@ export function resumeLooks(): void {
 }
 
 /** Has the poll make `look` until the function it answers is called. */
-export function lookedFor(look: () => void): () => void {
+export function lookedFor(look: Look): () => void {
     WATCHED.add(look)
     return () => {
         WATCHED.delete(look)
     }
+}
+
+/** What SQLite has counted: the commits of other connections, and the rows this one has changed. */
+export function movesOf(db: Database): string {
+    const [others, own] = db
+        .query(
+            'SELECT data_version, total_changes() FROM pragma_data_version()',
+        )
+        .values()[0] as [number, number]
+    return `${others} ${own}`
 }
 
 /** 58.22 — every listener is told, and the first throw is the look's once they are. */
@@ -159,6 +187,8 @@ export function sqlLog(
     let seen: number | undefined
     let seenIn: Database | undefined
     let seenOrigin: string | undefined
+    // What the `Database` had counted at the poll's last look, which reads nothing until it moves.
+    let looked: { db: Database; moves: string } | undefined
     const listeners = new Set<(from: number | undefined) => void>()
     // 58.21 — each read waiting on this log.
     const waits = new Set<() => void>()
@@ -190,15 +220,22 @@ export function sqlLog(
         }
         return db
     }
-    const look = (): void => {
+    const look: Look = (counts) => {
         let db: Database
         let now: number
         try {
             db = acquire()
             // 47.41 — an open transaction's appends are not yet anyone's to hear.
             if (db.inTransaction) return
+            if (counts !== undefined) {
+                const moves = counts(db)
+                if (looked?.db === db && looked.moves === moves) return
+                // Ahead of the read, so a value store with no log is asked for one once per move.
+                looked = { db, moves }
+            }
             now = lastOf(db)
         } catch {
+            if (waits.size > 0) looked = undefined
             // 58.21 — a log that cannot be read, its `Database` closed among them: each waiting read is
             // woken to read it, and errors with what that throws. One that can be read again waits on.
             for (const wake of [...waits]) wake()
@@ -297,6 +334,7 @@ export function sqlLog(
                     WATCHED.delete(look)
                     seen = undefined
                     seenIn = undefined
+                    looked = undefined
                 }
             }
         },
@@ -304,13 +342,14 @@ export function sqlLog(
         hold: (wake) => {
             held += 1
             waits.add(wake)
+            looked = undefined
             resumeLooks()
             return () => {
                 held -= 1
                 waits.delete(wake)
             }
         },
-        look,
+        look: () => look(),
         resume: () => {
             if (listeners.size === 0) return
             if (seen === undefined) look()

@@ -12,7 +12,14 @@ import {
 
 import { database as openDatabase } from '../database.ts'
 import { SQL_IDENTIFIER } from '../SQL_IDENTIFIER.ts'
-import { lookedFor, madeIn, resumeLooks, sqlLog, tellEach } from './sqlLog.ts'
+import {
+    lookedFor,
+    madeIn,
+    movesOf,
+    resumeLooks,
+    sqlLog,
+    tellEach,
+} from './sqlLog.ts'
 
 /** 8.41 — one opener per string a store names, so a `Keyed` building a store per entry opens one file. */
 const OPENERS = new Map<string, () => Database>()
@@ -83,29 +90,30 @@ export function database<Stored>(
     const listeners = new Set<() => void>()
     let seen: { db: Database; text: string; moves: string } | undefined
     let forgetLook: (() => void) | undefined
-    const passed = (db: Database, row: Row | null): void => {
+    const passed = (db: Database, row: Row | null, moves?: string): void => {
         if (listeners.size === 0) return
-        seen = { db, text: textOf(row), moves: movesOf(db) }
+        seen = { db, text: textOf(row), moves: moves ?? movesOf(db) }
         resumeLooks()
     }
-    const look = (): void => {
+    const look = (counts = movesOf): void => {
         if (seen === undefined) return
         let db: Database
         let row: Row | null
+        let moves: string
         try {
             db = acquire()
             // 47.41 — an open transaction's write is not yet anyone's to hear.
             if (db.inTransaction) return
             // THE ROW IS READ ONLY WHERE SOMETHING MOVED: a large value read every look is its whole
             // text, where the two counts are nothing.
-            const moves = movesOf(db)
+            moves = counts(db)
             if (db === seen.db && moves === seen.moves) return
             row = connection() === db ? rowOf(db, keyed()) : null
         } catch {
             return
         }
         const before = seen.text
-        passed(db, row)
+        passed(db, row, moves)
         if (textOf(row) !== before) tellEach(listeners)
     }
     const log = sqlLog(acquire, table, keyed)
@@ -140,11 +148,11 @@ export function database<Stored>(
         // 58.9 — the append face, under the same key.
         ...log,
         watch: (changed) => {
-            const unheard = log.watch?.(changed)
+            const unheard = log.watch(changed)
             if (listeners.size === 0) forgetLook = lookedFor(look)
             listeners.add(changed)
             return () => {
-                unheard?.()
+                unheard()
                 listeners.delete(changed)
                 if (listeners.size > 0) return
                 seen = undefined
@@ -159,16 +167,6 @@ type Row = { value: string; expires: number | null }
 
 function textOf(row: Row | null): string {
     return row === null ? '' : `${row.expires} ${row.value}`
-}
-
-/** What SQLite has counted: the commits of other connections, and the rows this one has changed. */
-function movesOf(db: Database): string {
-    const [others, own] = db
-        .query(
-            'SELECT data_version, total_changes() FROM pragma_data_version()',
-        )
-        .values()[0] as [number, number]
-    return `${others} ${own}`
 }
 
 /** Re-keys `table`'s rows under `former` to `current`, where the table exists and holds none under `current`. */

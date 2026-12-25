@@ -29,8 +29,14 @@ export class MappedApp {
     private readonly checker: KeptChecker
     private answers: Promise<Map<string, Answered>> | undefined
 
+    private readonly root: string
+    private readonly realRoot: string
+
     constructor(root: string) {
-        this.checker = new KeptChecker(root, () => {
+        this.root = root
+        // The checker names every file at its real path, as `openChecker` does.
+        this.realRoot = realpathSync(root)
+        this.checker = new KeptChecker(this.realRoot, () => {
             this.answers = undefined
         })
     }
@@ -57,9 +63,12 @@ export class MappedApp {
         }
     }
 
-    /** Told that a file of the app has moved, by whoever heard it before this app's own watcher. */
-    moved(): void {
-        this.checker.saw(undefined)
+    /** Told that the file at `path` has moved, by whoever heard it before this app's own watcher. */
+    moved(path: string): void {
+        // A native build's manifest is no source of the checker's, and what it types is any of them.
+        if (/\.(?:ts|abide)$/.test(path))
+            this.checker.told(this.realRoot + path.slice(this.root.length))
+        else this.checker.saw(undefined)
     }
 
     close(): Promise<void> {

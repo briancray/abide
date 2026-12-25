@@ -9,8 +9,8 @@ import { DOGFOOD as APP } from './docsPages.ts'
 // does. Abide's own reading of the same files is `bun run typecheck`, which runs the docs app's
 // `abide check` (40.25), and is not run a second time here.
 //
-// THE REVERT: drop `__hold` from `lowerForTypeScript` (hold as `__value` does) and every `bind:`
-// operand and every `Reactive` handed to a behavior is reported as its value.
+// THE REVERT: answer `MappedApp`'s `answered` with `UNCHECKED`, and every name a page reads or writes by
+// name is reported as the `Reactive` it holds.
 test('stock tsc with abide’s content mapper finds no error anywhere in the docs app — 38.346', async () => {
     const { exitCode, stdout } = await spawned(
         [`${APP}/../../node_modules/.bin/tsc`, '--runExternalCode'],

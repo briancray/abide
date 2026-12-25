@@ -109,6 +109,11 @@ export class KeptChecker {
         return stat === undefined || stat.ctimeMs >= since
     }
 
+    /** Told of a write at `path` ahead of the watchers, whose own event for it is then no move. */
+    told(path: string): void {
+        if (this.moved(path, 0)) this.saw(path)
+    }
+
     /** Records a move at `path`, or one nobody could place, then tells `heard`. */
     saw(path: string | undefined): void {
         void this.checker?.then(
