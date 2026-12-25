@@ -1,5 +1,11 @@
 # @abide/abide
 
+## 0.181.1
+
+### Patch Changes
+
+- 6823d2d: The script `/__abide/install` answers installs again on a Mac, whose `sh` read the `…` after a file name as part of the variable and stopped before the download. (38.291)
+
 ## 0.181.0
 
 ### Minor Changes
