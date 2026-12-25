@@ -27,7 +27,7 @@ import Section from '#src/lib/Section.abide'
         <p>Every app answers <code>GET /__abide/health</code> with no handler written. A change in
             <code>startedAt</code> between two scrapes is a restart, and <code>build</code> says which
             build answered, <code>web</code>, <code>macos</code> or <code>linux</code>. <code>login</code> says whether
-            <code>APP_LOGIN_URL</code> names a login page, and <code>releases</code> whether an
+            <code>ABIDE_LOGIN_URL</code> names a login page, and <code>releases</code> whether an
             update of the native app is kept to install from. The Mac build reads both to decide
             whether to offer Log In and to check for updates. The endpoint passes through the
             app's middleware, so a rung that refuses anonymous callers has to let it through.</p>

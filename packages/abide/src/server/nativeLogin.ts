@@ -5,7 +5,7 @@
 // ONLY TO LOOPBACK: the seal is the browser's login, and a `return` naming any other host would hand
 // it to whoever runs that host.
 //
-// AN ANONYMOUS BROWSER IS SENT TO THE APP'S LOGIN PAGE (`APP_LOGIN_URL`, 36.26) with a `return` of
+// AN ANONYMOUS BROWSER IS SENT TO THE APP'S LOGIN PAGE (`ABIDE_LOGIN_URL`, 36.26) with a `return` of
 // this same request — built here from the app's own origin, never from what the request carries, so
 // the page can only send the browser back to this app — and is refused if it comes back anonymous
 // still, rather than sent round again.
@@ -51,7 +51,7 @@ const loginHandler = rpc(
             return refuse(
                 401,
                 page === undefined
-                    ? 'This app has no login (APP_LOGIN_URL). RULEBOOK 26.30.'
+                    ? 'This app has no login (ABIDE_LOGIN_URL). RULEBOOK 26.30.'
                     : 'Log in to the app in this browser, then try again. RULEBOOK 26.30.',
             )
         const origin = ownOrigin(request().url)

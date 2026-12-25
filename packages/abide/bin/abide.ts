@@ -258,7 +258,7 @@ function platformsFlagged(values: Given['values']): Platform[] | undefined {
 }
 
 /**
- * 38.316, 38.318, 38.319 — the shell app of `platform`, in `directory`: a window on `APP_URL` as the
+ * 38.316, 38.318, 38.319 — the shell app of `platform`, in `directory`: a window on `ABIDE_URL` as the
  * web build configures it, signed for the device where an identity and a provisioning profile are
  * named, else built for the Simulator.
  */
@@ -267,13 +267,13 @@ async function shellBuild(
     platform: ShellPlatform,
     directory: string,
 ): Promise<number> {
-    // the build serving the window, whose `APP_URL` it opens
+    // the build serving the window, whose `ABIDE_URL` it opens
     const served = PLATFORM_FACTS[platform].servedBy as Build
     await enteredBuild(root, buildDirectory(root), undefined, served)
     const address = publicUrl()
     if (address === undefined) {
         console.error(
-            `abide build --${platform}: ${PLATFORM_FACTS[platform].name} opens APP_URL, and the app configures none. Set it in the environment or an onConfig default. RULEBOOK 38.318.`,
+            `abide build --${platform}: ${PLATFORM_FACTS[platform].name} opens ABIDE_URL, and the app configures none. Set it in the environment or an onConfig default. RULEBOOK 38.318.`,
         )
         return 1
     }
@@ -561,14 +561,14 @@ async function nativeApp(
         `abide build --macos: ${updates} — ${feed.file} and latest.json, for the address onLauncher's update names`,
     )
     if (values.publish === true) {
-        // 38.289 — `APP_URL` as the app configures it, read once `nativeName` entered the build.
+        // 38.289 — `ABIDE_URL` as the app configures it, read once `nativeName` entered the build.
         const appUrl = publicUrl()
         const refused = await sendRelease(appUrl, updates, feed)
         if (refused !== undefined) {
             console.error(`abide build --macos: ${refused}`)
-            // 38.322 — what the web build's APP_RELEASE_KEY has to name for it to keep this build.
+            // 38.322 — what the web build's ABIDE_UPDATE_PUBLIC_KEY has to name for it to keep this build.
             console.error(
-                `abide build --macos: the web build keeps a release signed by the key its APP_RELEASE_KEY names; this build's is ${publicKey}`,
+                `abide build --macos: the web build keeps a release signed by the key its ABIDE_UPDATE_PUBLIC_KEY names; this build's is ${publicKey}`,
             )
             return 1
         }

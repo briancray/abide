@@ -18,14 +18,14 @@ let serveMain: (() => boolean) | undefined
 
 /**
  * The bridge, or why there is none: only the native app and `abide dev` build one, beside the app's
- * own libraries in `APP_LIBRARY_DIR`.
+ * own libraries in `ABIDE_LIBRARY_DIR`.
  */
 function bridgeFor(name: string): Bridge | Error {
     if (bridge === undefined) {
-        const directory = config.get().APP_LIBRARY_DIR
+        const directory = config.get().ABIDE_LIBRARY_DIR
         if (typeof directory !== 'string' || directory === '')
             return new Error(
-                `${name} is Swift, which runs in the native app and under abide dev — where APP_LIBRARY_DIR names the library it is built into.`,
+                `${name} is Swift, which runs in the native app and under abide dev — where ABIDE_LIBRARY_DIR names the library it is built into.`,
             )
         const opened = openedBridge(
             `${directory}/lib${SWIFT_BRIDGE_NAME}.dylib`,

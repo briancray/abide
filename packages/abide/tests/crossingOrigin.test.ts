@@ -8,7 +8,7 @@ import {
 } from '#server/config.ts'
 import { closedTo, crossingOrigin } from '#server/crossingOrigin.ts'
 
-// 36.2 — THE OWN ORIGIN IS THE REQUEST'S where no `APP_URL` names one, and a request with no
+// 36.2 — THE OWN ORIGIN IS THE REQUEST'S where no `ABIDE_URL` names one, and a request with no
 // `Origin` crosses nothing.
 test('an Origin crosses only where it is not the own origin — 36.2', () => {
     const url = 'http://app.test/notes'
@@ -30,12 +30,12 @@ test('closedTo admits the own origin and what crossOrigin names — 16.13, 18.2'
     expect(closedTo(['http://third.test'], 'http://other.test')).toBe(true)
 })
 
-// 36.2, 36.23, 36.24 — `APP_ORIGINS` OPENS THE GATE TO EACH ORIGIN IT LISTS, a bare host taking
-// `APP_URL`'s scheme, and the own origin is the request's where it is listed. THE REVERT: compare to
-// `APP_URL`'s origin alone; `nas.local` reads crossing and a listed request answers `APP_URL`'s.
-test('APP_ORIGINS lists more own origins, a bare host taking APP_URL scheme — 36.2, 36.23, 36.24', () => {
-    process.env.APP_URL = 'https://app.test/media'
-    process.env.APP_ORIGINS = 'nas.local, 192.168.1.5:3000 ,http://old.test'
+// 36.2, 36.23, 36.24 — `ABIDE_ORIGINS` OPENS THE GATE TO EACH ORIGIN IT LISTS, a bare host taking
+// `ABIDE_URL`'s scheme, and the own origin is the request's where it is listed. THE REVERT: compare to
+// `ABIDE_URL`'s origin alone; `nas.local` reads crossing and a listed request answers `ABIDE_URL`'s.
+test('ABIDE_ORIGINS lists more own origins, a bare host taking ABIDE_URL scheme — 36.2, 36.23, 36.24', () => {
+    process.env.ABIDE_URL = 'https://app.test/media'
+    process.env.ABIDE_ORIGINS = 'nas.local, 192.168.1.5:3000 ,http://old.test'
     config.invalidate()
     try {
         const listed = 'https://nas.local/media/notes'
@@ -51,19 +51,19 @@ test('APP_ORIGINS lists more own origins, a bare host taking APP_URL scheme — 
             'https://app.test',
         )
     } finally {
-        delete process.env.APP_URL
-        delete process.env.APP_ORIGINS
+        delete process.env.ABIDE_URL
+        delete process.env.ABIDE_ORIGINS
         config.invalidate()
     }
 })
 
 // 36.27 — BEHIND A PROXY THAT TAKES HTTPS OFF, the request names http and the browser is at https: the
-// same host listed as https is the own origin, in a build where `APP_URL` names another app too. THE
+// same host listed as https is the own origin, in a build where `ABIDE_URL` names another app too. THE
 // REVERT: drop the `secured` arm of `listedOrigin`; the Linux build answers `http://nas.local`.
 test('a host listed as https is the own origin of a request a proxy hands over as http — 36.27', () => {
     const before = process.env.ABIDE_BUILD
-    process.env.APP_URL = 'https://app.test'
-    process.env.APP_ORIGINS =
+    process.env.ABIDE_URL = 'https://app.test'
+    process.env.ABIDE_ORIGINS =
         'https://nas.local,https://both.local,http://both.local'
     try {
         for (const build of ['linux', 'web']) {
@@ -89,20 +89,20 @@ test('a host listed as https is the own origin of a request a proxy hands over a
             crossingOrigin('http://evil.test', 'http://nas.local/record'),
         ).toBe('http://evil.test')
     } finally {
-        delete process.env.APP_URL
-        delete process.env.APP_ORIGINS
+        delete process.env.ABIDE_URL
+        delete process.env.ABIDE_ORIGINS
         if (before === undefined) delete process.env.ABIDE_BUILD
         else process.env.ABIDE_BUILD = before
         config.invalidate()
     }
 })
 
-// 36.25 — THE NATIVE BUILD IS SERVED AT ITS LOOPBACK, whatever `APP_URL` names: there it is the
-// public app the native one calls, never its own origin or mount. THE REVERT: read `APP_URL` in
+// 36.25 — THE NATIVE BUILD IS SERVED AT ITS LOOPBACK, whatever `ABIDE_URL` names: there it is the
+// public app the native one calls, never its own origin or mount. THE REVERT: read `ABIDE_URL` in
 // `appUrl` whatever the build; the loopback request crosses and the mount is `/health`.
-test("the native build's own origin and mount are its loopback's, whatever APP_URL names — 36.25", () => {
+test("the native build's own origin and mount are its loopback's, whatever ABIDE_URL names — 36.25", () => {
     const before = process.env.ABIDE_BUILD
-    process.env.APP_URL = 'https://app.test/health'
+    process.env.ABIDE_URL = 'https://app.test/health'
     process.env.ABIDE_BUILD = 'macos'
     config.invalidate()
     try {
@@ -122,7 +122,7 @@ test("the native build's own origin and mount are its loopback's, whatever APP_U
         expect(ownOrigin(loopback)).toBe('https://app.test')
         expect(configuredMount()).toBe('/health')
     } finally {
-        delete process.env.APP_URL
+        delete process.env.ABIDE_URL
         if (before === undefined) delete process.env.ABIDE_BUILD
         else process.env.ABIDE_BUILD = before
         config.invalidate()

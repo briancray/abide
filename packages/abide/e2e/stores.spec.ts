@@ -54,7 +54,7 @@ const kept = reactive(() => trail())
 <main id="moved"><p id="count">{count.ready() ? count : 'loading'}</p><p id="trail">{kept.ready() ? kept.length : 'loading'}</p></main>`,
     },
     // 8.29 — a name to show that is not the package's, which every key is kept under all the same.
-    { APP_NAME: SHOWN },
+    { ABIDE_APP_NAME: SHOWN },
 )
 
 // 8.37: THE SERVER RENDERS THE COOKIE'S VALUE. The page's own HTML, fetched with the browser's

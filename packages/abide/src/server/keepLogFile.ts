@@ -5,7 +5,7 @@
 // THE DESCRIPTORS, NOT `console`: launchd points stdout and stderr at /dev/null, and both are pointed
 // at the file instead — every write lands there, either thread's `console`, `log` and bun's own crash
 // report alike, as the two threads share them. Opened on the launcher's thread once `onConfig` is
-// filed, so the folder follows `APP_DATA_DIR` as `native.json` does (38.73), and checked for size
+// filed, so the folder follows `ABIDE_DATA_DIR` as `native.json` does (38.73), and checked for size
 // there too, since the window MUST NOT wake for a timer (38.179).
 
 import { dlopen, FFIType } from 'bun:ffi'

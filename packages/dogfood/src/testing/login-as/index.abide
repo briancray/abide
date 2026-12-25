@@ -27,7 +27,7 @@ import Section from '#src/lib/Section.abide'
             import { loginAs } from '@abide/abide/test'
 
             test('the Mac app logs in to its web build', async () => {
-                // APP_URL is http://127.0.0.1:4310
+                // ABIDE_URL is http://127.0.0.1:4310
                 await using web = await createApp({ build: 'web' })
                 await web.listen({ port: 4310, hostname: '127.0.0.1' })
                 await using mac = await createApp({ build: 'macos' })

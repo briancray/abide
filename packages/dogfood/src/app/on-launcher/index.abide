@@ -33,7 +33,7 @@ import Section from '#src/lib/Section.abide'
     <Section level={3} title="Size the app's window and point it at its updates">
         <p>Call the hook in <code>src/macos/launcher.abide</code>, the one file it is allowed
             in. <code>update</code> is the address every copy checks for a newer version. Without
-            one, a copy checks the releases the web build at <code>APP_URL</code> keeps.</p>
+            one, a copy checks the releases the web build at <code>ABIDE_URL</code> keeps.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
             import { onLauncher } from '@abide/abide/server'

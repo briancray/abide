@@ -22,7 +22,7 @@ export interface Health {
     startedAt: string
     /** 25.6 — the build the server answering was made for. */
     build: Build
-    /** 25.7 — whether the app names a login page (`APP_LOGIN_URL`) to log in to it through. */
+    /** 25.7 — whether the app names a login page (`ABIDE_LOGIN_URL`) to log in to it through. */
     login: boolean
     /** 25.8 — whether the app keeps a release of its native app (38.290), so `/__abide/releases` answers a feed. */
     releases: boolean

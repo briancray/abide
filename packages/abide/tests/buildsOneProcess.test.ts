@@ -24,13 +24,13 @@ const SPLIT = {
     'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
     'src/index.abide': '<p>shared</p>',
     'src/macos/layout.abide': layout('macos', ''),
-    'src/web/layout.abide': layout('web', `, APP_LOGIN_URL: '/signIn'`),
+    'src/web/layout.abide': layout('web', `, ABIDE_LOGIN_URL: '/signIn'`),
     'src/who.rpc.ts': `import { config, principal, rpc } from '@abide/abide/server'
 export default rpc(async () => ({ mark: config.get().MARK, via: (await principal.resolved).via }))
 `,
     'host.ts': `import { createApp } from '@abide/abide/server'
 
-// The web build is mounted at APP_URL's path; the Mac build reads APP_URL as the web build's (36.25).
+// The web build is mounted at ABIDE_URL's path; the Mac build reads ABIDE_URL as the web build's (36.25).
 const BASE = { web: '/sub', macos: '' }
 const read = async (app, build) => {
     const health = await app.fetch(new Request(\`http://app.test\${BASE[build]}/__abide/health\`))
@@ -70,7 +70,7 @@ const ANSWERS = {
 
 // 42.24 — THE FIRST BUILD BOOTED ANSWERS AS ITSELF ONCE THE OTHER HAS: the build its health reports,
 // its own layout's `onConfig` (`login`, `mark`), `onPrincipal` (`via`) and `onStop` (`stopped`), and
-// the mount its APP_URL names (`/sub`, the web build's alone). Both orders, since each build's own
+// the mount its ABIDE_URL names (`/sub`, the web build's alone). Both orders, since each build's own
 // state is what the other overwrote.
 // THE REVERT: have `build()` read `process.env.ABIDE_BUILD` alone, the build entered last; booted
 // web then Mac, the web build reports `build: 'macos'`, `login: false` and `who` `{ mark: 'macos',
@@ -94,7 +94,7 @@ for (const [first, second] of [
                     env: {
                         ...process.env,
                         NODE_ENV: 'production',
-                        APP_URL: 'http://app.test/sub',
+                        ABIDE_URL: 'http://app.test/sub',
                     },
                 },
             ),

@@ -1,4 +1,4 @@
-// 16.10, 36.10 — AN APP SERVED UNDER A SUB-PATH, set by `APP_URL` alone: the same build, every address
+// 16.10, 36.10 — AN APP SERVED UNDER A SUB-PATH, set by `ABIDE_URL` alone: the same build, every address
 // resolved against the mount at run time (spawned, for `serve.test.ts`'s reason).
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -68,7 +68,7 @@ import { url } from '@abide/abide'
             'docs/getDoc.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(async ({ id }: { id: string }) => ({ id, title: 'a doc' }), { description: 'A doc.' })\n`,
             'invoices/count.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => ({ open: 3 }), { global: true })\n`,
         },
-        { ...process.env, APP_URL: 'http://example.test/docs/' },
+        { ...process.env, ABIDE_URL: 'http://example.test/docs/' },
     ))
 })
 

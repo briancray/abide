@@ -516,7 +516,7 @@ test('a call to --url builds nothing where it is run — 38.7, 38.8', async () =
 test('a call naming no running app is answered by the build booted here — 38.277', async () => {
     const env: Record<string, string | undefined> = { ...process.env }
     delete env.PORT
-    delete env.APP_URL
+    delete env.ABIDE_URL
     const answered = await spawned(
         ['bun', BIN, 'call', '--root', rootedApp(), 'things/add', 'a=2', 'b=3'],
         { env },
@@ -525,18 +525,18 @@ test('a call naming no running app is answered by the build booted here — 38.2
     expect(answered.exitCode).toBe(0)
 })
 
-// 38.279 — `--url` GIVEN NO VALUE IS `APP_URL`, at the end of the line or before another flag, and is
+// 38.279 — `--url` GIVEN NO VALUE IS `ABIDE_URL`, at the end of the line or before another flag, and is
 // refused naming it where none is set. THE REVERT: drop `withBareUrl` from `runCommands`; the parser
 // refuses `--url` with no argument, and the first call exits 1.
-test('--url given no value names APP_URL — 38.279', async () => {
+test('--url given no value names ABIDE_URL — 38.279', async () => {
     const env: Record<string, string | undefined> = { ...process.env }
-    delete env.APP_URL
-    // FROM NO APP'S DIRECTORY, so `APP_URL` is the environment's alone: in an app's, it is what the
+    delete env.ABIDE_URL
+    // FROM NO APP'S DIRECTORY, so `ABIDE_URL` is the environment's alone: in an app's, it is what the
     // app configures (the test below).
     const call = (words: string[], appUrl: string | undefined) =>
         spawned(['bun', BIN, 'call', ...words], {
             cwd: tmpdir(),
-            env: appUrl === undefined ? env : { ...env, APP_URL: appUrl },
+            env: appUrl === undefined ? env : { ...env, ABIDE_URL: appUrl },
         })
     const last = await call(['things/add', 'a=2', 'b=3', '--url'], base)
     expect(last.stderr).toBe('')
@@ -548,20 +548,20 @@ test('--url given no value names APP_URL — 38.279', async () => {
     expect(JSON.parse(beforeFlag.stdout)).toEqual({ id: '1' })
     const unset = await call(['things/add', 'a=2', '--url'], undefined)
     expect(unset.exitCode).toBe(1)
-    expect(unset.stderr).toContain('--url given no value names APP_URL')
+    expect(unset.stderr).toContain('--url given no value names ABIDE_URL')
 })
 
-// 38.279 — `APP_URL` AS THE APP CONFIGURES IT: an `onConfig` default reaches a bare `--url` as the
-// environment does. THE REVERT: read `process.env.APP_URL` in `reached`; the default is never read and
-// the call is refused naming APP_URL.
-test("a bare --url reads APP_URL from the app's onConfig defaults — 38.279", async () => {
+// 38.279 — `ABIDE_URL` AS THE APP CONFIGURES IT: an `onConfig` default reaches a bare `--url` as the
+// environment does. THE REVERT: read `process.env.ABIDE_URL` in `reached`; the default is never read and
+// the call is refused naming ABIDE_URL.
+test("a bare --url reads ABIDE_URL from the app's onConfig defaults — 38.279", async () => {
     const env: Record<string, string | undefined> = { ...process.env }
-    delete env.APP_URL
+    delete env.ABIDE_URL
     const root = temporaryModule({
         'package.json': JSON.stringify({ name: 'configured', type: 'module' }),
         'src/index.abide': `<script server>
 import { onConfig } from '@abide/abide/server'
-onConfig(() => ({ APP_URL: '${base}' }))
+onConfig(() => ({ ABIDE_URL: '${base}' }))
 </script>
 <main>home</main>`,
     })
@@ -579,7 +579,7 @@ onConfig(() => ({ APP_URL: '${base}' }))
         ],
         { env },
     )
-    expect(call.stderr).not.toContain('APP_URL')
+    expect(call.stderr).not.toContain('ABIDE_URL')
     expect(call.stdout).toBe('5\n')
 })
 

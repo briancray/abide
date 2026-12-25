@@ -177,7 +177,7 @@ test('the health account says what the app offers, and an account unread keeps t
     ).toEqual({ login: false, releases: false })
 })
 
-// 38.294 — THE LOGIN ITEM STANDS for an APP_URL a seal travels to that offers a login. THE REVERT:
+// 38.294 — THE LOGIN ITEM STANDS for an ABIDE_URL a seal travels to that offers a login. THE REVERT:
 // drop the `offered.login` test from `loginLabel`; the app offering no login shows the item.
 test('the login item is labelled for an https or loopback app that offers a login — 38.294', () => {
     expect(loginLabel('https://app.test/health', OFFERED_UNREAD)).toBe(

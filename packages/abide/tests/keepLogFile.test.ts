@@ -1,5 +1,5 @@
 // 38.186 — WHAT A NATIVE APP OPENED FROM THE FINDER PRINTS, in a file under a folder named for its
-// `APP_DATA_DIR`. Each child's output is a pipe, as launchd's /dev/null is not a terminal, and its
+// `ABIDE_DATA_DIR`. Each child's output is a pipe, as launchd's /dev/null is not a terminal, and its
 // home is a directory of the test's own.
 
 import { expect, test } from 'bun:test'
@@ -59,10 +59,10 @@ test.skipIf(process.platform !== 'darwin')(
     },
 )
 
-// THE REVERT is the folder named for the package alone: a second build with an `APP_DATA_DIR` of its
+// THE REVERT is the folder named for the package alone: a second build with an `ABIDE_DATA_DIR` of its
 // own writes into `ledger/` where `ledger-dev/` is due, and the two builds share one log.
 test.skipIf(process.platform !== 'darwin')(
-    'the log folder follows APP_DATA_DIR — 38.186',
+    'the log folder follows ABIDE_DATA_DIR — 38.186',
     async () => {
         const home = await mkdtemp(`${tmpdir()}/abide-logs-`)
         const ran = await launch(

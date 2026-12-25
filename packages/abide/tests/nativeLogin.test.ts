@@ -1,5 +1,5 @@
 // 26.30, 25.7, 36.26 — LOGGING IN THE NATIVE APP OR A COMMAND through a browser: an app naming its
-// login page (`APP_LOGIN_URL`) says so in its health account, sends an anonymous browser there and
+// login page (`ABIDE_LOGIN_URL`) says so in its health account, sends an anonymous browser there and
 // back, and hands the seal of one that comes back logged in — here as health and restoration log in,
 // a proxy in front of the app naming the caller (54.28), served on a real listener for its peer.
 
@@ -31,7 +31,7 @@ beforeAll(async () => {
         { 'layout.abide': LAYOUT, 'index.abide': '<main>home</main>' },
         {
             ...process.env,
-            APP_LOGIN_URL: '/login',
+            ABIDE_LOGIN_URL: '/login',
             ABIDE_PRINCIPAL_SECRET: 'login-secret',
         },
         ['--hostname', '127.0.0.1'],
@@ -59,7 +59,7 @@ test('the health account says the app names a login page — 25.7', async () => 
     expect(account.login).toBe(true)
 })
 
-// THE REVERT: refuse every anonymous caller in the handler, as before `APP_LOGIN_URL`; it answers 401.
+// THE REVERT: refuse every anonymous caller in the handler, as before `ABIDE_LOGIN_URL`; it answers 401.
 test('an anonymous browser is sent to the login page, its return this same login — 26.30, 36.26', async () => {
     const answer = await loggingIn(`return=${encodeURIComponent(BACK)}`)
     expect(answer.status).toBe(303)

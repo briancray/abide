@@ -16,7 +16,7 @@ import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
  * off.
  * 38.149 — the `update` role under the app's name where `onLauncher` answers an `update`, labelled
  * `update`. 38.184 — where the Dock follows the window, its Quit closes the window instead. 38.294 — the
- * `login` role, labelled `login`, where the app at `APP_URL` can be logged in to. 38.301 — the Develop
+ * `login` role, labelled `login`, where the app at `ABIDE_URL` can be logged in to. 38.301 — the Develop
  * menu, in `abide dev`'s window alone, which an app's own Develop menu grows (38.325).
  */
 export function menuBar(
@@ -200,7 +200,7 @@ export type MenuStanding = {
     connect: boolean
     /** 38.149 — the update item's label, where there is a feed. */
     update: string | undefined
-    /** 38.294 — the login item's label, where `APP_URL` can be logged in to. */
+    /** 38.294 — the login item's label, where `ABIDE_URL` can be logged in to. */
     login: string | undefined
     /** 38.184 — whether the Dock follows the window. */
     dockFollowsWindow: boolean

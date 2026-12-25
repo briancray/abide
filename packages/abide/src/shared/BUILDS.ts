@@ -95,8 +95,8 @@ export function windowed(platform: Platform, headless: boolean): boolean {
 }
 
 /**
- * Whether `build` is the one `APP_URL` names: the web build is the hosted one, while every other
- * runs on a machine of its owner's, where `APP_URL` names the public app it calls (36.25, 16.137).
+ * Whether `build` is the one `ABIDE_URL` names: the web build is the hosted one, while every other
+ * runs on a machine of its owner's, where `ABIDE_URL` names the public app it calls (36.25, 16.137).
  */
 export function atAppUrl(build: Build): boolean {
     return build === 'web'

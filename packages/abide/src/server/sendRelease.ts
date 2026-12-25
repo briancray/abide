@@ -1,5 +1,5 @@
 // 38.289 — `abide build --macos --publish`: the update `abide build` wrote beside the `.app` (38.146),
-// sent to the releases `APP_URL` keeps (38.290), carrying the seal `login` kept for it (38.287).
+// sent to the releases `ABIDE_URL` keeps (38.290), carrying the seal `login` kept for it (38.287).
 
 import { RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
 import { messageOf } from '#shared/messageOf.ts'
@@ -14,7 +14,7 @@ export async function sendRelease(
     feed: UpdateFeed,
 ): Promise<string | undefined> {
     if (appUrl === undefined)
-        return '--publish sends the build to APP_URL, and none is set. RULEBOOK 38.289.'
+        return '--publish sends the build to ABIDE_URL, and none is set. RULEBOOK 38.289.'
     const body = new FormData()
     body.set('feed', await Bun.file(`${directory}/${FEED_FILE}`).text())
     body.set('zip', Bun.file(`${directory}/${feed.file}`), feed.file)

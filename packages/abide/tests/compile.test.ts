@@ -21,7 +21,7 @@ import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const NAME = `import { config, rpc } from '@abide/abide/server'
 
-export default rpc(() => config.get().APP_NAME)
+export default rpc(() => config.get().ABIDE_APP_NAME)
 `
 
 const FAIL = `import { rpc } from '@abide/abide/server'
@@ -386,7 +386,7 @@ test('run takes abide and the handlers from the executable, under its identity â
         `${where}/script.ts`,
         `import { config } from '@abide/abide/server'
 import name from '#src/identity/name.rpc.ts'
-console.log(JSON.stringify({ configured: config.get().APP_NAME, handler: await name(), args: process.argv.slice(2) }))
+console.log(JSON.stringify({ configured: config.get().ABIDE_APP_NAME, handler: await name(), args: process.argv.slice(2) }))
 `,
     )
     const ran = await spawned([`${where}/ledger`, 'run', 'script.ts', 'one'], {

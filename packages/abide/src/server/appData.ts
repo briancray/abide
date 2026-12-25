@@ -236,7 +236,7 @@ export async function developed(
     // 38.296 — a folder `onConfig` set for both is the installed app's too, and never touched here.
     if (folders.dev === folders.installed)
         throw new Error(
-            `${folders.dev} is the installed app's data folder as well as abide dev's — the app sets APP_DATA_DIR for both. RULEBOOK 38.296.`,
+            `${folders.dev} is the installed app's data folder as well as abide dev's — the app sets ABIDE_DATA_DIR for both. RULEBOOK 38.296.`,
         )
     if (action === 'clearData') {
         stop()
@@ -262,7 +262,7 @@ export async function developed(
  */
 const snapshotHandler = rpc(async () => {
     if (!(await allowedBy(HOOKS.snapshot))) return refuse(404)
-    const directory = (await config).APP_DATA_DIR
+    const directory = (await config).ABIDE_DATA_DIR
     return new Response(await takeSnapshot(directory), {
         headers: { [BUILD_HEADER]: build(), 'cache-control': 'no-store' },
     })

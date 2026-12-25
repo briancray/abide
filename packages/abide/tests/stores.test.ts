@@ -24,19 +24,19 @@ import { STORE_PACKAGE } from '#shared/storedValue.ts'
 import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 
 // A SCOPED PACKAGE NAME, so every key below carries the prefix 8.29 adds and the cookie name has to
-// encode the `@` and `/` a token refuses — and an `APP_NAME` that is not it, as an app showing a
+// encode the `@` and `/` a token refuses — and an `ABIDE_APP_NAME` that is not it, as an app showing a
 // name of its own has, which 8.44 moves the keys of.
 const APP = '@crm/web'
 const SHOWN = 'Crm'
-const appAsFound = process.env.APP_NAME
+const appAsFound = process.env.ABIDE_APP_NAME
 const packageAsFound = STORE_PACKAGE.name
 beforeAll(() => {
-    process.env.APP_NAME = SHOWN
+    process.env.ABIDE_APP_NAME = SHOWN
     STORE_PACKAGE.name = () => APP
 })
 afterAll(() => {
-    if (appAsFound === undefined) delete process.env.APP_NAME
-    else process.env.APP_NAME = appAsFound
+    if (appAsFound === undefined) delete process.env.ABIDE_APP_NAME
+    else process.env.ABIDE_APP_NAME = appAsFound
     STORE_PACKAGE.name = packageAsFound
 })
 
@@ -226,7 +226,7 @@ test('store.database keeps a value in a row of its table, made where missing —
 
 // 8.29: TWO APPS SHARING ONE PLACE KEEP TWO VALUES. One origin's `localStorage` is every app served
 // from it — two dev servers on one port, in turn — and one SQLite file or one Redis is any app given
-// its path. AND ONE APP KEEPS ONE VALUE WHATEVER NAME IT SHOWS: `APP_NAME` is a display name, which
+// its path. AND ONE APP KEEPS ONE VALUE WHATEVER NAME IT SHOWS: `ABIDE_APP_NAME` is a display name, which
 // one build sets and another does not, and a value kept under it was left behind by a rename.
 //
 // THE REVERT: have `storeKey` answer `key` alone, and `ledger: 7, 7` where `ledger: undefined,
@@ -236,13 +236,13 @@ test('a shipped store keeps its key under the app’s package name, whatever it 
     const db = new Database(':memory:')
     store.web<number>('count').set(7, KEPT_FOREVER)
     store.database<number>(db, 'count').set(7, KEPT_FOREVER)
-    process.env.APP_NAME = 'Renamed'
+    process.env.ABIDE_APP_NAME = 'Renamed'
     try {
         const web = store.web<number>('count').get()
         const sqlite = store.database<number>(db, 'count').get()
         expect(`renamed: ${web}, ${sqlite}`).toBe('renamed: 7, 7')
     } finally {
-        process.env.APP_NAME = SHOWN
+        process.env.ABIDE_APP_NAME = SHOWN
     }
     STORE_PACKAGE.name = () => 'ledger'
     try {

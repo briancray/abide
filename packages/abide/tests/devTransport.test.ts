@@ -146,7 +146,7 @@ test('a GET is followed over the mux under abide dev on a sub-path', async () =>
         {
             stdout: 'pipe',
             stderr: 'pipe',
-            env: { ...process.env, APP_URL: 'http://localhost/docs' },
+            env: { ...process.env, ABIDE_URL: 'http://localhost/docs' },
         },
     )
     const mountedBase = await addressOf(mountedServer)

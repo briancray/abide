@@ -512,7 +512,7 @@ test('onPairing’s arguments follow -- in the command and the install, per prin
 test('a pairing link behind an https proxy names the https site — 36.27, 44.41', async () => {
     const before = process.env.ABIDE_BUILD
     process.env.ABIDE_BUILD = 'linux'
-    process.env.APP_ORIGINS = 'https://nas.local'
+    process.env.ABIDE_ORIGINS = 'https://nas.local'
     config.invalidate()
     try {
         await using app = await inMemoryApp({}, [], 'linux')
@@ -524,7 +524,7 @@ test('a pairing link behind an https proxy names the https site — 36.27, 44.41
         expect(new URL(link).searchParams.get('site')).toBe('https://nas.local')
         expect(command).toContain(' https://nas.local ')
     } finally {
-        delete process.env.APP_ORIGINS
+        delete process.env.ABIDE_ORIGINS
         if (before === undefined) delete process.env.ABIDE_BUILD
         else process.env.ABIDE_BUILD = before
         config.invalidate()
