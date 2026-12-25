@@ -20,7 +20,7 @@ import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const MADE = process.platform === 'darwin' ? 'macos' : 'linux'
-const BUILD_FLAGS = MADE === 'macos' ? ['--macos', '--headless'] : ['--linux']
+const BUILD_FLAGS = [`--${MADE}`, '--headless']
 const TARGET = `${process.platform}-${process.arch}`
 const PRIVATE_KEY = await newUpdateKey()
 const work = `${tmpdir()}/abide-host-updates-${crypto.randomUUID()}`

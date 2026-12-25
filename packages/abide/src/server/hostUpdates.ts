@@ -96,6 +96,7 @@ export function keepHostCurrent(
             target: release.target,
             unpack: unpackedExecutable,
             refused: refusedVersion(),
+            directory: false,
         },
     )
     HOST.app = app

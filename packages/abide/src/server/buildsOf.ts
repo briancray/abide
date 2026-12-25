@@ -3,7 +3,6 @@ import {
     BUILDS,
     isBuild,
     type Platform,
-    PLATFORM_FACTS,
     PLATFORMS,
 } from '#shared/BUILDS.ts'
 
@@ -35,11 +34,7 @@ export function buildsOf(root: string): Build[] {
 export function platformsOf(root: string): Platform[] {
     const platforms: Platform[] = buildsOf(root)
     for (const platform of PLATFORMS)
-        if (
-            !isBuild(platform) &&
-            PLATFORM_FACTS[platform].holds !== 'nothing' &&
-            holds(root, platform, anyFile)
-        )
+        if (!isBuild(platform) && holds(root, platform, anyFile))
             platforms.push(platform)
     return platforms
 }
@@ -57,7 +52,7 @@ export function isSplit(root: string): boolean {
 
 /**
  * The build a reader that names none means: the Mac one where the app has it, else the Linux one,
- * else the web one — and the web one where there is no app. The one fallback every entry reads. 42.23.
+ * else the Windows one, else the web one — and the web one where there is no app. The one fallback every entry reads. 42.23.
  */
 export function defaultBuild(root: string | undefined): Build {
     if (root !== undefined)

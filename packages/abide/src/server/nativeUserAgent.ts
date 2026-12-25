@@ -12,6 +12,11 @@ const WEBKIT_AGENT =
  * after it, the name its menu bar shows (38.140).
  */
 export function nativeUserAgent(version: string, name: string): string {
+    return `${WEBKIT_AGENT} ${nativeUserAgentSuffix(version, name)}`
+}
+
+/** What a native app's window adds after its engine's own agent (38.140). */
+export function nativeUserAgentSuffix(version: string, name: string): string {
     // RFC 9110 5.6.5 — a comment's own parentheses and backslashes are quoted with a backslash.
-    return `${WEBKIT_AGENT} ${NATIVE_AGENT}/${version} (${name.replace(/[\\()]/g, '\\$&')})`
+    return `${NATIVE_AGENT}/${version} (${name.replace(/[\\()]/g, '\\$&')})`
 }

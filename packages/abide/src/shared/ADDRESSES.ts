@@ -48,14 +48,16 @@ export const REPORT_ADDRESS = `${ABIDE_ADDRESS}/report`
 export const REPORT_LINES_ADDRESS = `${ABIDE_ADDRESS}/report/lines`
 /** Where a browser signed in to the app hands its seal to the native app or a command (26.30). */
 export const LOGIN_ADDRESS = `${ABIDE_ADDRESS}/login/native`
-/** Where a build of the native app is sent, and the feed and zip it updates from are kept (38.290). */
+/** Where a build is sent, and the feed and archive it updates from are kept (38.290). */
 export const RELEASES_ADDRESS = `${ABIDE_ADDRESS}/releases`
 /** Where a page asks a headless host for its staged update (38.369). */
 export const UPDATE_ADDRESS = `${ABIDE_ADDRESS}/update`
 /** Where a page asks a headless host to install it (38.369). */
 export const UPDATE_INSTALL_ADDRESS = `${UPDATE_ADDRESS}/install`
-/** Where the script installing the native app from what 38.290 keeps is answered (38.291). */
+/** Where the shell script installing a native app from what 38.290 keeps is answered (38.291). */
 export const INSTALL_ADDRESS = `${ABIDE_ADDRESS}/install`
+/** Where the PowerShell script installing the Windows native app is answered (38.291). */
+export const POWERSHELL_INSTALL_ADDRESS = `${ABIDE_ADDRESS}/install.ps1`
 /** Where a copy of the app's data folder is answered, to whom an `onSnapshot` lets have it (38.297). */
 export const SNAPSHOT_ADDRESS = `${ABIDE_ADDRESS}/snapshot`
 /** Where a browser takes, over http, an answer the socket mux began and could not carry (16.94). */

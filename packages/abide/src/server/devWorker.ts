@@ -23,9 +23,11 @@ import {
     DEV_LAUNCHER_ADDRESS,
     DEV_OPEN_ADDRESS,
 } from '#shared/ADDRESSES.ts'
+import { build } from '#shared/build.ts'
+import { isNativeBuild } from '#shared/BUILDS.ts'
 import { escapeText } from '#shared/escapeText.ts'
 import { messageOf } from '#shared/messageOf.ts'
-import { ICON_ADDRESSES, LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
+import { ICON_ADDRESSES, launcherFile } from '#shared/NATIVE_FILES.ts'
 
 import type { Compilation } from './abideModules.ts'
 import type { AppSources } from './answerRequest.ts'
@@ -368,7 +370,11 @@ function launchPreview(
         const focus = new URL(request.url).searchParams.get('focus')
         return launchAnswer(
             launchPage,
-            launchDocument(start.compilation.files[LAUNCHER_PAGE]),
+            launchDocument(
+                isNativeBuild(build())
+                    ? start.compilation.files[launcherFile(build() as never)]
+                    : undefined,
+            ),
             {
                 name: shownName(),
                 start: offers?.start === false ? undefined : back,

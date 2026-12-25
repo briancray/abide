@@ -265,10 +265,10 @@ test('--target is refused where the Mac app is built — 38.272', async () => {
     expect(refused.stderr).toContain("--target is the executables'")
 })
 
-// 38.77 — OFF macOS THE NATIVE APP IS REFUSED, NAMING `--web`: the platform is the one bun reports,
-// set to Linux ahead of the command. THE REVERT: drop the platform check from `build`; the build goes
-// on as on a Mac until the Linux it is told it runs on fails it, and nothing names `--web`.
-test('off macOS the native app is refused, naming --web — 38.77', async () => {
+// 38.77 — OFF macOS THE MAC'S NATIVE APP IS REFUSED, NAMING `--headless`: the platform is the one bun
+// reports, set to Linux ahead of the command. THE REVERT: drop the platform check from `build`; the
+// build goes on as on a Mac until the Linux it is told it runs on fails it, and nothing names it.
+test('off macOS the Mac native app is refused, naming --macos --headless — 38.77', async () => {
     const linux = temporaryModule({
         'linux.ts':
             "Object.defineProperty(process, 'platform', { value: 'linux' })\n",
@@ -286,8 +286,10 @@ test('off macOS the native app is refused, naming --web — 38.77', async () => 
         temporaryModule({}),
     ])
     expect(refused.exitCode).toBe(1)
-    expect(refused.stderr).toContain('`--web` makes the web build')
-    expect(refused.stderr).toContain('this is linux')
+    expect(refused.stderr).toContain(
+        '`--macos --headless` makes its executable',
+    )
+    expect(refused.stderr).toContain('this is Linux')
 })
 
 // 38.50 — THE EXECUTABLE'S COMMAND LINE IS `abide`'s, spoken under its own name.

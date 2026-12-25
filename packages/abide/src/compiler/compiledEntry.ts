@@ -2,7 +2,7 @@ import { ABIDE_DIRECTORY } from '#server/ABIDE_DIRECTORY.ts'
 import { tablePath } from '#server/abideModules.ts'
 import type { AppPackage } from '#server/config.ts'
 import type { SourceMaps } from '#server/installSourceMaps.ts'
-import type { NativeBuild } from '#server/runNative.ts'
+import type { LauncherParts } from '#server/runNative.ts'
 import { SERVER_TABLE } from '#server/TABLES.ts'
 import type { Build } from '#shared/BUILDS.ts'
 
@@ -79,7 +79,7 @@ export function compiledEntry(app: {
      * `launcher.abide` where that file has markup of its own; `undefined` for `abide build`.
      */
     native:
-        | (Omit<NativeBuild, 'launch'> & { launch: string | undefined })
+        | (Omit<LauncherParts, 'launch'> & { launch: string | undefined })
         | undefined
     /** 38.365 — the key a headless executable's updates are signed with; `undefined` for the web build's. */
     updateKey: string | undefined

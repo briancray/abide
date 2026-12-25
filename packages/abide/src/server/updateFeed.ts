@@ -1,5 +1,9 @@
 // 38.143, 38.146, 38.147 — THE FEED A NATIVE APP UPDATES FROM: `abide build` writes it beside the
-// `.app`, signed, and the app reads it back through the public key the bundle built into it.
+// native app, signed, and the app reads it back through the public key the build built into it.
+//
+// THE MAC'S `.app` IS ZIPPED BY `ditto`, which keeps the bundle's symlinks, modes and extended
+// attributes its code signature covers; the Linux and Windows apps' directories are a gzipped
+// tarball `Bun.Archive` writes and reads (38.370).
 //
 // SIGNED, AND NOT ONLY HASHED: the digest rides in the feed, so a host that can rewrite the zip can
 // rewrite the digest beside it. The signature is over every field the app acts on — `required` and
@@ -17,12 +21,15 @@ import { ran } from './ran.ts'
 /** What a feed says, signed. */
 export type UpdateFeed = {
     version: string
-    /** The zipped `.app`, relative to the feed. */
+    /** The archived app or the compressed executable, relative to the feed. */
     file: string
     sha256: string
     required: boolean
     notes: string | null
-    /** 38.363 — the `--target` an executable's update is for; absent from the `.app`'s. */
+    /**
+     * 38.363, 38.370 — the `--target` an executable's update is for, or `<target>/app` a windowed
+     * Linux or Windows app's is; absent from the `.app`'s.
+     */
     target?: string | undefined
     signature: string
 }
@@ -120,31 +127,38 @@ export async function signedFeed(
 }
 
 /**
- * 38.146 — zips the `.app` at `app` into `directory` and writes the feed naming it, signed with
- * `privateKey`; answers the feed. A zip of an earlier bundle of the same app is removed.
+ * 38.146 — archives the native app at `app` into `directory` and writes the feed naming it, signed
+ * with `privateKey`; answers the feed. An archive of an earlier build of the same app is removed. A
+ * release with no `target` is the Mac's `.app`, zipped; one with a target a directory, tarred.
  */
 export async function publishUpdate(
     app: string,
     directory: string,
-    release: { version: string; required: boolean; notes: string | null },
+    release: {
+        version: string
+        required: boolean
+        notes: string | null
+        target?: string | undefined
+    },
     privateKey: string,
 ): Promise<UpdateFeed> {
     const name = basename(app, '.app')
-    const file = `${name}-${release.version}.zip`
+    const extension = release.target === undefined ? '.zip' : '.tar.gz'
+    const file = `${name}-${release.version}${extension}`
     await mkdir(directory, { recursive: true })
     for (const entry of await readdir(directory))
-        if (entry.startsWith(`${name}-`) && entry.endsWith('.zip'))
+        if (entry.startsWith(`${name}-`) && entry.endsWith(extension))
             await rm(`${directory}/${entry}`)
-    // `ditto` rather than a zip of our own: it keeps the bundle's symlinks, modes and extended
-    // attributes, which the code signature covers.
-    await ran([
-        'ditto',
-        '-c',
-        '-k',
-        '--keepParent',
-        app,
-        `${directory}/${file}`,
-    ])
+    if (release.target === undefined)
+        await ran([
+            'ditto',
+            '-c',
+            '-k',
+            '--keepParent',
+            app,
+            `${directory}/${file}`,
+        ])
+    else await Bun.write(`${directory}/${file}`, await archived(app))
     const sha256 = new Bun.CryptoHasher('sha256')
         .update(await Bun.file(`${directory}/${file}`).bytes())
         .digest('hex')
@@ -230,4 +244,39 @@ export async function publishExecutable(
         `${JSON.stringify(feed, null, 4)}\n`,
     )
     return feed
+}
+
+/**
+ * The directory at `app` as a gzipped tarball holding it by its name, every file's mode kept, so the
+ * executable inside stays one wherever it is unpacked.
+ */
+async function archived(app: string): Promise<Uint8Array> {
+    const parent = basename(app)
+    const files: Record<string, Blob> = {}
+    for (const entry of await readdir(app, {
+        recursive: true,
+        withFileTypes: true,
+    }))
+        if (entry.isFile()) {
+            const path = `${entry.parentPath}/${entry.name}`
+            files[
+                `${parent}/${path.slice(app.length + 1).replaceAll('\\', '/')}`
+            ] = Bun.file(path)
+        }
+    return new Bun.Archive(files, { compress: 'gzip' }).bytes()
+}
+
+/** 38.370 — the directory the tarball at `archive` unpacks into `staging`. */
+export async function unpackedDirectory(
+    archive: string,
+    staging: string,
+): Promise<string> {
+    await new Bun.Archive(await Bun.file(archive).bytes()).extract(staging)
+    await rm(archive)
+    const unpacked = (await readdir(staging, { withFileTypes: true })).find(
+        (entry) => entry.isDirectory(),
+    )?.name
+    if (unpacked === undefined)
+        throw new Error(`${basename(archive)} holds no app`)
+    return `${staging}/${unpacked}`
 }

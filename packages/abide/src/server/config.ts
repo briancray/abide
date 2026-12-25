@@ -108,6 +108,7 @@ const CONFIGS = {
     web: processWide(() => resolve('web')),
     macos: processWide(() => resolve('macos')),
     linux: processWide(() => resolve('linux')),
+    windows: processWide(() => resolve('windows')),
 } satisfies Record<Build, unknown>
 
 /** The resolved configuration: abide's derived values, then `onConfig`'s defaults, then the env. */
@@ -216,6 +217,7 @@ export function ownName(name: string, dev = devBuild()): string {
 const DEV_SUFFIXES: Record<Build, string> = {
     macos: ' Dev',
     linux: ' Linux Dev',
+    windows: ' Windows Dev',
     web: ' Web Dev',
 }
 

@@ -87,12 +87,18 @@ import {
     type UpdateFeed,
     updateKey,
 } from '#server/updateFeed.ts'
+import { WEBVIEW2_LOADER } from '#server/WEBVIEW2_LOADER.ts'
+import { webView2Loader } from '#server/webView2Loader.ts'
 import { workerBundles } from '#server/workerBundles.ts'
 import { RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
 import {
     type Build,
     buildFlagged,
     isBuild,
+    isNativeBuild,
+    NATIVE_SYSTEMS,
+    type NativeBuild,
+    nativePlatform,
     type Platform,
     PLATFORM_FACTS,
     PLATFORMS,
@@ -103,7 +109,7 @@ import {
     ENTITLEMENTS_PLIST,
     ICON_ADDRESSES,
     INFO_PLIST,
-    LAUNCHER_PAGE,
+    launcherFile,
     MACOS_BUNDLE_DIRECTORY,
 } from '#shared/NATIVE_FILES.ts'
 
@@ -218,7 +224,13 @@ async function build(
             const code = !isBuild(platform)
                 ? await shellBuild(root, platform as ShellPlatform, into)
                 : windowed(platform, values.headless === true)
-                  ? await nativeApp(root, values, into, kept)
+                  ? await nativeApp(
+                        root,
+                        platform as NativeBuild,
+                        values,
+                        into,
+                        kept,
+                    )
                   : await executables(root, platform, values, into, kept)
             if (code !== 0) return code
         }
@@ -230,26 +242,42 @@ async function build(
 
 /**
  * Why `platform` is not to be made or served on this machine with these flags, or `undefined` where
- * it is: a window is AppKit's, visionOS's or iOS's, made on macOS alone, and for its own platform rather
- * than a `--target`; and the Linux build is for Linux. `abide build` and `abide dev` both ask it.
- * 38.77, 38.258, 38.272, 38.354.
+ * it is: a native app is made on its own platform alone, and for it rather than a `--target`; a
+ * shell app is made on macOS; and a native build's executable is for its own operating system.
+ * `abide build` and `abide dev` both ask it. 38.77, 38.258, 38.272, 38.354.
  */
 function unmakeable(
     platform: Platform,
     values: Given['values'],
 ): string | undefined {
     const app = PLATFORM_FACTS[platform].name
-    if (platform === 'linux')
-        for (const target of values.target?.split(',') ?? [])
-            if (!target.startsWith('linux-'))
-                return `${app} is for Linux, and --target names ${target}; give linux-x64 or linux-arm64. RULEBOOK 38.354.`
-    if (!windowed(platform, values.headless === true)) return undefined
+    const system =
+        isBuild(platform) && isNativeBuild(platform)
+            ? NATIVE_SYSTEMS[platform]
+            : undefined
+    const isWindowed = windowed(platform, values.headless === true)
     // The flags first: what they ask is refused on every machine, so it is said on every machine.
-    if (values.target !== undefined)
-        return `${app} is built for its own platform, so --target is the executables'; give --web, --linux, or --macos --headless.`
-    if (process.platform !== 'darwin')
-        return `${app} is made on macOS, and this is ${process.platform}. \`--web\` makes the web build for any platform, \`--linux\` the Linux build, and \`--macos --headless\` the Mac build with no window.`
+    if (isWindowed && values.target !== undefined)
+        return `${app} is built for its own platform, so --target is the executables'; give --web, or --${platform} --headless.`
+    if (system !== undefined)
+        for (const target of values.target?.split(',') ?? [])
+            if (!target.startsWith(`${system.target}-`))
+                return `${app}'s executable is for ${system.target}, and --target names ${target}; give ${system.target}-x64 or ${system.target}-arm64. RULEBOOK 38.354.`
+    if (!isWindowed) return undefined
+    // 38.77 — a native app on its own platform, and a shell app on macOS.
+    const own = system?.process ?? 'darwin'
+    if (process.platform !== own)
+        return system !== undefined
+            ? `${app} is made on ${SYSTEM_NAMES[own]}, and this is ${SYSTEM_NAMES[process.platform] ?? process.platform}. \`--${platform} --headless\` makes its executable, with no window, for any platform. RULEBOOK 38.77.`
+            : `${app} is made on macOS, and this is ${SYSTEM_NAMES[process.platform] ?? process.platform}. \`--web\` makes the web build for any platform. RULEBOOK 38.77.`
     return undefined
+}
+
+/** An operating system as `process.platform` names it, as a person does. */
+const SYSTEM_NAMES: Record<string, string> = {
+    darwin: 'macOS',
+    linux: 'Linux',
+    win32: 'Windows',
 }
 
 /**
@@ -274,7 +302,7 @@ async function shellBuild(
     directory: string,
 ): Promise<number> {
     // the build serving the window, whose `ABIDE_URL` it opens
-    const served = PLATFORM_FACTS[platform].servedBy as Build
+    const served = PLATFORM_FACTS[platform].servedBy
     await enteredBuild(root, buildDirectory(root), undefined, served)
     const address = publicUrl()
     if (address === undefined) {
@@ -351,7 +379,7 @@ async function executables(
         return 1
     }
     // 38.363 — the web build is what the others update from, and has no update of its own.
-    const updates = made !== 'web'
+    const updates = made === 'linux' || made === 'macos'
     const notes = updates ? await updateNotes(values) : null
     if (notes === undefined) return 1
     const identity = packageUnder(root)
@@ -365,11 +393,13 @@ async function executables(
         console.error(`abide build: nothing under ${root} to build.`)
         return 1
     }
+    // Bun names a Windows executable `.exe`, so it is named so here, where it is printed.
     const named = `${directory}/${executableName(identity.name)}`
+    const extension = made === 'windows' ? '.exe' : ''
     // The same bundles for every `--target`, so built once.
     const bundled = await bundledWorkers(root, written)
     for (const [index, platform] of platforms.entries()) {
-        const outfile = platforms.length === 1 ? named : `${named}-${platform}`
+        const outfile = `${platforms.length === 1 ? named : `${named}-${platform}`}${extension}`
         await compileExecutable(
             root,
             written,
@@ -408,25 +438,30 @@ async function executables(
 }
 
 /**
- * The Mac build as a native app for this platform around its executable, in `directory`, and
+ * A native build as a native app for this platform around its executable, in `directory`, and
  * its update beside it.
  *
- * 38.10, 38.70 — the executable, started from `runNative`, inside a `.app` named after the app.
+ * 38.10, 38.70 — the executable, started from `runNative`: inside a `.app` named after the app on
+ * the Mac (38.78), and in a directory named so on Linux (38.363) and Windows (38.364).
  */
 async function nativeApp(
     root: string,
+    made: NativeBuild,
     values: Given['values'],
     directory: string,
     kept: AppChecker | undefined,
 ): Promise<number> {
+    const command = `abide build --${made}`
     const identity = packageUnder(root)
     const executable = executableName(identity.name)
     const signer = envNamed('ABIDE_SIGN_IDENTITY')
-    const notary = envNamed('ABIDE_NOTARY_PROFILE')
+    // 38.239 — Apple's notary service, which only a Mac's app has.
+    const notary =
+        made === 'macos' ? envNamed('ABIDE_NOTARY_PROFILE') : undefined
     // 38.289 — nothing signed is nothing to send.
     if (values.unsigned === true && values.publish === true) {
         console.error(
-            'abide build --macos: --publish sends the signed update, and --unsigned writes none. Drop one of the two.',
+            `${command}: --publish sends the signed update, and --unsigned writes none. Drop one of the two.`,
         )
         return 1
     }
@@ -440,13 +475,13 @@ async function nativeApp(
                   : undefined
         if (named !== undefined) {
             console.error(
-                `abide build --macos: --unsigned writes the .app for a signer of your own, and ${named} names what abide would sign or notarize it with. Unset one of the two.`,
+                `${command}: --unsigned writes the .app for a signer of your own, and ${named} names what abide would sign or notarize it with. Unset one of the two.`,
             )
             return 1
         }
     } else if (notary !== undefined && signer === undefined) {
         console.error(
-            `abide build --macos: ABIDE_NOTARY_PROFILE names ${notary}, and the notary service takes no app signed ad hoc. Set ABIDE_SIGN_IDENTITY to a Developer ID Application identity.`,
+            `${command}: ABIDE_NOTARY_PROFILE names ${notary}, and the notary service takes no app signed ad hoc. Set ABIDE_SIGN_IDENTITY to a Developer ID Application identity.`,
         )
         return 1
     }
@@ -458,38 +493,37 @@ async function nativeApp(
     const staged = `${buildDirectory(root)}/swift/libraries`
     await rm(staged, { recursive: true, force: true })
     let libraries: string[]
-    // 38.306, 38.313 — the crate, for this Mac, embedded in the executable as the web build's is.
+    // 38.306, 38.313 — the crate, for this machine, embedded in the executable as the web build's is.
     let rust: string | undefined
     try {
         // Two toolchains, neither waiting on the other.
         ;[libraries, rust] = await Promise.all([
-            swiftLibraries(root, staged),
+            made === 'macos' ? swiftLibraries(root, staged) : [],
             rustLibrary(root),
         ])
     } catch (thrown) {
-        console.error(`abide build --macos: ${messageOf(thrown)}`)
+        console.error(`${command}: ${messageOf(thrown)}`)
         return 1
     }
     // 38.147 — the key is the build's: its public half is built into the executable.
     const key = await updateKey(executable)
     const publicKey = await publicKeyOf(key.privateKey)
     let name = executable
+    const launcher = launcherFile(made)
     const entry = await writtenEntry(
         root,
-        'macos',
+        made,
         async (app) => {
             const [art, shown] = await Promise.all([
-                launcherIcon(root),
-                nativeName(root),
+                launcherIcon(root, made),
+                nativeName(root, made),
             ])
             name = shown
             return {
                 name,
                 // 38.82 — the page, where it paints.
-                launch: app.launcherPaints
-                    ? `${root}/${LAUNCHER_PAGE}`
-                    : undefined,
-                document: launchDocument(app.files[LAUNCHER_PAGE]),
+                launch: app.launcherPaints ? `${root}/${launcher}` : undefined,
+                document: launchDocument(app.files[launcher]),
                 icon: art?.icon,
                 accent: art?.accent,
                 publicKey,
@@ -498,9 +532,101 @@ async function nativeApp(
         kept,
     )
     if (entry === undefined) {
-        console.error(`abide build --macos: nothing under ${root} to build.`)
+        console.error(`${command}: nothing under ${root} to build.`)
         return 1
     }
+    // 38.381 — only the executable reads its own update, so this build would carry one never read.
+    if (made === 'linux' && entry.compilation.filesUpdate) {
+        console.error(
+            `${command}: the app files onUpdate, which only the executable abide build --linux --headless makes reads, and this is the Linux native app. Build it with --headless. RULEBOOK 38.381.`,
+        )
+        return 1
+    }
+    const out =
+        made === 'macos'
+            ? await macBundle(
+                  root,
+                  values,
+                  directory,
+                  name,
+                  executable,
+                  identity,
+                  entry,
+                  rust,
+                  staged,
+                  libraries,
+                  signer,
+                  notary,
+              )
+            : await nativeDirectory(
+                  root,
+                  made,
+                  values,
+                  directory,
+                  name,
+                  executable,
+                  identity,
+                  entry,
+                  rust,
+                  signer,
+              )
+    if (typeof out === 'number') return out
+    // 38.146, 38.372 — archived AFTER signing, so the update is the build this command just wrote:
+    // the Mac's `.app` at the releases' root, a Linux or Windows app's below its target's `app`.
+    const target = made === 'macos' ? undefined : `${nativePlatform(made)}/app`
+    const updates =
+        target === undefined
+            ? `${dirname(out)}/updates`
+            : `${dirname(out)}/updates/${target}`
+    const feed = await publishUpdate(
+        out,
+        updates,
+        {
+            version: identity.version ?? UNVERSIONED,
+            required: values.required === true,
+            notes,
+            ...(target === undefined ? {} : { target }),
+        },
+        key.privateKey,
+    )
+    console.log(`${command}: ${out}`)
+    console.log(
+        `${command}: ${updates} — ${feed.file} and latest.json, for the address onLauncher's update names`,
+    )
+    // 38.289 — `ABIDE_URL` as the app configures it, read once `nativeName` entered the build.
+    if (
+        values.publish === true &&
+        !(await releaseSent(made, updates, feed, publicKey))
+    )
+        return 1
+    if (identity.version === undefined) warnUnversioned(made)
+    // 38.219.
+    if (made === 'macos' && signer === undefined)
+        console.warn(
+            `${command}: signed ad hoc, so macOS asks again after each update for what the person granted the app before (Desktop, Documents, Downloads). Set ABIDE_SIGN_IDENTITY to a code signing identity in this Mac's keychain — \`security find-identity -v -p codesigning\` lists them — and use the same one on every Mac that builds the app.`,
+        )
+    sayKeyMade(made, key.made)
+    return 0
+}
+
+/**
+ * 38.78 — the Mac build's `.app`, named as the app shows itself, signed inside out; its path, or
+ * the exit code where it was refused.
+ */
+async function macBundle(
+    root: string,
+    values: Given['values'],
+    directory: string,
+    name: string,
+    executable: string,
+    identity: ReturnType<typeof packageUnder>,
+    entry: { entry: string; compilation: Compilation },
+    rust: string | undefined,
+    staged: string,
+    libraries: string[],
+    signer: string | undefined,
+    notary: string | undefined,
+): Promise<string | number> {
     // 38.78 — named as the app shows itself, with the one character a file name cannot hold.
     const out = appBundlePath(directory, name)
     // 38.225-38.231 — what the author supplies is checked before the executable is compiled.
@@ -575,34 +701,140 @@ async function nativeApp(
             return 1
         }
     }
-    // 38.146 — zipped AFTER signing, so the update is the build this command just wrote.
-    const updates = `${dirname(out)}/updates`
-    const feed = await publishUpdate(
-        out,
-        updates,
-        {
-            version: identity.version ?? UNVERSIONED,
-            required: values.required === true,
-            notes,
-        },
-        key.privateKey,
-    )
-    console.log(`abide build --macos: ${out}`)
-    console.log(
-        `abide build --macos: ${updates} — ${feed.file} and latest.json, for the address onLauncher's update names`,
-    )
-    if (values.publish === true) {
-        // 38.289 — `ABIDE_URL` as the app configures it, read once `nativeName` entered the build.
-        if (!(await releaseSent('macos', updates, feed, publicKey))) return 1
-    }
-    if (identity.version === undefined) warnUnversioned('macos')
-    // 38.219.
-    if (signer === undefined)
-        console.warn(
-            `abide build --macos: signed ad hoc, so macOS asks again after each update for what the person granted the app before (Desktop, Documents, Downloads). Set ABIDE_SIGN_IDENTITY to a code signing identity in this Mac's keychain — \`security find-identity -v -p codesigning\` lists them — and use the same one on every Mac that builds the app.`,
+    return out
+}
+
+/**
+ * 38.370, 38.371 — the Linux or Windows build's native app: a directory named as the app shows
+ * itself, holding its executable and its icon, with a desktop entry on Linux, and WebView2's loader
+ * and an Authenticode signature on Windows (38.380); its path, or the exit code where it was refused.
+ */
+async function nativeDirectory(
+    root: string,
+    made: 'linux' | 'windows',
+    values: Given['values'],
+    directory: string,
+    name: string,
+    executable: string,
+    identity: ReturnType<typeof packageUnder>,
+    entry: { entry: string; compilation: Compilation },
+    rust: string | undefined,
+    signer: string | undefined,
+): Promise<string | number> {
+    const command = `abide build --${made}`
+    // A name holds no character a file name on the platform cannot.
+    const out = `${directory}/${name.replaceAll(/[<>:"/\\|?*]/g, '-')}`
+    await rm(out, { recursive: true, force: true })
+    await mkdir(out, { recursive: true })
+    const source = await publishedIcon(root, made)
+    const program = made === 'windows' ? `${executable}.exe` : executable
+    let windowsIcon: string | undefined
+    if (made === 'windows' && source !== undefined) {
+        windowsIcon = `${buildDirectory(root)}/icon.ico`
+        await Bun.write(
+            windowsIcon,
+            await iconFile(await Bun.file(source).bytes()),
         )
-    sayKeyMade('macos', key.made)
-    return 0
+    }
+    await compileExecutable(
+        root,
+        entry,
+        await bundledWorkers(root, entry),
+        undefined,
+        `${out}/${program}`,
+        rust,
+        made === 'windows'
+            ? {
+                  hideConsole: true,
+                  ...(windowsIcon === undefined ? {} : { icon: windowsIcon }),
+                  title: name,
+                  version: windowsVersion(identity.version ?? UNVERSIONED),
+                  description: name,
+              }
+            : undefined,
+    )
+    if (made === 'windows')
+        await Bun.write(
+            `${out}/${WEBVIEW2_LOADER}`,
+            Bun.file(await webView2Loader()),
+        )
+    else {
+        if (source !== undefined)
+            await Bun.write(`${out}/icon.png`, Bun.file(source))
+        // The install script points Exec and Icon at where it puts the directory (38.378).
+        await Bun.write(
+            `${out}/${executable}.desktop`,
+            `[Desktop Entry]\nType=Application\nName=${name}\nExec=${executable}\nIcon=icon\nTerminal=false\nCategories=Utility;\nStartupWMClass=${executable}\n`,
+        )
+    }
+    // 38.243 — as it would be signed, for a signer of the author's own, and no update.
+    if (values.unsigned === true) {
+        console.log(`${command}: ${out}, unsigned`)
+        return 0
+    }
+    if (made === 'linux') return out
+    if (signer === undefined) {
+        console.warn(
+            `${command}: ${program} is unsigned, so SmartScreen warns whoever opens it first. Set ABIDE_SIGN_IDENTITY to the thumbprint of a code signing certificate in this machine's store. RULEBOOK 38.380.`,
+        )
+        return out
+    }
+    const signed = await spawnedTool('signtool', [
+        'sign',
+        '/sha1',
+        signer,
+        '/fd',
+        'SHA256',
+        '/tr',
+        'http://timestamp.digicert.com',
+        '/td',
+        'SHA256',
+        `${out}/${program}`,
+    ])
+    return signed ? out : 1
+}
+
+/** 38.371 — a version resource's four numbers, from the package's `major.minor.patch`. */
+function windowsVersion(version: string): string {
+    const numbers = version
+        .split(/[.+-]/)
+        .slice(0, 3)
+        .map((part) => Number.parseInt(part, 10) || 0)
+    while (numbers.length < 4) numbers.push(0)
+    return numbers.join('.')
+}
+
+/**
+ * 38.371 — an `.ico` holding `png` drawn at each size Windows shows an icon at, each kept as a PNG,
+ * which an icon file has held since Windows Vista.
+ */
+async function iconFile(png: Uint8Array): Promise<Uint8Array> {
+    const sizes = [16, 24, 32, 48, 64, 256]
+    const drawn: Uint8Array[] = []
+    for (const size of sizes)
+        drawn.push(await new Bun.Image(png).resize(size, size).png().bytes())
+    const header = 6 + 16 * sizes.length
+    let length = header
+    for (const image of drawn) length += image.length
+    const file = new Uint8Array(length)
+    const fields = new DataView(file.buffer)
+    fields.setUint16(2, 1, true)
+    fields.setUint16(4, sizes.length, true)
+    let offset = header
+    for (const [index, image] of drawn.entries()) {
+        const size = sizes[index] as number
+        const at = 6 + 16 * index
+        // A size of 256 is written as 0, the one a byte cannot hold.
+        file[at] = size % 256
+        file[at + 1] = size % 256
+        fields.setUint16(at + 4, 1, true)
+        fields.setUint16(at + 6, 32, true)
+        fields.setUint32(at + 8, image.length, true)
+        fields.setUint32(at + 12, offset, true)
+        file.set(image, offset)
+        offset += image.length
+    }
+    return file
 }
 
 /** The text `--notes` names, `null` where it names none, or `undefined` once a missing file is said. */
@@ -661,8 +893,8 @@ function sayKeyMade(made: Build, path: string | undefined): void {
  * file, as the launcher would read it at launch: the build is entered once here, as `abide openapi`
  * enters it, since the bundle's name is fixed before the app ever runs.
  */
-async function nativeName(root: string): Promise<string> {
-    await enteredBuild(root, buildDirectory(root), undefined, 'macos')
+async function nativeName(root: string, made: NativeBuild): Promise<string> {
+    await enteredBuild(root, buildDirectory(root), undefined, made)
     return shownName()
 }
 
@@ -682,7 +914,7 @@ async function writtenEntry(
         | undefined,
     kept?: AppChecker,
     updateKey?: string,
-): Promise<{ entry: string; compilation: Compilation } | undefined> {
+): Promise<{ entry: string; compilation: CompiledApp } | undefined> {
     const out = buildDirectory(root)
     const app = await writeBuild({ root, out }, console.log, made, kept)
     if (app === undefined) return undefined
@@ -739,6 +971,14 @@ async function compileExecutable(
     platform: string | undefined,
     outfile: string,
     library: string | undefined,
+    // 38.364 — the Windows executable's icon, version resource, and no console of its own.
+    windows?: {
+        hideConsole: boolean
+        icon?: string
+        title: string
+        version: string
+        description: string
+    },
 ): Promise<void> {
     const out = dirname(written.entry)
     // 38.306 — THE CRATE'S LIBRARY, EMBEDDED as a file of its own beside the entry, where `rustCall`
@@ -796,6 +1036,7 @@ async function compileExecutable(
             // 38.181 — bun's fetch trusts only its own roots unless started with this, and an app
             // opened from the Finder has no `NODE_EXTRA_CA_CERTS` to stand in for it.
             execArgv: ['--use-system-ca'],
+            ...(windows === undefined ? {} : { windows }),
         },
     })
     // ONE FILE: bun writes the embedded map out beside the executable as well, whatever the
@@ -808,28 +1049,21 @@ async function compileExecutable(
  * The icon the launcher page shows, as a data URL, and the accent it takes from it — or nothing
  * where the app has no icon.
  *
- * 38.101 — drawn small by `sips` first: the accent is a fact about the picture, not its pixels.
+ * 38.101 — drawn small first: the accent is a fact about the picture, not its pixels.
  */
 async function launcherIcon(
     root: string,
+    made: NativeBuild,
 ): Promise<{ icon: string; accent: string | undefined } | undefined> {
-    const source = await publishedIcon(root)
+    const source = await publishedIcon(root, made)
     if (source === undefined) return undefined
-    const drawn = async (size: number): Promise<Uint8Array | undefined> => {
-        const path = `${buildDirectory(root)}/icon-${size}.png`
-        const wasDrawn = await spawnedTool('sips', [
-            '-s',
-            'format',
-            'png',
-            '-z',
-            String(size),
-            String(size),
-            source,
-            '--out',
-            path,
-        ])
-        return wasDrawn ? await Bun.file(path).bytes() : undefined
-    }
+    const bytes = await Bun.file(source).bytes()
+    const drawn = (size: number): Promise<Uint8Array | undefined> =>
+        new Bun.Image(bytes)
+            .resize(size, size)
+            .png()
+            .bytes()
+            .catch(() => undefined)
     const [shown, sampled] = await Promise.all([drawn(256), drawn(64)])
     if (shown === undefined) return undefined
     return {
@@ -845,7 +1079,7 @@ async function launcherIcon(
  * `.icns` holds.
  */
 async function writeIcon(root: string, resources: string): Promise<boolean> {
-    const source = await publishedIcon(root)
+    const source = await publishedIcon(root, 'macos')
     if (source === undefined) return false
     if (source.endsWith(ICON_ADDRESSES.icns)) {
         await Bun.write(`${resources}/icon.icns`, Bun.file(source))
@@ -878,10 +1112,18 @@ async function writeIcon(root: string, resources: string): Promise<boolean> {
     ])
 }
 
-/** 38.79 — the public file the app's icon is drawn from: `/icon.icns`, else `/icon.png`. */
-async function publishedIcon(root: string): Promise<string | undefined> {
-    const { published } = buildFiles(buildDirectory(root), 'macos')
-    for (const address of [ICON_ADDRESSES.icns, ICON_ADDRESSES.png])
+/**
+ * 38.79 — the public file the app's icon is drawn from: on the Mac `/icon.icns`, else `/icon.png`;
+ * elsewhere `/icon.png` (38.363, 38.364).
+ */
+async function publishedIcon(
+    root: string,
+    made: NativeBuild,
+): Promise<string | undefined> {
+    const { published } = buildFiles(buildDirectory(root), made)
+    for (const address of made === 'macos'
+        ? [ICON_ADDRESSES.icns, ICON_ADDRESSES.png]
+        : [ICON_ADDRESSES.png])
         if (await Bun.file(`${published}${address}`).exists())
             return `${published}${address}`
     return undefined
@@ -1288,13 +1530,23 @@ async function dev(
     // app's is the one serving it, served too.
     const builds = (named ?? buildsOf(root)).filter(isBuild)
     for (const { platform } of simulators) {
-        const serving = PLATFORM_FACTS[platform].servedBy as Build
+        const serving = PLATFORM_FACTS[platform].servedBy
         if (!builds.includes(serving)) builds.unshift(serving)
     }
-    // 38.258 — the window is AppKit's, as the Mac app's is (38.77).
+    // 38.258 — a native build's window is its own platform's (38.77): one a flag names off it is
+    // refused, and one none names is served there with no window.
+    const windowless = new Set<Build>()
     for (const made of builds) {
         const refusal = unmakeable(made, values)
         if (refusal === undefined) continue
+        if (
+            named === undefined &&
+            isNativeBuild(made) &&
+            values.target === undefined
+        ) {
+            windowless.add(made)
+            continue
+        }
         console.error(`abide dev: ${refusal}`)
         return 1
     }
@@ -1310,7 +1562,7 @@ async function dev(
             port: port === undefined ? undefined : Number(port),
             hostname,
             build: made,
-            headless,
+            headless: headless === true || windowless.has(made),
             above,
             web,
         })

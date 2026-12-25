@@ -233,9 +233,8 @@ function walk(
 
 /**
  * 23.41 — a platform directory no build serves holds no route and nothing a server runs: a shell
- * app's holds its packaging under `lib`, and Swift there waits for a bridge a page calls it through;
- * `windows` holds nothing yet. Refused at each file, by its path below
- * the root.
+ * app's holds its packaging under `lib`, and Swift there waits for a bridge a page calls it through.
+ * Refused at each file, by its path below the root.
  */
 function refuseUnserved(
     root: string,
@@ -261,9 +260,7 @@ function refuseUnserved(
         refusals.at(
             path,
             new Error(
-                holds === 'lib'
-                    ? `abide: ${path} is under src/${platform}/ outside its lib: ${PLATFORM_FACTS[platform].name} runs no server and connects to one, so nothing there is served. Move a page or rpc file it shows into src/${PLATFORM_FACTS[platform].servedBy}/ or the shared tree; src/${platform}/lib/ holds its Info.plist and entitlements. RULEBOOK 23.41.`
-                    : `abide: ${path} is under src/${platform}/, and abide makes no ${platform} app yet: the directory is reserved for one. RULEBOOK 23.41.`,
+                `abide: ${path} is under src/${platform}/ outside its lib: ${PLATFORM_FACTS[platform].name} runs no server and connects to one, so nothing there is served. Move a page or rpc file it shows into src/${PLATFORM_FACTS[platform].servedBy}/ or the shared tree; src/${platform}/lib/ holds its Info.plist and entitlements. RULEBOOK 23.41.`,
             ),
         )
     }

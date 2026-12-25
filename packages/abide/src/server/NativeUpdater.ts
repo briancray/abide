@@ -2,8 +2,11 @@
 // read, a newer `.app` it signs is unzipped beside this one, and the two change places as the app
 // quits — after `App.stop` (38.76), so nothing is running out of the bundle being replaced.
 //
-// STAGED BESIDE THE `.app`, on the same volume, so the swap is two renames rather than a copy a
-// crash could leave half done.
+// STAGED BESIDE THE APP, on the same volume, so the swap is renames rather than a copy a crash could
+// leave half done. THE MAC'S `.app` AND AN EXECUTABLE CHANGE PLACES WHOLE; a Linux or Windows app's
+// directory changes places FILE BY FILE (38.372), since Windows refuses to rename a directory a
+// running executable is in yet renames the executable itself — and Linux takes the same steps, so
+// there is one swap for a directory.
 
 import { readdir, rename, rm } from 'node:fs/promises' // bun exposes no directory listing, rename or removal of its own
 
@@ -19,7 +22,7 @@ export type Staged = {
     version: string
     required: boolean
     notes: string | undefined
-    /** The `.app` it unzipped to. */
+    /** The `.app`, the executable or the directory it unpacked to. */
     app: string
 }
 
@@ -38,14 +41,19 @@ export const NUDGE_INTERVAL = 5 * 60 * 1000
 const FEED_TIMEOUT = 30 * 1000
 /** 38.333 — the answers of a feed that is there but not for this caller, or not there at all. */
 const REFUSED_STATUSES = new Set([401, 403, 404])
-/** 38.365 — what differs where the executable is the whole app: the Mac's `.app` has none of it. */
-export type ExecutableUpdate = {
+/**
+ * 38.365, 38.372 — what differs where the feed is one target's — an executable's, or a Linux or
+ * Windows app's directory: the Mac's `.app` has none of it.
+ */
+export type TargetUpdate = {
     /** The target the feed must name. */
     target: string
-    /** Unpacks `archive` into `staging` and answers the executable, or throws why it will not do. */
+    /** Unpacks `archive` into `staging` and answers what it unpacked, or throws why it will not do. */
     unpack: (archive: string, staging: string) => Promise<string>
     /** 38.368 — a version that never served here, and is not staged again. */
     refused: string | undefined
+    /** 38.372 — whether the app is a directory, changing places file by file. */
+    directory: boolean
 }
 
 /** The `.app` unzipped from `archive` into `staging`. */
@@ -67,7 +75,7 @@ const logged = log.named('update')
 export class NativeUpdater {
     feed: URL
     publicKey: string
-    /** The `.app` this process runs from, or the executable it is, which an update replaces. */
+    /** The `.app` or directory this process runs from, or the executable it is, which an update replaces. */
     app: string
     version: string
     staged: Staged | undefined
@@ -88,7 +96,7 @@ export class NativeUpdater {
     sealedFor: string | undefined
     /** 38.292, 38.330 — asked before each read: whether the feed is offered at all. */
     offered: () => Promise<boolean>
-    executable: ExecutableUpdate | undefined
+    targeted: TargetUpdate | undefined
 
     constructor(
         update: string,
@@ -98,7 +106,7 @@ export class NativeUpdater {
         onStaged: (staged: Staged | undefined) => void,
         sealedFor: string | undefined = undefined,
         offered: () => Promise<boolean> = OFFERED_ALWAYS,
-        executable: ExecutableUpdate | undefined = undefined,
+        targeted: TargetUpdate | undefined = undefined,
     ) {
         this.feed = new URL(
             FEED_FILE,
@@ -116,7 +124,7 @@ export class NativeUpdater {
         this.stopping = new AbortController()
         this.sealedFor = sealedFor
         this.offered = offered
-        this.executable = executable
+        this.targeted = targeted
     }
 
     /**
@@ -213,7 +221,7 @@ export class NativeUpdater {
         const feed = await verifiedFeed(
             answered,
             this.publicKey,
-            this.executable?.target,
+            this.targeted?.target,
         )
         if (typeof feed === 'string')
             return { outcome: 'refused', reason: feed }
@@ -221,7 +229,7 @@ export class NativeUpdater {
         // one naming what is staged leaves that staged.
         if (Bun.semver.order(feed.version, newest) <= 0) return this.current()
         // 38.368.
-        if (feed.version === this.executable?.refused)
+        if (feed.version === this.targeted?.refused)
             return {
                 outcome: 'refused',
                 reason: `${feed.version} stopped before it served here, so ${this.version} was put back`,
@@ -253,7 +261,7 @@ export class NativeUpdater {
         try {
             await rm(staging, { recursive: true, force: true })
             await Bun.write(`${staging}/${feed.file}`, zip)
-            const unpack = this.executable?.unpack ?? unzippedApp
+            const unpack = this.targeted?.unpack ?? unzippedApp
             const app = await unpack(`${staging}/${feed.file}`, staging)
             this.staged = {
                 version: feed.version,
@@ -294,20 +302,72 @@ export class NativeUpdater {
         await this.checking
         const staged = this.staged
         if (staged === undefined) return false
-        const replaced = `${this.app}.replaced`
-        await rm(replaced, { recursive: true, force: true })
-        await rename(this.app, replaced)
-        try {
-            await rename(staged.app, this.app)
-        } catch (thrown) {
-            await rename(replaced, this.app)
-            throw thrown
+        if (this.targeted?.directory === true)
+            await swapped(staged.app, this.app)
+        else {
+            const replaced = `${this.app}.replaced`
+            await rm(replaced, { recursive: true, force: true })
+            await rename(this.app, replaced)
+            try {
+                await rename(staged.app, this.app)
+            } catch (thrown) {
+                await rename(replaced, this.app)
+                throw thrown
+            }
+            // 38.368 — an executable's is kept until the new one has served.
+            if (this.targeted === undefined)
+                await rm(replaced, { recursive: true, force: true })
         }
         this.staged = undefined
-        // 38.368 — an executable's is kept until the new one has served.
-        if (this.executable === undefined)
-            await rm(replaced, { recursive: true, force: true })
         await rm(`${this.app}.update`, { recursive: true, force: true })
         return true
     }
+}
+
+/** What an entry the swap set aside is renamed to, removed at the next launch where it cannot be now. */
+const REPLACED = '.replaced'
+
+/**
+ * Moves each entry of `staged` into `app`, the one standing there set aside first — a running
+ * executable included, which Windows renames and never removes — and every entry moved back where
+ * one fails.
+ */
+async function swapped(staged: string, app: string): Promise<void> {
+    const moved: string[] = []
+    try {
+        for (const entry of await readdir(staged)) {
+            const standing = `${app}/${entry}`
+            await rm(`${standing}${REPLACED}`, {
+                recursive: true,
+                force: true,
+            })
+            await rename(standing, `${standing}${REPLACED}`).catch(
+                (thrown: NodeJS.ErrnoException) => {
+                    if (thrown.code !== 'ENOENT') throw thrown
+                },
+            )
+            moved.push(entry)
+            await rename(`${staged}/${entry}`, standing)
+        }
+    } catch (thrown) {
+        for (const entry of moved.reverse()) {
+            const standing = `${app}/${entry}`
+            await rm(standing, { recursive: true, force: true }).catch(() => {})
+            await rename(`${standing}${REPLACED}`, standing).catch(() => {})
+        }
+        throw thrown
+    }
+    await clearReplaced(app)
+}
+
+/**
+ * Removes what an earlier swap set aside in the directory `app`: on Windows the executable that was
+ * running as it swapped stays until a launch after it, which calls this.
+ */
+export async function clearReplaced(app: string): Promise<void> {
+    for (const entry of await readdir(app).catch(() => [] as string[]))
+        if (entry.endsWith(REPLACED))
+            await rm(`${app}/${entry}`, { recursive: true, force: true }).catch(
+                () => {},
+            )
 }

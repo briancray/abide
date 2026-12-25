@@ -30,9 +30,14 @@ import {
     DEV_OPEN_ADDRESS,
     DEV_WINDOW_ADDRESS,
 } from '#shared/ADDRESSES.ts'
-import { type Build, BUILDS, windowed as isWindowed } from '#shared/BUILDS.ts'
+import {
+    type Build,
+    BUILDS,
+    isNativeBuild,
+    windowed as isWindowed,
+} from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
-import { DEV_MENU_BAR_ICONS, LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
+import { DEV_MENU_BAR_ICONS, launcherFile } from '#shared/NATIVE_FILES.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
 import { ABIDE_DIRECTORY } from './ABIDE_DIRECTORY.ts'
@@ -61,6 +66,7 @@ import { askOver } from './responseRelay.ts'
 import { rustLibrary } from './rustLibrary.ts'
 import { SETTLE_MILLISECONDS } from './SETTLE_MILLISECONDS.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
+import { webView2Loader } from './webView2Loader.ts'
 
 /** What `abide dev` serves, and where. */
 export type DevOptions = {
@@ -256,13 +262,15 @@ export async function serveDev(
                 windowed || libraries?.directory !== undefined
                     ? await devHost(options.root, shown)
                     : undefined
+            // 38.366 — WebView2's loader, which the Windows window opens from abide's cache.
+            if (windowed && made === 'windows') await webView2Loader()
             return {
                 compilation: compilationOf(compiled),
                 published: compiled.published,
                 failure: '',
                 launcher:
-                    windowed && compiled.launcherPaints
-                        ? `${options.root}/${LAUNCHER_PAGE}`
+                    windowed && compiled.launcherPaints && isNativeBuild(made)
+                        ? `${options.root}/${launcherFile(made)}`
                         : undefined,
             }
         } catch (thrown) {

@@ -8,13 +8,20 @@
 // is served on loopback for the window alone. The window's half — the main thread's and what the two
 // threads post — is `windowThread`'s.
 
+import { dirname } from 'node:path' // bun has no path utilities of its own
 import { isatty } from 'node:tty' // bun exposes no terminal check by descriptor
 
+import {
+    isNativeBuild,
+    NATIVE_SYSTEMS,
+    type NativeBuild,
+    nativePlatform,
+} from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { principal } from '#shared/principal.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
-import { appOf } from './appOf.ts'
+import { nativeAppOf, reopened } from './appOf.ts'
 import { serveLocally } from './bridgeRelay.ts'
 import {
     addDerived,
@@ -25,7 +32,6 @@ import {
 import { configFields } from './configFields.ts'
 import { bootEntered, enterApp } from './createApp.ts'
 import { executableName } from './executableName.ts'
-import { frontedRunning } from './frontedRunning.ts'
 import {
     loginLabel,
     type Offered,
@@ -33,7 +39,7 @@ import {
     offeredBy,
 } from './heldSeals.ts'
 import { HOOKS, inOrder, reportUnexpected } from './hooks.ts'
-import { installCommandLine } from './installCommandLine.ts'
+import { addedToPath, installCommandLine } from './installCommandLine.ts'
 import { keepLogFile } from './keepLogFile.ts'
 import { launchAnswer, type LaunchModule } from './launchAnswer.ts'
 import { launcherOf } from './launcherOptions.ts'
@@ -42,15 +48,20 @@ import { loginShellPath } from './loginShellPath.ts'
 import { LOOPBACK } from './LOOPBACK.ts'
 import { menuBarIcon } from './menuBarIcon.ts'
 import { NativeSession } from './NativeSession.ts'
-import { type Checked, NativeUpdater, RETRY_INTERVAL } from './NativeUpdater.ts'
+import {
+    type Checked,
+    clearReplaced,
+    NativeUpdater,
+    RETRY_INTERVAL,
+} from './NativeUpdater.ts'
 import { holdWindowSeal, windowCookie } from './nativeWindow.ts'
-import { opened } from './opened.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import { registerMcp } from './registerMcp.ts'
 import { updateAddress } from './releases.ts'
 import { type ExecutableOrigin, runCompiled } from './runCompiled.ts'
 import { type BuildParts, builtSources } from './servedApp.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
+import { unpackedDirectory } from './updateFeed.ts'
 import {
     openWindow,
     SHARED_WINDOW_CALLS,
@@ -59,10 +70,10 @@ import {
 } from './windowThread.ts'
 
 /** What `abide build` read of the launcher's files, carried in the executable. */
-export type NativeBuild = {
+export type LauncherParts = {
     /** 38.87 — the name the app shows in its menu bar, its window and its `Launch`. */
     name: string
-    /** 38.82 — `src/macos/launcher.abide`'s page, where the app has one that paints. */
+    /** 38.82 — the build's `launcher.abide` page, where the app has one that paints. */
     launch: (() => Promise<LaunchModule>) | undefined
     /** The document the launch page renders into, its stylesheet already in its head (38.84). */
     document: string
@@ -77,14 +88,25 @@ export async function runNative(
     origin: ExecutableOrigin,
     parts: BuildParts,
     specifiers: Record<string, () => Promise<Record<string, unknown>>>,
-    native: NativeBuild,
+    native: LauncherParts,
 ): Promise<void> {
-    if (Bun.argv.length > 2 || process.platform !== 'darwin')
+    const made = origin.build
+    if (
+        Bun.argv.length > 2 ||
+        !isNativeBuild(made) ||
+        process.platform !== NATIVE_SYSTEMS[made].process
+    )
         return runCompiled(origin, parts, specifiers, true)
     if (Bun.isMainThread) {
         // 38.362 — FROM A TERMINAL ALONE: the Finder opens no second copy, and the copy an update
         // reopens as (38.145) starts while the one it replaces is still ending.
-        if ((isatty(1) || isatty(2)) && frontedRunning(process.execPath))
+        if (
+            made === 'macos' &&
+            (isatty(1) || isatty(2)) &&
+            (await import('./frontedRunning.ts')).frontedRunning(
+                process.execPath,
+            )
+        )
             process.exit(0)
         return openWindow(
             native.name,
@@ -92,7 +114,7 @@ export async function runNative(
             await menuBarIcon(parts.published),
         )
     }
-    await launch(origin, () => builtSources(parts), native)
+    await launch(origin, made, () => builtSources(parts), native)
 }
 
 /**
@@ -101,6 +123,7 @@ export async function runNative(
  */
 async function launch(
     origin: ExecutableOrigin,
+    made: NativeBuild,
     load: () => ReturnType<typeof builtSources>,
     {
         name: appName,
@@ -109,7 +132,7 @@ async function launch(
         icon,
         accent,
         publicKey,
-    }: NativeBuild,
+    }: LauncherParts,
 ): Promise<void> {
     const { tell, listen } = windowChannel()
     // 44.80 — what a terminal would find, for the app and for the agent its own bridge runs.
@@ -267,8 +290,11 @@ async function launch(
     }
 
     const version = origin.package.version ?? UNVERSIONED
-    // 38.142 — an app outside a `.app` has nothing to replace, and checks for nothing.
-    const bundled = appOf(process.execPath)
+    // 38.142 — an executable outside a `.app` has nothing to replace, and checks for nothing.
+    const bundled = nativeAppOf(process.execPath, made)
+    // 38.144 — what a swap on Windows set aside while its executable ran.
+    if (bundled !== undefined && made !== 'macos')
+        void clearReplaced(bundled).catch(reportUnexpected)
     // 38.292 — `onLauncher`'s `update`, else the releases `ABIDE_URL` keeps (38.290).
     const appUrl = publicUrl()
     const update = updateAddress(options.update, appUrl)
@@ -302,11 +328,15 @@ async function launch(
         })
         return reading
     }
+    // 38.372 — a Linux or Windows app's feed is its target's `app`, below the Mac's at the root.
+    const target = made === 'macos' ? undefined : `${nativePlatform(made)}/app`
     const updater =
         update === undefined || bundled === undefined
             ? undefined
             : new NativeUpdater(
-                  update,
+                  target === undefined
+                      ? update
+                      : `${update.replace(/\/$/, '')}/${target}`,
                   publicKey,
                   bundled,
                   version,
@@ -315,6 +345,14 @@ async function launch(
                   appUrlsFeed
                       ? async () => (await readOffered()).releases
                       : undefined,
+                  target === undefined
+                      ? undefined
+                      : {
+                            target,
+                            unpack: unpackedDirectory,
+                            refused: undefined,
+                            directory: true,
+                        },
               )
     // 38.143 — a feed that refused is reported, wherever the check was asked from.
     const reported = async (checking: Promise<Checked> | undefined) => {
@@ -344,9 +382,14 @@ async function launch(
             commandLine(
                 'installCommandLine',
                 executableName(origin.package.name),
+                bundled,
             ),
         registerMcp: () =>
-            commandLine('registerMcp', executableName(origin.package.name)),
+            commandLine(
+                'registerMcp',
+                executableName(origin.package.name),
+                bundled,
+            ),
         check: () => reported(updater?.check()),
         clearData: undeveloped,
         pullInstalled: undeveloped,
@@ -362,7 +405,7 @@ async function launch(
             const address = session.opened(message.url)
             if (address !== undefined) tell({ kind: 'navigate', address })
         }
-        // 38.142 — the Mac woke, or the app came to the front.
+        // 38.142 — the machine woke, or the app came to the front.
         else if (message.kind === 'nudge')
             void reported(updater?.checkWhenDue(true))
         else if (message.kind === 'quit')
@@ -373,7 +416,7 @@ async function launch(
                     if (updater === undefined || !(await updater.install()))
                         return
                     // 38.145.
-                    if (message.reopen) opened(updater.app, ['-n'])
+                    if (message.reopen) reopened(updater.app, process.execPath)
                 })
                 .catch(reportUnexpected)
                 .finally(() => process.exit(0))
@@ -425,19 +468,22 @@ async function loggedIn(app: string | undefined): Promise<string> {
 async function commandLine(
     role: 'installCommandLine' | 'registerMcp',
     name: string,
+    app: string | undefined,
 ): Promise<string> {
     // 38.142's reason: an executable outside a `.app` is one being tried, and moves.
-    if (appOf(process.execPath) === undefined)
+    if (app === undefined)
         return 'This app is not installed: the command line is the installed app’s.'
     const path = Bun.env.PATH ?? ''
     try {
         if (role === 'installCommandLine')
-            return await installCommandLine(
-                process.execPath,
-                name,
-                `${Bun.env.HOME ?? ''}/.local/bin`,
-                path,
-            )
+            return process.platform === 'win32'
+                ? await addedToPath(dirname(process.execPath), name)
+                : await installCommandLine(
+                      process.execPath,
+                      name,
+                      `${Bun.env.HOME ?? ''}/.local/bin`,
+                      path,
+                  )
         const claude = Bun.which('claude', { PATH: path })
         if (claude === null)
             return 'Claude Code is not installed: install it, then add this app again.'

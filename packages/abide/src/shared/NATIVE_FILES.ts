@@ -1,9 +1,9 @@
-// THE MAC APP'S FILES. Its two pages of its own sit in the root's `macos` directory, the Mac
-// build's (23.34), found by name rather than by route (23.37); its bundle's files sit in that
-// directory's `lib`, a fence (38.264); the icons are public files, so they are wherever the address
-// they answer at says (36.10).
+// THE NATIVE APPS' FILES. A native app's two pages of its own sit in its build's directory (23.34),
+// found by name rather than by route (23.37); the Mac app's bundle files sit in that directory's
+// `lib`, a fence (38.264); the icons are public files, so they are wherever the address they answer
+// at says (36.10).
 
-import type { Platform } from './BUILDS.ts'
+import type { NativeBuild, Platform } from './BUILDS.ts'
 
 /** The root's directory for what the Mac build alone carries. 23.34. */
 export const MACOS_DIRECTORY = 'macos' satisfies Platform
@@ -11,11 +11,15 @@ export const MACOS_DIRECTORY = 'macos' satisfies Platform
 /** Where the Mac app's bundle files sit: the Mac build's `lib`. 38.264. */
 export const MACOS_BUNDLE_DIRECTORY = `${MACOS_DIRECTORY}/lib`
 
-/** The `.abide` the native launcher renders. 38.80, 38.82. */
-export const LAUNCHER_PAGE = `${MACOS_DIRECTORY}/launcher.abide`
+/** The `.abide` `build`'s native launcher renders. 23.37, 38.80, 38.82. */
+export function launcherFile(build: NativeBuild): string {
+    return `${build}/launcher.abide`
+}
 
-/** The `.abide` the menu bar extra's panel shows. 38.167. */
-export const MENU_BAR_PAGE = `${MACOS_DIRECTORY}/menubar.abide`
+/** The `.abide` `build`'s menu bar extra's panel shows. 23.37, 38.167. */
+export function menuBarFile(build: NativeBuild): string {
+    return `${build}/menubar.abide`
+}
 
 /** The keys the native app's `Info.plist` carries over abide's own. 38.225. */
 export const INFO_PLIST = `${MACOS_BUNDLE_DIRECTORY}/Info.plist`

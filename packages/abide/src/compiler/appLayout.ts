@@ -16,11 +16,12 @@ import {
     ABIDE_ADDRESS,
     HEALTH_ADDRESS,
     MCP_ADDRESS,
+    MENU_BAR_ADDRESS,
     OPENAPI_ADDRESS,
     PRINCIPAL_ADDRESS,
 } from '#shared/ADDRESSES.ts'
-import { type Build, PLATFORMS } from '#shared/BUILDS.ts'
-import { LAUNCHER_PAGE, MENU_BAR_PAGE } from '#shared/NATIVE_FILES.ts'
+import { type Build, isNativeBuild, PLATFORMS } from '#shared/BUILDS.ts'
+import { launcherFile } from '#shared/NATIVE_FILES.ts'
 import {
     coversRoute,
     parseRoutePattern,
@@ -256,7 +257,7 @@ export async function appLayout(
             build: carried,
         })
     }
-    refuseStrayLauncher(sources, placedRpcFiles, refusals)
+    refuseStrayLauncher(build, sources, placedRpcFiles, refusals)
     const { routes, errors } = routesOf(sources, refusals)
     // 23.26 — every routed file's matchers, a layout's among them for 23.27's sake though no table
     // carries a layout's own.
@@ -312,6 +313,7 @@ const FETCHED_ADDRESSES = [
     OPENAPI_ADDRESS,
     MCP_ADDRESS,
     HEALTH_ADDRESS,
+    MENU_BAR_ADDRESS,
     PRINCIPAL_ADDRESS,
 ]
 
@@ -577,27 +579,26 @@ async function readModules(
 const EXPORTED_RPC = /^export\s+(?:const\s+\w+\s*=\s*|default\s+)rpc\b/m
 
 /**
- * Refuses, naming the file, where anything but `macos/launcher.abide` calls `onLauncher`.
+ * Refuses, naming the file, where anything but `build`'s `launcher.abide` calls `onLauncher`.
  *
  * 38.107 — the launch loads that file alone, so a call anywhere else is never read.
  */
 function refuseStrayLauncher(
+    build: Build,
     sources: readonly PlacedSource[],
     rpcFiles: readonly PlacedRpcFile[],
     refusals: Diagnostics,
 ): void {
+    const launcher = isNativeBuild(build) ? launcherFile(build) : undefined
     const stray = (relative: string): void =>
         refusals.at(
             relative,
             new Error(
-                `abide: ${relative} calls onLauncher, which is read from src/${LAUNCHER_PAGE} alone. Move the call there. RULEBOOK 38.107.`,
+                `abide: ${relative} calls onLauncher, which is read from a native build's launcher.abide alone — src/macos/launcher.abide, src/linux/launcher.abide or src/windows/launcher.abide. Move the call there. RULEBOOK 38.107.`,
             ),
         )
     for (const source of sources)
-        if (
-            source.position !== LAUNCHER_PAGE &&
-            source.hooks.includes('onLauncher')
-        )
+        if (source.position !== launcher && source.hooks.includes('onLauncher'))
             stray(source.relative)
     for (const file of rpcFiles)
         if (file.hooks.includes('onLauncher')) stray(file.relative)
@@ -675,7 +676,7 @@ function routesOf(
         const page = parseRoutePattern(pattern)
         const around: string[] = []
         // 38.167 — the menu bar extra's page stands outside every layout.
-        if (source.position !== MENU_BAR_PAGE)
+        if (source.route !== MENU_BAR_ADDRESS)
             for (const layout of layouts)
                 if (coversRoute(layout.segments, page))
                     around.push(layout.source)
