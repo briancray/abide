@@ -43,6 +43,14 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
             ],
         },
         {
+            path: 'packages/abide/tests/deviceLogin.test.ts',
+            from: [
+                "test('a form posted from the page approves the login",
+                "test('the approval page carries no stylesheet",
+                'test("the approval page redirects to the app\'s own',
+            ],
+        },
+        {
             path: 'packages/abide/tests/principalSeal.test.ts',
             from: [
                 "test('an issued seal signs its bearer in until the resolver turns it away",
@@ -137,11 +145,49 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
         <p>A request carrying the seal as <code>Authorization: Bearer</code> is signed in as the
             cookie would sign it in, and where both are sent the cookie wins. A seal refreshed for
             it comes back in the <code>abide-seal</code> header, never as a cookie.
-            <code>abide login</code> and the native app's Log In item get a seal this way, from
-            <code>/__abide/login/native</code>, and send it on every call over https, or over http
-            to this machine.</p>
+            <code>abide login</code> and the native app's Log In item get a seal from a device
+            login, and send it on every call over https, or over http to this machine.</p>
         <Code code={`
             curl -H "Authorization: Bearer $SEAL" https://example.com/notes/notes/listNotes
+        `} />
+    </Section>
+
+    <Section level={3} title="Approve a device login in any browser">
+        <p><code>abide login</code> prints a short code and opens <code>/__abide/device</code>
+            with the code in it. Anyone signed in to the app checks the code against the one the
+            terminal shows and presses Approve, in this browser or on a phone. The terminal is
+            then answered the seal. A login over ssh works the same way, because the browser can
+            be on another machine. The page never holds the seal, and a code lapses after ten
+            minutes.</p>
+        <Code code={`
+            $ abide login --url https://example.com/notes
+            abide login: open https://example.com/notes/__abide/device and confirm the code WXZB-KQPT
+            abide login: logged in to https://example.com/notes
+        `} />
+    </Section>
+
+    <Section level={3} title="Draw the device approval page in your app's look">
+        <p>Where <code>ABIDE_DEVICE_URL</code> is unset, abide answers a bare page with no
+            stylesheet and no class, its parts named by <code>data-device-approval-</code>
+            attributes. Set it to a page of the app, and <code>/__abide/device</code> sends the
+            browser there with the code. The page posts the code to approve or deny it, and reads
+            who is asking, and from where, from <code>/__abide/device/request</code>.</p>
+        <Code language="abide" caption="abide" code={`
+            <script>
+            import { route } from '@abide/abide'
+
+            const code = route.query('code', '')
+            </script>
+
+            <h1>Approve the sign-in showing {code}?</h1>
+            <form method="post" action="/__abide/device/approve">
+                <input type="hidden" name="code" value={code} />
+                <button>Approve</button>
+            </form>
+            <form method="post" action="/__abide/device/deny">
+                <input type="hidden" name="code" value={code} />
+                <button>Deny</button>
+            </form>
         `} />
     </Section>
 

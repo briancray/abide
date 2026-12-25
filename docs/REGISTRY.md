@@ -130,7 +130,8 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `ABIDE_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24, 36.27, 38.344 |
 | `ABIDE_TLS_CERT` | `string \| null` | The path of the certificate a served build and the native app's network listener serve https with. | 38.341 |
 | `ABIDE_TLS_KEY` | `string \| null` | The path of that certificate's private key. | 38.341 |
-| `ABIDE_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.30, 36.26 |
+| `ABIDE_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.46, 36.26 |
+| `ABIDE_DEVICE_URL` | `string \| null` | The address of the app's own page for approving a device login. | 26.46, 36.28 |
 | `ABIDE_UPDATE_PUBLIC_KEY` | `string \| null` | The public key a release sent to `/__abide/releases` is signed by. | 38.322 |
 | `NODE_ENV` | `string` | The environment name, verbatim. | 36.3, 36.15 |
 | `ABIDE_DEV` | `'1' \| null` | Whether a server's work is `abide dev`'s, as `dev()` answers it: set by `abide dev`, and by a test that runs as it. | 38.327, 38.335 |
@@ -1088,7 +1089,7 @@ type Reached = { readonly [REACHED]: true }
 | Command | Meaning | Rules |
 | --- | --- | --- |
 | `abide call <address> [args] [--url [<origin>]]` | One call to one handler. | 38.8, 38.61, 38.110, 38.209, 38.277, 38.278, 38.279, 38.361 |
-| `abide login [--url [<origin>]]` | Logs in to the app in the browser, and keeps the login for the command line's calls to it. | 25.7, 38.287, 38.288, 38.359 |
+| `abide login [--url [<origin>]]` | Logs in to the app by a device login approved in a browser on any machine, and keeps the login for the command line's calls to it. | 25.7, 26.30, 38.287, 38.288, 38.359 |
 | `abide watch <address> [args] [--url [<origin>]]` | A live subscription to one of the app's followed `GET`s. | 38.69, 38.277, 38.361 |
 | `abide [--macos] [--linux] [--web] [--url [<origin>]] [--port <n>] [--hostname <host>]` | The interactive shell — on the build it serves, or on the running app it reaches. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.53, 38.54, 38.55, 38.58, 38.326, 38.59, 38.60, 38.62, 38.95, 38.97, 38.100, 38.110, 38.123, 38.136, 38.341, 38.139, 38.267, 38.277, 38.278, 38.279, 38.361 |
 
@@ -1145,7 +1146,12 @@ type Reached = { readonly [REACHED]: true }
 | `principal.seal` | `(claims: Record<string, unknown>, options: { ttl: number }) => string` | A seal for a machine to send as its bearer. | 26.28, 26.38, 26.39, 26.40, 26.41 |
 | `principal.clear` | `() => void` | Signs this caller out. | 18.25, 26.7, 26.9, 26.24 |
 | `principal.at` | `(url?: string) => { authenticated: Reactive<boolean>; expiresAt: Reactive<string \| undefined>; error: Reactive<Problem \| undefined>; resolved: Reactive<Principal>; login(): Promise<void>; clear(): Promise<void> }` | Who this app is to the app at that URL, its web build where none is named. | 26.31, 26.32, 26.33, 26.34, 26.35, 26.36, 26.37, 38.287, 38.288, 38.359 |
-| `/__abide/login/native` | `'GET'` | Hands the seal of a browser logged in to the native app or a command logging in, at the loopback address `return` names, sending an anonymous one to `ABIDE_LOGIN_URL` first. | 26.30 |
+| `/__abide/device/code` | `'POST'` | Starts a device login for the native app or a command, answering its two codes and the page to approve it on. | 26.30, 26.42 |
+| `/__abide/device/token` | `'POST'` | Answers the one that started a device login whether it is approved yet, and its seal once it is. | 26.43 |
+| `/__abide/device/request` | `'GET'` | The device login a code names, as a page approving it shows it. | 26.44 |
+| `/__abide/device/approve` | `'POST'` | Approves the device login a code names, as the caller signed in. | 26.40, 26.45 |
+| `/__abide/device/deny` | `'POST'` | Denies the device login a code names. | 26.45 |
+| `/__abide/device` | `'GET'` | The page a person signed in approves a device login on: the app's own where `ABIDE_DEVICE_URL` names one, else abide's bare one. | 26.46, 26.47 |
 | `Principal` | `interface Principal { [claim: string]: unknown; authenticated: boolean; expiresAt?: string; error?: Failed<string, unknown> }` | The wire document. | 26.4, 26.10, 26.13, 26.14, 26.15, 26.25, 26.28 |
 | `authenticated` | `boolean` | Whether this caller presented a seal the server accepted. | 26.10 |
 | `expiresAt` | `string \| undefined` | When the seal lapses. | 26.11 |

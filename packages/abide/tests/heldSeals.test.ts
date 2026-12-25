@@ -85,10 +85,18 @@ test('logging in keeps the seal a device login answers once approved, asking at 
     expect(kept.get('http://127.0.0.1:3000')).toBe('local')
     // THE REVERT: read a 403 as one more pending answer; the denied login asks on until it lapses.
     await expect(
-        logIn('https://app.test', () => {}, device([new Response(null, { status: 403 })])),
+        logIn(
+            'https://app.test',
+            () => {},
+            device([new Response(null, { status: 403 })]),
+        ),
     ).rejects.toThrow('denied. RULEBOOK 38.288')
     await expect(
-        logIn('https://app.test', () => {}, device([new Response(null, { status: 404 })])),
+        logIn(
+            'https://app.test',
+            () => {},
+            device([new Response(null, { status: 404 })]),
+        ),
     ).rejects.toThrow('not approved within 10 minutes. RULEBOOK 38.288')
     expect(kept.has('https://app.test')).toBe(false)
 })

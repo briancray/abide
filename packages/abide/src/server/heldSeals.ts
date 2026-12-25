@@ -302,8 +302,7 @@ export async function logIn(
         })
         if (answer.status === 403)
             throw refuse(403, `the login was denied. RULEBOOK 38.288.`)
-        if (answer.status === 404)
-            throw refuse(408, unapproved)
+        if (answer.status === 404) throw refuse(408, unapproved)
         if (!answer.ok)
             throw refuse(
                 answer.status,
@@ -317,8 +316,7 @@ export async function logIn(
             await SEALS.set(base, polled.seal)
             return
         }
-        if (Date.now() >= lapses)
-            throw refuse(408, unapproved)
+        if (Date.now() >= lapses) throw refuse(408, unapproved)
         await POLL_WAIT.wait(started.interval)
     }
 }

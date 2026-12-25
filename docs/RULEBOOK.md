@@ -2406,12 +2406,12 @@ cookie 26.18 names would be, and a request carrying both MUST be resolved from t
 26.29 A seal 26.15 refreshes for a request that carried it as a bearer MUST be answered in an
 `abide-seal` header, and MUST NOT be set as a cookie.
 
-26.30 `GET /__abide/login/native` MUST answer a caller `principal` authenticates with a redirect to
-the address its `return` names, that address's `seal` the caller's seal sealed again for a full
-life, and MUST refuse a `return` that is not http on this machine. A caller it does not authenticate
-MUST be answered with a redirect to `ABIDE_LOGIN_URL`, its `return` this same address on the app's own
-origin, where `ABIDE_LOGIN_URL` is set and the request did not come back from it, and MUST be refused
-otherwise.
+26.30 `POST /__abide/device/code` MUST start a device login for the `name` it is sent, and answer
+a `deviceCode` of 32 random bytes, a `userCode` of eight letters drawn from `BCDFGHJKLMNPQRSTVWXZ`
+and read with case, spaces and hyphens aside, `/__abide/device` on the app's own origin as
+`verificationUri` and that address carrying the `userCode` as `code` as `verificationUriComplete`,
+and an `expiresIn` of 600 and an `interval` of 5, the login lapsing `expiresIn` seconds after it
+started.
 
 26.31 Each of `authenticated`, `expiresAt`, `error` and `resolved` that `principal.at(url)` answers
 MUST be its own `Reactive` (26.1) holding that member of the `principal` document the app at `url`
@@ -2447,10 +2447,43 @@ or say so per 26.24.
 `onPrincipal`.
 
 26.40 A seal `principal.seal` issued MUST NOT be sealed again: neither refreshed (26.15) nor handed
-to a login, `GET /__abide/login/native` answering its caller as one `principal` does not
-authenticate (26.30).
+to a device login, `/__abide/device/approve` answering its caller as one `principal` does not
+authenticate (26.45).
 
 26.41 `principal.seal` MUST throw where its `ttl` is not a positive finite number, and in a browser.
+
+26.42 `POST /__abide/device/code` MUST be refused 503, naming this clause, while 1000 device logins
+that have not lapsed or ended are held.
+
+26.43 `POST /__abide/device/token` MUST answer, for the `deviceCode` it is sent, a `state` of
+`pending` until the login is approved or denied, and a `state` of `approved` and the `seal` it was
+approved with once it is approved, ending the login; it MUST be refused 403 once the login is denied,
+ending it, and 404 for a code naming no login, or one that lapsed or ended, each naming this clause.
+
+26.44 `GET /__abide/device/request` MUST answer, to a caller `principal` authenticates, the device
+login its `code` names: its `userCode`, the `name` it started for, the address `request.ip` read where
+it started, when it started and lapses, and its `state`; it MUST refuse 401 any other caller and 404
+a code naming no login, or one that lapsed or ended.
+
+26.45 `POST /__abide/device/approve` MUST approve, and `POST /__abide/device/deny` MUST deny, the
+pending device login its `code` names, each answering what 26.44 answers of it, an approval keeping
+the caller's seal sealed again for a full life for 26.43 and never answering it; each MUST refuse
+401 a caller `principal` does not authenticate, 404 a code naming no login, or one that lapsed or
+ended, and 409 one approved or denied already.
+
+26.46 `GET /__abide/device` MUST redirect to `ABIDE_DEVICE_URL`, carrying the query it was sent,
+where it is set. Where it is not, it MUST answer a caller `principal` authenticates with the page
+26.47 describes, and a caller it does not authenticate with a redirect to `ABIDE_LOGIN_URL`, its
+`return` this same address on the app's own origin, where `ABIDE_LOGIN_URL` is set and the request
+did not come back from it, and MUST refuse it otherwise.
+
+26.47 The page `GET /__abide/device` answers MUST carry no stylesheet, no script and no `class`, and
+`content-security-policy: frame-ancestors 'none'`; it MUST name itself, the field the code is typed
+in, the device login, its status and its actions as 49.3 names a part — `data-device-approval`,
+`data-device-approval-code`, `data-device-approval-request`, `data-device-approval-status` and
+`data-device-approval-actions` — carry on `data-device-approval` a `data-state` of `enter`,
+`pending`, `approved`, `denied` or `ended`, and show, for a login its `code` names, what 26.44
+answers of it, with forms posting its `code` to approve and deny it while it is pending.
 
 # 27. Configuration
 
@@ -3550,6 +3583,8 @@ mount on its own origin where it is a path.
 36.27 The app's own origin for a request over http MUST be the https origin of the same host and port
 where `ABIDE_URL` or `ABIDE_ORIGINS` lists that one and neither lists the request's, in every build and
 whatever the request's headers say of the scheme it was sent over.
+
+36.28 `ABIDE_DEVICE_URL` MUST be read as 36.26 reads `ABIDE_LOGIN_URL`.
 
 # 37. Lifecycle hooks
 
@@ -4662,7 +4697,7 @@ the `registerMcp` role, below the groups 38.88 grows it by.
 38.286 The launcher's start form MUST NOT ask for a field named `ABIDE_` and then anything, save where
 the `onConfig` schema declares it (38.72).
 
-38.287 A seal 26.30 hands to `login` MUST be kept in the platform's keychain under the URL of the
+38.287 A seal 26.43 answers `login` MUST be kept in the platform's keychain under the URL of the
 app that handed it, MUST be sent as the bearer of each request the command line, the native app's
 update check (38.142), `abide build --publish` (38.289), `handler.at` (16.134), `principal.at`
 (26.31) and `abide dev`'s Develop menu (38.301) make of that app over https or over http to a
@@ -4670,11 +4705,13 @@ loopback address (`127.0.0.1`, `localhost`, `[::1]`), and of none over other htt
 whose caller names an `authorization` of its own or that carries `ABIDE_TOKEN` (38.357) or the
 window's seal (38.361), and MUST be replaced by one an answer refreshes (26.29).
 
-38.288 `login` MUST open, in the browser, `/__abide/login/native` on the app `--url` names, else on
-`ABIDE_URL`, its `return` an address on loopback it listens at, MUST keep the seal sent there
-(38.287), and MUST be refused naming this clause where none is sent within five minutes, where the
-app is neither https nor http on loopback (38.287), or, at once, where the app's `Health` answers
-`login` false (25.7).
+38.288 `login` MUST start a device login (26.30) on the app `--url` names, else on `ABIDE_URL`, its
+`name` the app's name (38.87) and the machine's hostname, MUST open its `verificationUriComplete` in
+the browser, the command printing its `verificationUri` and `userCode` as well, MUST ask
+`/__abide/device/token` for its seal at once and then every `interval` seconds, and MUST keep the
+seal it answers (38.287). It MUST be refused naming this clause where the login is denied or lapses,
+and, before any login is started, where the app is neither https nor http on loopback (38.287) or
+the app's `Health` answers `login` false (25.7).
 
 38.289 `abide build --macos --publish` MUST send the update 38.146 writes to `/__abide/releases` on
 `ABIDE_URL`, and MUST be refused naming this clause where `ABIDE_URL` is unset, or naming the answer
@@ -4848,9 +4885,10 @@ request it answered.
 report or show it as a failure.
 
 38.334 Under `@abide/abide/test`, a seal 38.287 keeps MUST be kept in the process's memory alone,
-the keychain neither read nor written, and a login 38.288 opens MUST open no browser: it MUST be
-refused naming this clause where no `loginAs` is held, and where one is MUST be answered by the app
-`loginAs` names, as a request signed in with the principal it names, until it is disposed.
+the keychain neither read nor written, and a login 38.288 starts MUST open no browser: it MUST be
+refused naming this clause where no `loginAs` is held, and where one is MUST be approved at the app
+`loginAs` names, as a request signed in with the principal it names, before it first asks for its
+seal, until it is disposed.
 
 38.335 The name and the `ABIDE_DATA_DIR` 38.276 derives for `abide dev` MUST follow `ABIDE_DEV` as the
 process started with it, and MUST NOT move when it is set or removed after.

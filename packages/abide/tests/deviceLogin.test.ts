@@ -36,18 +36,20 @@ const ENVIRONMENT = {
 }
 
 beforeAll(async () => {
-    ;[{ base, stop }, { base: ownPage, stop: stopOwnPage }] = await Promise.all([
-        serveApp(
-            { 'layout.abide': LAYOUT, 'index.abide': '<main>home</main>' },
-            ENVIRONMENT,
-            ['--hostname', '127.0.0.1'],
-        ),
-        serveApp(
-            { 'index.abide': '<main>home</main>' },
-            { ...ENVIRONMENT, ABIDE_DEVICE_URL: '/approve' },
-            ['--hostname', '127.0.0.1'],
-        ),
-    ])
+    ;[{ base, stop }, { base: ownPage, stop: stopOwnPage }] = await Promise.all(
+        [
+            serveApp(
+                { 'layout.abide': LAYOUT, 'index.abide': '<main>home</main>' },
+                ENVIRONMENT,
+                ['--hostname', '127.0.0.1'],
+            ),
+            serveApp(
+                { 'index.abide': '<main>home</main>' },
+                { ...ENVIRONMENT, ABIDE_DEVICE_URL: '/approve' },
+                ['--hostname', '127.0.0.1'],
+            ),
+        ],
+    )
 })
 
 afterAll(() => {
@@ -171,9 +173,7 @@ test('a form posted from the page approves the login, and the poll is answered i
         body: `code=${login.userCode}`,
     })
     expect(approval.status).toBe(303)
-    expect(approval.headers.get('location')).toBe(
-        login.verificationUriComplete,
-    )
+    expect(approval.headers.get('location')).toBe(login.verificationUriComplete)
     expect(
         await (await page(`code=${login.userCode}`, 'grace')).text(),
     ).toContain('data-state="approved"')
@@ -219,9 +219,7 @@ test('an approval posted from another origin is refused — 26.45, 16.13', async
     )
     expect(answer.status).toBe(403)
     expect(
-        await (
-            await posted('token', { deviceCode: login.deviceCode })
-        ).json(),
+        await (await posted('token', { deviceCode: login.deviceCode })).json(),
     ).toEqual({ state: 'pending' })
 })
 

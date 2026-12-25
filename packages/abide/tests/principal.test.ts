@@ -419,13 +419,23 @@ test('a device login approved in a signed-in browser answers the seal to its own
             },
             body: JSON.stringify(body),
         })
-    const started = (await (await posted('code', { name: 'a laptop' })).json()) as {
+    const started = (await (
+        await posted('code', { name: 'a laptop' })
+    ).json()) as {
         deviceCode: string
         userCode: string
     }
-    expect(started.userCode).toMatch(/^[BCDFGHJKLMNPQRSTVWXZ]{4}-[BCDFGHJKLMNPQRSTVWXZ]{4}$/)
-    expect((await posted('approve', { code: started.userCode })).status).toBe(401)
-    expect(await (await posted('token', { deviceCode: started.deviceCode })).json()).toEqual({
+    expect(started.userCode).toMatch(
+        /^[BCDFGHJKLMNPQRSTVWXZ]{4}-[BCDFGHJKLMNPQRSTVWXZ]{4}$/,
+    )
+    expect((await posted('approve', { code: started.userCode })).status).toBe(
+        401,
+    )
+    expect(
+        await (
+            await posted('token', { deviceCode: started.deviceCode })
+        ).json(),
+    ).toEqual({
         state: 'pending',
     })
     // 26.30 — case, spaces and hyphens aside.
@@ -436,7 +446,9 @@ test('a device login approved in a signed-in browser answers the seal to its own
     )
     expect(approval.status).toBe(200)
     expect(JSON.stringify(await approval.json())).not.toContain('seal')
-    const polled = (await (await posted('token', { deviceCode: started.deviceCode })).json()) as {
+    const polled = (await (
+        await posted('token', { deviceCode: started.deviceCode })
+    ).json()) as {
         state: string
         seal: string
     }
@@ -448,5 +460,7 @@ test('a device login approved in a signed-in browser answers the seal to its own
     ).json()) as { resolved: { name?: string } }
     expect(signedInWith.resolved.name).toBe('ada')
     // ENDED BY ITS ANSWER: the code answers no second seal.
-    expect((await posted('token', { deviceCode: started.deviceCode })).status).toBe(404)
+    expect(
+        (await posted('token', { deviceCode: started.deviceCode })).status,
+    ).toBe(404)
 })

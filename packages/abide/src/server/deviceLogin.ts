@@ -125,7 +125,8 @@ const startHandler = rpc.POST((args: { name?: unknown } | undefined) => {
             typeof args?.name === 'string' && args.name.trim() !== ''
                 ? args.name.trim().slice(0, NAME_LENGTH)
                 : 'A device',
-        address: typeof from === 'object' && from !== null ? from.address : null,
+        address:
+            typeof from === 'object' && from !== null ? from.address : null,
         startedAt: now,
         expiresAt: now + LIFE_SECONDS * 1000,
         state: 'pending',

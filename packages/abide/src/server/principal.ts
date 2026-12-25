@@ -320,7 +320,7 @@ function identityOf(opened: Sealed | null): string {
 }
 
 /**
- * 26.30 — this request's principal sealed again for a full life, to hand to the native app signing in,
+ * 26.45 — this request's principal sealed again for a full life, for the device login it approves,
  * or `undefined` where the caller is not authenticated, or is by an issued seal, which is not renewed (26.40).
  */
 export async function handedSeal(): Promise<string | undefined> {
