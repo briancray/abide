@@ -20,6 +20,11 @@ import { tlsFiles } from './config.ts'
 import { type App, type AppHandle, appRoot, enterApp } from './createApp.ts'
 import { stopOnSignalOrFault } from './faultPolicy.ts'
 import { logIn, LOGIN_BROWSER } from './heldSeals.ts'
+import {
+    type ExecutableRelease,
+    installStaged,
+    keepHostCurrent,
+} from './hostUpdates.ts'
 import { OWN_BRIDGE_APP } from './OWN_BRIDGE_APP.ts'
 import {
     callHandler,
@@ -67,6 +72,8 @@ export type Host = {
      */
     reach: (() => Promise<string | undefined>) | undefined
     source: SourceCommands | undefined
+    /** 38.365 — what a headless executable updates itself by; `undefined` for every other host. */
+    release?: ExecutableRelease | undefined
 }
 
 /**
@@ -185,13 +192,13 @@ function commandsOf(host: Host): Row[] {
             false,
         ],
         fromSource(
-            'dev [--macos [--headless]] [--linux] [--web] [--visionos] [--ios]',
-            'serve with the compiler in the loop, and with --macos in the native window',
+            'dev [--macos] [--linux] [--windows] [--headless] [--web] [--visionos] [--ios]',
+            'serve with the compiler in the loop, and each native build in its window',
             'dev',
         ),
         fromSource(
-            'build [--macos] [--linux] [--web] [--visionos] [--ios] [--headless] [--publish]',
-            'every platform the app has, or the ones named, as an executable each — the Mac one as a .app',
+            'build [--macos] [--linux] [--windows] [--web] [--visionos] [--ios] [--headless] [--publish]',
+            'every platform the app has, or the ones named, as an executable each — each native one in its native app',
             'build',
         ),
         // 38.273 — `start` is the executable's: an app on disk is served by `abide dev`, or by
@@ -247,7 +254,7 @@ function commandsOf(host: Host): Row[] {
             'format',
         ),
         fromSource(
-            'routes [--json] [--macos] [--linux] [--web]',
+            'routes [--json] [--macos] [--linux] [--windows] [--web]',
             'every address the app answers, its file, and where each hook is filed',
             'routes',
         ),
@@ -310,14 +317,15 @@ function usage(host: Host, commands: Row[]): string {
                comma-separated for one executable each
   --required   marks the native app's update as one to install now
   --notes      a file whose text the native app's update carries, for the page to show
-  --unsigned   writes the native .app unsigned, for a signer of your own, and no update
-  --publish    sends the native .app's update to the releases ABIDE_URL keeps
+  --unsigned   writes a native app unsigned, for a signer of your own, and no update
+  --publish    sends the update of each app that runs off the web build to the releases ABIDE_URL keeps
   --macos      the Mac build: build's .app, the shell's, and dev's in the native window
-  --linux      the Linux build: build's executable for linux, and dev's server here
+  --linux      the Linux build: build's native app, the shell's, and dev's in the native window
+  --windows    the Windows build: build's native app, the shell's, and dev's in the native window
   --web        the web build: build's executable
   --visionos   the visionOS app: build's window on ABIDE_URL, and dev's in the Simulator
   --ios        the iOS app: build's window on ABIDE_URL, and dev's in the Simulator
-  --headless   the Mac build with no window on it — build's executable, dev's server
+  --headless   a native build with no window on it — build's executable, for any platform, dev's server
   --from       the server data pull takes a snapshot of — ABIDE_URL given none
   --method     the method call sends, where the handler answers more than one
   --version    the version of abide
@@ -380,18 +388,18 @@ function parseFlags(argv: string[]) {
             from: { type: 'string' },
             method: { type: 'string' },
             target: { type: 'string' },
-            // 38.146 — what the update `abide build --macos` writes says of itself.
+            // 38.146 — what the update `abide build` writes beside a native app says of itself.
             required: { type: 'boolean' },
             notes: { type: 'string' },
             // 38.243 — `abide build --macos --unsigned`: the .app for a signer of the author's own.
             unsigned: { type: 'boolean' },
-            // 38.289 — `abide build --macos --publish`: the update sent to `ABIDE_URL`.
+            // 38.289 — `abide build --publish`: each native app's update sent to `ABIDE_URL`.
             publish: { type: 'boolean' },
             // 38.258, 38.267, 38.270 — `abide dev --macos`, the Mac app's window on the Mac build;
-            // `abide build --macos`, its .app.
+            // `abide build --macos`, its .app; and the same of the Linux and Windows builds.
             macos: { type: 'boolean' },
-            // 38.354 — `abide build --linux`, the Linux executable.
             linux: { type: 'boolean' },
+            windows: { type: 'boolean' },
             // 38.316 — `abide build --visionos`, the visionOS app; `abide dev --visionos`, it in the
             // Simulator.
             visionos: { type: 'boolean' },
@@ -503,7 +511,7 @@ async function served(
         // 38.341 — https where `ABIDE_TLS_CERT` and `ABIDE_TLS_KEY` name the files.
         tls: tlsFiles(),
     })
-    stopOnSignalOrFault(booted)
+    stopOnSignalOrFault(booted, installStaged)
     const server = LISTENING.server as Bun.Server<unknown>
     // 38.326 — announced as it was run: `start` or no command, and the build a flag named.
     const words =
@@ -552,6 +560,8 @@ async function start(
     const serving = await served(host, app, given)
     if (typeof serving === 'number') return serving
     console.log(serving.heading)
+    // 38.365 — alone among the commands that serve: a shell is somebody's terminal.
+    keepHostCurrent(serving.app, host.release)
     return undefined
 }
 
@@ -680,7 +690,7 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
     const installed = PLATFORM_FACTS[app.build].window
     if (action === 'pull' && from === undefined && !installed) {
         console.error(
-            `${said} pull: only the Mac build has an installed app to pull from — name a server with --from. RULEBOOK 38.299.`,
+            `${said} pull: only a native build has an installed app to pull from — name a server with --from. RULEBOOK 38.299.`,
         )
         return 1
     }

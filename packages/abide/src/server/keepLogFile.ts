@@ -13,9 +13,51 @@ import { closeSync, mkdirSync, openSync, renameSync, writeSync } from 'node:fs' 
 import { homedir } from 'node:os' // bun exposes no home directory of its own
 import { isatty } from 'node:tty' // bun exposes no terminal check by descriptor, and a worker's `process.stdout` is not the process's
 
-const SYSTEM = dlopen('/usr/lib/libSystem.B.dylib', {
-    dup2: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
-})
+/**
+ * Points stdout and stderr at the open file `file`: `dup2` on macOS and Linux; on Windows the C
+ * runtime's `_dup2`, and the process's standard handles, which bun writes through, set to the file's.
+ */
+function pointOutputAt(file: number): void {
+    if (process.platform === 'win32') {
+        const runtime = dlopen('ucrtbase.dll', {
+            _dup2: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
+            _get_osfhandle: { args: [FFIType.i32], returns: FFIType.ptr },
+        })
+        const kernel = dlopen('kernel32.dll', {
+            SetStdHandle: {
+                args: [FFIType.u32, FFIType.ptr],
+                returns: FFIType.i32,
+            },
+        })
+        runtime.symbols._dup2(file, 1)
+        runtime.symbols._dup2(file, 2)
+        const handle = runtime.symbols._get_osfhandle(file)
+        // STD_OUTPUT_HANDLE and STD_ERROR_HANDLE, as the unsigned words -11 and -12 are.
+        kernel.symbols.SetStdHandle(0xfffffff5, handle)
+        kernel.symbols.SetStdHandle(0xfffffff4, handle)
+        return
+    }
+    const system = dlopen(
+        process.platform === 'darwin'
+            ? '/usr/lib/libSystem.B.dylib'
+            : 'libc.so.6',
+        { dup2: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 } },
+    )
+    system.symbols.dup2(file, 1)
+    system.symbols.dup2(file, 2)
+}
+
+/**
+ * 38.186 — the folder a native app's log is kept in: under `~/Library/Logs` on macOS,
+ * `$XDG_STATE_HOME`'s on Linux and `%LOCALAPPDATA%`'s on Windows.
+ */
+export function logDirectory(folder: string): string {
+    if (process.platform === 'darwin')
+        return `${homedir()}/Library/Logs/${folder}`
+    if (process.platform === 'win32')
+        return `${process.env.LOCALAPPDATA ?? `${homedir()}\\AppData\\Local`}\\${folder}\\Logs`
+    return `${process.env.XDG_STATE_HOME || `${homedir()}/.local/state`}/${folder}/logs`
+}
 
 /** A file past this is set aside for a new one. */
 const MAXIMUM_BYTES = 5 * 1024 * 1024
@@ -24,8 +66,8 @@ const KEPT = 4
 const CHECK_MILLISECONDS = 60_000
 
 /**
- * Sets the last launch's log aside, points stdout and stderr at `<name>.log` under
- * `~/Library/Logs/<the last folder of dataDirectory>`, and sets it aside again whenever it outgrows
+ * Sets the last launch's log aside, points stdout and stderr at `<name>.log` in the folder
+ * `logDirectory` names for the last folder of `dataDirectory`, and sets it aside again whenever it outgrows
  * one read — or leaves them, answering `undefined`, where either is a terminal, which already shows
  * them.
  */
@@ -35,8 +77,8 @@ export function keepLogFile(
     version: string,
 ): string | undefined {
     if (isatty(1) || isatty(2)) return undefined
-    const folder = dataDirectory.split('/').findLast((part) => part !== '')
-    const directory = `${homedir()}/Library/Logs/${folder ?? name}`
+    const folder = dataDirectory.split(/[\\/]/).findLast((part) => part !== '')
+    const directory = logDirectory(folder ?? name)
     mkdirSync(directory, { recursive: true })
     const path = `${directory}/${name}.log`
     begin(path, `${name} ${version} launched`)
@@ -61,9 +103,9 @@ function begin(path: string, opening: string): void {
         }
     const file = openSync(path, 'w')
     writeSync(file, header(opening))
-    SYSTEM.symbols.dup2(file, 1)
-    SYSTEM.symbols.dup2(file, 2)
-    closeSync(file)
+    pointOutputAt(file)
+    // The descriptors 1 and 2 hold the file now; on Windows the standard handles are the file's own.
+    if (process.platform !== 'win32') closeSync(file)
 }
 
 // How a reader who has never seen the file reads it: what wrote it and when, how a `log` line is

@@ -542,6 +542,14 @@ const WRITTEN: readonly {
                 tagline: 'Who may install and update the native app.',
             },
             {
+                route: '/app/on-update',
+                title: '`onUpdate`',
+                description:
+                    'Let a server on your own network, in a container or on a Mac with no window, offer its update on the page and restart into it.',
+                where: 'serverHook',
+                tagline: 'Who may update a server from its page.',
+            },
+            {
                 route: '/app/on-error',
                 title: '`onError`',
                 description:

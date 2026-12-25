@@ -1,5 +1,23 @@
 # @abide/abide
 
+## 0.181.1
+
+### Patch Changes
+
+- 6823d2d: The script `/__abide/install` answers installs again on a Mac, whose `sh` read the `…` after a file name as part of the variable and stopped before the download. (38.291)
+
+## 0.181.0
+
+### Minor Changes
+
+- 0ed71fc: The script `/__abide/install` answers fetches the update with the bearer it was fetched with, as it does the query, so an install works through a proxy that checks a login in front of the app. (38.332)
+
+## 0.180.0
+
+### Minor Changes
+
+- f4c56dc: A headless host updates itself: `abide build --linux --publish` (and `--macos --headless`) sends a signed update for each target, and a host whose app files an `onUpdate` offers it in `pendingUpdate`, restarts into it in the same process, and puts the version before it back where the new one never serves (38.363–38.369).
+
 ## 0.179.0
 
 ### Minor Changes

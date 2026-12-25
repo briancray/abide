@@ -58,10 +58,16 @@ export const DEVICE_REQUEST_ADDRESS = `${DEVICE_ADDRESS}/request`
 export const DEVICE_APPROVE_ADDRESS = `${DEVICE_ADDRESS}/approve`
 /** Where a device login is denied (26.45). */
 export const DEVICE_DENY_ADDRESS = `${DEVICE_ADDRESS}/deny`
-/** Where a build of the native app is sent, and the feed and zip it updates from are kept (38.290). */
+/** Where a build is sent, and the feed and archive it updates from are kept (38.290). */
 export const RELEASES_ADDRESS = `${ABIDE_ADDRESS}/releases`
-/** Where the script installing the native app from what 38.290 keeps is answered (38.291). */
+/** Where a page asks a headless host for its staged update (38.369). */
+export const UPDATE_ADDRESS = `${ABIDE_ADDRESS}/update`
+/** Where a page asks a headless host to install it (38.369). */
+export const UPDATE_INSTALL_ADDRESS = `${UPDATE_ADDRESS}/install`
+/** Where the shell script installing a native app from what 38.290 keeps is answered (38.291). */
 export const INSTALL_ADDRESS = `${ABIDE_ADDRESS}/install`
+/** Where the PowerShell script installing the Windows native app is answered (38.291). */
+export const POWERSHELL_INSTALL_ADDRESS = `${ABIDE_ADDRESS}/install.ps1`
 /** Where a copy of the app's data folder is answered, to whom an `onSnapshot` lets have it (38.297). */
 export const SNAPSHOT_ADDRESS = `${ABIDE_ADDRESS}/snapshot`
 /** Where a browser takes, over http, an answer the socket mux began and could not carry (16.94). */

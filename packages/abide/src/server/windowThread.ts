@@ -1,20 +1,58 @@
-// 38.70 — THE WINDOW'S HALF OF THE NATIVE APP, apart from `runNative` so `abide dev --macos`'s window
+// 38.70 — THE WINDOW'S HALF OF THE NATIVE APP, apart from `runNative` so `abide dev`'s window
 // (`devWindow`) loads it without the built app's launcher: the main thread's `openWindow`, the launcher's
 // thread's end of it (`windowChannel`), and the messages the two threads post — `ToWindow` and
 // `ToLauncher`, each message to the window followed by a wake, since the main thread hears nothing
 // until one.
+//
+// ONE PROTOCOL, A HOST PER PLATFORM: the window is AppKit's on macOS, GTK's on Linux and Win32's on
+// Windows, each loaded by its platform alone — every one of them binds its system's libraries as it
+// is imported, which another platform does not have.
 
 import type { DevelopRole } from '#shared/menuItem.ts'
 
 import { answerCall } from './answerCall.ts'
-import { openWakePort } from './appKitLoop.ts'
 import { reportUnexpected } from './hooks.ts'
 import type { Launcher } from './launcherOptions.ts'
 import type { MenuBarIcon } from './menuBarExtra.ts'
-import { requestNotificationPermission } from './nativeNotifications.ts'
 import type { Staged } from './NativeUpdater.ts'
-import { type LauncherThread, openNativeWindow } from './openNativeWindow.ts'
-import { wakeWindow } from './wakeWindow.ts'
+import type { LauncherThread } from './openNativeWindow.ts'
+
+/** What a platform's window is: the wake the launcher's thread reaches it by, and the window. */
+export type WindowHost = {
+    /** Where a wake reaches the main thread from the launcher's thread, as a number it posts. */
+    openWakePort(): number
+    openNativeWindow(
+        appName: string,
+        version: string,
+        options: Launcher,
+        base: string,
+        background: [number, number, number] | null,
+        launcher: LauncherThread,
+        menuBarIcon: MenuBarIcon | undefined,
+    ): (address: string) => void
+    /** 38.190 — asks the person to allow notifications, answering whether they are. */
+    requestNotificationPermission(): Promise<boolean>
+}
+
+/** The window of the platform this process runs on. */
+export function windowHost(): Promise<WindowHost> {
+    return process.platform === 'darwin'
+        ? import('./macWindowHost.ts').then((host) => host.macWindowHost())
+        : process.platform === 'win32'
+          ? import('./win32Window.ts').then((host) => host.win32Window())
+          : import('./gtkWindow.ts').then((host) => host.gtkWindow())
+}
+
+/** The wake the launcher's thread reaches the window of this platform by, given its port. */
+function windowWaker(): Promise<(port: number) => void> {
+    return process.platform === 'darwin'
+        ? import('./wakeWindow.ts').then((waker) => waker.wakeWindow)
+        : process.platform === 'win32'
+          ? import('./wakeWin32Window.ts').then(
+                (waker) => waker.wakeWin32Window,
+            )
+          : import('./wakeGtkWindow.ts').then((waker) => waker.wakeGtkWindow)
+}
 
 /** What the launcher's thread tells the window. */
 export type ToWindow =
@@ -81,22 +119,24 @@ export const SHARED_WINDOW_CALLS = {
             () => false,
         ),
     // 38.190.
-    notifications: () => requestNotificationPermission(),
+    notifications: () =>
+        windowHost().then((host) => host.requestNotificationPermission()),
 } satisfies Partial<WindowCalls>
 
 /**
  * The main thread: starts the launcher's thread on this same entry, opens the window on what it
- * answers, and from then on is AppKit's. `abide dev --macos`'s window (`devWindow`) is this too,
- * over a launcher's thread of its own.
+ * answers, and from then on is the platform's. `abide dev`'s window (`devWindow`) is this too, over
+ * a launcher's thread of its own.
  */
 export async function openWindow(
     appName: string,
     version: string,
     icon: MenuBarIcon | undefined,
 ): Promise<void> {
+    const host = await windowHost()
     const thread = new Worker(Bun.main)
     const tell = (message: ToLauncher): void => thread.postMessage(message)
-    tell({ kind: 'wake', port: openWakePort() })
+    tell({ kind: 'wake', port: host.openWakePort() })
     // Each call's answer, by the number it was posted with.
     const answers = new Map<number, (value: unknown) => void>()
     let calls = 0
@@ -148,7 +188,7 @@ export async function openWindow(
                         onStaged: () => {},
                         onRefused: () => {},
                     }
-                navigate = openNativeWindow(
+                navigate = host.openNativeWindow(
                     appName,
                     version,
                     data.options,
@@ -208,14 +248,21 @@ export function windowChannel(): {
     const heard: Exclude<ToLauncher, { kind: 'wake' }>[] = []
     let hear = (message: (typeof heard)[number]): void =>
         void heard.push(message)
-    let wakePort = 0
+    // The window's wake, loaded once its port is heard: until then a message waits in the post for
+    // the wake that follows the load.
+    let wake: (() => void) | undefined
     parent.onmessage = ({ data }) => {
-        if (data.kind === 'wake') wakePort = data.port
-        else hear(data)
+        if (data.kind === 'wake') {
+            const port = data.port
+            void windowWaker().then((waker) => {
+                wake = () => waker(port)
+                wake()
+            }, reportUnexpected)
+        } else hear(data)
     }
     const tell = (message: ToWindow): void => {
         parent.postMessage(message)
-        if (wakePort !== 0) wakeWindow(wakePort)
+        wake?.()
     }
     // 38.180 — a worker's `process.exit` ends the worker alone: the process ends with it, however it
     // came — the app's own, or a quit.

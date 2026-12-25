@@ -39,6 +39,7 @@ import { DEVICE_MOUNTS } from './deviceLogin.ts'
 import { DOCUMENT_HEADERS } from './DOCUMENT_HEADERS.ts'
 import { answerMcp, openApi } from './generatedSurfaces.ts'
 import { type AppContext, failureOf, type LaneRung } from './hooks.ts'
+import { UPDATE_MOUNTS } from './hostUpdates.ts'
 import { type Mounted, mountedOwn } from './mountHandlers.ts'
 import { asksForMux, muxAdmitted } from './muxUpgrade.ts'
 import { OFFLINE_STANDIN } from './OFFLINE_STANDIN.ts'
@@ -252,7 +253,7 @@ function routedLane(found: { handler: Mounted | undefined } | undefined): Lane {
 export function laneOf(app: AppSources, request: Request): Lane {
     const arm = armOf(app, request, new URL(request.url).pathname)
     switch (arm.kind) {
-        // A handler abide mounts decides itself who it answers (`onSnapshot`, `onRelease`, `onInstall`).
+        // A handler abide mounts decides itself who it answers (`onSnapshot`, `onRelease`, `onInstall`, `onUpdate`).
         case 'own':
         case 'framework':
             return 'abide'
@@ -462,6 +463,7 @@ const OWN_HANDLERS = new Map([
     ...REPORT_MOUNTS,
     ...DEVICE_MOUNTS,
     ...RELEASE_MOUNTS,
+    ...UPDATE_MOUNTS,
     SNAPSHOT_MOUNT,
 ])
 

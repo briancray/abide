@@ -1,6 +1,6 @@
-// 38.354, 23.34, 38.270 — THE LINUX BUILD, a build beside the web and Mac ones that opens no window: made
-// where `src/linux/` holds a file, carrying that directory alone of the three, and reaching the web build
-// at `ABIDE_URL` as the Mac build does.
+// 38.354, 23.34, 38.270 — THE LINUX BUILD, a build beside the web and Mac ones whose executable, under
+// `--headless`, opens no window: made where `src/linux/` holds a file, carrying that directory alone of
+// the three, and reaching the web build at `ABIDE_URL` as the Mac build does.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
@@ -141,7 +141,7 @@ test('the Linux executable is for Linux on any machine — 38.354', () => {
     ).toEqual(['linux-x64', 'linux-arm64'])
 })
 
-// 38.354 — THE REVERT: drop the `platform === 'linux'` arm of `unmakeable`; a Mac executable is written
+// 38.354 — THE REVERT: drop the `--target` prefix check of `unmakeable`; a Mac executable is written
 // into `linux/`.
 test('--target naming another platform is refused for the Linux build — 38.354', async () => {
     const refused = await spawned([
@@ -149,6 +149,7 @@ test('--target naming another platform is refused for the Linux build — 38.354
         BIN,
         'build',
         '--linux',
+        '--headless',
         '--root',
         appFixture({ 'linux/index.abide': '<main>rack</main>' }),
         '--target',
@@ -163,7 +164,7 @@ test('--target naming another platform is refused for the Linux build — 38.354
 // `--linux` writes runs. THE REVERT: hand `writtenEntry` `'web'` in `executables`; `/rack` is 404 and the
 // health account says `web`.
 test.skipIf(process.platform !== 'linux')(
-    'abide build --linux writes one executable that serves the Linux build — 38.271, 38.354',
+    'abide build --linux --headless writes one executable that serves the Linux build — 38.271, 38.354',
     async () => {
         const out = temporaryModule({})
         const built = await spawned([
@@ -171,6 +172,7 @@ test.skipIf(process.platform !== 'linux')(
             BIN,
             'build',
             '--linux',
+            '--headless',
             '--root',
             `${app}/src`,
             '--out',
@@ -200,5 +202,37 @@ test.skipIf(process.platform !== 'linux')(
         } finally {
             served.kill('SIGKILL')
         }
+    },
+)
+
+// 38.381 — AN APP FILING `onUpdate` IS REFUSED THE LINUX WINDOW, whose app never reads it, so a build
+// that meant the headless host is not quietly made into one. On Linux alone: anywhere else 38.77
+// refuses the window first. THE REVERT: drop the `filesUpdate` check in `nativeApp`; the build
+// writes the windowed app and exits 0.
+test.skipIf(process.platform !== 'linux')(
+    'abide build --linux is refused for an app that files onUpdate, naming --headless — 38.381',
+    async () => {
+        const refused = await spawned([
+            'bun',
+            BIN,
+            'build',
+            '--linux',
+            '--root',
+            appFixture({
+                'layout.abide': `<script server>
+import { onUpdate } from '@abide/abide/server'
+onUpdate(() => true)
+</script>
+
+<slot />
+`,
+                'linux/index.abide': '<main>rack</main>',
+            }),
+            '--out',
+            temporaryModule({}),
+        ])
+        expect(refused.exitCode).toBe(1)
+        expect(refused.stderr).toContain('--headless')
+        expect(refused.stderr).toContain('RULEBOOK 38.381')
     },
 )

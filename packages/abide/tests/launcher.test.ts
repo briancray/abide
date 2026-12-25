@@ -41,7 +41,7 @@ import { pageBridge } from '#server/pageBridge.ts'
 import { registerMcp } from '#server/registerMcp.ts'
 import { LISTENING } from '#server/requestScope.ts'
 import { windowBridge } from '#server/windowBridge.ts'
-import { LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
+import { launcherFile } from '#shared/NATIVE_FILES.ts'
 
 import { appFixture, buildApp, serveApp } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
@@ -405,7 +405,7 @@ onLauncher(() => ({ width: 1200 }))
     expect(built.exitCode, built.stderr).toBe(0)
     const before = HOOKS.launcher.length
     await servedBuild(app, buildDirectory(app), undefined)
-    await import(`${app}/${LAUNCHER_PAGE}`)
+    await import(`${app}/${launcherFile('macos')}`)
     expect(HOOKS.launcher.length).toBe(before + 1)
     expect(launcherOf(HOOKS.launcher.at(-1)?.item())).toMatchObject({
         width: 1200,
