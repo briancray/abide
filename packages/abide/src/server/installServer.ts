@@ -45,15 +45,17 @@ import {
     requestAgent,
     requestCookies,
 } from './requestScope.ts'
-import { trace } from './trace.ts'
+import { spanned, trace } from './trace.ts'
 
 export function installServer(): void {
     COOKIES.current = requestCookies
     MOUNT.current = configuredMount
     // 42.24 — the build of the app answering, over the one entered last.
     BUILD.current = answeringBuild
-    // Every log line written inside a scope carries its trace id.
+    // Every log line written inside a trace carries its id, and abide's own work its spans (24.12).
     TRACE.current = trace
+    TRACE.headers = trace.headers
+    TRACE.spanned = spanned
     APP_NAME.derived = derivedAppName
     // 8.29 — the name every shipped store keeps its values under.
     STORE_PACKAGE.name = () => APP_PACKAGE.current.name

@@ -248,7 +248,11 @@ function logRecordOf(record: LogRecord) {
 }
 
 // 36.20 — OTLP's span kinds and status codes; a span that went well is left unset, as OTel asks.
-const KIND: Record<Span['kind'], number> = { internal: 1, server: 2 }
+const KIND: Record<Span['kind'], number> = {
+    internal: 1,
+    server: 2,
+    client: 3,
+}
 
 function spanOf(record: LogRecord) {
     const span = record.span as Span

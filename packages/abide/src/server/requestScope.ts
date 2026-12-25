@@ -41,6 +41,9 @@ export type Sealed = {
     issued: boolean
 }
 
+/** One trace as this process holds it: its id, the span heading it here, that span's parent, the flags. */
+export type Trace = { id: string; span: string; parent: string; flags: string }
+
 /** What one request, or one `App.run`, carries across every `await` its work makes. */
 export type RequestScope = Scope & {
     /**
@@ -68,8 +71,7 @@ export type RequestScope = Scope & {
     /** Whether an answer has taken what was written through `response` (`applyWritten`). */
     applied: boolean
     /** This scope's trace, built on the first ask (`trace.ts`). 24.1. */
-    trace:
-        { id: string; span: string; parent: string; flags: string } | undefined
+    trace: Trace | undefined
     /** `undefined` where the scope was opened without one — 42.8's scope, which 22.1 throws in. */
     request: Request | undefined
     /**

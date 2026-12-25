@@ -13,6 +13,7 @@ import { type Failed, isFailed, refusedTransiently, retryAt } from './Failed.ts'
 import { isAsyncIterable } from './isAsyncIterable.ts'
 import { JoinedWork } from './JoinedWork.ts'
 import { live } from './live.ts'
+import { namedLogger, TRACE } from './log.ts'
 import { messageOf } from './messageOf.ts'
 import { abortSignal, appStopSignal, runUnder } from './reactive/abortSignal.ts'
 import { type Memo, memo, type Reactive, watch } from './reactive/index.ts'
@@ -188,6 +189,15 @@ function pulled(
 }
 
 /** A streaming step's attempt that yielded: the first chunk, and the rest to come. */
+const PIPE_NAMESPACE = 'abide:pipe'
+
+const PIPE_LOG = namedLogger(PIPE_NAMESPACE)
+
+/** 24.12 — whether an item failed, which closes its span as an error. */
+function refusedWalk(walked: Walked): boolean {
+    return walked.refusal !== undefined
+}
+
 class Streamed {
     first: IteratorResult<unknown>
     iterator: AsyncIterator<unknown>
@@ -375,7 +385,19 @@ class Runner {
 
     /** An item holding its slot: its walk through every step, counted, and the slot handed on. */
     async run(input: unknown, ended: AbortSignal, lane: Lane): Promise<Walked> {
-        const walk = this.walk(input, ended)
+        // 24.12 — a span over the item where `abide:pipe` is enabled, and nothing at all where not.
+        const walk = PIPE_LOG.enabled()
+            ? TRACE.spanned(
+                  {
+                      namespace: PIPE_NAMESPACE,
+                      name: 'pipe',
+                      kind: 'internal',
+                      attributes: {},
+                  },
+                  () => this.walk(input, ended),
+                  refusedWalk,
+              )
+            : this.walk(input, ended)
         this.inFlight.add(walk)
         try {
             const walked = await walk

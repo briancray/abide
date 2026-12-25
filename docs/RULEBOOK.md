@@ -1650,6 +1650,9 @@ the first time, and after a wait that doubles from 5 seconds, 60 at most, each t
 so again, no sooner than a `Retry-After` its answer names (15.23), until an answer of the server's
 lands.
 
+16.143 A call `handler.at` or a stand-in 16.137 names makes MUST carry the `traceparent` `trace.headers`
+answers where it was made, save one given a `traceparent` of its own.
+
 # 17. Response helpers
 
 17.1 Every body helper MUST take `Values<T>`.
@@ -2247,7 +2250,8 @@ serves.
 
 # 24. Tracing
 
-24.1 `trace` MUST be built on first ask and held for the request.
+24.1 `trace` MUST be built on first ask and held for the operation it was asked in: a request, or one
+24.11 or 24.12 names.
 
 24.2 `trace.sampled` MUST carry the caller's sampling decision verbatim.
 
@@ -2272,6 +2276,18 @@ name, where it closed before the head was sent.
 the one `traceresponse` names and whose parent is the one the caller's `traceparent` names, named by
 its method and the route it matched, and closing as an error where its answer's status is 500 or
 above.
+
+24.11 A run of a `job` MUST be an operation of its own, continuing no request's `trace`, and MUST be an
+`internal` span heading it, which closes as an error where the run failed, written where `abide:job`
+is enabled.
+
+24.12 Where `abide:pipe` is enabled, each item a `pipe` runs on a server MUST be written as an
+`internal` span under the span it was called in, or heading a `trace` of its own where it was called
+in none, closing as an error where the item failed.
+
+24.13 Where `abide:fetch` is enabled, each `fetchAndHandle` on a server MUST be written as a `client`
+span placed as 24.12 places one, carrying its method, its URL with no query, and the status it was
+answered at, and closing as an error where it was refused.
 
 # 25. Health
 
@@ -3471,9 +3487,9 @@ answered per 41.12.
 36.18 Where `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or
 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set and `OTEL_SDK_DISABLED` is not `true`, the server MUST
 send every `LogRecord` it writes with no `span` as an OTLP log record, and every one with a `span`, a
-request's 24.10 names whether or not `abide:request` is enabled, as an OTLP span, as OTLP/HTTP JSON,
-and MUST send nothing where none is set; a request's span exported while `abide:request` is closed
-MUST NOT be written.
+request's 24.10 names and a run's 24.11 names whether or not their namespace is enabled, as an OTLP
+span, as OTLP/HTTP JSON, and MUST send nothing where none is set; a span exported while its namespace
+is closed MUST NOT be written.
 
 36.19 36.18's sends MUST go to the signal's own endpoint where one is set, and otherwise to
 `/v1/logs` or `/v1/traces` under `OTEL_EXPORTER_OTLP_ENDPOINT`, carrying the headers

@@ -1026,7 +1026,7 @@ type Reached = { readonly [REACHED]: true }
 | `handler.patch` | `(args: Args, mutate: (value: Value) => void) => void`, `Sends<'PATCH', …>` where `methods` names its verb | The owner's mutation of the handler's value for those args in place, past every rung — over a value or a `memo`, only where `methods` names `PATCH`. | 11.76, 11.80, 16.111 |
 | `handler.readable` | `(args: Args) => ReadableStream<Value>` | The handler's value for those args now, then after each change. | 11.77 |
 | `handler.raw` | `(args: Args, init?: RequestInit) => Promise<Response>` | The handler's call, handed back as its raw `Response`. | 16.11, 16.42 |
-| `handler.at` | `(url: string) => Omit<typeof handler, 'set' \| 'patch'>` | The handler, as the app at that URL answers it. | 16.134, 16.135, 16.136, 16.141, 38.287 |
+| `handler.at` | `(url: string) => Omit<typeof handler, 'set' \| 'patch'>` | The handler, as the app at that URL answers it. | 16.134, 16.135, 16.136, 16.141, 16.143, 38.287 |
 | `handler.method` | `Sent` | The verb a call is sent with. | 16.2, 16.111, 38.214 |
 | `handler.methods` | `readonly Answered[]` | Every verb it answers at its address, `rpc.method` first. | 16.111, 16.115, 16.116, 16.117 |
 | `handler.url` | `(args?: Args) => string` | The address, resolved against the mount. | 16.9, 16.10, 30.28 |
@@ -1406,6 +1406,9 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `Span` | `{ id: string; parent: string; name: string; kind: 'server' \| 'internal'; duration: number; status: 'ok' \| 'error'; attributes: Record<string, string \| number> }` | A line's place in its trace, and how the work it timed went. | 24.4, 24.9, 24.10 |
 | `log.records` | `Reactive<LogRecord[]>` | The lines kept, appended to as each is written. | 28.1 |
 | `abide:request` | `debug` | One line per request. | 24.10, 28.8, 36.18 |
+| `abide:job` | `debug` | One span per run of a `job`. | 24.11, 28.8, 36.18 |
+| `abide:pipe` | `debug` | One span per item a `pipe` runs. | 24.12, 28.8 |
+| `abide:fetch` | `debug` | One span per `fetchAndHandle`. | 24.13, 28.8 |
 | `abide:socket` | `debug` | One line per frame on the socket mux. | 28.8 |
 | `abide:lifecycle` | `debug` `error` | A lifecycle hook that ran or threw. | 28.8 |
 | `abide:principal` | `debug` `warning` | A principal set, sealed or cleared, or `ABIDE_WEB_SEAL` unsent. | 28.8, 38.358 |
@@ -1426,7 +1429,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `trace` | `() => string` | The trace id of the operation this work belongs to. | 24.1 |
+| `trace` | `() => string` | The trace id of the operation this work belongs to. | 24.1, 24.11, 24.12 |
 | `trace.sampled` | `() => boolean` | The caller's sampling decision, carried through verbatim. | 24.2 |
 | `trace.span` | `<T>(name: string, body: () => T, options?: { timing?: boolean }) => T` | Opens a child span around a body. | 24.3, 24.4, 24.6, 24.7, 24.8, 24.9 |
 | `trace.headers` | `() => Record<string, string>` | What an outbound request carries. | 24.5 |

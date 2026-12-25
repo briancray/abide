@@ -12,6 +12,7 @@ import { isFailed } from './Failed.ts'
 import { answerChunks } from './framing.ts'
 import { HandlerRoute } from './HandlerRoute.ts'
 import { startingLoadCall } from './loadCall.ts'
+import { TRACE } from './log.ts'
 import { messageOf } from './messageOf.ts'
 import type { Method } from './rpc.ts'
 import type { Send } from './RPC_SERVER.ts'
@@ -35,9 +36,18 @@ export function remoteCopy(
     address: string,
     streams: boolean,
     base: () => string,
-    send: Send,
+    transport: Send,
     options?: Record<string, unknown>,
 ): Record<string, unknown> {
+    // 16.143 — the caller's trace goes with it, so the two apps' lines are one. Its own `traceparent`
+    // is sent as it named it.
+    const send: Send = (path, init) => {
+        const { traceparent } = TRACE.headers()
+        if (traceparent === undefined) return transport(path, init)
+        const headers = new Headers(init?.headers)
+        if (!headers.has('traceparent')) headers.set('traceparent', traceparent)
+        return transport(path, { ...init, headers })
+    }
     const route = new HandlerRoute(address)
     const sent = (
         args: Record<string, unknown> | undefined,

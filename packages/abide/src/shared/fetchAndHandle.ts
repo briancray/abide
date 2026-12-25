@@ -7,8 +7,16 @@
 import { isFailed, isFailedNamed } from './Failed.ts'
 import { type FetchFailed, fetchFailed } from './fetchFailed.ts'
 import { readBody, refusedBy } from './handle.ts'
+import { namedLogger, TRACE } from './log.ts'
 import { abortSignal } from './reactive/abortSignal.ts'
 import { runSchema, type Schema } from './Schema.ts'
+
+const FETCH_NAMESPACE = 'abide:fetch'
+
+// What a page's own path is read under, where no span is written.
+const NO_ORIGIN = 'http://page'
+
+const FETCH_LOG = namedLogger(FETCH_NAMESPACE)
 
 /** `fetch`'s own options, and the reading and the gate beside them. */
 export type FetchOptions<T> = RequestInit & {
@@ -88,9 +96,33 @@ async function answeredFor<T>(
         : fetchFailed({ status: null, reason: 'shape' })
 }
 
-async function asked<T>(
+/** 24.13 — the request, as a span where `abide:fetch` is enabled, and with nothing measured where not. */
+function asked<T>(url: string | URL, options: FetchOptions<T>): Promise<unknown> {
+    if (!FETCH_LOG.enabled() || !URL.canParse(url, NO_ORIGIN))
+        return requested(url, options, undefined)
+    const { origin, pathname } = new URL(url, NO_ORIGIN)
+    const method = options.method?.toUpperCase() ?? 'GET'
+    // Its query is where a key travels, and is not written.
+    const attributes = {
+        'http.request.method': method,
+        'url.full': `${origin}${pathname}`,
+    }
+    return TRACE.spanned(
+        {
+            namespace: FETCH_NAMESPACE,
+            name: `${method} ${origin}${pathname}`,
+            kind: 'client',
+            attributes,
+        },
+        () => requested(url, options, attributes),
+        isFailed,
+    )
+}
+
+async function requested<T>(
     url: string | URL,
     options: FetchOptions<T>,
+    attributes: Record<string, string | number> | undefined,
 ): Promise<unknown> {
     const { as, schema: _schema, ...init } = options
     // 54.8 — THE WORK THIS IS CALLED IN IS WHAT ENDS IT, as it ends a `pipe`'s item and a thread
@@ -108,6 +140,8 @@ async function asked<T>(
         failure.cause = thrown
         return failure
     }
+    if (attributes !== undefined)
+        attributes['http.response.status_code'] = response.status
     if (!response.ok) return refusedBy(response)
     // 54.10 — handed back past the status check alone: what it carries is the caller's to read.
     return as === 'response' ? response : readBody(response, as)

@@ -3,7 +3,7 @@
 
 import { afterEach, expect, test } from 'bun:test'
 
-import { log, refuse, rpc, trace } from '#server'
+import { fetchAndHandle, job, log, pipe, refuse, rpc, trace } from '#server'
 import type { LogRecord } from '#shared/log.ts'
 
 import { inMemoryApp } from './inMemoryApp.ts'
@@ -148,4 +148,114 @@ test('a request writes no span where abide:request is closed — 24.10, 28.7', a
             )[1] as string,
         ),
     ).toEqual([])
+})
+
+/** The spans written since `from` lines were kept, with the trace each is in. */
+const spansSince = (from: number): (LogRecord['span'] & { trace: string })[] => {
+    const spans: (LogRecord['span'] & { trace: string })[] = []
+    for (const record of log.records.get().slice(from))
+        if (record.span !== undefined)
+            spans.push({ ...record.span, trace: record.trace })
+    return spans as (LogRecord['span'] & { trace: string })[]
+}
+
+// 24.11 — A RUN IS NO REQUEST'S, whichever asked for it: a trace of its own over all it logs and
+// opens. THE REVERT: run the work without `rooted`, and `trace()` answers '' and no span is written.
+test('a job’s run is a trace of its own, headed by its span — 24.11, 24.9', async () => {
+    process.env.DEBUG = 'abide:job'
+    let ran = ''
+    let carried: Record<string, string> = {}
+    const nightly = job(
+        () =>
+            trace.span('step', () => {
+                ran = trace()
+                carried = trace.headers()
+            }),
+        { every: 60_000, name: 'nightly' },
+    )
+    const failing = job(() => refuse(503, 'down'), { every: 60_000 })
+    await using app = await inMemoryApp({
+        'probe/run.rpc.ts': {
+            default: rpc(() =>
+                trace.span('asking', async () => {
+                    await nightly.run()
+                    return trace()
+                }),
+            ),
+        },
+    })
+    const from = log.records.get().length
+    const answer = await app.fetch(new Request('http://app.test/probe/run'))
+    const asked = await answer.json()
+    await failing.run().catch(() => undefined)
+    const spans = spansSince(from)
+    const heading = spans.find((span) => span.name === 'job nightly')
+    const step = spans.find((span) => span.name === 'step')
+    expect(ran).toMatch(/^[0-9a-f]{32}$/)
+    expect(ran).not.toBe(asked)
+    expect(heading).toMatchObject({ trace: ran, parent: '', status: 'ok' })
+    expect(step).toMatchObject({ trace: ran, parent: heading?.id })
+    expect(carried.traceparent).toBe(`00-${ran}-${step?.id}-00`)
+    const failed = spans.find((span) => span.name === 'job')
+    expect(failed?.status).toBe('error')
+    // Its failure is logged in its own trace.
+    const logged = log.records.get().find(
+        (record) => record.trace === failed?.trace && record.level === 'error',
+    )
+    expect(logged?.message).toContain('run failed')
+    await nightly.stop()
+    await failing.stop()
+})
+
+// 24.12, 24.13 — THE FETCH UNDER THE ITEM UNDER THE REQUEST'S SPAN, and none of it while the namespaces
+// are closed. THE REVERT: hand `run` the walk itself; the fetch is under `asking` and no `pipe` is written.
+test('a pipe’s item and its fetch are spans where they are enabled — 24.12, 24.13, 28.7', async () => {
+    using service = Bun.serve({
+        port: 0,
+        hostname: '127.0.0.1',
+        fetch: () => new Response('no', { status: 404 }),
+    })
+    const url = `${service.url.origin}/item`
+    const asking = pipe([(id: number) => fetchAndHandle(`${url}?key=${id}`)])
+    await using app = await inMemoryApp({
+        'probe/pipe.rpc.ts': {
+            default: rpc(() =>
+                trace.span('asking', async () => {
+                    await asking(7).catch(() => undefined)
+                    return 'done'
+                }),
+            ),
+        },
+    })
+    const ask = async () => {
+        const from = log.records.get().length
+        await app.fetch(new Request('http://app.test/probe/pipe'))
+        return spansSince(from)
+    }
+    delete process.env.DEBUG
+    expect((await ask()).map((span) => span.name)).toEqual(['asking'])
+    process.env.DEBUG = 'abide:pipe,abide:fetch'
+    const [fetched, item, asked] = await ask()
+    expect(item).toMatchObject({
+        name: 'pipe',
+        parent: asked?.id,
+        status: 'error',
+    })
+    expect(fetched).toMatchObject({
+        name: `GET ${url}`,
+        parent: item?.id,
+        kind: 'client',
+        status: 'error',
+        attributes: {
+            'http.request.method': 'GET',
+            'url.full': url,
+            'http.response.status_code': 404,
+        },
+    })
+    // Outside every request an item heads a trace, and its fetch is in it.
+    const from = log.records.get().length
+    await asking(8).catch(() => undefined)
+    const [alone, heading] = spansSince(from)
+    expect(heading).toMatchObject({ name: 'pipe', parent: '' })
+    expect(alone).toMatchObject({ parent: heading?.id, trace: heading?.trace })
 })

@@ -7,7 +7,7 @@
 import { isFailed } from '#shared/Failed.ts'
 import { JoinedWork } from '#shared/JoinedWork.ts'
 import { live } from '#shared/live.ts'
-import { log } from '#shared/log.ts'
+import { log, namedLogger } from '#shared/log.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { appStopSignal } from '#shared/reactive/abortSignal.ts'
 import { armTimer } from '#shared/reactive/armTimer.ts'
@@ -22,6 +22,11 @@ import { RPC_SOURCE } from '#shared/RPC_SOURCE.ts'
 import { SOURCE_MEMBERS } from '#shared/SOURCE_MEMBERS.ts'
 
 import { ownedBy } from './requestScope.ts'
+import { rooted } from './trace.ts'
+
+const JOB_NAMESPACE = 'abide:job'
+
+const JOB_LOG = namedLogger(JOB_NAMESPACE)
 
 /** 54.15 — where a job stands, as a page reads it through a handler. */
 export type JobStatus = {
@@ -40,6 +45,9 @@ export type JobStatus = {
     /** 54.42 — what the run going last reported, or `undefined` while none is going or it has reported nothing. */
     progress: unknown
 }
+
+/** How a run's work ended: what it answered, or what it threw, which may be `undefined` itself. */
+type Ended = { answered: unknown; failed: boolean; failure: unknown }
 
 /** One run's ending: the status it wrote, and what it threw or refused, where it failed. */
 type Ran = { status: JobStatus; failure: unknown }
@@ -164,6 +172,9 @@ export function job<Input = undefined>(
         options.name === undefined
             ? log.named('job')
             : log.named('job').named(options.name)
+    // 24.11 — what its runs' spans are named: a job, and which.
+    const spanName =
+        options.name === undefined ? 'job' : `job ${options.name}`
     let current: JobStatus = {
         running: false,
         lastRun: null,
@@ -228,24 +239,42 @@ export function job<Input = undefined>(
         }
         let lastError = current.lastError
         let lastResult = current.lastResult
-        let failure: unknown
-        try {
-            // 54.32 — its own owner, whichever request asked for it or look started it.
-            const answered = await ownedBy(signal, () =>
-                work(input, { signal, progress }),
-            )
-            // 54.16 — a run answering a refusal failed, as one throwing did.
-            if (isFailed(answered)) throw answered
+        // 54.32 — its own owner, whichever request asked for it or look started it, and 24.11 — its own
+        // trace, which its failure is logged in.
+        const { answered, failed, failure } = await ownedBy(signal, () =>
+            rooted(
+                {
+                    namespace: JOB_NAMESPACE,
+                    name: spanName,
+                    kind: 'internal',
+                    attributes: {},
+                },
+                JOB_LOG.enabled(),
+                async (): Promise<Ended> => {
+                    try {
+                        const answered = await work(input, { signal, progress })
+                        // 54.16 — a run answering a refusal failed, as one throwing did.
+                        if (isFailed(answered)) throw answered
+                        return { answered, failed: false, failure: undefined }
+                    } catch (error) {
+                        // 54.17 — a run told to stop has not failed.
+                        const failed = !signal.aborted
+                        if (failed) logger.error('run failed', error)
+                        return {
+                            answered: undefined,
+                            failed,
+                            failure: failed ? error : undefined,
+                        }
+                    }
+                },
+                hasFailed,
+            ),
+        )
+        if (failed) lastError = messageOf(failure)
+        else if (!signal.aborted) {
             lastError = null
             // 54.38 — what a run that did not fail answered; a failed one leaves the last good one.
             lastResult = answered
-        } catch (error) {
-            // 54.17 — a run told to stop has not failed.
-            if (!signal.aborted) {
-                lastError = messageOf(error)
-                logger.error('run failed', error)
-                failure = error
-            }
         }
         // 54.38 — a run told to stop moves none of what it would have recorded (54.17).
         let lastTook = current.lastTook
@@ -425,4 +454,9 @@ export function job<Input = undefined>(
         columns: undefined,
     })
     return { status, run, stop, [RPC_SOURCE]: source } as Job<Input>
+}
+
+/** 24.11 — whether a run failed, which closes its span as an error. */
+function hasFailed(ended: Ended): boolean {
+    return ended.failed
 }

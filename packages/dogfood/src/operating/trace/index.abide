@@ -28,6 +28,18 @@ import Section from '#src/lib/Section.abide'
                 "test('a traceparent is adopted and a span is the parent of what goes out",
             ],
         },
+        {
+            path: 'packages/abide/tests/spans.test.ts',
+            from: [
+                "test('a job’s run is a trace of its own, headed by its span — 24.11",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/spans.test.ts',
+            from: [
+                "test('a pipe’s item and its fetch are spans where they are enabled — 24.12",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Find every line one request wrote">
@@ -71,5 +83,14 @@ import Section from '#src/lib/Section.abide'
                 body: JSON.stringify({ id: 1 }),
             })
         `} />
+        <p>A call through <code>handler.at</code> carries it already, so the lines of two abide
+            apps share one trace.</p>
+    </Section>
+
+    <Section level={3} title="See where a job's run spends its time">
+        <p>Each run of a <code>job</code> is a trace of its own, and everything it logs is in it.
+            <code>DEBUG</code> turns on a span for the run, for each item a <code>pipe</code> runs
+            and for each <code>fetchAndHandle</code>, each naming the span it ran under.</p>
+        <Code code={`DEBUG=abide:job,abide:pipe,abide:fetch abide dev`} />
     </Section>
 </Doc>
