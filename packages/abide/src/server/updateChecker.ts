@@ -11,6 +11,7 @@ import {
     sendPair,
 } from './appKit.ts'
 import { ask } from './ask.ts'
+import { checkedMessage } from './checkedMessage.ts'
 import type { Checked, Staged } from './NativeUpdater.ts'
 
 const BAR_WIDTH = 230
@@ -32,11 +33,6 @@ export function updateChecker(
 ): () => void {
     // The check whose sheet is open. A symbol, as a later alert can take the address of a released one.
     let checking: symbol | undefined
-    const tell = (
-        message: string,
-        cancellable = false,
-        answered?: (accepted: boolean) => void,
-    ): void => ask(window, nsString(message), cancellable, answered)
     return () => {
         if (updates.staged !== undefined) return restart()
         front()
@@ -51,21 +47,15 @@ export function updateChecker(
             if (checking !== check) return
             closeSheet()
             front()
-            if (checked.outcome === 'current')
-                tell(`${appName} ${version} is the latest version.`)
-            else if (checked.outcome === 'unreachable')
-                tell(`Updates could not be checked. ${checked.reason}.`)
-            // 38.143 — reported by the launcher's thread, which read it.
-            else if (checked.outcome === 'refused')
-                tell(`The update was refused: ${checked.reason}.`)
-            else
-                tell(
-                    `${appName} ${checked.staged.version} is ready. Restart to install it now?`,
-                    true,
-                    (accepted) => {
-                        if (accepted) restart()
-                    },
-                )
+            const staged = checked.outcome === 'staged'
+            ask(
+                window,
+                nsString(checkedMessage(appName, version, checked)),
+                staged,
+                (accepted) => {
+                    if (staged && accepted) restart()
+                },
+            )
         })
     }
 }

@@ -2,6 +2,8 @@
 // holds rather than one on disk, and spoken under the name it was started by — one of several
 // `--target` names is `ledger-linux-x64`, and that is what a reader types.
 
+import { basename } from 'node:path' // bun has no path utilities of its own
+
 import { appOf } from './appOf.ts'
 import { type Host, runCommands } from './commands.ts'
 import { launcherDataDirectory, publicUrl } from './config.ts'
@@ -78,7 +80,7 @@ export async function runCompiled(
         },
     }
     const host: Host = {
-        name: process.execPath.slice(process.execPath.lastIndexOf('/') + 1),
+        name: basename(process.execPath, '.exe'),
         version: origin.package.version ?? UNVERSIONED,
         app: () => app,
         reach: native
