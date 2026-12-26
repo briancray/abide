@@ -1,5 +1,40 @@
 # @abide/abide
 
+## 0.183.0
+
+### Minor Changes
+
+- da92102: Names say what they do. BREAKING: each old name is gone, with no alias, so a typecheck finds every use.
+  
+  | Old | New |
+  | --- | --- |
+  | `provider.claudeApi`, `provider.bridge` and every member of it | `agent.claudeApi`, `agent.bridge` |
+  | `Provider`, `ProviderEvent` | `Agent`, `AgentEvent` |
+  | `onInstall` | `allowInstall` |
+  | `onRelease` | `allowRelease` |
+  | `onUpdate` | `allowUpdate` |
+  | `onSnapshot` | `allowSnapshot` |
+  | `onPairing` | `onAgentArguments` |
+  | `isNative()` | `native()` |
+  | `dev()` | `isDev()` |
+  | `DialogParts`, `PopoverParts`, `ComboboxParts`, `CommandPaletteParts`, `SelectParts`, `SliderParts`, `SortableTableParts`, `TimeParts`, `ChatParts`, `ChartParts`, `PieParts`, `SparklineParts`, `DropzoneParts`, `DismissibleParts` | the same without `Parts` |
+  | `elementSize(value)`, `elementRect(value)`, `elementVisible(value)` | `const box = elementSize()`, spread as `{...box.host}` and read as `box.width`; or `elementSize((size) => { value = size })` |
+  
+  Rename a variable called `agent` as you go: `const agent = provider.bridge(…)` becomes
+  `const bridge = agent.bridge(…)`, since `const agent = agent.bridge(…)` reads itself. `TabParts`,
+  `CommandParts`, `NoticeParts`, `JsonRowParts` and `ChatMessageParts` keep their names: each is the parts
+  of one item. A hook's behavior is unchanged: with no `allowInstall` filed, anyone may install.
+- bb21b87: People can sign in with an account they hold elsewhere, or with a passkey.
+  
+  - **`login.oidc` and `login.oauth`**, from `@abide/abide/server`: `start` sends the browser to Google, Apple or any other OpenID Connect or OAuth service, and `finish` answers who came back, checked, for your handler to hand to `principal.set`. A login that signs nobody in is refused `LoginRefused`, whose `reason` says why.
+  - **`passkey.create` and `passkey.sign`** in a page, and **`passkey.verify`** on the server. Your app keeps each `Passkey` where it likes. `ABIDE_PASSKEY_DOMAIN` names the domain passkeys are for, where that is not the app's own host.
+
+### Patch Changes
+
+- 2997ba1: Device login answers RFC 8628's form alone. 0.182.0 also took a JSON request, for builds before it that no release ever held (26.30, 26.43).
+- Updated dependencies [da92102]
+  - @abide/bridge@0.11.3
+
 ## 0.182.0
 
 ### Minor Changes

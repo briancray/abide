@@ -1,6 +1,6 @@
 {
     "name": "@abide/bridge",
-    "version": "0.11.2",
+    "version": "0.11.3",
     "type": "module",
     "description": "Connects the Claude Code, Codex or Antigravity on your machine to the assistant on an abide site",
     "license": "MIT",
