@@ -205,12 +205,12 @@ test.skipIf(process.platform !== 'linux')(
     },
 )
 
-// 38.381 — AN APP FILING `onUpdate` IS REFUSED THE LINUX WINDOW, whose app never reads it, so a build
+// 38.381 — AN APP FILING `allowUpdate` IS REFUSED THE LINUX WINDOW, whose app never reads it, so a build
 // that meant the headless host is not quietly made into one. On Linux alone: anywhere else 38.77
 // refuses the window first. THE REVERT: drop the `filesUpdate` check in `nativeApp`; the build
 // writes the windowed app and exits 0.
 test.skipIf(process.platform !== 'linux')(
-    'abide build --linux is refused for an app that files onUpdate, naming --headless — 38.381',
+    'abide build --linux is refused for an app that files allowUpdate, naming --headless — 38.381',
     async () => {
         const refused = await spawned([
             'bun',
@@ -220,8 +220,8 @@ test.skipIf(process.platform !== 'linux')(
             '--root',
             appFixture({
                 'layout.abide': `<script server>
-import { onUpdate } from '@abide/abide/server'
-onUpdate(() => true)
+import { allowUpdate } from '@abide/abide/server'
+allowUpdate(() => true)
 </script>
 
 <slot />

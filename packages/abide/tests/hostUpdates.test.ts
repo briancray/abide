@@ -27,13 +27,13 @@ const work = `${tmpdir()}/abide-host-updates-${crypto.randomUUID()}`
 const installed = `${work}/host/ledger`
 
 const LAYOUT = `<script server>
-import { onRelease } from '@abide/abide/server'
-onRelease(() => true)
+import { allowRelease } from '@abide/abide/server'
+allowRelease(() => true)
 </script>
 
 <slot />
 `
-// Theo is the one caller `onUpdate` refuses. 1.2.0 is a build that stops as it boots.
+// Theo is the one caller `allowUpdate` refuses. 1.2.0 is a build that stops as it boots.
 const files = (version: string) => ({
     'package.json': JSON.stringify({
         name: 'ledger',
@@ -42,8 +42,8 @@ const files = (version: string) => ({
         imports: { '#src/*': './src/*' },
     }),
     'src/layout.abide': `<script server>
-import { onStart, onUpdate, request } from '@abide/abide/server'
-onUpdate(() => request().headers.get('x-name') !== 'theo')
+import { onStart, allowUpdate, request } from '@abide/abide/server'
+allowUpdate(() => request().headers.get('x-name') !== 'theo')
 onStart(async (start) => {
     if (${JSON.stringify(version)} === '1.2.0') process.exit(3)
     await start()
@@ -205,7 +205,7 @@ test('a release is kept and answered under the target it was built for — 38.36
 
 // THE REVERTS: `becomeReplaced` answering without `execv` ends the process, so the pid is not answered
 // for; `allowedBy(HOOKS.update)` dropped answers Theo 200.
-test('a host stages a newer release and becomes it, in the same process, for a caller onUpdate lets — 38.365, 38.366, 38.367, 38.369', async () => {
+test('a host stages a newer release and becomes it, in the same process, for a caller allowUpdate lets — 38.365, 38.366, 38.367, 38.369', async () => {
     expect((await account(() => true)).staged).toBeNull()
     await published('1.1.0')
     // The next read is an hour away: a host started now reads as it starts.

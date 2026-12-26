@@ -1,4 +1,4 @@
-// 44.93-44.98 — `provider.bridge.callTool` over a served app, through a real `abide-bridge` paired
+// 44.93-44.98 — `agent.bridge.callTool` over a served app, through a real `abide-bridge` paired
 // with it: one MCP tool of the visitor's machine called with no Claude Code run, on a server the
 // bridge starts for that call alone (`fixtures/assistant/fakeMcpServer.ts`), and only where the
 // visitor's own options give the site the tool and approve it.
@@ -20,13 +20,13 @@ const FAKE_CLAUDE = `${FIXTURES}fakeClaudeCode.ts`
 const RECORD = `${Bun.env.TMPDIR ?? '/tmp'}/abide-bridge-call-${process.pid}.json`
 const SCRATCH: string[] = []
 
-const HANDLERS = `import { provider, rpc } from '@abide/abide/server'
+const HANDLERS = `import { agent, rpc } from '@abide/abide/server'
 
 const HIDDEN = { publish: { mcp: false } }
 
-export const command = rpc(() => (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })(), HIDDEN)
+export const command = rpc(() => (async (o) => { for await (const status of agent.bridge.pairing(o)) return status })(), HIDDEN)
 
-export const call = rpc.POST(({ tool, input }: { tool: string; input: unknown }) => provider.bridge.callTool(tool, input), { ...HIDDEN })
+export const call = rpc.POST(({ tool, input }: { tool: string; input: unknown }) => agent.bridge.callTool(tool, input), { ...HIDDEN })
 `
 
 let base = ''

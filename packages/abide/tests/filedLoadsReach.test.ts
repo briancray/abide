@@ -68,7 +68,7 @@ console.log(JSON.stringify({ runs, failed }))`),
     ).toEqual({ runs: 2, failed: 'ReferenceError' })
 })
 
-// THE REVERT: drop `&& !settingUp()` from the provider's `filed` in `requestScope.ts`. The value the
+// THE REVERT: drop `&& !settingUp()` from the agent's `filed` in `requestScope.ts`. The value the
 // setup built is filed, and the render builds a request instance of it: 2 runs.
 test("a value a setup builds outside every request is no module's declaration — 41.35", async () => {
     expect(

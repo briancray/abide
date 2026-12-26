@@ -32,7 +32,7 @@ export type DismissibleOptions = {
 }
 
 /** The two parts `dismissible` hands back: `<form {...edit.host}>`, `<button {...edit.inside}>`. */
-export type DismissibleParts = {
+export type Dismissible = {
     /** The element a press outside or an Escape closes. */
     readonly host: {
         readonly 'data-dismissible-host': ''
@@ -61,7 +61,7 @@ export type DismissibleParts = {
 export function dismissible(
     onDismiss: (event: PointerEvent | KeyboardEvent) => void,
     options: DismissibleOptions = {},
-): DismissibleParts {
+): Dismissible {
     const inside = new Set<Element>()
     return {
         host: {

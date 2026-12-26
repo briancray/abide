@@ -33,7 +33,7 @@ const ATTRIBUTE_KEY =
  * What a call hands back, named rather than typed, for a signature read by its names alone: a
  * promise by what it settles to, an element's attributes as `attributes`, an object spelled in place
  * by its keys, a type the registry gives a stand-in for (`handler`) by that, a type parameter as
- * `value`, and any other type by the last word of its name — `DialogParts` as `parts` — a list's
+ * `value`, and any other type by the last word of its name — `Dialog` as `parts` — a list's
  * in the plural. Nothing is named where nothing is handed back.
  */
 function returnedName(

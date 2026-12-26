@@ -2,7 +2,7 @@
 // transcript it already holds, so a turn starts no process and reads no history again. One is only ever
 // a faster way to the same answer — anything not as it was starts another from the whole transcript.
 
-import type { ProviderEvent } from '@abide/abide/server'
+import type { AgentEvent } from '@abide/abide/server'
 
 import {
     type AgentOptions,
@@ -43,7 +43,7 @@ export function chats(options: {
         launch: Launch,
         agent: AgentOptions,
         signal: AbortSignal,
-        report: (event: ProviderEvent) => void,
+        report: (event: AgentEvent) => void,
     ) => Promise<void>
     close: (chat: string) => void
     closeAll: () => void
@@ -93,7 +93,7 @@ export function chats(options: {
                         : null,
                 ])
                 let reported = false
-                const heard = (event: ProviderEvent): void => {
+                const heard = (event: AgentEvent): void => {
                     reported = true
                     report(event)
                 }

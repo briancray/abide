@@ -170,7 +170,7 @@ test('under bun test a stand-in of src/web refuses an ABIDE_URL off this machine
 
 // 16.139 — AND UNDER `abide dev` SERVING NO WEB BUILD (`--macos` alone): no web build of its own to
 // reach, a dev session refuses the deployed one rather than writing to it. THE REVERT: drop the
-// `dev()` arm from `elsewhere`'s session; the call goes out to the unreachable address and is
+// `isDev()` arm from `elsewhere`'s session; the call goes out to the unreachable address and is
 // answered "Service Unavailable", naming nothing.
 test('under abide dev with no web build a stand-in of src/web refuses an ABIDE_URL off this machine — 16.139', async () => {
     const seen = await native({

@@ -7,7 +7,7 @@
 //
 // WHAT EACH SURFACE LISTS, AND AS WHAT, is `surfaceOf`'s — the command line's listing reads it too —
 // and the MCP protocol is `McpSurface`'s alone, whoever frames it: this endpoint over http, or a
-// provider that speaks MCP itself (`assistant`'s `forwardOf`).
+// agent that speaks MCP itself (`assistant`'s `forwardOf`).
 //
 // WHAT ONLY THE TYPE SAYS IS THE BUILD'S, arriving here on the mount: 16.37's default of `mcp` and
 // `cli` to false for a handler returning a `Response`, and 20.10's type-derived
@@ -566,7 +566,7 @@ export class McpSurface {
     }
 }
 
-// 20.17 — ONE LINE PER CALL, whoever framed it: this endpoint or a provider's `Toolbox`, and a call
+// 20.17 — ONE LINE PER CALL, whoever framed it: this endpoint or an agent's `Toolbox`, and a call
 // to a tool that is not published (404) or whose answer threw (500) included. `started` is unset
 // where nothing ran, or where the namespace is closed (28.7).
 function logCall(

@@ -15,9 +15,9 @@ import { BUILD } from '#shared/build.ts'
 import { COOKIES } from '#shared/cookies.ts'
 import { CSP } from '#shared/csp.ts'
 import { HEALTH } from '#shared/health.ts'
-import { REQUEST_AGENT } from '#shared/isNative.ts'
 import { APP_NAME, TRACE } from '#shared/log.ts'
 import { MOUNT } from '#shared/mount.ts'
+import { REQUEST_AGENT } from '#shared/native.ts'
 import { PRINCIPAL } from '#shared/principal.ts'
 import { PRINCIPAL_AT } from '#shared/principalAt.ts'
 import { PRINCIPAL_DEVICE } from '#shared/principalDevice.ts'
@@ -72,7 +72,7 @@ export function installServer(): void {
     Object.assign(PRINCIPAL_AT, SERVER_PRINCIPAL_AT)
     // 26.48 — a device login read and decided in the request being served.
     Object.assign(PRINCIPAL_DEVICE, SERVER_PRINCIPAL_DEVICE)
-    // 38.141 — the user agent `isNative` reads its window off.
+    // 38.141 — the user agent `native` reads its window off.
     REQUEST_AGENT.current = requestAgent
     // 16.11 — the request a handler's rung is handed.
     RPC_SERVER.request = request

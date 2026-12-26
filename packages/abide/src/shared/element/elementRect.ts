@@ -1,5 +1,4 @@
 import { reactive } from '../reactive/index.ts'
-import type { Reactive } from '../reactive/Reactive.ts'
 import type { Disposer } from '../reactive/watch.ts'
 import { Measured } from './Measured.ts'
 import { observedTwice } from './observedTwice.ts'
@@ -68,7 +67,7 @@ const rects: DOMRect[] = []
  * again only in a frame no scroll preceded whose read moved the element or resized the viewport
  * (32.88). The insets it was made with are kept so that frame can tell.
  */
-class Placed extends Measured {
+class Placed extends Measured<Rect> {
     position: IntersectionObserver | undefined = undefined
     // Stops the shared resize observer telling this element's resizes (32.81).
     unresize: Disposer | undefined = undefined
@@ -84,7 +83,7 @@ class Placed extends Measured {
 }
 
 /**
- * The part writing an element's rectangle in the viewport into `target`
+ * The part handing an element's rectangle in the viewport to `target`
  * whenever a resize of it, a scroll or a window resize may have moved it.
  *
  * 32.84; 32.83 — its binding's `Disposer` stops observing.
@@ -94,16 +93,15 @@ class Placed extends Measured {
  * 32.85 — a move none of the three accompanies (a sibling above growing) is seen by the element's
  * position observer, which the frame arms.
  */
-export function elementRect(
-    target: Reactive<unknown, Rect, unknown, unknown>,
-): RectPart
 export function elementRect(target: (rect: Rect) => void): RectPart
 /**
  * 32.110 — the rectangle held for the reader: `host` to spread and each of the eight read by name,
  * a value apiece, `undefined` until the first frame reads it (32.87).
  */
 export function elementRect(): RectObserved
-export function elementRect(target?: unknown): RectPart | RectObserved {
+export function elementRect(
+    target?: (rect: Rect) => void,
+): RectPart | RectObserved {
     if (target !== undefined)
         return {
             'data-element-rect-host': '',
@@ -160,7 +158,9 @@ export function elementRect(target?: unknown): RectPart | RectObserved {
 }
 
 // The binding the part carries.
-function rectBinding(target: unknown): (element: Element) => Disposer {
+function rectBinding(
+    target: (rect: Rect) => void,
+): (element: Element) => Disposer {
     return (element) => {
         if (bound.has(element)) observedTwice('elementRect', element)
         if (bound.size === 0) {
@@ -198,8 +198,8 @@ function scroll(): void {
 
 // 32.87 — EVERY READ BEFORE ANY WRITE: a write wakes readers that may write the DOM, and a read
 // after one would force the layout it invalidated, once per element.
-// 32.84 — a fresh record per write defeats the identity gate, so a rectangle the target already
-// holds is not written: the four it is made of decide the other four.
+// 32.84 — a fresh record per write defeats the identity gate, so a rectangle already handed over is
+// not handed again: the four it is made of decide the other four.
 function measure(): void {
     frame = 0
     // 32.88 — A SCROLL MOVES EVERY ELEMENT AND ITS OWN LISTENER ALREADY SEES THE NEXT STEP, so the
@@ -224,15 +224,12 @@ function measure(): void {
         if (placed === undefined) continue
         if (!scrolling)
             arm(element, placed, rect, viewportWidth, viewportHeight)
-        const held = placed.held() as
-            | { x?: unknown; y?: unknown; width?: unknown; height?: unknown }
-            | null
-            | undefined
+        const last = placed.last
         if (
-            held?.x === rect.x &&
-            held.y === rect.y &&
-            held.width === rect.width &&
-            held.height === rect.height
+            last?.x === rect.x &&
+            last.y === rect.y &&
+            last.width === rect.width &&
+            last.height === rect.height
         )
             continue
         placed.write({

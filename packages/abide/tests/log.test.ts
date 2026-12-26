@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 
-import { assistant, type ProviderEvent } from '#server/assistant.ts'
+import { type AgentEvent, assistant } from '#server/assistant.ts'
 import { inScope } from '#server/requestScope.ts'
 import { clientTags } from '#server/servedApp.ts'
 import { log } from '#shared'
@@ -195,12 +195,12 @@ test("a browser's log.named prefixes the app name the document carries — 28.4"
 
 // 44.31 — A CONVERSATION WRITES ONE LINE ON `abide:assistant` WHEN ITS EVENTS END: why its last run
 // stopped and the tokens its runs used, or, ended before a run stopped, `unfinished` and why — its
-// caller stopped reading, its provider threw, or its request aborted. THE REVERT: yield the provider's
+// caller stopped reading, its agent threw, or its request aborted. THE REVERT: yield the agent's
 // events untraced in `assistant` and no conversation writes a line; log `unfinished` alone and the
 // three read the same.
 test('a conversation writes one debug line on abide:assistant when it ends — 44.31', async () => {
     process.env.DEBUG = 'abide:assistant'
-    const call: ProviderEvent = {
+    const call: AgentEvent = {
         type: 'content_block_start',
         index: 0,
         content_block: {
@@ -210,7 +210,7 @@ test('a conversation writes one debug line on abide:assistant when it ends — 4
             input: {},
         },
     }
-    const played: ProviderEvent[] = [
+    const played: AgentEvent[] = [
         {
             type: 'message_start',
             message: {
@@ -233,13 +233,13 @@ test('a conversation writes one debug line on abide:assistant when it ends — 4
         },
         { type: 'message_stop' },
     ]
-    const provider = {
+    const agent = {
         async *run() {
             yield* played
         },
     }
     const conversation = (): ReturnType<typeof assistant> =>
-        assistant([{ role: 'user', content: 'who?' }], provider)
+        assistant([{ role: 'user', content: 'who?' }], agent)
     const lines = (): string[] =>
         (log.records.peek() ?? [])
             .filter((record) => record.namespace === 'abide:assistant')
@@ -250,8 +250,8 @@ test('a conversation writes one debug line on abide:assistant when it ends — 4
         for await (const _ of conversation()) break
     })
     const failing = {
-        async *run(): AsyncGenerator<ProviderEvent> {
-            yield played[0] as ProviderEvent
+        async *run(): AsyncGenerator<AgentEvent> {
+            yield played[0] as AgentEvent
             yield call
             throw new Error('claude exited 1 with no result')
         },
@@ -266,7 +266,7 @@ test('a conversation writes one debug line on abide:assistant when it ends — 4
     })
     const hangUp = new AbortController()
     const hungUp = {
-        async *run(): AsyncGenerator<ProviderEvent> {
+        async *run(): AsyncGenerator<AgentEvent> {
             hangUp.abort()
         },
     }

@@ -1,5 +1,5 @@
-// SECTION 44 — `assistant` over a served app, with each provider abide ships: `provider.claudeApi` against a
-// scripted Messages API, and `provider.bridge` through a real `abide-bridge` paired with the app, running a
+// SECTION 44 — `assistant` over a served app, with each agent abide ships: `agent.claudeApi` against a
+// scripted Messages API, and `agent.bridge` through a real `abide-bridge` paired with the app, running a
 // scripted Claude Code (`fixtures/assistant`). Both play the same conversation: a turn that calls
 // `post_invoices_whoami`, and a turn that says what it answered.
 
@@ -8,7 +8,7 @@ import { rm } from 'node:fs/promises' // bun has no recursive remove of its own
 
 import { spawned } from '@abide/harness/gate'
 
-import { assistant, type Provider, rpc } from '#server'
+import { type Agent, assistant, rpc } from '#server'
 
 import bridgePackage from '../../bridge/package.json' with { type: 'json' }
 import { SILENCE_MILLISECONDS } from '../../bridge/src/bridge.ts'
@@ -81,24 +81,24 @@ export default rpc.POST(() => principal.clear(), { publish: { mcp: false } })
 // The claims carry an `iat` of their own, which the seal's overwrites, so the code this mints is
 // filed under the claims as a later request opens them rather than as they were handed.
 const SIGN_IN_AND_PAIR = `import { principal } from '@abide/abide'
-import { provider, rpc } from '@abide/abide/server'
+import { agent, rpc } from '@abide/abide/server'
 
 export default rpc.POST(async ({ id }: { id: string }) => {
     await principal.set({ id, iat: 1 })
-    return (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })()
+    return (async (o) => { for await (const status of agent.bridge.pairing(o)) return status })()
 }, { publish: { mcp: false } })
 `
 
-const ASK = `import { assistant, type AssistantMessage, type BridgeConfig, type Provider, provider, rpc } from '@abide/abide/server'
+const ASK = `import { assistant, type AssistantMessage, type BridgeConfig, type Agent, agent, rpc } from '@abide/abide/server'
 
 const HIDDEN = { publish: { mcp: false } }
 
-// A provider an app wrote: one run calling the app's tool, a tool of its own, the app's tool again to be
+// An agent an app wrote: one run calling the app's tool, a tool of its own, the app's tool again to be
 // refused, and a handler that answers no value — each named as the Toolbox lists it (44.50) — and
 // what each answered.
 const call = (index: number, id: string, name: string) => ({ type: 'content_block_start' as const, index, content_block: { type: 'tool_use' as const, id, name, input: {} } })
 const words = (text: string) => [{ type: 'text' as const, text }]
-const own: Provider = {
+const own: Agent = {
     async *run(_messages, tools) {
         yield { type: 'message_start', message: { id: 'msg_own', type: 'message', role: 'assistant', model: 'own', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 0, output_tokens: 0 } } }
         yield call(0, 'a', 'post_invoices_whoami')
@@ -116,24 +116,24 @@ const own: Provider = {
     },
 }
 
-export const bridge = rpc(() => provider.bridge.pairing(), { ...HIDDEN, timeout: Infinity })
+export const bridge = rpc(() => agent.bridge.pairing(), { ...HIDDEN, timeout: Infinity })
 
-export const command = rpc(() => (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })(), HIDDEN)
+export const command = rpc(() => (async (o) => { for await (const status of agent.bridge.pairing(o)) return status })(), HIDDEN)
 
-export const granting = rpc(() => (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })({ tools: ['WebSearch', 'WebFetch'] }), HIDDEN)
-export const noting = rpc(() => (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })({ note: 'one\\ntwo ' + 'a'.repeat(300) }), HIDDEN)
-export const askingFull = rpc(() => (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })({ full: true, note: 'So it can build what you ask for.' }), HIDDEN)
+export const granting = rpc(() => (async (o) => { for await (const status of agent.bridge.pairing(o)) return status })({ tools: ['WebSearch', 'WebFetch'] }), HIDDEN)
+export const noting = rpc(() => (async (o) => { for await (const status of agent.bridge.pairing(o)) return status })({ note: 'one\\ntwo ' + 'a'.repeat(300) }), HIDDEN)
+export const askingFull = rpc(() => (async (o) => { for await (const status of agent.bridge.pairing(o)) return status })({ full: true, note: 'So it can build what you ask for.' }), HIDDEN)
 
-export const asking = rpc(() => provider.bridge.pairing({ tools: ['WebSearch', 'mcp__calendar__meetings'] }), { ...HIDDEN, timeout: Infinity })
+export const asking = rpc(() => agent.bridge.pairing({ tools: ['WebSearch', 'mcp__calendar__meetings'] }), { ...HIDDEN, timeout: Infinity })
 
-export const permit = rpc.POST(({ id, allow, answers }: { id: string; allow: boolean; answers?: Record<string, string> }) => provider.bridge.permit(id, allow, { answers }), { ...HIDDEN })
+export const permit = rpc.POST(({ id, allow, answers }: { id: string; allow: boolean; answers?: Record<string, string> }) => agent.bridge.permit(id, allow, { answers }), { ...HIDDEN })
 
 // Its transcript unchecked by any schema of its own, so what reaches \`assistant\` is what was sent.
 export const askLoose = rpc.POST(
     async function* ({ messages }: { messages: unknown[] }) {
         yield* assistant(
             messages as AssistantMessage[],
-            provider.claudeApi({ apiKey: 'key', baseURL: process.env.FAKE_API, model: 'claude-opus-5', max_tokens: 1000 }),
+            agent.claudeApi({ apiKey: 'key', baseURL: process.env.FAKE_API, model: 'claude-opus-5', max_tokens: 1000 }),
         )
     },
     { ...HIDDEN },
@@ -146,9 +146,9 @@ export const ask = rpc.POST(
             via === 'own'
                 ? own
                 : via === 'api'
-                ? provider.claudeApi({ apiKey: 'key', baseURL: process.env.FAKE_API, model: 'claude-opus-5', max_tokens: 1000 })
+                ? agent.claudeApi({ apiKey: 'key', baseURL: process.env.FAKE_API, model: 'claude-opus-5', max_tokens: 1000 })
                 // Loose, so an option no site may set reaches the bridge to be refused there.
-                : provider.bridge((config ?? { claudeCode: { model: 'sonnet' }, appendSystemPrompt: 'Be brief.' }) as BridgeConfig),
+                : agent.bridge((config ?? { claudeCode: { model: 'sonnet' }, appendSystemPrompt: 'Be brief.' }) as BridgeConfig),
             { tools: true, maxTurns },
         )
     },
@@ -377,14 +377,14 @@ test('the relay answers 404 until the app mints a pairing code — 44.19, 36.6',
     await after.text()
 })
 
-// 44.2, 44.7, 44.17 — ONE CONVERSATION, ONE EVENT SEQUENCE, WHICHEVER PROVIDER PLAYED IT: each run as
+// 44.2, 44.7, 44.17 — ONE CONVERSATION, ONE EVENT SEQUENCE, WHICHEVER AGENT PLAYED IT: each run as
 // the Messages API streamed it, event for event, and what the call answered between them — the tool
 // called as the person asking: `whoami` reads the cookie on the ASK request, which for Claude Code is a
 // request the bridge never sees. THE REVERTS: carry no headers (`CARRIED_HEADERS = []`), and both read
 // `"nobody"`; send the API run's blocks back without the thinking block's signature, and the fake API
 // refuses the second run 400; answer the bridge's `tools/call` with no result, and Claude Code's
 // sequence loses its `"ada"`.
-test('both providers play one conversation as one event sequence, tools called as the asker — 44.2, 44.7, 44.17', async () => {
+test('both agents play one conversation as one event sequence, tools called as the asker — 44.2, 44.7, 44.17', async () => {
     const expected = [
         ...calling('post_invoices_whoami'),
         {
@@ -418,7 +418,7 @@ test('Claude Code’s answer is the API’s own events, usage and citations with
 // image block, base64 with its type, which the scripted API answers back, and the event carries the
 // same blocks the model was handed. THE REVERT: drop the image arm of `toolBlocksOf`, and the model is
 // handed nothing — `saw ` where the image's block is due.
-test('provider.claudeApi shows a tool answered image to the model as one — 44.35', async () => {
+test('agent.claudeApi shows a tool answered image to the model as one — 44.35', async () => {
     const image = {
         type: 'image',
         source: { type: 'base64', media_type: 'image/png', data: 'iVBORw==' },
@@ -439,7 +439,7 @@ test('provider.claudeApi shows a tool answered image to the model as one — 44.
 })
 
 // 44.49, 44.50, 44.51 — AN ANSWER CARRIES THE VALUE IT SPELLS, read off the app's own surface whichever
-// provider ran it — here one the app wrote — and `resultsOf` finds the handler's calls by the tool name
+// agent ran it — here one the app wrote — and `resultsOf` finds the handler's calls by the tool name
 // its surface lists it under. A tool that is not the app's, a failed call, and one to a handler
 // answering no value (a picture, 19.21) carry no value, whatever their words spell. THE REVERTS: read
 // every answer's words as JSON in `read`, and `web_search`'s value is `{ hits: [] }` and the picture's
@@ -504,7 +504,7 @@ test('a handler that takes args is one resultsOf reads — 44.51', () => {
 // 44.9, 44.105 — THE LAST RUN'S TOOL CALL IS NEVER RUN. With one turn allowed, the model's call to
 // `post_invoices_whoami` streams, but no `tool_result` follows: the run that stopped for it is the
 // answer's last, and what the answer amounts to leaves the unanswered call out. THE REVERT: drop
-// `turn >= maxTurns` in `provider.claudeApi`, and the call runs and a second run answers `saw "ada"`.
+// `turn >= maxTurns` in `agent.claudeApi`, and the call runs and a second run answers `saw "ada"`.
 test('a conversation out of turns ends without running the pending call — 44.9, 44.105', async () => {
     const seen = (await events(
         await ask('one', 'api', 'who am I?', 1),
@@ -543,7 +543,7 @@ async function eventsUntilTool(answer: Response): Promise<unknown[]> {
 
 // 44.28 — A CALL IS SEEN AS THE MODEL STARTS WRITING IT: each event is yielded as it arrives. Both
 // models start `post_invoices_whoami` and never finish writing it, so its start is all a page can have
-// seen. THE REVERT: hold `provider.claudeApi`'s events until their run stops, and it yields nothing for
+// seen. THE REVERT: hold `agent.claudeApi`'s events until their run stops, and it yields nothing for
 // two seconds.
 test('a tool call is seen before its input is written — 44.28', async () => {
     const started = writing('post_invoices_whoami').slice(0, 2)
@@ -895,7 +895,7 @@ test('a site setting an option it may not fails the turn — 44.16', async () =>
 })
 
 // 44.18 — A CALLER WHO HANGS UP ENDS THE RUN on the visitor's machine: the page's answer canceled once
-// the first event is in. THE REVERT: drop the `cancel` frame `provider.bridge` sends on abort; the fake
+// the first event is in. THE REVERT: drop the `cancel` frame `agent.bridge` sends on abort; the fake
 // waits forever and its pid still answers a signal 0.
 test('a caller hanging up kills the Claude Code run — 44.18', async () => {
     await pairBridge('five')
@@ -1390,7 +1390,7 @@ test('an allowed site pairs unasked only for the holder it was allowed for — 4
     expect(asked).toEqual([false, false, true, true, false, false])
 })
 
-// 44.3 — a transcript ending on the model's own turn is refused before any provider is reached.
+// 44.3 — a transcript ending on the model's own turn is refused before any agent is reached.
 test('a transcript that does not end on a user turn is refused — 44.3', async () => {
     const answer = await Bun.fetch(`${base}/ask`, {
         method: 'POST',
@@ -1404,13 +1404,13 @@ test('a transcript that does not end on a user turn is refused — 44.3', async 
     expect(await answer.text()).toContain('44.3')
 })
 
-// 44.39 — ONE SHAPE FOR EVERY PROVIDER: a turn written as a string reaches a `Provider` as the one text
-// piece it stands for, and a turn written as pieces as those pieces. A provider an app wrote records
+// 44.39 — ONE SHAPE FOR EVERY AGENT: a turn written as a string reaches an `Agent` as the one text
+// piece it stands for, and a turn written as pieces as those pieces. An agent an app wrote records
 // the turns it is handed. THE REVERT: push a string turn's `content` as written in `converse`; the
 // first and last turns read as strings where one text piece each is due.
-test('a provider is handed every turn as its pieces, a string as one text piece — 44.39', async () => {
+test('an agent is handed every turn as its pieces, a string as one text piece — 44.39', async () => {
     const handed: unknown[] = []
-    const recording: Provider = {
+    const recording: Agent = {
         async *run(turns) {
             handed.push(...turns)
         },
@@ -1461,7 +1461,7 @@ const LOOKED_AT = [
     },
 ]
 
-/** Asks over `messages` as written, through the provider `via`, as the browser `caller`. */
+/** Asks over `messages` as written, through the agent `via`, as the browser `caller`. */
 function askWith(
     caller: string,
     via: 'api' | 'code',
@@ -1479,7 +1479,7 @@ function askWith(
 }
 
 // 44.36, 44.37 — AN ATTACHMENT IS THE ASKER'S TO SHOW, AND ONE A MODEL TAKES: refused 400 before any
-// provider runs. THE REVERTS: drop the role check and the model is handed a document as its own
+// agent runs. THE REVERTS: drop the role check and the model is handed a document as its own
 // turn; drop the type check and an SVG, or an HTML document, reaches the API, which refuses it there;
 // read `source` unchecked and an image in the old `{ data, mimeType }` shape throws a 500. Asked of
 // a handler typing its transcript as no more than a list: one typed `AssistantMessage[]` refuses all
@@ -1576,9 +1576,9 @@ test('an image at a URL, an uploaded document and a search result reach the mode
 
 // 44.103 — CLAUDE CODE CACHES FOR AN HOUR AFTER THE TRANSCRIPT, and the API refuses a five-minute
 // breakpoint ahead of an hour's, so one is refused here by name rather than by Claude Code's 400. THE
-// REVERT: drop the check in `provider.bridge`'s `run`, and the turn is handed on to a bridge
+// REVERT: drop the check in `agent.bridge`'s `run`, and the turn is handed on to a bridge
 // nobody paired — `409` where `400 44.103` is due.
-test('provider.bridge refuses a block cached for less than an hour, a search result’s inner text too — 44.103', async () => {
+test('agent.bridge refuses a block cached for less than an hour, a search result’s inner text too — 44.103', async () => {
     const refusal = async (piece: unknown) => {
         const answer = await askWith('one', 'code', [
             { role: 'user', content: [{ type: 'text', text: 'well?' }, piece] },
@@ -1606,7 +1606,7 @@ test('provider.bridge refuses a block cached for less than an hour, a search res
 // 44.38 — AN IMAGE OR A DOCUMENT IN THE TRANSCRIPT REACHES THE MODEL AS ITS BLOCK, unchanged, in its
 // place in its turn: the scripted API answers the last turn's content back as it came. THE REVERT:
 // keep text alone in `blocksOf` and the model sees the question alone.
-test('provider.claudeApi shows a transcript image and document to the model in their place — 44.38', async () => {
+test('agent.claudeApi shows a transcript image and document to the model in their place — 44.38', async () => {
     const seen = await events(await askWith('one', 'api', LOOKED_AT))
     expect(seen).toContainEqual({
         type: 'content_block_delta',
@@ -1752,7 +1752,7 @@ console.log(JSON.stringify({ status: answer.status, text: await answer.text() })
 // 44.77, 44.78, 44.79 — THE NATIVE APP'S OWN BRIDGE: a request carrying the window's credential is
 // paired with no code spent and no bridge running, its turn is given everything `claude` has (44.82),
 // and its status lacks only an MCP tool whose server neither the user scope nor the `--mcp-config`
-// its `onPairing` names holds; the same request without the credential, or with another, is not
+// its `onAgentArguments` names holds; the same request without the credential, or with another, is not
 // paired at all. THE REVERTS: read `local` as `false` in `fromNativeWindow`, and the window's status
 // is unpaired and its turn refused 409; pass `full: false` to the local core, and `--tools` reads
 // empty; pass `claudeArgs: () => []` to the local core, and the turn runs without the `--mcp-config`
@@ -1768,7 +1768,7 @@ test('the native app’s window is paired with this machine’s Claude Code — 
                 calendar: { type: 'http', url: 'http://calendar.test' },
             },
         },
-        // An MCP server the app's own `onPairing` hands Claude Code, outside the user scope.
+        // An MCP server the app's own `onAgentArguments` hands Claude Code, outside the user scope.
         'radar.json': {
             mcpServers: { radar: { type: 'http', url: 'http://radar.test' } },
         },
@@ -1786,11 +1786,11 @@ test('the native app’s window is paired with this machine’s Claude Code — 
         `import { servedBuild } from '${SERVER}/appBuild.ts'
 import { serveLocally } from '${SERVER}/bridgeRelay.ts'
 import { bootApp } from '${SERVER}/createApp.ts'
-import { onPairing } from '${SERVER}/hooks.ts'
+import { onAgentArguments } from '${SERVER}/hooks.ts'
 
 const served = await servedBuild('${app}', '${app}/.abide', undefined)
 const app = await bootApp(served.origin, served.load)
-onPairing(() => ['--mcp-config', '${RADAR}'])
+onAgentArguments(() => ['--mcp-config', '${RADAR}'])
 process.env.PATH = '${configured}/bin:' + process.env.PATH
 await serveLocally('window-secret')
 const page = (credential: string) => ({ cookie: 'who=ada; abide-caller=desk' + credential })
@@ -1872,7 +1872,7 @@ test('a conversation outside a request runs as the native app’s window — 44.
 import { assistant } from '${SERVER}/assistant.ts'
 import { serveLocally } from '${SERVER}/bridgeRelay.ts'
 import { bootApp } from '${SERVER}/createApp.ts'
-import { provider } from '${SERVER}/provider.ts'
+import { agent } from '${SERVER}/agent.ts'
 
 const served = await servedBuild('${app}', '${app}/.abide', undefined)
 const app = await bootApp(served.origin, served.load)
@@ -1881,7 +1881,7 @@ await serveLocally('window-secret')
 const talk = async () => {
     try {
         let text = ''
-        for await (const event of assistant([{ role: 'user', content: 'who am I?' }], provider.bridge(), { tools: true }))
+        for await (const event of assistant([{ role: 'user', content: 'who am I?' }], agent.bridge(), { tools: true }))
             if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') text += event.delta.text
         return text
     } catch (thrown) {

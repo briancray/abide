@@ -12,7 +12,7 @@
 // A TOOL OF THIS MACHINE IS APPROVED AS AUTO MODE DECIDES, and what it would ask is asked of the page
 // (44.81): the site's own tools alone are approved without asking.
 
-import type { BridgeConfig, ProviderEvent } from '@abide/abide/server'
+import type { AgentEvent, BridgeConfig } from '@abide/abide/server'
 
 import {
     type AgentOptions,
@@ -122,18 +122,18 @@ function lacksAutoMode(stderr: string): string | undefined {
  * The API's event as Claude Code streamed it, a call to one of the site's tools named as the site
  * lists it rather than as Claude Code's MCP server prefixes it. 44.2, 44.50.
  */
-function siteNamed(event: NonNullable<CodeLine['event']>): ProviderEvent {
+function siteNamed(event: NonNullable<CodeLine['event']>): AgentEvent {
     const block = event.content_block
     if (
         event.type !== 'content_block_start' ||
         block?.type !== 'tool_use' ||
         block.name?.startsWith(TOOL_PREFIX) !== true
     )
-        return event as ProviderEvent
+        return event as AgentEvent
     return {
         ...event,
         content_block: { ...block, name: block.name.slice(TOOL_PREFIX.length) },
-    } as ProviderEvent
+    } as AgentEvent
 }
 
 /**
@@ -273,7 +273,7 @@ async function start(
     // The turn being read, or none between two.
     let reading:
         | {
-              report: (event: ProviderEvent) => void
+              report: (event: AgentEvent) => void
               end: () => void
               fail: (thrown: unknown) => void
           }
@@ -342,7 +342,7 @@ async function start(
                         is_error: block.is_error === true,
                     })
         } else if (line.type === 'result') {
-            // The turn cap ends the answer as `provider.claudeApi`'s does: a call left unanswered.
+            // The turn cap ends the answer as `agent.claudeApi`'s does: a call left unanswered.
             if (line.subtype === 'error_max_turns') {
                 settled = false
                 reading.end()

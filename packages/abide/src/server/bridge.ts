@@ -1,4 +1,4 @@
-// 44.13 — THE AGENT ON THE VISITOR'S OWN MACHINE AS A `Provider` — Claude Code, Codex or Antigravity,
+// 44.13 — THE AGENT ON THE VISITOR'S OWN MACHINE AS AN `Agent` — Claude Code, Codex or Antigravity,
 // whichever they paired — reached through the bridge they
 // paired (`bridgeRelay.ts`), or in the native app's window, through its own (44.77). It runs its own loop there; what this side does is hand it the
 // turn and answer the MCP requests it makes from the `Toolbox` — in this request's scope, as this
@@ -37,10 +37,10 @@ import { rpc } from '#shared/rpc.ts'
 import { UNLISTED } from '#shared/UNLISTED.ts'
 
 import {
+    type Agent,
+    type AgentEvent,
     blocksOf,
     forwardOf,
-    type Provider,
-    type ProviderEvent,
     type ToolAnswer,
     type Toolbox,
 } from './assistant.ts'
@@ -130,7 +130,7 @@ type PairingOptions = Pick<BridgeConfig, 'tools'> & {
 }
 
 /** The visitor's own agent, reached through the bridge paired to their browser. */
-function bridgeProvider(config: BridgeConfig = {}): Provider {
+function bridgeAgent(config: BridgeConfig = {}): Agent {
     return {
         async *run(messages, tools, limits) {
             yield* turnOf(asker(), messages, tools, limits, config, undefined)
@@ -141,12 +141,12 @@ function bridgeProvider(config: BridgeConfig = {}): Provider {
 /** A turn answering `messages` on the agent `asking` reaches, of `chat` where one is open. */
 async function* turnOf(
     asking: Asker,
-    messages: Parameters<Provider['run']>[0],
+    messages: Parameters<Agent['run']>[0],
     tools: Toolbox,
-    { maxTurns, signal }: Parameters<Provider['run']>[2],
+    { maxTurns, signal }: Parameters<Agent['run']>[2],
     config: BridgeConfig,
     chat: OpenChat | undefined,
-): AsyncGenerator<ProviderEvent> {
+): AsyncGenerator<AgentEvent> {
     // 44.103 — refused before the bridge is asked, rather than answered by Claude Code's 400.
     for (const message of messages)
         for (const piece of message.content)
@@ -171,14 +171,14 @@ async function* turnOf(
 }
 
 /**
- * The visitor's own agent as a provider, kept running between the turns of one conversation, so
+ * The visitor's own agent, kept running between the turns of one conversation, so
  * each after the first starts no process: until it is disposed, its life its holder's and no
  * request's. 44.117.
  *
  * A turn it cannot take — another conversation's, an edited transcript's, one asked while it answers —
- * is run as `provider.bridge`'s is, so sharing one is never wrong, and only slower.
+ * is run as `agent.bridge`'s is, so sharing one is never wrong, and only slower.
  */
-function open(config: BridgeConfig = {}): Provider & AsyncDisposable {
+function open(config: BridgeConfig = {}): Agent & AsyncDisposable {
     const chat: OpenChat = {
         id: randomToken(9, 'base64url'),
         key: '',
@@ -194,7 +194,7 @@ function open(config: BridgeConfig = {}): Provider & AsyncDisposable {
         async *run(messages, tools, limits) {
             if (closed)
                 throw new Error(
-                    'abide: a provider.bridge.open was asked to run after it was disposed. RULEBOOK 44.117.',
+                    'abide: a agent.bridge.open was asked to run after it was disposed. RULEBOOK 44.117.',
                 )
             const asking = asker()
             // 44.119 — one answering already takes no other.
@@ -229,7 +229,7 @@ function open(config: BridgeConfig = {}): Provider & AsyncDisposable {
                 ])
                 // Unknown until this one has ended well: a turn cut short left words no page has.
                 holds = undefined
-                const events: ProviderEvent[] = []
+                const events: AgentEvent[] = []
                 for await (const event of turnOf(
                     asking,
                     messages,
@@ -623,7 +623,7 @@ async function calledByTurn(
 
 /** A tool result's blocks as the MCP content a `ToolAnswer` holds: words, and an image as its bytes. */
 function mcpContentOf(
-    content: Extract<ProviderEvent, { type: 'tool_result' }>['content'],
+    content: Extract<AgentEvent, { type: 'tool_result' }>['content'],
 ): ToolAnswer['content'] {
     const pieces: ToolAnswer['content'] = []
     for (const block of content)
@@ -638,14 +638,14 @@ function mcpContentOf(
     return pieces
 }
 
-/** The visitor's own agent as a provider, with the pairing that reaches it. */
-export const bridge: typeof bridgeProvider & {
+/** The visitor's own agent, with the pairing that reaches it. */
+export const bridge: typeof bridgeAgent & {
     callTool: typeof callTool
     connect: typeof connect
     open: typeof open
     pairing: typeof pairing
     permit: typeof permit
-} = Object.assign(bridgeProvider, {
+} = Object.assign(bridgeAgent, {
     callTool,
     connect,
     open,

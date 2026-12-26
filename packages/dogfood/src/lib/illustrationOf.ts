@@ -1285,7 +1285,7 @@ const DRAWN: Readonly<Record<string, string>> = {
         dot(114, 26, 3, 'fill-signal') +
         box(104, 56, 46, 28) +
         dot(114, 70, 3, 'fill-ink/40'),
-    '/ambients/dev':
+    '/ambients/is-dev':
         box(10, 30, 50, 36) +
         text(18, 46, 34) +
         stroke('M60 48H96', 'stroke-ink/40') +
@@ -1395,7 +1395,7 @@ const DRAWN: Readonly<Record<string, string>> = {
         tint(36, 52, 88, 14) +
         stroke('M44 59h8M48 55v8') +
         on(58, 57, 44, 4, 2),
-    '/app/on-snapshot':
+    '/app/allow-snapshot':
         stroke('M14 84H146', 'stroke-ink/20') +
         dot(80, 84, 4, 'fill-signal') +
         box(14, 14, 52, 56) +
@@ -1407,7 +1407,7 @@ const DRAWN: Readonly<Record<string, string>> = {
         tint(100, 20, 40, 44) +
         text(104, 30, 30) +
         text(104, 42, 24),
-    '/app/on-release':
+    '/app/allow-release':
         stroke('M14 84H146', 'stroke-ink/20') +
         dot(96, 84, 4, 'fill-signal') +
         box(14, 22, 44, 40) +
@@ -1418,7 +1418,7 @@ const DRAWN: Readonly<Record<string, string>> = {
         text(98, 26, 36) +
         text(98, 38, 28) +
         stroke('M104 54l6 6 12-12'),
-    '/app/on-install':
+    '/app/allow-install':
         stroke('M14 84H146', 'stroke-ink/20') +
         dot(112, 84, 4, 'fill-signal') +
         box(14, 14, 56, 56) +
@@ -1429,7 +1429,7 @@ const DRAWN: Readonly<Record<string, string>> = {
         box(102, 22, 44, 40) +
         tint(108, 28, 32, 10) +
         text(108, 50, 26),
-    '/app/on-update':
+    '/app/allow-update':
         stroke('M14 84H146', 'stroke-ink/20') +
         dot(80, 84, 4, 'fill-signal') +
         box(14, 14, 40, 56) +
@@ -1450,7 +1450,7 @@ const DRAWN: Readonly<Record<string, string>> = {
         arrow(64, 40, 88) +
         dot(118, 30, 10, 'fill-signal') +
         fill('M98 66a20 16 0 0 1 40 0z', 'fill-signal'),
-    '/app/on-pairing':
+    '/app/on-agent-arguments':
         stroke('M14 84H146', 'stroke-ink/20') +
         dot(48, 84, 4, 'fill-signal') +
         rect(10, 14, 140, 52, 'fill-paper stroke-rule', 4) +
@@ -1533,7 +1533,7 @@ const DRAWN: Readonly<Record<string, string>> = {
         check(22, 80) +
         check(66, 80) +
         cross(113, 77, 'stroke-ink/30'),
-    '/ai/provider':
+    '/ai/agent':
         rect(10, 36, 46, 24, 'fill-signal/15 stroke-signal', 4) +
         on(18, 46, 30, 4, 2) +
         stroke('M56 48H72M72 48V24H90M72 48V72H90', 'stroke-ink/40') +
@@ -1574,7 +1574,7 @@ const DRAWN: Readonly<Record<string, string>> = {
         rect(100, 26, 44, 44, 'fill-signal/15 stroke-signal', 10) +
         dot(122, 48, 8, 'fill-none stroke-signal') +
         stroke('M122 33v6M122 57v6M107 48h6M131 48h6'),
-    '/native-app/is-native':
+    '/native-app/native':
         box(14, 10, 132, 76) +
         tint(14, 10, 132, 18, 4) +
         dot(24, 19, 2.5, 'fill-bad') +

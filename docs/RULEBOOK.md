@@ -98,6 +98,7 @@ These are immutable. A change to them is a change to what this document is.
 - [57. Pipes](#57)
 - [58. Ledgers](#58)
 - [59. Options](#59)
+- [60. Names](#60)
 
 ## Terms
 
@@ -3127,10 +3128,10 @@ those strings, and a `<select multiple>` a list of the strings its value's items
 string where they hold none. A `type` or a `multiple` written as an expression, or absent beside a
 spread, MUST be held to the union of what each value of it writes.
 
-32.79 `elementSize` MUST write the `width` and `height` of the element's box 32.90 names, as one
-record, at each observation of a size its target does not already hold.
+32.79 `elementSize` MUST hand the function it is given the `width` and `height` of the element's box
+32.90 names, as one record, at each observation of a size it was not last handed.
 
-32.80 `elementVisible` MUST write whether the element is in view, as 32.112 reads it, of the viewport
+32.80 `elementVisible` MUST hand the function it is given whether the element is in view, as 32.112 reads it, of the viewport
 or of the root 32.89 names, at each observation.
 
 32.81 Every `elementSize` and every `elementRect` in a document, and the anchor and the popover
@@ -3138,16 +3139,16 @@ or of the root 32.89 names, at each observation.
 and every `elementVisible` measured against one root with one `rootMargin` and one `threshold` by
 one other per root, margin and threshold, the viewport being one root.
 
-32.82 An `elementSize` or an `elementVisible` MUST NOT write its target, and a `resizeIframe` its
+32.82 An `elementSize` or an `elementVisible` MUST NOT call its function, and a `resizeIframe` MUST NOT write its
 frame's height, before the first observation of its element, and MUST NOT read the element's layout to write it.
 
 32.83 The `Disposer` the element binding of an `elementSize`, an `elementVisible`, an
 `elementRect` or a `resizeIframe` hands back MUST stop observing its element.
 
-32.84 `elementRect` MUST write the element's rectangle in the viewport — `x`, `y`, `top`, `left`,
+32.84 `elementRect` MUST hand the function it is given the element's rectangle in the viewport — `x`, `y`, `top`, `left`,
 `right`, `bottom`, `width` and `height`, as `getBoundingClientRect` reports them — as one record,
 after a resize of the element, a scroll of the document or of any element in it, or a resize of the
-window, where its target does not already hold that rectangle.
+window, where it was not last handed that rectangle.
 
 32.85 `elementRect` MUST be written for a move of its element that no resize of the element, scroll
 or resize of the window accompanies, in the frame after the move.
@@ -3168,8 +3169,8 @@ while neither moves.
 32.89 The `root` option of `elementVisible` MUST name the root it measures against, the viewport
 where it is absent, and its `rootMargin` and `threshold` MUST be handed to the observer as
 `IntersectionObserver` takes them. A `Reactive` there MUST be watched, so a change of what it holds observes the element
-against the new root, and while it holds no root the element MUST NOT be observed and the target
-holds what it last held. A root's observer MUST be disconnected when the last element measured
+against the new root, and while it holds no root the element MUST NOT be observed and nothing
+is handed over. A root's observer MUST be disconnected when the last element measured
 against it stops being observed.
 
 32.90 The `box` option of `elementSize` MUST observe the element in the box `ResizeObserver` names
@@ -3247,7 +3248,7 @@ remove its `data-scrollable`.
 32.109 Every `on<event>` listener an element carries, written or spread, MUST be added to it, none
 replacing another of its event: the written ones first, then each spread's in source order.
 
-32.110 An `elementSize`, an `elementVisible` or an `elementRect` called with no target MUST hand back `host`, the part to spread, beside each
+32.110 An `elementSize`, an `elementVisible` or an `elementRect` called with no function MUST hand back `host`, the part to spread, beside each
 field of what it writes read by name — `visible`'s boolean as `visible` — each field `undefined`
 until the first write 32.79, 32.80 or 32.84 makes, and each a value of its own, so a write that
 changes one field MUST NOT wake a reader of only another.
@@ -3662,7 +3663,7 @@ nearest route first, and on one outside every request where filed at the root ro
 37.6 A hook `onStart` or `onStop` wraps that throws MUST fail hard, and the server MUST NOT
 start.
 
-37.7 `onConfig`, `onPrincipal`, `onStart`, `onStop`, `onHealth`, `onPairing` and `onReport` MUST
+37.7 `onConfig`, `onPrincipal`, `onStart`, `onStop`, `onHealth`, `onAgentArguments` and `onReport` MUST
 each compose every hook filed, by route depth, then by route, then a file outside every platform
 directory before one under a platform directory, then in the order called — the answers of
 `onConfig` and `onPrincipal` merged, a later one's member over an earlier one's.
@@ -4201,7 +4202,7 @@ prints it and fail the command, and MUST NOT be printed as a stack.
 `abide-native/` and the version of the app it was built from, then a comment holding the name 38.87
 gives it, to the user agent of every request each makes.
 
-38.141 `isNative` MUST answer the version and the name 38.140 names in the user agent of the request
+38.141 `native` MUST answer the version and the name 38.140 names in the user agent of the request
 being served, and in a browser those named in its own, and MUST answer `undefined` where the user agent names
 none or no request is being served.
 
@@ -4811,7 +4812,7 @@ the installed app keeps too.
 38.297 `GET /__abide/snapshot` MUST answer every file under `ABIDE_DATA_DIR` as a form, each named by
 its path below it, each SQLite database copied whole while the server serves and its `-wal`, `-shm`
 and `-journal` files left out, carrying as `abide-build` the build answering, and MUST answer 404
-save where an `onSnapshot` the app filed answers true for the caller.
+save where an `allowSnapshot` the app filed answers true for the caller.
 
 38.298 A snapshot `abide data pull` or the Develop menu keeps MUST replace the folder whole, and
 MUST be refused where it names a path that is not below the folder.
@@ -4904,7 +4905,7 @@ opening it, its page inspectable from Safari's Develop menu, in the first availa
 its platform, and MUST refuse, naming this clause, where none is installed; the app `abide build`
 writes MUST NOT be inspectable.
 
-38.321 `POST /__abide/releases` MUST keep nothing, and MUST answer 404, save to a caller an `onRelease`
+38.321 `POST /__abide/releases` MUST keep nothing, and MUST answer 404, save to a caller an `allowRelease`
 the app filed answers true for.
 
 38.322 `POST /__abide/releases` MUST refuse, naming this clause, a feed the key `ABIDE_UPDATE_PUBLIC_KEY` names
@@ -4914,7 +4915,7 @@ did not sign as 38.143 checks it, and a release of any feed where `ABIDE_UPDATE_
 `src/macos/lib/Contents/Frameworks` stands, naming `abide build --macos`: what 38.237 builds from them
 loads only from a `.app`'s `Contents/Frameworks` (38.236), which an executable has none of.
 
-38.324 `dev()` MUST answer `true` in what `abide dev` runs — its server, a thread that server starts,
+38.324 `isDev()` MUST answer `true` in what `abide dev` runs — its server, a thread that server starts,
 and a page it serves, in a browser or its window — and `false` in everything a built app runs,
 save off a browser where 38.327 reads `ABIDE_DEV` as `1`; in a browser, as its bundle was made, written into the
 bundle when it is made.
@@ -4927,7 +4928,7 @@ MUST NOT stand as a second Develop menu.
 none, or `dev` — with the build served as its flag where a flag named it or `abide dev` serves
 several, and MUST NOT name a command it was not run by.
 
-38.327 Off a browser, `dev()` MUST answer whether `ABIDE_DEV` is `1` as the environment holds it at
+38.327 Off a browser, `isDev()` MUST answer whether `ABIDE_DEV` is `1` as the environment holds it at
 the call, and `abide dev` MUST start each build's server with `ABIDE_DEV` set to `1`.
 
 38.328 `abide check` MUST check a file under a build's platform directory in that build alone,
@@ -4940,7 +4941,7 @@ its file, and MUST NOT list it as one of that build's own handlers.
 the feed under `/__abide/releases` on `ABIDE_URL`, and MUST take each of `login` and `releases` as the
 last `Health` it read carrying that field answered it, and as true where none has.
 
-38.331 `GET /__abide/releases/**`, `GET /__abide/install` and `GET /__abide/install.ps1` MUST answer 404 to a caller no `onInstall`
+38.331 `GET /__abide/releases/**`, `GET /__abide/install` and `GET /__abide/install.ps1` MUST answer 404 to a caller no `allowInstall`
 the app filed answers true for, and MUST answer every caller where the app files none.
 
 38.332 The script `/__abide/install` or `/__abide/install.ps1` answers MUST fetch the feed and the
@@ -5078,7 +5079,7 @@ executable built for another target or by a `.app`.
 
 38.365 The `start` command of an executable 38.363 names MUST read the feed kept for its target under
 `/__abide/releases` on `ABIDE_URL`, as 38.142, 38.143, 38.330 and 38.333 state of the native app,
-where the app files an `onUpdate`, and MUST read none where it files none or `ABIDE_URL` is unset; a
+where the app files an `allowUpdate`, and MUST read none where it files none or `ABIDE_URL` is unset; a
 read of `/__abide/update` standing for the app coming to the front.
 
 38.366 An executable MUST NOT stage an update that does not answer `--version` on the machine it was
@@ -5095,7 +5096,7 @@ stage the version put back from again.
 
 38.369 `/__abide/update` MUST answer what an executable 38.365 names has staged and why it refused the
 last update it read, and both it and `/__abide/update/install` MUST answer 404 to a caller no
-`onUpdate` answers true for, and in every other build. `StagedUpdate.install` in a page of such an
+`allowUpdate` answers true for, and in every other build. `StagedUpdate.install` in a page of such an
 executable MUST make 38.367's request, and MUST load the page again once the executable has started.
 
 38.370 `abide build` MUST write the Linux build's native app as a directory holding its executable,
@@ -5148,7 +5149,7 @@ certificate whose thumbprint `ABIDE_SIGN_IDENTITY` names, before it archives it 
 where that names none, that the executable is unsigned.
 
 38.381 `abide build --linux` making the Linux build's native app MUST be refused, naming
-`--headless`, for an app that files an `onUpdate`, which only an executable 38.363 names reads.
+`--headless`, for an app that files an `allowUpdate`, which only an executable 38.363 names reads.
 
 # 39. Head and view transitions
 
@@ -5307,7 +5308,7 @@ directory under its own `bunfig.toml`.
 MUST be the documentation site's own.
 
 40.27 The documentation site MUST put above every page a prompt that asks the visitor's agent
-through `provider.bridge`, with the site's own documentation tools as its only tools.
+through `agent.bridge`, with the site's own documentation tools as its only tools.
 
 40.28 A `show` block in an answer — a fence whose info is `show` and what it names — MUST render, once
 its fence closes, from the documentation tool that answers the model the same thing.
@@ -5844,20 +5845,20 @@ of its own.
 
 44.2 `assistant` MUST yield each run of the model as the Messages API streams it, event for event
 and unchanged save the tool name 44.50 names, and between runs a `tool_result` event for each call
-that run made, the same sequence for one conversation whichever `Provider` ran it.
+that run made, the same sequence for one conversation whichever `Agent` ran it.
 
-44.3 `assistant` MUST refuse 400, before any `Provider` is reached, a transcript whose last
+44.3 `assistant` MUST refuse 400, before any `Agent` is reached, a transcript whose last
 `AssistantMessage` is not the user's.
 
 44.4 `assistant` MUST hold no conversation between calls, and MUST take the whole transcript with
 each one.
 
-44.5 `provider.bridge` MUST send a transcript to the agent as one message, its earlier turns
+44.5 `agent.bridge` MUST send a transcript to the agent as one message, its earlier turns
 folded above the last, each `tool_use` and `tool_result` block written out in words, each image,
 document and search result in its place, and every other block — a thinking block, and one the
 API's own tools wrote — left out.
 
-44.6 With `tools`, the `Toolbox` `assistant` hands a `Provider` MUST list the tools `/__abide/mcp`
+44.6 With `tools`, the `Toolbox` `assistant` hands an `Agent` MUST list the tools `/__abide/mcp`
 lists, and MUST call each as a request through the app answering the request.
 
 44.7 A `Toolbox` call MUST carry the asking request's `cookie` and `authorization` headers, and MUST
@@ -5867,23 +5868,23 @@ given them (42.20, 42.21).
 
 44.8 `tools` over an app whose route table lists no handler for `/__abide/mcp` MUST throw.
 
-44.9 `provider.claudeApi` MUST call the Messages API again with the tool results only while a turn
+44.9 `agent.claudeApi` MUST call the Messages API again with the tool results only while a turn
 stops for `tool_use`, and MUST send each assistant turn's blocks back as they arrived.
 
-44.10 `provider.claudeApi` MUST throw where no `apiKey` is given, and MUST NOT read a key from the
+44.10 `agent.claudeApi` MUST throw where no `apiKey` is given, and MUST NOT read a key from the
 environment.
 
 44.11 A run's usage and why it stopped MUST reach a page as its `message_start` and its
 `message_delta` carry them under the Messages API's names, and a conversation reaching `maxTurns` with a
 tool call pending MUST end after the run that called it, and MUST NOT run that call.
 
-44.12 `provider.claudeApi` MUST send the results of one turn's tool calls back in one message.
+44.12 `agent.claudeApi` MUST send the results of one turn's tool calls back in one message.
 
-44.13 `provider.bridge` MUST run a turn on the agent of the bridge paired with the asking
+44.13 `agent.bridge` MUST run a turn on the agent of the bridge paired with the asking
 browser, or of the native app's own bridge where 44.77 pairs it, and MUST refuse 409 where neither
 is paired.
 
-44.14 A code `provider.bridge.pairing` mints MUST pair one bridge with the browser that
+44.14 A code `agent.bridge.pairing` mints MUST pair one bridge with the browser that
 asked for it, once, and MUST NOT pair once it has expired.
 
 44.15 A bridge MUST run its agent in an empty directory removed when the run ends, and, save where
@@ -5899,18 +5900,18 @@ does not name, and MUST lay an option the visitor passed after `--` over the sit
 44.17 An MCP request a bridge's agent makes MUST be answered from the `Toolbox` of the turn it
 was made in.
 
-44.18 `provider.bridge` MUST end a turn's run on the bridge when the caller hangs up.
+44.18 `agent.bridge` MUST end a turn's run on the bridge when the caller hangs up.
 
-44.19 `/__abide/bridge` MUST be closed until `provider.bridge` has minted a pairing code in that
+44.19 `/__abide/bridge` MUST be closed until `agent.bridge` has minted a pairing code in that
 process.
 
-44.20 `provider.bridge.pairing` MUST yield a `BridgeStatus` whenever the asking browser's pairing
+44.20 `agent.bridge.pairing` MUST yield a `BridgeStatus` whenever the asking browser's pairing
 changes, and MUST yield a fresh command where the standing one's code expires or pairs.
 
-44.21 A failure the Messages API reports to `provider.claudeApi`, or a bridge reports to
-`provider.bridge`, MUST refuse 502.
+44.21 A failure the Messages API reports to `agent.claudeApi`, or a bridge reports to
+`agent.bridge`, MUST refuse 502.
 
-44.22 A bridge a `provider.bridge.pairing` stream or a subscription to `/__abide/pairing` has
+44.22 A bridge a `agent.bridge.pairing` stream or a subscription to `/__abide/pairing` has
 watched MUST be sent away once neither watches it and it has run no turn for 30 seconds.
 
 44.23 A post to `/__abide/bridge` carrying a line that is not JSON MUST be refused 400, and none of
@@ -5928,7 +5929,7 @@ its token within them MUST resume the stream with every frame the dropped one ha
 44.27 A bridge whose stream from `/__abide/bridge` carries no line for 45 seconds MUST end it and
 redial it as 44.25 says.
 
-44.28 A `Provider` MUST yield each event as it arrives: a tool call's `content_block_start` before
+44.28 An `Agent` MUST yield each event as it arrives: a tool call's `content_block_start` before
 its input is written, and its `input_json_delta` events as they are.
 
 44.29 A tool of the visitor's machine — built-in by its name, or an MCP tool as `mcp__<server>__<tool>`
@@ -5944,44 +5945,44 @@ server's process it started, and remove each such run's and server's directory, 
 44.31 A conversation MUST write one `debug` line on `abide:assistant` when its events end, naming
 its last run's stop reason, the transcript's length, the tool calls it made, the input and output
 tokens of every run it finished and how long it took, and naming it `unfinished` where its events
-ended before they did, followed by why — `aborted` where the signal 44.57 hands its provider
-aborted, else `failed` where its provider threw, with the throw's message ending the line, else
+ended before they did, followed by why — `aborted` where the signal 44.57 hands its agent
+aborted, else `failed` where its agent threw, with the throw's message ending the line, else
 `stopped` where its caller stopped reading.
 
-44.32 A command `provider.bridge.pairing` mints with
+44.32 A command `agent.bridge.pairing` mints with
 `tools` MUST grant those tools after its `--` as `--tools`, and one minted without `tools` MUST
 carry no `--`.
 
 44.33 A pairing MUST be to the claims the principal was sealed with (26.11), or to none, where its
-code was minted, and `provider.bridge` and `provider.bridge.pairing` MUST read it as absent
+code was minted, and `agent.bridge` and `agent.bridge.pairing` MUST read it as absent
 to a request from that browser carrying any other.
 
-44.34 A `provider.bridge.pairing` stream MUST yield the pairing of whoever a `principal.set` or a
+44.34 A `agent.bridge.pairing` stream MUST yield the pairing of whoever a `principal.set` or a
 `principal.clear` made at its browser since it opened signs in, at the caller 26.9 rotates it to,
 and the command it yields MUST pair that one.
 
 44.35 A `Toolbox` call MUST hand as its `ToolAnswer`'s `content` the pieces `/__abide/mcp` carries
-for the same call, `provider.claudeApi` MUST show the model those pieces as the call's result, and
+for the same call, `agent.claudeApi` MUST show the model those pieces as the call's result, and
 the `tool_result` `AssistantEvent` MUST carry as its `content` the blocks the model was shown.
 
-44.36 `assistant` MUST refuse 400, before any `Provider` is reached, a transcript holding an
+44.36 `assistant` MUST refuse 400, before any `Agent` is reached, a transcript holding an
 `AssistantContent` image or document with no `source`, an image whose base64 `source` is not of
 `image/png`, `image/jpeg`, `image/gif` or `image/webp`, or a document whose base64 `source` is not of
 `application/pdf` or whose text `source` is not of `text/plain` — and MUST hand on as written any
 other source and any search result.
 
-44.37 `assistant` MUST refuse 400, before any `Provider` is reached, a transcript holding an
+44.37 `assistant` MUST refuse 400, before any `Agent` is reached, a transcript holding an
 `AssistantContent` image, document or search result in a turn that is not the user's, and
 `assistantMessage` MUST throw, naming it, on a file it is handed for a turn that is not the user's.
 
-44.38 `provider.claudeApi` MUST send each `AssistantContent` block that is not words to the model
+44.38 `agent.claudeApi` MUST send each `AssistantContent` block that is not words to the model
 as it is, the Messages API's block, in its place in its turn — a `tool_use` and a `tool_result`
 included.
 
-44.39 `assistant` MUST hand a `Provider` each turn as its `AssistantContent` pieces, a turn's string
+44.39 `assistant` MUST hand an `Agent` each turn as its `AssistantContent` pieces, a turn's string
 as one text piece.
 
-44.40 A pairing `provider.bridge.pairing` mints MUST
+44.40 A pairing `agent.bridge.pairing` mints MUST
 carry, beside its command, a link in the `abide-bridge` scheme naming the same site, code, bridge
 release and tools, and whether it asks for full access (44.85).
 
@@ -6019,7 +6020,7 @@ the authorities its machine trusts sign, however the bridge was started.
 JSON where its call did not fail and its handler has a schema 19.21 derives, and MUST carry
 `undefined` otherwise.
 
-44.50 A `Provider` MUST name the tool of each `tool_use` block it streams as its `Toolbox` lists it.
+44.50 An `Agent` MUST name the tool of each `tool_use` block it streams as its `Toolbox` lists it.
 
 44.51 `resultsOf` MUST hand back, in order, the value 44.106 reads for each call among the messages
 it is given whose `tool_use` names the tool 20.12 lists the `Rpc` it is given under, and none for a
@@ -6043,14 +6044,14 @@ where it has one, a URL whose path ends `.pdf` as a document and one ending `.pn
 `.gif` or `.webp` as an image, each of that URL, and a block as it is written — and MUST throw,
 naming the file or the URL, on any other.
 
-44.56 The `install` of a pairing `provider.bridge.pairing`
+44.56 The `install` of a pairing `agent.bridge.pairing`
 mints MUST run `abide-bridge install` at the bridge release its command runs.
 
-44.57 `assistant` MUST hand its `Provider` a `limits.signal` that aborts once the `signal` its caller
+44.57 `assistant` MUST hand its `Agent` a `limits.signal` that aborts once the `signal` its caller
 passed does, and once the request's signal aborts — or, called outside a request or in the run of a
 `global` value, which no request owns whichever request reached it first, once the signal
 `abortSignal` answers there does —
-and once that signal aborts MUST end the conversation without waiting for the provider to, refused
+and once that signal aborts MUST end the conversation without waiting for the agent to, refused
 with `refuse.aborted` at status 499.
 
 44.58 A bridge MUST find the visitor's MCP servers, at each turn, in each `--mcp-config` the visitor
@@ -6119,8 +6120,8 @@ and `step` where they stand.
 pairing changes, and where the code it was last answered with expires or pairs.
 
 44.76 The command and the install of every pairing `/__abide/pairing`,
-`provider.bridge.pairing` answers MUST carry after a `--`,
-behind the command's `--tools`, the arguments every `onPairing` answers in the asking request's
+`agent.bridge.pairing` answers MUST carry after a `--`,
+behind the command's `--tools`, the arguments every `onAgentArguments` answers in the asking request's
 scope, each quoted where a shell would split or expand it, and the link MUST carry none of them.
 
 44.77 A request from the window the native app's executable opens onto the app it started, by the
@@ -6130,7 +6131,7 @@ and no question asked, wherever 44.135 names one; a bridge paired by a code
 MUST run the turn where both are.
 
 44.78 The native app's own bridge MUST run every turn as 44.82 runs a bridge `--full`, with the
-arguments every `onPairing` answers in the turn's request's scope as the visitor's options after
+arguments every `onAgentArguments` answers in the turn's request's scope as the visitor's options after
 `--`, and a `BridgeStatus` it pairs MUST carry as `missing` each tool its `tools` names of an MCP
 server 44.58 finds neither in the user scope nor in an `--mcp-config` those arguments name.
 
@@ -6144,7 +6145,7 @@ one within 3 seconds.
 44.81 A bridge MUST run Claude Code in its `auto` permission mode, save where the visitor's options
 after `--` set another, which MUST be the only one Claude Code is given, and MUST have each permission
 prompt of its agent, and each call Codex or Antigravity makes of an MCP tool of the visitor's no
-`--allowedTools` names where 44.82 does not run it full, answered by the page: `provider.bridge` MUST
+`--allowedTools` names where 44.82 does not run it full, answered by the page: `agent.bridge` MUST
 yield each as a `permission` `AssistantEvent` naming the tool and the input it asks to run; the tools of the bridge's
 own relayed server MUST be approved without asking.
 
@@ -6152,7 +6153,7 @@ own relayed server MUST be approved without asking.
 that the agent's own command run in the directory 44.15 names would read, and with the visitor's
 options after `--` as they gave them, save as 44.133 fails the turn, whatever `tools` the turn names.
 
-44.83 `provider.bridge.permit` MUST answer a `permission` event only for a request from the
+44.83 `agent.bridge.permit` MUST answer a `permission` event only for a request from the
 browser and sign-in its turn's bridge is paired to (44.33), only while it waits, and once, and MUST
 refuse 404 otherwise; a prompt it allows MUST run with the input the event named, save as 44.129
 answers a question.
@@ -6160,7 +6161,7 @@ answers a question.
 44.84 A bridge MUST deny a permission prompt `/__abide/bridge` sent no answer to within 120 seconds,
 or whose turn ended first.
 
-44.85 A pairing `provider.bridge.pairing` mints with `full`
+44.85 A pairing `agent.bridge.pairing` mints with `full`
 MUST carry `--full` in its command ahead of any `--`, and one minted without it MUST NOT.
 
 44.86 A bridge opening an `abide-bridge` link that asks for full access or for any tool of the
@@ -6191,7 +6192,7 @@ characters, and MUST NOT show it in the headline.
 the link asks for by what they let the site do, one line per capability, and every MCP tool it asks for
 on one line naming each server with how many of its tools are asked for, or all of them.
 
-44.93 `provider.bridge.callTool` MUST call the MCP tool it names on the bridge paired with the
+44.93 `agent.bridge.callTool` MUST call the MCP tool it names on the bridge paired with the
 asking browser, or on the native app's own bridge where 44.77 pairs it, with no agent run, and
 MUST answer what the tool answered as a `Toolbox` call answers it (44.35), refusing 409 where neither
 is paired.
@@ -6199,24 +6200,24 @@ is paired.
 44.94 A bridge MUST make a call only of an MCP tool 44.29 makes available to a turn whose `tools`
 names that tool alone, and only where the visitor's `--disallowedTools` names none of the tool,
 `mcp__<server>` or `mcp__<server>__*`, MUST NOT ask anything past that grant, and
-`provider.bridge.callTool` MUST refuse 403 any other call, with what the bridge said of it.
+`agent.bridge.callTool` MUST refuse 403 any other call, with what the bridge said of it.
 
 44.95 A bridge MUST make a call on the server 44.58 finds for its tool, started for that call alone,
 save as 44.108 keeps one — its command run in an empty directory removed when the server ends, or its
 http address sent the headers its configuration names, overridden by those its `headersHelper` writes
 as it is started, and no other credential — and ended with the call, and MUST report
-to `provider.bridge.callTool` a call it could not make, for 44.99 to make.
+to `agent.bridge.callTool` a call it could not make, for 44.99 to make.
 
 44.96 A bridge MUST say, as it pairs with `/__abide/bridge`, that it makes calls, and
-`provider.bridge.callTool` MUST NOT send a call to a paired bridge that did not, making it as
+`agent.bridge.callTool` MUST NOT send a call to a paired bridge that did not, making it as
 44.99 does instead.
 
 44.97 A bridge MUST make each call as `/__abide/bridge` sends it, without waiting on any other call or
 turn.
 
-44.98 `provider.bridge.callTool` MUST end its call on the bridge when the caller hangs up.
+44.98 `agent.bridge.callTool` MUST end its call on the bridge when the caller hangs up.
 
-44.99 `provider.bridge.callTool` MUST make a call the paired bridge could not (44.95, 44.96), save
+44.99 `agent.bridge.callTool` MUST make a call the paired bridge could not (44.95, 44.96), save
 one 44.107 refuses, by a turn granted that tool alone, telling the model the input and allowing the permission prompt for that
 tool as 44.94 allows the call, MUST answer what the tool answered in that turn rather than what the
 model said of it, MUST end the turn on the bridge once the tool has answered, and MUST refuse 502
@@ -6233,10 +6234,10 @@ run it, MUST run its conversation carrying no asker's credentials, and MUST thro
 
 44.102 `pairing`'s `retry` MUST read the pairing again, over a read in flight.
 
-44.103 `provider.bridge` MUST refuse 400, before the bridge is asked, a transcript holding an
+44.103 `agent.bridge` MUST refuse 400, before the bridge is asked, a transcript holding an
 `AssistantContent` block, or a block inside one, whose `cache_control` is not of `ttl` `'1h'`.
 
-44.104 A `Provider` MUST NOT hold back a cited run of words: its citations reach a page as the
+44.104 An `Agent` MUST NOT hold back a cited run of words: its citations reach a page as the
 `citations_delta` events the Messages API streams them as, among its words.
 
 44.105 `assistantMessage` given `'assistant'` and an answer's events MUST make the messages
@@ -6255,7 +6256,7 @@ folded from (44.49), kept beside the block, which MUST carry nothing the Message
 for a block no event was folded into, its words read as JSON, and `undefined` where they spell none;
 and a call that failed, or that nothing has answered, MUST have none.
 
-44.107 `provider.bridge.callTool` MUST refuse 502, and MUST NOT make again, a call lost with its
+44.107 `agent.bridge.callTool` MUST refuse 502, and MUST NOT make again, a call lost with its
 bridge, or one the bridge's server was sent and did not answer, save where an http server answered it
 401, 403 or 404.
 
@@ -6274,47 +6275,47 @@ MUST send that call once more with what it writes.
 44.112 A bridge MUST say, as it pairs with `/__abide/bridge`, that it keeps a `ToolConnection`'s server,
 and a `ToolConnection` MUST refuse 409 a call that reaches a paired bridge that did not.
 
-44.113 `provider.bridge.callTool` and a `ToolConnection` called outside a request, or in the run of
+44.113 `agent.bridge.callTool` and a `ToolConnection` called outside a request, or in the run of
 a `global` value, MUST call as the request 44.100 runs a conversation as, and MUST throw where 44.100
 runs none.
 
 44.114 A `ToolConnection` whose server exited, answered its session 404, or is configured otherwise than
 when it was started MUST refuse 502 every call after, and MUST NOT start another.
 
-44.115 A `ToolConnection` MUST be granted each call as 44.94 grants `provider.bridge.callTool`'s, and
+44.115 A `ToolConnection` MUST be granted each call as 44.94 grants `agent.bridge.callTool`'s, and
 MUST refuse 502, and make by no turn, a call the bridge could not make.
 
-44.116 `provider.bridge.callTool` and a `ToolConnection` MUST end a call once the `signal` it was
+44.116 `agent.bridge.callTool` and a `ToolConnection` MUST end a call once the `signal` it was
 given aborts.
 
-44.117 `provider.bridge.open` MUST answer each turn as `provider.bridge` would, and where
+44.117 `agent.bridge.open` MUST answer each turn as `agent.bridge` would, and where
 44.118 to 44.122 allow it on the agent its turn before ran on, handed the last message alone; that
 agent MUST end once its `[Symbol.asyncDispose]` is called and any turn it is running ends, and a
 turn asked after MUST throw.
 
-44.118 A bridge MUST hand `provider.bridge.open`'s agent a turn only where the transcript
+44.118 A bridge MUST hand `agent.bridge.open`'s agent a turn only where the transcript
 before its last message is, role for role and block for block, the transcript of the turn it answered
 last followed by what `assistantMessage` makes of that answer's events (44.105), and MUST start another
 from the whole transcript otherwise.
 
-44.119 `provider.bridge.open` asked a turn while it answers one MUST run it as `provider.bridge`
+44.119 `agent.bridge.open` asked a turn while it answers one MUST run it as `agent.bridge`
 does, without waiting.
 
-44.120 A bridge MUST NOT hand `provider.bridge.open`'s agent a turn asked by another browser or
+44.120 A bridge MUST NOT hand `agent.bridge.open`'s agent a turn asked by another browser or
 sign-in, or of another `BridgeConfig`, `maxTurns` or list of `Toolbox` tools, or where the visitor's
 options or the MCP servers it was started with have changed.
 
-44.121 A bridge MUST NOT hand `provider.bridge.open`'s agent another turn once a turn on it
+44.121 A bridge MUST NOT hand `agent.bridge.open`'s agent another turn once a turn on it
 failed, was stopped or reached `maxTurns`, ended with a task it started still running, or called a
 tool of the agent's own that may leave something running, or once it wrote anything between two turns.
 
 44.122 A bridge MUST NOT keep an agent run with a budget, the site's `maxBudgetUsd` or the visitor's
 own.
 
-44.123 A bridge MUST end `provider.bridge.open`'s agent once it has been handed no turn for 5
+44.123 A bridge MUST end `agent.bridge.open`'s agent once it has been handed no turn for 5
 minutes.
 
-44.124 A bridge MUST NOT report as a `provider.bridge` turn's answer, nor weigh under 44.121,
+44.124 A bridge MUST NOT report as a `agent.bridge` turn's answer, nor weigh under 44.121,
 anything a helper agent Claude Code started says of its own work — the helper's calls, their
 results, its words; the helper's answer reaches the turn as the result of the call that started it. It
 MUST report the Messages API's `ping` event, at most once a second, as the helper says anything.
@@ -6331,7 +6332,7 @@ window, whatever credential it carries.
 44.128 A bridge whose Claude Code exits refusing the `auto` permission mode MUST fail the turn saying
 to update Claude Code.
 
-44.129 `provider.bridge.permit` given `answers` MUST run an `AskUserQuestion` prompt it allows with
+44.129 `agent.bridge.permit` given `answers` MUST run an `AskUserQuestion` prompt it allows with
 them added to the input the event named as its `answers`, and MUST refuse 400 for a prompt of any
 other tool; a bridge MUST NOT add them to any other tool's input.
 
@@ -9232,3 +9233,14 @@ REGISTRY row names.*
 59.1 An option given `undefined` MUST be read as an option not given.
 
 59.2 Every option's type MUST accept `undefined`.
+
+# 60. Names
+
+*Free-standing: these clauses govern how a public entry point's exports are named, which no one
+REGISTRY row names.*
+
+60.1 A function a public entry point exports whose name is `is` and a capital letter on MUST answer a
+boolean.
+
+60.2 A hook that decides which callers may have what abide serves MUST be named `allow` and what it
+lets them do, and no other export MUST be named so.

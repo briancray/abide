@@ -4,7 +4,7 @@
 // `serveTurns` says: no credential of the person at the page reaches this machine, and none of this
 // machine's reaches the site.
 
-import type { Agent } from './agent.ts'
+import type { InstalledAgent } from './agent.ts'
 import { AGENTS } from './AGENTS.ts'
 import { BRIDGE_PATH } from './BRIDGE_PATH.ts'
 import { grantFor, withheld, withheldNotices } from './grant.ts'
@@ -36,7 +36,7 @@ type Report = TurnReport | { type: 'missing'; tools: string[] }
 export async function bridge(options: {
     site: string
     code: string
-    agent: Agent
+    agent: InstalledAgent
     /** Started by a link's handler that can ask the visitor to pick another agent. 44.138. */
     fromLink?: boolean
     /** The visitor's options after `--`. */

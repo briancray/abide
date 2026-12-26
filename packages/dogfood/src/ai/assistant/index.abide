@@ -5,12 +5,7 @@ import Section from '#src/lib/Section.abide'
 </script>
 
 <Doc
-    seeAlso={[
-        '/ai/provider',
-        '/ai/results-of',
-        '/behaviors/chat',
-        '/handlers/mcp',
-    ]}
+    seeAlso={['/ai/agent', '/ai/results-of', '/behaviors/chat', '/handlers/mcp']}
     tests={[
         {
             path: 'packages/dogfood/src/ai/assistant/lib/ask.test.ts',
@@ -31,13 +26,13 @@ import Section from '#src/lib/Section.abide'
         {
             path: 'packages/abide/tests/assistantBlocks.test.ts',
             from: [
-                "test('provider.claudeApi yields every event the API streams, unchanged — 44.2, 44.11, 44.104'",
+                "test('agent.claudeApi yields every event the API streams, unchanged — 44.2, 44.11, 44.104'",
             ],
         },
         {
             path: 'packages/abide/tests/assistant.test.ts',
             from: [
-                "test('both providers play one conversation as one event sequence, tools called as the asker — 44.2, 44.7, 44.17'",
+                "test('both agents play one conversation as one event sequence, tools called as the asker — 44.2, 44.7, 44.17'",
             ],
         },
     ]}
@@ -51,11 +46,11 @@ import Section from '#src/lib/Section.abide'
             import {
                 assistant,
                 type AssistantMessage,
-                provider,
+                agent,
                 rpc,
             } from '@abide/abide/server'
 
-            const claude = provider.claudeApi({
+            const claude = agent.claudeApi({
                 apiKey: Bun.env.ANTHROPIC_API_KEY ?? '',
                 model: 'claude-opus-5',
                 max_tokens: 1024,
@@ -115,14 +110,14 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section level={3} title="Test the assistant against a recorded model">
-        <p>A <code>Provider</code> is one method, <code>run</code>, yielding each run as the
+        <p>An <code>Agent</code> is one method, <code>run</code>, yielding each run as the
             Messages API streams it, and what each tool call answered between runs. Write one with
             fixed lines, and the tool call it makes still runs the real handler.</p>
         <Code language="ts" caption="server" code={`
-            import type { Provider } from '@abide/abide/server'
+            import type { Agent } from '@abide/abide/server'
             import { recordedRun } from './recordedRun.ts'
 
-            const recorded: Provider = {
+            const recorded: Agent = {
                 async *run(_messages, tools) {
                     const name = 'get_ai_search'
                     const input = { query: '1' }

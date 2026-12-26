@@ -206,7 +206,7 @@ export async function pulledSnapshot(
     if (!answer.ok)
         throw new Error(
             answer.status === 404
-                ? `${app} answers no snapshot to you — its onSnapshot lets nobody, or not you, have one (login first?). RULEBOOK 38.297.`
+                ? `${app} answers no snapshot to you — its allowSnapshot lets nobody, or not you, have one (login first?). RULEBOOK 38.297.`
                 : `${app} answered ${answer.status} for its snapshot.`,
         )
     const answering = answer.headers.get(BUILD_HEADER)
@@ -256,7 +256,7 @@ export async function developed(
 }
 
 /**
- * 38.297 — `GET /__abide/snapshot`: the app's data folder, to a caller an `onSnapshot` the app filed
+ * 38.297 — `GET /__abide/snapshot`: the app's data folder, to a caller an `allowSnapshot` the app filed
  * lets have it, its `abide-build` header the build answering (38.300); a 404 to anyone else, so an app
  * that files none does not say it has the address at all.
  */

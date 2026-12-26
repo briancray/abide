@@ -27,7 +27,7 @@ export type DropzoneOptions = {
 }
 
 /** The parts `dropzone` hands back: `<div {...drop.host}>`, `<input {...drop.input}>`. */
-export type DropzoneParts = {
+export type Dropzone = {
     /** The drop target's attributes: its drag and drop, its paste where `paste` says so, and `data-dragging`. */
     readonly host: {
         readonly ondragenter: (event: DragEvent) => void
@@ -58,7 +58,7 @@ export type DropzoneParts = {
  *
  * @param options which files are taken, whether a paste is a drop, and what hears the files
  */
-export function dropzone(options: DropzoneOptions = {}): DropzoneParts {
+export function dropzone(options: DropzoneOptions = {}): Dropzone {
     // 49.11 — read where they are used.
     const multiple = () => live(options.multiple) ?? true
     const files = bindable(options.files) ?? reactive<readonly File[]>([])
@@ -85,7 +85,7 @@ export function dropzone(options: DropzoneOptions = {}): DropzoneParts {
         return kept
     }
 
-    const host: DropzoneParts['host'] = {
+    const host: Dropzone['host'] = {
         ondragenter: (event: DragEvent) => {
             if (!carriesFiles(event)) return
             event.preventDefault()
@@ -123,7 +123,7 @@ export function dropzone(options: DropzoneOptions = {}): DropzoneParts {
 
     // 53.57 — a pick through the input is taken as a drop is, and the input emptied after, so the
     // same file picked again is a pick again and what shows is `files`.
-    const input: DropzoneParts['input'] = {
+    const input: Dropzone['input'] = {
         type: 'file',
         get accept() {
             const accept = live(options.accept)

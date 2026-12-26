@@ -519,13 +519,16 @@ type ValueBind = (typeof VALUE_BINDS)[number]
  * is one: refused with it rather than written as an attribute nothing reads.
  */
 const MEASURED = new Map<string, string>([
-    ['bind:size', '`bind:size={x}` is `{...elementSize(x)}`'],
-    ['bind:visible', '`bind:visible={x}` is `{...elementVisible(x)}`'],
-    ['bind:rect', '`bind:rect={x}` is `{...elementRect(x)}`'],
-    ['visiblein', '`visibleIn={root}` is `elementVisible(x, { root })`'],
+    ['bind:size', '`bind:size={x}` is `{...x.host}` with `x = elementSize()`'],
+    [
+        'bind:visible',
+        '`bind:visible={x}` is `{...x.host}` with `x = elementVisible()`',
+    ],
+    ['bind:rect', '`bind:rect={x}` is `{...x.host}` with `x = elementRect()`'],
+    ['visiblein', '`visibleIn={root}` is `elementVisible({ root })`'],
     [
         'sizebox',
-        '`sizeBox="border-box"` is `elementSize(x, { box: \'border-box\' })`',
+        '`sizeBox="border-box"` is `elementSize({ box: \'border-box\' })`',
     ],
 ])
 

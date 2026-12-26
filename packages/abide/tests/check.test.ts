@@ -1216,8 +1216,8 @@ let border = reactive<'content-box' | 'border-box'>('border-box')
 let placed = reactive<{ top: number; left: number }>()
 </script>
 <div bind:element={box} {...elementSize(name.length > 0 ? (next) => { placed = { top: next.height, left: next.width } } : () => {}, { box: border })}></div>
-<p {...elementVisible(seen, { root: box })}></p>
-<p {...elementRect(placed)}></p>
+<p {...elementVisible((visible) => { seen = visible }, { root: box })}></p>
+<p {...elementRect((rect) => { placed = rect })}></p>
 <p {...elementSize((next) => { placed = { top: next.height, left: 0 } }, { box: 'border-box' })}></p>
 <div {...elementSize(name)}></div>
 <div {...elementVisible(name)}></div>
@@ -1229,7 +1229,7 @@ let placed = reactive<{ top: number; left: number }>()
     ).toEqual([
         { line: 14, code: 2769 },
         { line: 15, code: 2769 },
-        { line: 16, code: 2769 },
+        { line: 16, code: 2345 },
         { line: 17, code: 2769 },
     ])
 })

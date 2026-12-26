@@ -11,7 +11,7 @@
 // ONE EVENT AT A TIME, IN PLACE: a delta extends the block it lands in and touches nothing before it,
 // so a page folding a streaming answer pays per event for that event alone, and a block keeps its
 // identity from its first delta to its last (53.32). `assistantMessage` folds a whole answer the same
-// way, `chat` an answer as it streams, and `provider.claudeApi` its own history between runs.
+// way, `chat` an answer as it streams, and `agent.claudeApi` its own history between runs.
 
 import type {
     AssistantContent,

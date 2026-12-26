@@ -41,7 +41,7 @@ beforeAll(async () => {
 
 afterAll(() => api?.kill())
 
-const provider = () =>
+const agent = () =>
     claudeApi({
         apiKey: 'key',
         baseURL: base,
@@ -49,10 +49,10 @@ const provider = () =>
         max_tokens: 1000,
     })
 
-/** Every event `provider.claudeApi` yields for `sent`, each turn's words as one text block. */
+/** Every event `agent.claudeApi` yields for `sent`, each turn's words as one text block. */
 async function answered(sent: AssistantMessage[]): Promise<unknown[]> {
     const said: unknown[] = []
-    for await (const event of provider().run(blocked(sent), NO_TOOLS, {
+    for await (const event of agent().run(blocked(sent), NO_TOOLS, {
         maxTurns: 1,
         signal: new AbortController().signal,
     }))
@@ -60,7 +60,7 @@ async function answered(sent: AssistantMessage[]): Promise<unknown[]> {
     return said
 }
 
-/** Each turn as its blocks, words alone one text block, as `assistant` hands a provider them. */
+/** Each turn as its blocks, words alone one text block, as `assistant` hands an agent them. */
 function blocked(sent: AssistantMessage[]) {
     return sent.map((message) => ({
         role: message.role,
@@ -71,10 +71,10 @@ function blocked(sent: AssistantMessage[]) {
     }))
 }
 
-// THE REVERT: yield only the events that write a block in `provider.claudeApi` (`message_start`,
+// THE REVERT: yield only the events that write a block in `agent.claudeApi` (`message_start`,
 // `message_delta` and `message_stop` left out), and the usage — cache counts and all — and why the run
 // ended never reach a page: 8 events where 11 are due.
-test('provider.claudeApi yields every event the API streams, unchanged — 44.2, 44.11, 44.104', async () => {
+test('agent.claudeApi yields every event the API streams, unchanged — 44.2, 44.11, 44.104', async () => {
     expect(await answered([{ role: 'user', content: 'my balance?' }])).toEqual(
         CITED_EVENTS,
     )

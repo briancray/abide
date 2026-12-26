@@ -37,7 +37,7 @@ export type PopoverOptions = PlaceOptions &
     }
 
 /** The parts `popover` hands back: `<button {...filters.trigger}>`, `<div {...filters.popover}>`. */
-export type PopoverParts = {
+export type Popover = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** A button that opens and closes the popover, and that it is placed against. */
@@ -87,7 +87,7 @@ export type PopoverParts = {
  *
  * @param options where it opens, its id, its `open`, what besides a press opens it, and what closes it
  */
-export function popover(options: PopoverOptions = {}): PopoverParts {
+export function popover(options: PopoverOptions = {}): Popover {
     const { id, trigger, anchor, popover: layer, open } = popoverLayer(options)
     return { id, trigger, anchor, popover: layer, open }
 }
@@ -97,7 +97,7 @@ export function popover(options: PopoverOptions = {}): PopoverParts {
  * what `menu` builds on, deciding where focus goes as it opens (50.28). Not `popover`'s own, so it is
  * no name an app writes.
  */
-export function popoverLayer(options: PopoverOptions): PopoverParts & {
+export function popoverLayer(options: PopoverOptions): Popover & {
     openedBy(): OpenedBy | undefined
     /** Opens it as `by` opened it; false where its `open` refused the write (49.19). */
     show(by: OpenedBy | undefined): boolean

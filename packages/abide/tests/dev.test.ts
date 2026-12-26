@@ -14,7 +14,7 @@ import { spawned } from '@abide/harness/gate'
 import { config, dataDirectory, invalidateConfig } from '#server/config.ts'
 import { DEFAULT_PORT } from '#server/DEFAULT_PORT.ts'
 import { decodeMappings, segmentAt } from '#server/sourceMappings.ts'
-import { dev } from '#shared/dev.ts'
+import { isDev } from '#shared/isDev.ts'
 
 import { addressOf, BIN } from './builtApp.ts'
 import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
@@ -115,14 +115,14 @@ process.exit(3)
 </script>
 
 <main id="exit"/>`,
-        // 38.324 — `dev()`, read by the worker's server and written into the page's bundle.
+        // 38.324 — `isDev()`, read by the worker's server and written into the page's bundle.
         'devmode/index.abide': `<script>
-import { dev } from '@abide/abide'
+import { isDev } from '@abide/abide'
 </script>
 
-<p>dev is {String(dev())}</p>`,
+<p>dev is {String(isDev())}</p>`,
         'isDev.rpc.ts':
-            "import { dev } from '@abide/abide'\nimport { rpc } from '@abide/abide/server'\n\nexport default rpc(() => dev())\n",
+            "import { isDev } from '@abide/abide'\nimport { rpc } from '@abide/abide/server'\n\nexport default rpc(() => isDev())\n",
         // 22.12 — where a call came from, which only the listener's process can see.
         'whereFrom.rpc.ts':
             "import { request, rpc } from '@abide/abide/server'\n\nexport default rpc(() => request.ip())\n",
@@ -919,15 +919,15 @@ test('abide dev serves each build on its own port, each as an app of its own —
     }
 })
 
-// 38.324 — `dev()` IS TRUE IN WHAT `abide dev` SERVES: its server reads it from the environment it
+// 38.324 — `isDev()` IS TRUE IN WHAT `abide dev` SERVES: its server reads it from the environment it
 // starts the worker with, and the page's bundle has it written in. THE REVERT: drop `ABIDE_DEV` from
 // the worker's environment in `serveDev`; the handler and the page answer false. Drop its define
 // from `clientBundle`; the chunk still reads `ABIDE_DEV` off a `process` a browser has none of.
-test("dev() is true on abide dev's server and written into its bundle — 38.324", async () => {
+test("isDev() is true on abide dev's server and written into its bundle — 38.324", async () => {
     expect(await (await Bun.fetch(`${base}/isDev`)).json()).toBe(true)
     const page = await (await Bun.fetch(`${base}/devmode`)).text()
     expect(page).toContain('dev is true')
-    // Every script the page loads: the one carrying its markup reads `dev()`, and none reads the
+    // Every script the page loads: the one carrying its markup reads `isDev()`, and none reads the
     // variable off a `process`.
     let markup = 0
     let reads = 0
@@ -940,23 +940,26 @@ test("dev() is true on abide dev's server and written into its bundle — 38.324
 })
 
 // 38.327 — A TEST RUNS AS `abide dev` BY SETTING `ABIDE_DEV=1`, read at each call rather than once,
-// so setting it after `@abide/abide` was imported reaches the next `dev()`. THE REVERT: read
-// `process.env.ABIDE_DEV` once at the top of `shared/dev.ts`; `dev()` answers what this process
+// so setting it after `@abide/abide` was imported reaches the next `isDev()`. THE REVERT: read
+// `process.env.ABIDE_DEV` once at the top of `shared/isDev.ts`; `isDev()` answers what this process
 // started with, false, after it is set.
-test('a test makes dev() true by setting ABIDE_DEV=1 — 38.327', () => {
+test('a test makes isDev() true by setting ABIDE_DEV=1 — 38.327', () => {
     const standing = process.env.ABIDE_DEV
     try {
         delete process.env.ABIDE_DEV
-        const before = dev()
+        const before = isDev()
         process.env.ABIDE_DEV = '1'
-        expect({ before, after: dev() }).toEqual({ before: false, after: true })
+        expect({ before, after: isDev() }).toEqual({
+            before: false,
+            after: true,
+        })
     } finally {
         if (standing === undefined) delete process.env.ABIDE_DEV
         else process.env.ABIDE_DEV = standing
     }
 })
 
-// 38.335 — SETTING `ABIDE_DEV` IN A TEST MOVES `dev()` AND NOT THE DATA FOLDER: a database the test
+// 38.335 — SETTING `ABIDE_DEV` IN A TEST MOVES `isDev()` AND NOT THE DATA FOLDER: a database the test
 // opened before stays the one every thread it starts after is handed. THE REVERT: have `devBuild` in
 // `config.ts` read `isDev()` at the call; the folder becomes the ` Web Dev` app's once it is set.
 test('setting ABIDE_DEV after start leaves ABIDE_DATA_DIR where it was — 38.335', () => {
@@ -967,7 +970,7 @@ test('setting ABIDE_DEV after start leaves ABIDE_DATA_DIR where it was — 38.33
         const before = config.get().ABIDE_DATA_DIR
         process.env.ABIDE_DEV = '1'
         invalidateConfig()
-        expect({ dev: dev(), folder: config.get().ABIDE_DATA_DIR }).toEqual({
+        expect({ dev: isDev(), folder: config.get().ABIDE_DATA_DIR }).toEqual({
             dev: true,
             folder: before,
         })

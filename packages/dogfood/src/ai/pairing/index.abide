@@ -13,7 +13,12 @@ import retryWhenSlow from './lib/RetryWhenSlow.abide' with { type: 'text' }
 </script>
 
 <Doc
-    seeAlso={['/behaviors/chat', '/ai/provider', '/app/on-pairing', '/cli/bridge']}
+    seeAlso={[
+        '/behaviors/chat',
+        '/ai/agent',
+        '/app/on-agent-arguments',
+        '/cli/bridge',
+    ]}
     tests={[
         {
             path: 'packages/dogfood/src/ai/pairing/lib/Pairing.test.ts',

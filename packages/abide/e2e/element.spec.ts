@@ -32,11 +32,11 @@ const narrow = media('(max-width: 600px)')
     <button id="grow" onclick={() => { tall = true }}>grow</button>
     <div class:tall={tall}></div>
     <div class="half"></div>
-    <div id="placed" {...elementRect(placed)}></div>
-    <div id="box" class:wide={wide} {...elementSize(box)}></div>
+    <div id="placed" {...elementRect((rect) => { placed = rect })}></div>
+    <div id="box" class:wide={wide} {...elementSize((size) => { box = size })}></div>
     {#for row of rows key row}<div class="row" {...elementSize((next) => { sizes = { ...sizes, [row]: next.width } })}></div>{/for}
     <div class="spacer"></div>
-    <div id="far" {...elementVisible(seen)}>far</div>
+    <div id="far" {...elementVisible((visible) => { seen = visible })}>far</div>
 </main>
 
 <style>
@@ -70,17 +70,17 @@ let upright = reactive<{ width: number; height: number }>()
     <p id="inside-seen">{String(inside)} {String(insideViewport)}</p>
     <p id="bordered">{bordered === undefined ? 'unmeasured' : bordered.width + 'x' + bordered.height}</p>
     <p id="upright">{upright === undefined ? 'unmeasured' : upright.width + 'x' + upright.height}</p>
-    <div id="sized" {...elementSize(bordered, { box: 'border-box' })}></div>
-    <div id="sized-upright" {...elementSize(upright, { box: 'border-box' })}></div>
+    <div id="sized" {...elementSize((size) => { bordered = size }, { box: 'border-box' })}></div>
+    <div id="sized-upright" {...elementSize((size) => { upright = size }, { box: 'border-box' })}></div>
     <div id="scroller" bind:element={scroller}>
-        <p id="head" {...elementVisible(head, { root: scroller })}>head</p>
+        <p id="head" {...elementVisible((visible) => { head = visible }, { root: scroller })}>head</p>
         <div class="gap"></div>
-        <p id="tail" {...elementVisible(tail, { root: scroller })}>tail</p>
+        <p id="tail" {...elementVisible((visible) => { tail = visible }, { root: scroller })}>tail</p>
     </div>
     <div class="fold"></div>
     <div id="low" bind:element={low}>
-        <p {...elementVisible(inside, { root: low })}>inside</p>
-        <p {...elementVisible(insideViewport)}>inside</p>
+        <p {...elementVisible((visible) => { inside = visible }, { root: low })}>inside</p>
+        <p {...elementVisible((visible) => { insideViewport = visible })}>inside</p>
     </div>
 </main>
 

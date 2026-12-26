@@ -283,9 +283,9 @@ test("the approval page redirects to the app's own where ABIDE_DEVICE_URL names 
     )
 })
 
-// 38.297 — AN APP FILING NO `onSnapshot` answers no snapshot at all. THE REVERT: answer it where no
-// `onSnapshot` is filed; this app's data folder is handed to anyone.
-test('an app filing no onSnapshot answers no snapshot — 38.297', async () => {
+// 38.297 — AN APP FILING NO `allowSnapshot` answers no snapshot at all. THE REVERT: answer it where no
+// `allowSnapshot` is filed; this app's data folder is handed to anyone.
+test('an app filing no allowSnapshot answers no snapshot — 38.297', async () => {
     expect((await Bun.fetch(`${base}/__abide/snapshot`)).status).toBe(404)
 })
 

@@ -93,7 +93,7 @@ export type ComboboxGroup<Item> = {
 }
 
 /** The parts `combobox` hands back, each spread onto an element: `<li {...box.option(item)}>`. */
-export type ComboboxParts<Item, Multiple extends boolean = false> = {
+export type Combobox<Item, Multiple extends boolean = false> = {
     /** The input's id, and the base of the list's and the options'. */
     readonly id: string
     /** The element around the field: `data-open` while the list is, `data-busy` while a search is out. */
@@ -170,7 +170,7 @@ const MATCH = { 'data-combobox-match': '' }
 /** WAI-ARIA's combobox with a list popup, as parts to spread onto markup of one's own. */
 export function combobox<Item, Multiple extends boolean = false>(
     options: ComboboxOptions<Item, Multiple>,
-): ComboboxParts<Item, Multiple> {
+): Combobox<Item, Multiple> {
     const { debounce } = options
     const id = options.id ?? madeId('combobox')
     // 49.11 — read where they are used; the id, the debounce and whether it picks many are

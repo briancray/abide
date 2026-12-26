@@ -31,33 +31,33 @@ export type { Attributes } from './Attributes.ts'
 export { type Build } from './BUILDS.ts'
 export { build } from './build.ts'
 // 38.324 — whether the work running is `abide dev`'s.
-export { dev } from './dev.ts'
+export { isDev } from './isDev.ts'
 // 53.61-53.78, 53.99-53.101 — a scroll-snap carousel resting on a selection, as parts.
 export { type Carousel, type CarouselOptions, carousel } from './carousel.ts'
 // 51.30-51.41 — a sortable table's columns, its sort, and the order its rows are in.
 export type { Column } from './Column.ts'
 // 52.19-52.23, 52.53-52.57 — a chart as parts, with the arithmetic under it as its members; and a pie
 // and a sparkline as parts.
-export { type ChartOptions, type ChartParts, chart } from './chart/chart.ts'
-export { type PieOptions, type PieParts, pie } from './chart/pie.ts'
+export { type ChartOptions, type Chart, chart } from './chart/chart.ts'
+export { type PieOptions, type Pie, pie } from './chart/pie.ts'
 export {
     type SparklineOptions,
-    type SparklineParts,
+    type Sparkline,
     sparkline,
 } from './chart/sparkline.ts'
 export {
     type ComboboxChip,
     type ComboboxGroup,
     type ComboboxOptions,
-    type ComboboxParts,
+    type Combobox,
     combobox,
 } from './combobox.ts'
 // 51.193-51.204 — a field that picks from a list and is never typed in.
-export { type SelectOptions, type SelectParts, select } from './select.ts'
+export { type SelectOptions, type Select, select } from './select.ts'
 export {
     type Command,
     type CommandPaletteOptions,
-    type CommandPaletteParts,
+    type CommandPalette,
     type CommandParts,
     commandPalette,
 } from './commandPalette.ts'
@@ -65,7 +65,7 @@ export {
 export { type ChatCall } from './callsOf.ts'
 export {
     type ChatOptions,
-    type ChatParts,
+    type Chat,
     type ChatMessageParts,
     type ChatPermission,
     chat,
@@ -77,11 +77,11 @@ export { copy } from './copy.ts'
 export { copyToClipboard } from './copyToClipboard.ts'
 export { csp } from './csp.ts'
 // 50.1-50.4 — a native modal as a part on a `<dialog>` of the app's own.
-export { type DialogOptions, type DialogParts, dialog } from './dialog.ts'
+export { type DialogOptions, type Dialog, dialog } from './dialog.ts'
 // 53.12-53.16 — the part closing a panel from outside it.
 export {
     type DismissibleOptions,
-    type DismissibleParts,
+    type Dismissible,
     dismissible,
 } from './dismissible.ts'
 // 53.50, 53.58-53.60 — a scrolling element kept at its bottom, and the button taking a reader back down.
@@ -93,13 +93,9 @@ export {
 // 32.101-32.108 — the part marking the edges a scrolling element can scroll toward.
 export { scrollEdges } from './scrollEdges.ts'
 // 53.17-53.20 — the parts taking dropped and pasted files.
-export {
-    type DropzoneOptions,
-    type DropzoneParts,
-    dropzone,
-} from './dropzone.ts'
+export { type DropzoneOptions, type Dropzone, dropzone } from './dropzone.ts'
 // 38.141 — which native window the work running is for.
-export { isNative } from './isNative.ts'
+export { native } from './native.ts'
 // 38.148 — the update the native app's window has staged.
 export { pendingUpdate, type StagedUpdate } from './pendingUpdate.ts'
 // 38.352 — why it refused the last one it read.
@@ -199,7 +195,7 @@ export {
 export { type Pipe, type PipeOptions, type PipeStatus, pipe } from './pipe.ts'
 // 50.19, 50.20 — where a floating element sits beside its anchor.
 export type { Side } from './place.ts'
-export { type PopoverOptions, type PopoverParts, popover } from './popover.ts'
+export { type PopoverOptions, type Popover, popover } from './popover.ts'
 export { type Principal, principal } from './principal.ts'
 export { props } from './props.ts'
 export { Raw, raw } from './Raw.ts'
@@ -233,7 +229,7 @@ export {
 export {
     type SliderEnd,
     type SliderOptions,
-    type SliderParts,
+    type Slider,
     type SliderValue,
     slider,
 } from './slider.ts'
@@ -244,7 +240,7 @@ export { route } from './route.ts'
 export {
     type SortableTableColumn,
     type SortableTableOptions,
-    type SortableTableParts,
+    type SortableTable,
     type SortableTableRow,
     sortableTable,
 } from './sortableTable.ts'
@@ -325,7 +321,7 @@ export {
     jsonInspector,
 } from './jsonInspector.ts'
 // 52.72-52.77 — a time that stays current, as parts on a `<time>` of the app's own.
-export { type TimeAt, type TimeOptions, type TimeParts, time } from './time.ts'
+export { type TimeAt, type TimeOptions, type Time, time } from './time.ts'
 // 52.82-52.100 — months of days or a range the keys move through and pick, as parts on grids of the app's own.
 export {
     type Calendar,

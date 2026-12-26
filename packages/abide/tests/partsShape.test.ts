@@ -16,21 +16,21 @@ import {
     calendar,
     type Carousel,
     carousel,
+    type Chart,
     chart,
-    type ChartParts,
     clamp,
+    type Combobox,
     combobox,
     type ComboboxChip,
-    type ComboboxParts,
+    type CommandPalette,
     commandPalette,
-    type CommandPaletteParts,
     type CommandParts,
+    type Dialog,
     dialog,
-    type DialogParts,
     disclosure,
     drawer,
+    type Dropzone,
     dropzone,
-    type DropzoneParts,
     flushSync,
     type Form,
     form,
@@ -43,31 +43,31 @@ import {
     type Menu,
     menu,
     pagination,
+    type Pie,
     pie,
-    type PieParts,
     playback,
     popover,
     reactive,
     scrollSpy,
     type Sections,
+    type Select,
     select,
-    type SelectParts,
+    type Slider,
     slider,
     type SliderEnd,
-    type SliderParts,
     sortableList,
+    type SortableTable,
     sortableTable,
     type SortableTableColumn,
-    type SortableTableParts,
     type SortableTableRow,
+    type Sparkline,
     sparkline,
-    type SparklineParts,
     type TabParts,
     type Tabs,
     tabs,
+    type Time,
     time,
     type TimeAt,
-    type TimeParts,
     toggleGroup,
     type Toolbar,
     toolbar,
@@ -143,36 +143,36 @@ test('every part is a member, a function of its item, or an action — 49.9', ()
     shaped<Tree<string>>()
     shaped<TreeNode>()
     shaped<SliderEnd>()
-    shaped<CommandPaletteParts>()
+    shaped<CommandPalette>()
     shaped<CommandParts>()
-    shaped<ComboboxParts<string>>()
+    shaped<Combobox<string>>()
     shaped<ComboboxChip>()
-    shaped<SelectParts<string>>()
-    shaped<SelectParts<string, true>>()
-    shaped<SortableTableParts<Row>>()
+    shaped<Select<string>>()
+    shaped<Select<string, true>>()
+    shaped<SortableTable<Row>>()
     shaped<SortableTableColumn>()
     shaped<SortableTableRow>()
-    shaped<DialogParts>()
-    shaped<TimeParts>()
+    shaped<Dialog>()
+    shaped<Time>()
     shaped<TimeAt>()
     shaped<NoticesHost>()
     shaped<NoticeParts>()
     shaped<PromptsHost>()
     shaped<TooltipHost>()
-    shaped<ChartParts>()
-    shaped<PieParts>()
-    shaped<SparklineParts>()
+    shaped<Chart>()
+    shaped<Pie>()
+    shaped<Sparkline>()
     shaped<Form<typeof ADD>>()
     shaped<FormField>()
-    shaped<DropzoneParts>()
+    shaped<Dropzone>()
     shaped<Autoscroll>()
     shaped<AnnouncerHost>()
     shaped<VirtualList<number>>()
     shaped<Sections<string>>()
     shaped<Carousel<string>>()
     shaped<Toolbar>()
-    shaped<SliderParts>()
-    shaped<SliderParts<true>>()
+    shaped<Slider>()
+    shaped<Slider<true>>()
     expect(true).toBe(true)
 })
 

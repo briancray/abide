@@ -267,8 +267,8 @@ const WRITTEN: readonly {
         form: 'reference',
         pages: [
             {
-                route: '/native-app/is-native',
-                title: '`isNative`',
+                route: '/native-app/native',
+                title: '`native`',
                 description:
                     "Tell the native app's window from a browser, and drag the window by a header drawn under its controls.",
                 where: 'anywhere',
@@ -364,8 +364,8 @@ const WRITTEN: readonly {
                 tagline: 'Every file a model reads.',
             },
             {
-                route: '/ai/provider',
-                title: '`provider`',
+                route: '/ai/agent',
+                title: '`agent`',
                 description:
                     "Run the conversation on the Claude API, or on the visitor's own Claude Code, Codex or Antigravity through the bridge.",
                 where: 'server',
@@ -380,8 +380,8 @@ const WRITTEN: readonly {
                 tagline: 'This browser paired with an agent.',
             },
             {
-                route: '/app/on-pairing',
-                title: '`onPairing`',
+                route: '/app/on-agent-arguments',
+                title: '`onAgentArguments`',
                 description:
                     "Set, per person, the agent arguments a pairing's command and install carry after `--`.",
                 where: 'serverHook',
@@ -453,8 +453,8 @@ const WRITTEN: readonly {
                 tagline: 'Made for the native app, or the web?',
             },
             {
-                route: '/ambients/dev',
-                title: '`dev`',
+                route: '/ambients/is-dev',
+                title: '`isDev`',
                 description:
                     "Tell whether the running code is `abide dev`'s rather than a built app's, to show what only a developer needs.",
                 where: 'anywhere',
@@ -518,32 +518,32 @@ const WRITTEN: readonly {
                 tagline: "The app's own fields in its health check.",
             },
             {
-                route: '/app/on-snapshot',
-                title: '`onSnapshot`',
+                route: '/app/allow-snapshot',
+                title: '`allowSnapshot`',
                 description:
                     "Say who may take a copy of the app's data folder, which a developer pulls into the copy of the app they run.",
                 where: 'serverHook',
                 tagline: "Who may copy the app's data.",
             },
             {
-                route: '/app/on-release',
-                title: '`onRelease`',
+                route: '/app/allow-release',
+                title: '`allowRelease`',
                 description:
                     "Say who may send the native app's updates to the web build, which keeps them for every installed copy.",
                 where: 'serverHook',
                 tagline: "Who may publish the native app's updates.",
             },
             {
-                route: '/app/on-install',
-                title: '`onInstall`',
+                route: '/app/allow-install',
+                title: '`allowInstall`',
                 description:
                     'Say who may install the native app from the web build and update it from there, by their login or a pass in the link.',
                 where: 'serverHook',
                 tagline: 'Who may install and update the native app.',
             },
             {
-                route: '/app/on-update',
-                title: '`onUpdate`',
+                route: '/app/allow-update',
+                title: '`allowUpdate`',
                 description:
                     'Let a server on your own network, in a container or on a Mac with no window, offer its update on the page and restart into it.',
                 where: 'serverHook',
@@ -600,7 +600,7 @@ const WRITTEN: readonly {
                 title: 'Putting an assistant in the app',
                 nav: 'Assistant setup',
                 description:
-                    "Put a model behind the app's handlers as tools, choose its provider, pair it with a person's own agent and keep its transcript.",
+                    "Put a model behind the app's handlers as tools, choose what runs it, pair it with a person's own agent and keep its transcript.",
                 where: 'server',
                 tagline: 'A model with your handlers as its tools.',
                 guide: true,

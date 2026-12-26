@@ -279,7 +279,7 @@ test('a root rung is told the lane, below the mount, and a page-only gate closes
 // 37.19 — A HANDLER ABIDE MOUNTS IS IN THE `abide` LANE, so a gate that refuses every signed-out
 // caller but lets abide's own addresses through leaves the health check, the device approval page
 // and the install script answering, and still refuses the app's own handler. Each of abide's decides
-// who it answers itself (the snapshot by `onSnapshot`, a release by `onRelease`). THE REVERT: answer
+// who it answers itself (the snapshot by `allowSnapshot`, a release by `allowRelease`). THE REVERT: answer
 // `'handler'` for the `own` arm in `laneOf`; health, the login and the install script read 403.
 test("a gate letting the abide lane through leaves abide's own handlers answering — 37.19", async () => {
     const status = async (path: string): Promise<string> => {

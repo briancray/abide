@@ -1,5 +1,5 @@
 import type { AssistantContent, AssistantEvent } from '@abide/abide'
-import type { ProviderEvent, Toolbox } from '@abide/abide/server'
+import type { AgentEvent, Toolbox } from '@abide/abide/server'
 
 /**
  * One run of a recorded model, as the Messages API streams it: its words and its tool calls in
@@ -76,7 +76,7 @@ export async function* recordedCall(
     tools: Toolbox,
     name: string,
     input: Record<string, unknown>,
-): AsyncGenerator<ProviderEvent> {
+): AsyncGenerator<AgentEvent> {
     yield* recordedRun(
         [{ type: 'tool_use', id: 'toolu_1', name, input }],
         'tool_use',

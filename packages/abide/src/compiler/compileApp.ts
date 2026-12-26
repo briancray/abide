@@ -69,7 +69,7 @@ export type CompiledApp = Compilation & {
      * (37.1).
      */
     launcherPaints: boolean
-    /** 38.381 — whether a file of the build files `onUpdate`. */
+    /** 38.381 — whether a file of the build files `allowUpdate`. */
     filesUpdate: boolean
 }
 
@@ -270,9 +270,9 @@ export async function compiled(
             ),
         filesUpdate:
             layout.sources.some((source) =>
-                source.hooks.includes('onUpdate'),
+                source.hooks.includes('allowUpdate'),
             ) ||
-            layout.rpcFiles.some((file) => file.hooks.includes('onUpdate')),
+            layout.rpcFiles.some((file) => file.hooks.includes('allowUpdate')),
     }
     // 16.2 — an app of rpc files alone is still an app; one of neither has nothing to build, and
     // a check still has its `.ts` to check.

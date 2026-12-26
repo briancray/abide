@@ -1,5 +1,5 @@
 // 38.297, 38.299, 38.300 — `/__abide/snapshot` OVER A SERVED APP, and `abide data` pulling it: the
-// app's data folder, to a caller the app's `onSnapshot` lets have it. Every folder is this test's.
+// app's data folder, to a caller the app's `allowSnapshot` lets have it. Every folder is this test's.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { rm } from 'node:fs/promises' // bun exposes no recursive removal of its own
@@ -15,7 +15,7 @@ const SERVED_DATA = `${ROOT}/served`
 
 // Theo, named by the proxy in front, is the one caller it refuses.
 const LAYOUT = `<script server>
-import { middleware, onSnapshot, trustedIdentity } from '@abide/abide/server'
+import { middleware, allowSnapshot, trustedIdentity } from '@abide/abide/server'
 
 middleware(
     trustedIdentity({
@@ -24,7 +24,7 @@ middleware(
         claims: (name) => ({ name }),
     }),
 )
-onSnapshot((caller) => caller.name !== 'theo')
+allowSnapshot((caller) => caller.name !== 'theo')
 </script>
 
 <slot />
@@ -53,8 +53,8 @@ afterAll(async () => {
     await rm(ROOT, { recursive: true, force: true })
 })
 
-// THE REVERT: answer the snapshot whatever `onSnapshot` says; Theo is handed the folder.
-test('the snapshot is answered to whom onSnapshot lets have it, naming its build — 38.297, 38.300', async () => {
+// THE REVERT: answer the snapshot whatever `allowSnapshot` says; Theo is handed the folder.
+test('the snapshot is answered to whom allowSnapshot lets have it, naming its build — 38.297, 38.300', async () => {
     const answer = await Bun.fetch(`${base}/__abide/snapshot`)
     expect(answer.status).toBe(200)
     expect(answer.headers.get('abide-build')).toBe('web')

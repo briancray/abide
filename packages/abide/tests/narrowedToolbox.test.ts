@@ -1,5 +1,5 @@
-// 44.17 — A TOOLBOX A PROVIDER NARROWED IS THE TURN'S TOOLBOX: Claude Code's MCP requests are answered
-// from its own `list` and `call`, so a provider wrapping `provider.bridge` with the tools it chose
+// 44.17 — A TOOLBOX AN AGENT NARROWED IS THE TURN'S TOOLBOX: Claude Code's MCP requests are answered
+// from its own `list` and `call`, so an agent wrapping `agent.bridge` with the tools it chose
 // hands the model those tools alone. THE REVERT: throw in `forwardOf` for a toolbox `assistant` did not
 // build, as it did, and every request here fails rather than answering.
 

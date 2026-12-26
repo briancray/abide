@@ -3,9 +3,9 @@
 // answer, and each reply handed back to it — and each call of one MCP tool, made with no model (44.93). `bridge.ts` carries it over a server-sent stream and posts; the native app's own
 // bridge (44.77) carries it in its own process — one core, so a frame either learns is one both learn.
 
-import type { ProviderEvent, ToolAnswer } from '@abide/abide/server'
+import type { AgentEvent, ToolAnswer } from '@abide/abide/server'
 
-import type { Agent, TurnRequest } from './agent.ts'
+import type { InstalledAgent, TurnRequest } from './agent.ts'
 import { chats } from './chats.ts'
 import { checkSiteConfig } from './checkSiteConfig.ts'
 import { connections } from './connections.ts'
@@ -52,7 +52,7 @@ export type TurnFrame =
 
 /** What a bridge reports of a turn. */
 export type TurnReport =
-    | { type: 'event'; turn: string; event: ProviderEvent }
+    | { type: 'event'; turn: string; event: AgentEvent }
     | {
           type: 'mcp'
           turn: string
@@ -146,7 +146,7 @@ function permissionServer(method: string, params: unknown): unknown {
 /**
  * Serves the turns `site` sends, reporting each through `report`.
  *
- * `agent` answers which agent a turn runs, and `args` what the visitor gave it after `--` — or for the native app's own bridge, the app's `onPairing` arguments in the turn's request (44.78) —
+ * `agent` answers which agent a turn runs, and `args` what the visitor gave it after `--` — or for the native app's own bridge, the app's `onAgentArguments` arguments in the turn's request (44.78) —
  * and what each call is granted by (44.94).
  * `full` gives a turn everything the agent has, as the visitor running the native app has (44.78,
  * 44.82); otherwise the visitor's `--tools` in `args` narrows what a turn asks for (44.29).
@@ -154,7 +154,7 @@ function permissionServer(method: string, params: unknown): unknown {
  */
 export function serveTurns(options: {
     site: string
-    agent: (asked: { id: string }) => Agent
+    agent: (asked: { id: string }) => InstalledAgent
     args: (asked: { id: string }) => readonly string[]
     full: boolean
     report: (report: TurnReport) => void
@@ -354,7 +354,7 @@ export function serveTurns(options: {
                     turn,
                     agent,
                 )
-                const said = (event: ProviderEvent): void =>
+                const said = (event: AgentEvent): void =>
                     report({ type: 'event', turn: turn.id, event })
                 // 44.117 — on the agent its chat keeps open, or one of its own.
                 if (turn.chat === undefined)

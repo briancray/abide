@@ -236,7 +236,7 @@ affected code saying what it did, and tell the user.
   ``table(db, 'deals', { refreshes: (change) => ['deals', `deal:${(change.row ?? change.previous)?.id}`] })``.
   A table called is a plain read, refreshing nothing (47.48). Do not poll `PRAGMA data_version`.
 - `assistant` runs in a `global` handler, its conversation ending when the app stops rather than
-  when the first reader leaves, with no tools (RULEBOOK 44.57, 44.101). Do not hand a provider a
+  when the first reader leaves, with no tools (RULEBOOK 44.57, 44.101). Do not hand an agent a
   signal of your own to keep it alive.
 - Put shutdown work in `onStop`, never in `process.on('SIGTERM')`: in the native app the app runs
   on a thread of its own, which no signal reaches (RULEBOOK 38.180).

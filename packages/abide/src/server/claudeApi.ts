@@ -1,4 +1,4 @@
-// 44.9 — THE MESSAGES API AS A `Provider`, configured the way Anthropic documents it: the request
+// 44.9 — THE MESSAGES API AS An `Agent`, configured the way Anthropic documents it: the request
 // body's own fields, snake_case, beside the client's `apiKey` and `baseURL`. abide owns `messages`
 // and `stream`; every other field is laid on the body as written, and the `tools` written there —
 // a server tool like web search — are sent beside the app's own.
@@ -18,7 +18,7 @@ import { framedStream } from '#shared/framing.ts'
 import { MessageAccumulator } from '#shared/MessageAccumulator.ts'
 import { refuse } from '#shared/refuse.ts'
 
-import { blocksOf, type Provider, toolBlocksOf } from './assistant.ts'
+import { type Agent, blocksOf, toolBlocksOf } from './assistant.ts'
 
 /** A Messages API request body, less what abide writes, with the client's key and origin. */
 export type ClaudeApiConfig = {
@@ -44,11 +44,11 @@ const API_URL = 'https://api.anthropic.com'
 const API_VERSION = '2023-06-01'
 
 /** The Messages API, streamed, looping while Claude asks for tools. */
-export function claudeApi(config: ClaudeApiConfig): Provider {
+export function claudeApi(config: ClaudeApiConfig): Agent {
     // 44.10 — the key is the app's to hand over, and nothing reads one from the environment.
     if (typeof config.apiKey !== 'string' || config.apiKey === '')
         throw new Error(
-            'abide: provider.claudeApi was handed no apiKey. RULEBOOK 44.10.',
+            'abide: agent.claudeApi was handed no apiKey. RULEBOOK 44.10.',
         )
     const { apiKey, baseURL, tools: ownTools, ...body } = config
     return {

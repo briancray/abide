@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os' // bun exposes no temporary directory of its ow
 
 import { spawned } from '@abide/harness/gate'
 
-import type { Agent } from '../src/agent.ts'
+import type { InstalledAgent } from '../src/agent.ts'
 import {
     allowAlways,
     allowedAs,
@@ -71,9 +71,15 @@ function linkOf(fields: Record<string, string>): string {
 const { full: _full, choose: _choose, agents: _agents, ...LINKED } = PAIRING
 const GOOD = { ...LINKED, tools: PAIRING.tools.join(','), agents: '1' }
 
-const CLAUDE: Agent = { name: 'claudeCode', command: '/opt/claude/claude' }
-const CODEX: Agent = { name: 'codex', command: '/opt/codex/codex' }
-const ANTIGRAVITY: Agent = { name: 'antigravity', command: '/opt/agy/agy' }
+const CLAUDE: InstalledAgent = {
+    name: 'claudeCode',
+    command: '/opt/claude/claude',
+}
+const CODEX: InstalledAgent = { name: 'codex', command: '/opt/codex/codex' }
+const ANTIGRAVITY: InstalledAgent = {
+    name: 'antigravity',
+    command: '/opt/agy/agy',
+}
 
 const SETTINGS: HandlerSettings = {
     bun: '/opt/bun/bin/bun',
@@ -603,12 +609,12 @@ test('the visitor picks an agent once, and is asked anew for another — 44.130,
         fetch: () => Response.json({ holder: 'me', name: 'CRM' }),
     })
     const allowed = `${scratch()}/allowed.json`
-    const picks: (Agent | undefined)[] = [CLAUDE, CODEX, undefined]
+    const picks: (InstalledAgent | undefined)[] = [CLAUDE, CODEX, undefined]
     const offered: string[][] = []
     const asked: string[] = []
     const consent = async (
         choose: boolean,
-        agents: Agent[] = [CLAUDE, CODEX, ANTIGRAVITY],
+        agents: InstalledAgent[] = [CLAUDE, CODEX, ANTIGRAVITY],
     ): Promise<string | undefined> => {
         const answered = await consented(
             {
@@ -709,7 +715,7 @@ test('a link whose release knows one agent offers and runs that one — 44.136',
         fetch: () => Response.json({ holder: 'me', name: 'CRM' }),
     })
     const said: string[] = []
-    const consent = (agents: Agent[]) =>
+    const consent = (agents: InstalledAgent[]) =>
         consented(
             { ...older, site: `http://localhost:${site.port}` },
             SETTINGS,

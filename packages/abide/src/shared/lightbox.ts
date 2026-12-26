@@ -4,7 +4,7 @@
 // opens it resting on the one picked.
 
 import { type Carousel, carousel, type CarouselOptions } from './carousel.ts'
-import { dialog, type DialogParts } from './dialog.ts'
+import { type Dialog, dialog } from './dialog.ts'
 import { hotkeyListener } from './hotkeyListener.ts'
 import type { ItemKey, KeyOf } from './itemKey.ts'
 import type { Bindable } from './reactive/bindable.ts'
@@ -23,12 +23,12 @@ export type LightboxOptions<
 /** The dialog's parts, the carousel's, whether it is showing, and what opens it on an item. */
 export type Lightbox<Item, Key extends ItemKey = KeyOf<Item>> = {
     /** The `<dialog>`'s part: `dialog`'s, with the arrow keys stepping the carousel. */
-    readonly dialog: DialogParts['dialog'] & {
+    readonly dialog: Dialog['dialog'] & {
         readonly 'data-lightbox-dialog': ''
         readonly onkeydown: (event: KeyboardEvent) => void
     }
     /** An element inside the `<dialog>` standing for its backdrop: `dialog`'s. */
-    readonly backdrop: DialogParts['backdrop'] & {
+    readonly backdrop: Dialog['backdrop'] & {
         readonly 'data-lightbox-backdrop': ''
     }
     /** The carousel inside the `<dialog>`, handed back whole. */

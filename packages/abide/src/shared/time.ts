@@ -34,13 +34,13 @@ export type TimeAt = {
 }
 
 /** The parts `time` hands back: `<time {...seen.at(when).time}>{seen.at(when).text}</time>`. */
-export type TimeParts = {
+export type Time = {
     /** The parts of `value` — a `Date`, epoch milliseconds or an ISO string. */
     at(value: unknown): TimeAt
 }
 
 /** Times that stay current, written as `format.relative` writes them against one clock for the page. */
-export function time(options: TimeOptions = {}): TimeParts {
+export function time(options: TimeOptions = {}): Time {
     return {
         at(value) {
             // 52.113 — a day, or a time with no offset, is that wall clock in the zone the `title` writes in.

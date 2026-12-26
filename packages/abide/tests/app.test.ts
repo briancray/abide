@@ -844,19 +844,19 @@ test('build() reads the build on the server and is written into the browser bund
             imports: { '#src/*': './src/*' },
         }),
         'src/index.abide': `<script>
-import { build, dev } from '@abide/abide'
+import { build, isDev } from '@abide/abide'
 </script>
 <p>made for {build()}</p>
-<p>dev is {String(dev())}</p>`,
+<p>dev is {String(isDev())}</p>`,
         'src/macos/settings.abide': '<p>settings</p>',
         'src/made.rpc.ts': `import { build } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 export default rpc(() => build())
 `,
         // 38.324 — and nothing a built app runs is `abide dev`'s.
-        'src/isDev.rpc.ts': `import { dev } from '@abide/abide'
+        'src/isDev.rpc.ts': `import { isDev } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
-export default rpc(() => dev())
+export default rpc(() => isDev())
 `,
         'host.ts': `import { createApp } from '@abide/abide/server'
 

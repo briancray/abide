@@ -5,12 +5,12 @@
 // What it reasoned is not written: the API binds a thinking block to a signature only it can write, and
 // a transcript sent back with one unsigned is refused.
 
-import type { ProviderEvent } from '@abide/abide/server'
+import type { AgentEvent } from '@abide/abide/server'
 
-type ResultContent = Extract<ProviderEvent, { type: 'tool_result' }>['content']
+type ResultContent = Extract<AgentEvent, { type: 'tool_result' }>['content']
 
 export class StreamedAnswer {
-    #report: (event: ProviderEvent) => void
+    #report: (event: AgentEvent) => void
     #model: string
     #maxTurns: number
     #open = false
@@ -24,7 +24,7 @@ export class StreamedAnswer {
     #output = 0
 
     constructor(
-        report: (event: ProviderEvent) => void,
+        report: (event: AgentEvent) => void,
         model: string,
         maxTurns: number,
     ) {

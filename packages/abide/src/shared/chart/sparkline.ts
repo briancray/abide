@@ -26,7 +26,7 @@ export type SparklineOptions = {
 }
 
 /** The parts `sparkline` hands back, each spread onto an element of its own. */
-export type SparklineParts = {
+export type Sparkline = {
     /** The `<svg>`: its stretched units, its role, its name and `data-trend` (52.31). */
     readonly svg: {
         readonly 'data-sparkline-svg': ''
@@ -83,7 +83,7 @@ export type SparklineParts = {
 const SIZE = 100
 
 /** A trend with no axes, stretched to its box, as parts to spread. */
-export function sparkline(options: SparklineOptions): SparklineParts {
+export function sparkline(options: SparklineOptions): Sparkline {
     const drawing = reactive(() => {
         const values = live(options.values)
         const zero = live(options.zero) === true

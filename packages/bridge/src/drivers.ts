@@ -1,6 +1,6 @@
 // THE DRIVER OF EACH AGENT, and a turn run on one of its own.
 
-import type { ProviderEvent } from '@abide/abide/server'
+import type { AgentEvent } from '@abide/abide/server'
 
 import type { AgentOptions, Driver, Launch, TurnRequest } from './agent.ts'
 import type { AgentName } from './AGENTS.ts'
@@ -25,7 +25,7 @@ export async function runTurn(
     mcpUrl: string,
     options: AgentOptions,
     signal: AbortSignal,
-    report: (event: ProviderEvent) => void,
+    report: (event: AgentEvent) => void,
 ): Promise<void> {
     const agent = await DRIVERS[options.agent.name].start(
         launch,

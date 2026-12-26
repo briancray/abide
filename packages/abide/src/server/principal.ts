@@ -205,8 +205,8 @@ async function documentOf(
 }
 
 /**
- * Whether this request's caller is one any hook of `hooks` allows: `onSnapshot`'s (38.297),
- * `onRelease`'s (38.321) and `onInstall`'s (38.331) gate, answering `unfiled` where the app files
+ * Whether this request's caller is one any hook of `hooks` allows: `allowSnapshot`'s (38.297),
+ * `allowRelease`'s (38.321) and `allowInstall`'s (38.331) gate, answering `unfiled` where the app files
  * none — closed for the first two, open for the third.
  */
 export async function allowedBy(
@@ -355,7 +355,7 @@ export async function handedSeal(): Promise<
  * synchronously, off the cookie, so the pairing command stays a plain call.
  */
 export function signedInAs(): string {
-    return identityOf(openedSeal(within('provider.bridge')))
+    return identityOf(openedSeal(within('agent.bridge')))
 }
 
 /**

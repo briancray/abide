@@ -14,7 +14,7 @@
 // Run from a checkout — `bun packages/bridge/bin/abideBridge.ts install` — every link opens with the
 // checkout's handler and runs its bridge, whatever release the link names (44.89).
 
-import { type Agent, installedAgents } from '../src/agent.ts'
+import { type InstalledAgent, installedAgents } from '../src/agent.ts'
 import { type AgentName, AGENTS } from '../src/AGENTS.ts'
 import { allowedIn, forget } from '../src/allowedSites.ts'
 import { bridge } from '../src/bridge.ts'
@@ -72,7 +72,7 @@ if (
 }
 
 /** The agent `--agent` names, found on this machine. */
-function agentNamed(given: string): Agent {
+function agentNamed(given: string): InstalledAgent {
     const [flag, path] = given.split(/=(.*)/s) as [string, string?]
     const name = (Object.keys(AGENTS) as AgentName[]).find(
         (agent) => AGENTS[agent].flag === flag,
@@ -94,7 +94,7 @@ function agentNamed(given: string): Agent {
 }
 
 /** The agents a run may use: the one named, or each found. */
-function agentsHere(): Agent[] {
+function agentsHere(): InstalledAgent[] {
     if (named !== undefined) return [agentNamed(named)]
     const agents = installedAgents()
     if (agents.length === 0)
@@ -105,8 +105,8 @@ function agentsHere(): Agent[] {
 }
 
 /** The one of `agents` this pairing runs, asked in the terminal where there are several. 44.130. */
-function pickedOf(agents: readonly Agent[]): Agent {
-    if (agents.length === 1) return agents[0] as Agent
+function pickedOf(agents: readonly InstalledAgent[]): InstalledAgent {
+    if (agents.length === 1) return agents[0] as InstalledAgent
     const flags = agents.map(({ name }) => AGENTS[name].flag).join(', ')
     if (!process.stdin.isTTY)
         throw new Error(
@@ -114,7 +114,7 @@ function pickedOf(agents: readonly Agent[]): Agent {
         )
     let listed = 'Which agent should this site use?\n'
     for (let index = 0; index < agents.length; index++)
-        listed += `  ${index + 1}. ${AGENTS[(agents[index] as Agent).name].label}\n`
+        listed += `  ${index + 1}. ${AGENTS[(agents[index] as InstalledAgent).name].label}\n`
     console.error(listed)
     const agent = agents[Number(prompt('Number:')) - 1]
     if (agent === undefined)
@@ -142,7 +142,9 @@ try {
             const checkout = checkoutOf(import.meta.dir)
             const app = await install({
                 bun: process.execPath,
-                ...(named === undefined ? {} : { agent: agents[0] as Agent }),
+                ...(named === undefined
+                    ? {}
+                    : { agent: agents[0] as InstalledAgent }),
                 path: Bun.env.PATH ?? '',
                 args: visitorArgs,
                 full,

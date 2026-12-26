@@ -29,7 +29,7 @@ export type DialogOptions = {
 }
 
 /** The parts `dialog` hands back, `<dialog {...edit.dialog}>`, and whether it is showing. */
-export type DialogParts = {
+export type Dialog = {
     /** The `<dialog>`'s opening and closing, its dismissal and `data-open`. */
     readonly dialog: {
         readonly 'data-dialog': ''
@@ -49,7 +49,7 @@ export type DialogParts = {
 }
 
 /** A native `<dialog>` opened and closed by `open`, as a part to spread. */
-export function dialog(options: DialogOptions = {}): DialogParts {
+export function dialog(options: DialogOptions = {}): Dialog {
     const open = bindable(options.open) ?? reactive(false)
     const modal = () => live(options.modal) ?? true
     const dismissible = () => live(options.dismissible) ?? true

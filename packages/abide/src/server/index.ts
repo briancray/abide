@@ -20,7 +20,7 @@ export {
     type RpcOptions,
     rpc,
 } from '#shared/rpc.ts'
-// 44 — a conversation with a model, piped through a handler, and the two providers abide ships.
+// 44 — a conversation with a model, piped through a handler, and the two agents abide ships.
 // 44 — what a page sends and is handed back, which the isomorphic entry carries too.
 export type {
     AssistantContent,
@@ -31,8 +31,8 @@ export type {
 export {
     type AssistantOptions,
     assistant,
-    type Provider,
-    type ProviderEvent,
+    type Agent,
+    type AgentEvent,
     type ToolAnswer,
     type Toolbox,
     type ToolDefinition,
@@ -40,7 +40,7 @@ export {
 export type { ClaudeApiConfig } from './claudeApi.ts'
 export type { BridgeStatus } from '#shared/BridgeStatus.ts'
 export type { BridgeConfig, ToolConnection } from './bridge.ts'
-export { provider } from './provider.ts'
+export { agent } from './agent.ts'
 // 27 — the resolved configuration.
 export { type Config, config } from './config.ts'
 // 38.82 — the props `src/macos/launcher.abide` is rendered with.
@@ -75,12 +75,12 @@ export {
     onConfig,
     onError,
     onHealth,
-    onSnapshot,
-    onRelease,
-    onInstall,
-    onUpdate,
+    allowSnapshot,
+    allowRelease,
+    allowInstall,
+    allowUpdate,
     onLauncher,
-    onPairing,
+    onAgentArguments,
     onPrincipal,
     onReport,
     onStart,

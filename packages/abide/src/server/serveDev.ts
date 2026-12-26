@@ -327,7 +327,7 @@ export async function serveDev(
                 ...process.env,
                 ABIDE_LIBRARY_DIR: libraries?.directory,
                 ABIDE_DEV_HOST: host,
-                // 38.324 — `dev()`, and the build it reads beside it ahead of `enterApp`: the Mac
+                // 38.324 — `isDev()`, and the build it reads beside it ahead of `enterApp`: the Mac
                 // build under `abide dev` is an app of its own (38.276).
                 ABIDE_DEV: '1',
                 ABIDE_BUILD: made,

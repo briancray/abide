@@ -28,7 +28,7 @@ the web build that serves nothing. An app with no platform directory is one webs
 | 12 | `APP_URL` is the public URL in both builds; the Mac build serves on its own loopback. | 36.25, 38.285, 38.286 |
 | 13 | A `principal` seal carried as a bearer; `/__abide/login/native` hands one to `login`, kept in the keychain; `APP_LOGIN_URL` names the login page. `ABIDE_APP_TOKEN` and `ABIDE_APP_URL` are gone. | 25.7, 26.28–26.30, 36.26, 38.287, 38.288 |
 | 14 | The web build keeps the Mac app's releases: `abide build --macos --publish`, `/__abide/releases`, `/__abide/install`. | 38.289–38.293 |
-| 15 | The Develop menu in dev windows; `abide data clear` / `pull`; `/__abide/snapshot` behind `onSnapshot`. | 38.295–38.301 |
+| 15 | The Develop menu in dev windows; `abide data clear` / `pull`; `/__abide/snapshot` behind `allowSnapshot`. | 38.295–38.301 |
 | 16 | `handler.at(url)`: the same handler, called on another app over the wire, carrying the seal kept for it. | 16.134–16.136 |
 | 17 | `abide build --visionos`: a SwiftUI window on `APP_URL`, run in the Simulator by `abide dev --visionos`. | 38.316–38.320, 38.278 |
 | 18 | `principal.at(url?)`: who the Mac app is to its web build, read with the seal kept for it, and the Log In item's login and a logout, from a page or the server. | 26.31–26.36 |

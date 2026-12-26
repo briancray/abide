@@ -4,7 +4,7 @@
 // `run` failed with, and its two buttons. Called from the script of the one component that shows the
 // prompts; of several standing, the last shows them and the others show none.
 
-import { dialog, type DialogParts } from '../dialog.ts'
+import { type Dialog, dialog } from '../dialog.ts'
 import { messageOf } from '../messageOf.ts'
 import { reactive, watch } from '../reactive/index.ts'
 import type { Disposer } from '../reactive/watch.ts'
@@ -17,7 +17,7 @@ export type ShownPrompt = Readonly<Omit<Prompt, 'resolve' | 'run'>>
 /** The parts `prompts.host` hands back: `<dialog {...asked.dialog}>` holding `<form {...asked.form}>`. */
 export type PromptsHost = {
     /** The `<dialog>`: `dialog`'s part, an `alertdialog` named by the prompt, with `data-danger` and `data-busy`. */
-    readonly dialog: DialogParts['dialog'] & {
+    readonly dialog: Dialog['dialog'] & {
         readonly role: 'alertdialog'
         readonly 'data-prompts-dialog': ''
         readonly 'aria-label': string | undefined

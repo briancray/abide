@@ -234,7 +234,7 @@ const greeting = reactive(() => hello({ name: 'Ada' }))
         </div>
         <div class="step-panel flow" {...panes[1].tab('Native app').panel}>
             <Code code={`abide build --macos`} />
-            <StepSee routes={['/native-app/is-native', '/native-app/on-menu']} />
+            <StepSee routes={['/native-app/native', '/native-app/on-menu']} />
         </div>
     </article>
 

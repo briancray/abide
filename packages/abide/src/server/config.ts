@@ -13,7 +13,7 @@ import { homedir } from 'node:os' // bun exposes no home directory of its own
 
 import { build } from '#shared/build.ts'
 import { type Build, BUILDS, isNativeBuild } from '#shared/BUILDS.ts'
-import { dev as isDev } from '#shared/dev.ts'
+import { isDev } from '#shared/isDev.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { mounted } from '#shared/mount.ts'
 import { numberFromText } from '#shared/numberFromText.ts'
@@ -99,7 +99,7 @@ export function addDerived(values: Record<string, string>): void {
 // `config`, which resolves as it is built.
 let handed: Config | undefined
 
-// 38.335 — THE DEV APP'S NAME AND FOLDER ARE THE PROCESS'S, read once as it starts: `dev()` answers at
+// 38.335 — THE DEV APP'S NAME AND FOLDER ARE THE PROCESS'S, read once as it starts: `isDev()` answers at
 // each call (38.327), and a test setting `ABIDE_DEV` after a database opened would otherwise hand
 // every thread it starts a folder the open database is not in. Declared above `config`, which resolves as it is built.
 const STARTED_AS_DEV = isDev()
@@ -208,7 +208,7 @@ export function shownName(): string {
 /**
  * 38.276 — `name`, or under `abide dev` the name of an app of its own: it keeps no data, and shows no
  * name, that the installed app does, nor that another build's dev server does. `dev`: the build
- * `abide dev` runs the reader as (`dev()`), or `undefined` where it is no dev server's.
+ * `abide dev` runs the reader as (`isDev()`), or `undefined` where it is no dev server's.
  */
 export function ownName(name: string, dev = devBuild()): string {
     return dev === undefined ? name : `${name}${DEV_SUFFIXES[dev]}`

@@ -5,7 +5,7 @@
 
 import { afterAll, expect, test } from 'bun:test'
 
-import { assistant, type Provider } from '../src/server/assistant.ts'
+import { type Agent, assistant } from '../src/server/assistant.ts'
 import { principal, rpc, signedIn } from '../src/server/index.ts'
 import type { Middleware } from '../src/shared/Middleware.ts'
 import { inMemoryApp } from './inMemoryApp.ts'
@@ -18,8 +18,8 @@ const presumeFromHeader: Middleware = async (next, { request }) => {
     return next()
 }
 
-// A provider calling the one tool it is handed, and saying what it answered.
-const callsWhoami: Provider = {
+// An agent calling the one tool it is handed, and saying what it answered.
+const callsWhoami: Agent = {
     async *run(_messages, tools) {
         const [tool] = tools.list
         const answered = await tools.call(tool?.name ?? '', {})

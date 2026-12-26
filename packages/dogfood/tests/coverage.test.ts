@@ -877,7 +877,7 @@ test('the syntax shows what is called, a type being in Types alone', async () =>
 })
 
 // 40.33 — AN OBJECT A CALL TAKES IS SPELLED OUT UNDER ITS SYNTAX, a row per member, so a reader of
-// `(options) => DialogParts` sees what `options` holds without leaving the Syntax. Read off the
+// `(options) => Dialog` sees what `options` holds without leaving the Syntax. Read off the
 // markdown above the Examples, with the expected members named here. THE REVERT: drop the
 // `{#for option of optioned.get(table) ?? []}` block from `Registry.abide`, and both pages are named.
 test("an object a page's call takes is spelled out beneath its syntax", async () => {

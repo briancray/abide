@@ -2,9 +2,9 @@ import { expect, spyOn, test } from 'bun:test'
 
 import { createApp } from '@abide/abide/server'
 
-// THE REVERT: have the provider build its own body from `model` and `messages` alone, and
+// THE REVERT: have the agent build its own body from `model` and `messages` alone, and
 // `system` is missing from what the stand-in was sent.
-test('provider.claudeApi sends the body as written, with the transcript', async () => {
+test('agent.claudeApi sends the body as written, with the transcript', async () => {
     await using app = await createApp()
     // The stand-in answers in process, where the API answers over a network.
     const routed = (input: RequestInfo | URL, init?: RequestInit) =>
@@ -13,7 +13,7 @@ test('provider.claudeApi sends the body as written, with the transcript', async 
         routed as typeof fetch,
     )
     const answer = await app.fetch(
-        new Request('http://docs.invalid/ai/provider/ask', {
+        new Request('http://docs.invalid/ai/agent/ask', {
             method: 'POST',
             headers: {
                 'content-type': 'application/json',

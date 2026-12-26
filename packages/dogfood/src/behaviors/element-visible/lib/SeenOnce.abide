@@ -1,12 +1,12 @@
 <script>
-import { elementVisible, reactive } from '@abide/abide'
+import { elementVisible } from '@abide/abide'
 
-let seen = reactive(false)
+const target = elementVisible({ once: true })
 </script>
 
 <div class="h-24 overflow-y-auto">
     <p class="h-32">Scroll</p>
-    <p {...elementVisible(seen, { once: true })}>Target</p>
+    <p {...target.host}>Target</p>
     <p class="h-32"></p>
 </div>
-<p>Seen: {seen}</p>
+<p>Seen: {target.visible}</p>

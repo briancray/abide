@@ -439,3 +439,37 @@ test('every clause a framework message cites names its document', async () => {
             bare.push(`${file}: ${match[0]}`)
     expect(bare).toEqual([])
 })
+
+// 60.1 — AN `is…` NAME ANSWERS A BOOLEAN, read off the signature its row gives: `isNative`, which
+// answered a version and a name, was named so for months. THE REVERT: name `native`'s row `isNative`.
+test('an is… name answers a boolean — 60.1', () => {
+    const offenders: string[] = []
+    let checked = 0
+    for (const { line, cells } of REGISTRY_ROWS) {
+        if (!/^`is[A-Z]\w*`$/.test(cells[0] ?? '')) continue
+        checked += 1
+        if (!/=> (boolean|value is [^`]+)`$/.test(cells[1] ?? ''))
+            offenders.push(`REGISTRY.md:${line}: ${cells[0]}`)
+    }
+    expect(offenders).toEqual([])
+    expect(checked).toBeGreaterThan(3)
+})
+
+// 60.2 — A HOOK DECIDING WHO MAY IS `allow…`, AND NOTHING ELSE IS: `onInstall` read as what runs once
+// an app is installed. THE REVERT: name `allowInstall`'s row `onInstall`.
+test('a hook deciding who may is named allow…, and nothing else is — 60.2', () => {
+    const offenders: string[] = []
+    let checked = 0
+    for (const { line, cells } of REGISTRY_ROWS) {
+        const name = cells[0] ?? ''
+        const decides =
+            /^`\(\w+: \(caller: Principal\) => boolean \\?\| Promise<boolean>\) =>/.test(
+                cells[1] ?? '',
+            )
+        if (decides) checked += 1
+        if (decides !== /^`allow[A-Z]\w*`$/.test(name))
+            offenders.push(`REGISTRY.md:${line}: ${name}`)
+    }
+    expect(offenders).toEqual([])
+    expect(checked).toBe(4)
+})

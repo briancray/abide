@@ -10,8 +10,8 @@ import Section from '#src/lib/Section.abide'
         {
             path: 'packages/abide/tests/dev.test.ts',
             from: [
-                'test("dev() is true on abide dev\'s server and written into its bundle',
-                "test('a test makes dev() true by setting ABIDE_DEV=1",
+                'test("isDev() is true on abide dev\'s server and written into its bundle',
+                "test('a test makes isDev() true by setting ABIDE_DEV=1",
             ],
         },
         {
@@ -23,31 +23,31 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Show what only a developer needs">
-        <p><code>dev()</code> is true in everything <code>abide dev</code> runs: its server, the
+        <p><code>isDev()</code> is true in everything <code>abide dev</code> runs: its server, the
             pages it serves, and the Mac build's window. It is false in everything a built app runs.
             Like <code>build()</code>, the answer is fixed when the code is made, so a page's bundle
             has it written in, and a setting or a request cannot change it.</p>
         <Code language="ts" caption="shared" code={`
-            import { dev } from '@abide/abide'
+            import { isDev } from '@abide/abide'
 
             export function showResetButton(): boolean {
-                return dev()
+                return isDev()
             }
         `} />
     </Section>
 
     <Section level={3} title="Run a test as abide dev">
-        <p>On a server, <code>dev()</code> reads <code>ABIDE_DEV</code> each time it is called,
+        <p>On a server, <code>isDev()</code> reads <code>ABIDE_DEV</code> each time it is called,
             and <code>abide dev</code> starts each build with it set to <code>1</code>. A test
             sets it the same way, before what it checks; the data folder the app derives is then
             the dev app's too.</p>
         <Code language="ts" caption="server" code={`
             import { expect, test } from 'bun:test'
-            import { dev } from '@abide/abide'
+            import { isDev } from '@abide/abide'
 
             test('the reset button shows under abide dev', () => {
                 process.env.ABIDE_DEV = '1'
-                expect(dev()).toBe(true)
+                expect(isDev()).toBe(true)
             })
         `} />
     </Section>

@@ -1,18 +1,18 @@
 // SECTION 44 — A CONVERSATION WITH A MODEL, piped through a handler the app wrote. `assistant` is what
-// every provider shares: the transcript's check, the app's MCP tools as a `Toolbox`, and the turn cap.
-// A `Provider` runs the conversation — `provider.claudeApi` by looping over the Messages API itself,
-// `provider.bridge` by handing it to an agent on the visitor's own machine — and yields the one
+// every agent shares: the transcript's check, the app's MCP tools as a `Toolbox`, and the turn cap.
+// An `Agent` runs the conversation — `agent.claudeApi` by looping over the Messages API itself,
+// `agent.bridge` by handing it to an agent on the visitor's own machine — and yields the one
 // `AssistantEvent` stream either way (44.2).
 //
 // THE TOOLS ARE THE APP'S OWN MCP SURFACE (44.6), called in process through the app answering this
 // request as the asker — their claims and their caller, however this request came to hold them, and
-// their credentials (44.7) — so a tool does what the person asking could do and nothing more. Both are CAPTURED when the conversation starts: a provider may call a tool from
-// another request's scope — `provider.bridge` answers one from the bridge's — and the call is still this
+// their credentials (44.7) — so a tool does what the person asking could do and nothing more. Both are CAPTURED when the conversation starts: an agent may call a tool from
+// another request's scope — `agent.bridge` answers one from the bridge's — and the call is still this
 // asker's.
 //
 // 44.100 — OUTSIDE A REQUEST, IN THE NATIVE APP, THE ASKER IS THE WINDOW: a timer's or `onStart`'s
 // conversation runs in a scope over the window's latest request as 44.7 carries it, so the principal,
-// the caller and the window's credential all read as they did there, and `provider.bridge` finds
+// the caller and the window's credential all read as they did there, and `agent.bridge` finds
 // the app's own bridge (44.77) by the same check a request from the window passes.
 //
 // 44.101 — OUTSIDE A REQUEST ANYWHERE ELSE, NO ONE ASKS: a `global` value's run among them, which
@@ -50,10 +50,10 @@ import {
 } from './requestScope.ts'
 
 /**
- * An `AssistantEvent` as a `Provider` yields it: a tool call's result with the value `assistant` reads
+ * An `AssistantEvent` as an `Agent` yields it: a tool call's result with the value `assistant` reads
  * off the app's own surface still to come.
  */
-export type ProviderEvent =
+export type AgentEvent =
     | Exclude<AssistantEvent, { type: 'tool_result' }>
     | Omit<Extract<AssistantEvent, { type: 'tool_result' }>, 'value'>
 
@@ -86,16 +86,16 @@ export type Toolbox = {
 }
 
 /** What runs a conversation: a model's API, or something that runs its own loop. */
-export type Provider = {
+export type Agent = {
     /** Runs the conversation: handed each turn as its pieces (44.39), the app's tools and the limits `assistant` was given, it yields each Messages API event as it arrives (44.28), naming each tool as `tools` lists it (44.50), and ends once `limits.signal` aborts (44.57). */
     run(
         messages: (AssistantMessage & { content: AssistantContent[] })[],
         tools: Toolbox,
         limits: { maxTurns: number; signal: AbortSignal },
-    ): AsyncGenerator<ProviderEvent>
+    ): AsyncGenerator<AgentEvent>
 }
 
-/** What `assistant` takes beside a provider, the same for every one. */
+/** What `assistant` takes beside an agent, the same for every one. */
 export type AssistantOptions = {
     /** 44.6 — whether the model can call the app's MCP tools, each as a request through the app as the asker. Throws where the app serves no `/__abide/mcp` (44.8). `false` by default. */
     tools?: boolean | undefined
@@ -108,10 +108,10 @@ export type AssistantOptions = {
 const MAX_TURNS = 10
 const ASSISTANT_LOG = namedLogger('abide:assistant')
 
-/** A conversation over `messages`, run by `provider`, as the events it produces. */
+/** A conversation over `messages`, run by `agent`, as the events it produces. */
 export async function* assistant(
     messages: AssistantMessage[],
-    provider: Provider,
+    agent: Agent,
     options: AssistantOptions = {},
 ): AsyncGenerator<AssistantEvent> {
     // 44.57 — A `global` VALUE'S RUN IS NO REQUEST'S, whichever request reached it first: the reader
@@ -119,7 +119,7 @@ export async function* assistant(
     const asking = askingRequest()
     const window = asking === undefined ? windowScope() : undefined
     if (window !== undefined) {
-        yield* asWindow(window, messages, provider, options)
+        yield* asWindow(window, messages, agent, options)
         return
     }
     // 44.101 — NO ONE ASKED: a `global` value's run, a timer's, `onStart`'s. There is no one for a
@@ -128,13 +128,13 @@ export async function* assistant(
         throw new Error(
             'abide: assistant was asked for tools outside a request, and there is no asker for them to act as — no request is being answered, and outside the native app there is no window to ask as. RULEBOOK 44.101.',
         )
-    yield* converse(messages, provider, options, asking)
+    yield* converse(messages, agent, options, asking)
 }
 
 /** The conversation `assistant` decided `asking` asks — `undefined` for no one. */
 async function* converse(
     messages: AssistantMessage[],
-    provider: Provider,
+    agent: Agent,
     options: AssistantOptions,
     asking: Request | undefined,
 ): AsyncGenerator<AssistantEvent> {
@@ -144,8 +144,8 @@ async function* converse(
             400,
             'The transcript has to end on a user turn for the assistant to answer it. RULEBOOK 44.3.',
         )
-    // Every turn as its pieces, so a provider reads one shape: words alone are one text piece.
-    const turns: Parameters<Provider['run']>[0] = []
+    // Every turn as its pieces, so an agent reads one shape: words alone are one text piece.
+    const turns: Parameters<Agent['run']>[0] = []
     for (const message of messages) {
         if (typeof message.content === 'string') {
             turns.push({
@@ -190,7 +190,7 @@ async function* converse(
             ? owner
             : AbortSignal.any([owner, options.signal])
     const events = endedBy(
-        provider.run(turns, tools, {
+        agent.run(turns, tools, {
             maxTurns: options.maxTurns ?? MAX_TURNS,
             signal,
         }),
@@ -205,15 +205,15 @@ async function* converse(
 /**
  * `events` until `signal` aborts, then `aborted`. 44.57.
  *
- * THE ABORT DOES NOT WAIT FOR THE PROVIDER: one stuck in an await it was handed no signal for — a
+ * THE ABORT DOES NOT WAIT FOR THE AGENT: one stuck in an await it was handed no signal for — a
  * bridge that never answers — is asked to return and left to, and the conversation ends now. An
- * abort read ahead of a throw, as `traced` reads it: a provider that throws as it unwinds was ended
+ * abort read ahead of a throw, as `traced` reads it: an agent that throws as it unwinds was ended
  * by the abort.
  */
 async function* endedBy(
-    events: AsyncGenerator<ProviderEvent>,
+    events: AsyncGenerator<AgentEvent>,
     signal: AbortSignal,
-): AsyncGenerator<ProviderEvent> {
+): AsyncGenerator<AgentEvent> {
     // A STEP RACES ITS OWN ABORT: one promise pending for the whole conversation would keep a
     // reaction per event, none freed until it ends.
     let rejectStep: (reason: unknown) => void = () => {}
@@ -235,7 +235,7 @@ async function* endedBy(
         throw signal.aborted ? refuse.aborted() : thrown
     } finally {
         signal.removeEventListener('abort', stop)
-        // A provider still awaiting returns once that await settles, and nobody waits for it.
+        // An agent still awaiting returns once that await settles, and nobody waits for it.
         events.return(undefined).catch(() => {})
     }
 }
@@ -244,12 +244,12 @@ async function* endedBy(
  * `events` with each answer's value read off `surface`: a call to a handler of the app that answers
  * a value, read as JSON (19.21). 44.49.
  *
- * READ HERE RATHER THAN BY EACH PROVIDER, so a provider the app wrote yields the same events abide's
- * do (44.2): a provider names the tool as the `Toolbox` lists it (44.50), and the rest is the surface's.
+ * READ HERE RATHER THAN BY EACH AGENT, so an agent the app wrote yields the same events abide's
+ * do (44.2): an agent names the tool as the `Toolbox` lists it (44.50), and the rest is the surface's.
  * The handler a call reached is its tool's name, which a page resolves itself (44.48, 44.51).
  */
 async function* read(
-    events: AsyncGenerator<ProviderEvent>,
+    events: AsyncGenerator<AgentEvent>,
     surface: McpSurface,
 ): AsyncGenerator<AssistantEvent> {
     // Whether each call, by id, reached a handler answering a value.
@@ -280,7 +280,7 @@ async function* read(
 /**
  * `events`, and one line on `abide:assistant` once they end, however they end. 44.31.
  *
- * AN UNFINISHED CONVERSATION SAYS WHY, an abort read ahead of a throw: an aborted provider may throw
+ * AN UNFINISHED CONVERSATION SAYS WHY, an abort read ahead of a throw: an aborted agent may throw
  * as it unwinds, and the abort is what ended it.
  */
 async function* traced(
@@ -342,7 +342,7 @@ async function* traced(
 /** Where an MCP request is answered, as JSON-RPC's `result` or `error`. */
 type McpForward = (method: string, params: unknown) => Promise<McpReply>
 
-// WHAT A `Toolbox` FORWARDS AN MCP REQUEST TO, for a provider that speaks MCP itself (`provider.bridge`):
+// WHAT A `Toolbox` FORWARDS AN MCP REQUEST TO, for an agent that speaks MCP itself (`agent.bridge`):
 // the app's own surface, verbatim, rather than a second server rebuilt over `list` and `call`. Beside
 // the type rather than on it, since a `Toolbox` is public and this is not.
 const FORWARDS = new WeakMap<Toolbox, McpForward>()
@@ -350,7 +350,7 @@ const FORWARDS = new WeakMap<Toolbox, McpForward>()
 /**
  * Where `tools` sends an MCP request whole. 44.17.
  *
- * A `Toolbox` a provider narrowed or built is answered from its OWN `list` and `call` — a provider
+ * A `Toolbox` an agent narrowed or built is answered from its OWN `list` and `call` — an agent
  * handing another the tools it chose is the turn's toolbox too — and the protocol around them is the
  * app's, which no tool changes.
  */
@@ -380,7 +380,7 @@ export function forwardOf(tools: Toolbox): McpForward {
 async function* asWindow(
     { asker, scope }: { asker: Request; scope: RequestScope },
     messages: AssistantMessage[],
-    provider: Provider,
+    agent: Agent,
     options: AssistantOptions,
 ): AsyncGenerator<AssistantEvent> {
     // 44.57 — the asker's own signal never aborts, so the app stopping ends the conversation, or the
@@ -391,7 +391,7 @@ async function* asWindow(
             : AbortSignal.any([abortSignal(), options.signal])
     const conversation = converse(
         messages,
-        provider,
+        agent,
         { ...options, signal: ended },
         asker,
     )

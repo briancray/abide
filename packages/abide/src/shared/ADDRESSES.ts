@@ -68,7 +68,7 @@ export const UPDATE_INSTALL_ADDRESS = `${UPDATE_ADDRESS}/install`
 export const INSTALL_ADDRESS = `${ABIDE_ADDRESS}/install`
 /** Where the PowerShell script installing the Windows native app is answered (38.291). */
 export const POWERSHELL_INSTALL_ADDRESS = `${ABIDE_ADDRESS}/install.ps1`
-/** Where a copy of the app's data folder is answered, to whom an `onSnapshot` lets have it (38.297). */
+/** Where a copy of the app's data folder is answered, to whom an `allowSnapshot` lets have it (38.297). */
 export const SNAPSHOT_ADDRESS = `${ABIDE_ADDRESS}/snapshot`
 /** Where a browser takes, over http, an answer the socket mux began and could not carry (16.94). */
 export const PARKED_ADDRESS = `${ABIDE_ADDRESS}/parked`

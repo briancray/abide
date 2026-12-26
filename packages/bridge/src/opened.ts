@@ -12,7 +12,7 @@
 
 import { appendFile } from 'node:fs/promises' // bun has no append of its own
 
-import { type Agent, installedAgents } from './agent.ts'
+import { type InstalledAgent, installedAgents } from './agent.ts'
 import { type AgentName, AGENTS } from './AGENTS.ts'
 import {
     allowAlways,
@@ -36,7 +36,7 @@ import { siteTls } from './siteTls.ts'
  */
 export type HandlerSettings = {
     bun: string
-    agent?: Agent
+    agent?: InstalledAgent
     path: string
     args: string[]
     /** `abide-bridge install --full`: every link's bridge is run `--full` (44.82). */
@@ -58,7 +58,7 @@ type EarlierSettings = Omit<HandlerSettings, 'args'> & {
  */
 export function agentsOf(kept: HandlerSettings | EarlierSettings): {
     settings: HandlerSettings
-    agents: Agent[]
+    agents: InstalledAgent[]
 } {
     const earlier = 'claude' in kept
     const settings = earlier ? { ...kept, args: kept.claudeArgs } : kept
@@ -172,7 +172,7 @@ export function question(
 export function bridgeArguments(
     pairing: Pairing,
     settings: HandlerSettings,
-    agent: Agent,
+    agent: InstalledAgent,
 ): string[] {
     const args = argsOf(pairing, settings)
     return [
@@ -205,7 +205,10 @@ function argsOf(pairing: Pairing, settings: HandlerSettings): string[] {
  * The `PATH` the bridge runs on: the directories of `bun` and `agent`, then the one install was run
  * on, joined by the platform's separator — `;` on Windows.
  */
-export function searchPath(settings: HandlerSettings, agent: Agent): string {
+export function searchPath(
+    settings: HandlerSettings,
+    agent: InstalledAgent,
+): string {
     const separator = process.platform === 'win32' ? ';' : ':'
     const directories: string[] = []
     for (const directory of [
@@ -346,7 +349,7 @@ function siteToolsOnly(pairing: Pairing): Pairing {
 export async function consented(
     pairing: Pairing,
     settings: HandlerSettings,
-    installed: readonly Agent[],
+    installed: readonly InstalledAgent[],
     allowedFile: string,
     askVisitor: (
         question: Question,
@@ -354,10 +357,10 @@ export async function consented(
     ) => Promise<Answer>,
     askAgent: (
         site: Pick<Question, 'title' | 'icon'>,
-        agents: readonly Agent[],
-    ) => Promise<Agent | undefined>,
+        agents: readonly InstalledAgent[],
+    ) => Promise<InstalledAgent | undefined>,
     say: (line: string) => void,
-): Promise<{ pairing: Pairing; agent: Agent } | undefined> {
+): Promise<{ pairing: Pairing; agent: InstalledAgent } | undefined> {
     // None waits on another, and the asker and the icon are each a round trip to the site.
     const [asker, icon, allowed] = await Promise.all([
         askerOf(pairing),

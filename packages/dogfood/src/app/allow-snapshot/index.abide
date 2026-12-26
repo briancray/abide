@@ -10,12 +10,12 @@ import Section from '#src/lib/Section.abide'
         {
             path: 'packages/abide/tests/snapshot.test.ts',
             from: [
-                "test('the snapshot is answered to whom onSnapshot lets have it",
+                "test('the snapshot is answered to whom allowSnapshot lets have it",
             ],
         },
         {
             path: 'packages/abide/tests/deviceLogin.test.ts',
-            from: ["test('an app filing no onSnapshot answers no snapshot"],
+            from: ["test('an app filing no allowSnapshot answers no snapshot"],
         },
         {
             path: 'packages/abide/tests/appData.test.ts',
@@ -33,9 +33,9 @@ import Section from '#src/lib/Section.abide'
             window pull it into the copy of the app a developer runs.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
-            import { onSnapshot } from '@abide/abide/server'
+            import { allowSnapshot } from '@abide/abide/server'
 
-            onSnapshot((caller) => caller.role === 'maintainer')
+            allowSnapshot((caller) => caller.role === 'maintainer')
             </script>
         `} />
     </Section>

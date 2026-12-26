@@ -28,31 +28,18 @@ type SizeObserved = {
 const bound = new WeakSet<Element>()
 
 /**
- * The part writing an element's size into `target` as it is laid out.
+ * The part handing an element's size to `target` as it is laid out.
  *
  * 32.79 — the box `box` names, as `ResizeObserver` names it: the content box by default (32.90);
  * 32.83 — its binding's `Disposer` stops observing.
  *
  * 32.82 — NOTHING IS READ HERE: a size read at bind time would force the layout the mount just
  * invalidated, and the observer's first delivery, which every observed element is owed, comes
- * after the layout the browser was going to do anyway. The target holds what the author gave it
- * until then.
+ * after the layout the browser was going to do anyway.
  *
  * TWO FORMS PER OPTION, because 31.3 holds a name only where its position is a `Reactive`: a
  * position that also took the box itself would hand a `Reactive` box over read, once.
  */
-export function elementSize(
-    target: Reactive<unknown, Size, unknown, unknown>,
-    options?: {
-        box?:
-            | Reactive<ResizeObserverBoxOptions, never, unknown, unknown>
-            | undefined
-    },
-): SizePart
-export function elementSize(
-    target: Reactive<unknown, Size, unknown, unknown>,
-    options?: { box?: ResizeObserverBoxOptions | undefined },
-): SizePart
 export function elementSize(
     target: (size: Size) => void,
     options?: {
@@ -82,11 +69,13 @@ export function elementSize(
     target?: unknown,
     options?: { box?: unknown },
 ): SizePart | SizeObserved {
-    // 1.6 — the brand first: a `Reactive` target, or a function handing back the element.
-    if (isReactive(target) || typeof target === 'function')
+    if (typeof target === 'function')
         return {
             'data-element-size-host': '',
-            'bind:element': sizeBinding(target, options),
+            'bind:element': sizeBinding(
+                target as (size: Size) => void,
+                options,
+            ),
         }
     const width = reactive<number | undefined>(undefined)
     const height = reactive<number | undefined>(undefined)
@@ -113,14 +102,14 @@ export function elementSize(
 
 /** `elementSize`'s binding alone, for a part of the framework's own that measures an element it holds. */
 export function sizeBinding(
-    target: unknown,
+    target: (size: Size) => void,
     options?: { box?: unknown },
 ): (element: Element) => Disposer {
     const box = options?.box
     return (element) => {
         if (bound.has(element)) observedTwice('elementSize', element)
         bound.add(element)
-        const measured = new Measured(target)
+        const measured = new Measured<Size>(target)
         // 32.90 — a box that moves observes the element again: the new listener is registered before
         // the old one leaves, so the shared observer is kept rather than dropped and made again.
         let unobserve: Disposer | undefined
@@ -149,8 +138,8 @@ export function sizeBinding(
     }
 }
 
-// 32.79 — A FRESH RECORD PER WRITE DEFEATS THE IDENTITY GATE, so a size the target already holds is
-// not written: the first delivery of an element whose author seeded its size wakes nobody.
+// 32.79 — A FRESH RECORD PER WRITE DEFEATS THE IDENTITY GATE, so a size already handed over is not
+// handed again.
 //
 // `contentRect` for the content box because its width and height are the physical axes whatever the
 // writing mode. The border box and the device-pixel content box have no physical spelling — each
@@ -158,7 +147,7 @@ export function sizeBinding(
 // only for those two, after the layout the delivery follows and so never a forced one.
 function deliverSize(
     entry: ResizeObserverEntry,
-    measured: Measured,
+    measured: Measured<Size>,
     box: ResizeObserverBoxOptions,
 ): void {
     let width: number
@@ -186,8 +175,7 @@ function deliverSize(
             height = sized.inlineSize
         }
     }
-    const held = measured.held() as
-        { width?: unknown; height?: unknown } | null | undefined
-    if (held?.width === width && held.height === height) return
+    const last = measured.last
+    if (last?.width === width && last.height === height) return
     measured.write({ width, height })
 }

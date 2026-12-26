@@ -1,14 +1,14 @@
 import {
+    type Agent,
     assistant,
     type AssistantMessage,
-    type Provider,
     rpc,
 } from '@abide/abide/server'
 
 import { recordedCall, recordedRun } from './lib/recordedRun.ts'
 
 // A recorded model: its lines are fixed, and the tool call it makes is real.
-const recorded: Provider = {
+const recorded: Agent = {
     async *run(_messages, tools) {
         const tool = tools.list.find((each) => each.name.endsWith('_ai_search'))
         yield* recordedCall(tools, tool?.name ?? '', { query: '1' })

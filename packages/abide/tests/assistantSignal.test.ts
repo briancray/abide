@@ -1,9 +1,9 @@
-// 44.57 — `assistant`'s own `signal`, against a provider stuck in an await it was never handed a way
-// out of: the conversation ends on the abort, refused `aborted`, without waiting for the provider.
+// 44.57 — `assistant`'s own `signal`, against an agent stuck in an await it was never handed a way
+// out of: the conversation ends on the abort, refused `aborted`, without waiting for the agent.
 
 import { expect, test } from 'bun:test'
 
-import { assistant, type Provider } from '../src/server/assistant.ts'
+import { type Agent, assistant } from '../src/server/assistant.ts'
 import { rpc } from '../src/server/index.ts'
 import { inScope } from '../src/server/requestScope.ts'
 import { isFailed } from '../src/shared/Failed.ts'
@@ -15,12 +15,12 @@ import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 
 const NEVER = new Promise<never>(() => {})
 
-/** A provider that streams one event and then waits forever, and the signal it was handed. */
-function stuckProvider(): { provider: Provider; handed: AbortSignal[] } {
+/** An agent that streams one event and then waits forever, and the signal it was handed. */
+function stuckAgent(): { agent: Agent; handed: AbortSignal[] } {
     const handed: AbortSignal[] = []
     return {
         handed,
-        provider: {
+        agent: {
             async *run(_messages, _tools, { signal }) {
                 handed.push(signal)
                 yield { type: 'ping' }
@@ -32,14 +32,14 @@ function stuckProvider(): { provider: Provider; handed: AbortSignal[] } {
 
 const ASKED = [{ role: 'user' as const, content: 'hello' }]
 
-// THE REVERT: yield the provider's events unraced (`endedBy` out), with or without the caller's
+// THE REVERT: yield the agent's events unraced (`endedBy` out), with or without the caller's
 // signal joined to the request's; the second `next()` never settles, and the race reads `hung`.
-test('a caller aborting its signal ends a conversation whose provider is stuck — 44.57', async () => {
-    const { provider, handed } = stuckProvider()
+test('a caller aborting its signal ends a conversation whose agent is stuck — 44.57', async () => {
+    const { agent, handed } = stuckAgent()
     const caller = new AbortController()
     const requested = new Request('http://localhost/ask')
     await inScope(requested, async () => {
-        const events = assistant(ASKED, provider, { signal: caller.signal })
+        const events = assistant(ASKED, agent, { signal: caller.signal })
         expect(await events.next()).toEqual({
             done: false,
             value: { type: 'ping' },
@@ -62,9 +62,9 @@ test('a caller aborting its signal ends a conversation whose provider is stuck �
 })
 
 test('a caller signal already aborted ends the conversation before its first event — 44.57', async () => {
-    const { provider } = stuckProvider()
+    const { agent } = stuckAgent()
     await inScope(new Request('http://localhost/ask'), async () => {
-        const events = assistant(ASKED, provider, {
+        const events = assistant(ASKED, agent, {
             signal: AbortSignal.abort(),
         })
         const thrown = await events.next().catch((error: unknown) => error)
@@ -74,13 +74,13 @@ test('a caller signal already aborted ends the conversation before its first eve
 
 // The same end for the request's own signal — a client leaving — as for the caller's.
 // THE REVERT: `endedBy` out; the race reads `hung`.
-test('a request aborting ends a conversation whose provider is stuck — 44.57', async () => {
-    const { provider, handed } = stuckProvider()
+test('a request aborting ends a conversation whose agent is stuck — 44.57', async () => {
+    const { agent, handed } = stuckAgent()
     const client = new AbortController()
     await inScope(
         new Request('http://localhost/ask', { signal: client.signal }),
         async () => {
-            const events = assistant(ASKED, provider)
+            const events = assistant(ASKED, agent)
             await events.next()
             const pending = events.next().catch((error: unknown) => error)
             client.abort()
@@ -98,15 +98,15 @@ test('a request aborting ends a conversation whose provider is stuck — 44.57',
 // declaring `global`, its answer shared by every reader. No request owns the run, so the first reader
 // leaving is not the end of it — the app stopping is (7.20).
 // The run is in the first reader's request scope, as every `global` entry's is. THE REVERT: read the
-// request off that scope past `askingRequest`'s `global` check; the provider is handed the reader's signal,
+// request off that scope past `askingRequest`'s `global` check; the agent is handed the reader's signal,
 // and the reader leaving aborts it — `true` where `false` is due.
 test('a global handler streams a conversation its first reader leaving does not end — 44.57, 44.101, 11.39', async () => {
-    const { provider, handed } = stuckProvider()
+    const { agent, handed } = stuckAgent()
     const implications = rpc(
         async function* ({ path }: { path: string }) {
             yield* assistant(
                 [{ role: 'user', content: `implications of ${path}` }],
-                provider,
+                agent,
             )
         },
         { global: true, ttl: 60_000 },
@@ -136,8 +136,8 @@ test('a global handler streams a conversation its first reader leaving does not 
 // 44.101 — outside a request, with no window to act as, a conversation asked for tools has no one
 // for them to act as.
 test('a conversation outside a request asked for tools throws — 44.101', async () => {
-    const { provider } = stuckProvider()
-    const thrown = await assistant(ASKED, provider, { tools: true })
+    const { agent } = stuckAgent()
+    const thrown = await assistant(ASKED, agent, { tools: true })
         .next()
         .catch((error: unknown) => error)
     expect((thrown as Error).message).toContain('RULEBOOK 44.101')

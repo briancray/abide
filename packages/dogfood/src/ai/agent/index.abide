@@ -5,18 +5,23 @@ import Section from '#src/lib/Section.abide'
 </script>
 
 <Doc
-    seeAlso={['/ai/assistant', '/ai/pairing', '/app/on-pairing', '/cli/bridge']}
+    seeAlso={[
+        '/ai/assistant',
+        '/ai/pairing',
+        '/app/on-agent-arguments',
+        '/cli/bridge',
+    ]}
     tests={[
         {
             path: 'packages/abide/tests/assistant.test.ts',
             from: [
-                "test('both providers play one conversation as one event sequence, tools called as the asker — 44.2, 44.7, 44.17'",
+                "test('both agents play one conversation as one event sequence, tools called as the asker — 44.2, 44.7, 44.17'",
             ],
         },
         {
-            path: 'packages/dogfood/src/ai/provider/lib/ask.test.ts',
+            path: 'packages/dogfood/src/ai/agent/lib/ask.test.ts',
             from: [
-                "test('provider.claudeApi sends the body as written, with the transcript'",
+                "test('agent.claudeApi sends the body as written, with the transcript'",
             ],
         },
         {
@@ -54,13 +59,13 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Run the assistant on the Claude API">
-        <p>Pass <code>provider.claudeApi</code> a Messages API request body and your key. abide
+        <p>Pass <code>agent.claudeApi</code> a Messages API request body and your key. abide
             adds <code>messages</code> and <code>stream</code>, and sends every other field as
             written.</p>
         <Code language="ts" caption="server" code={`
-            import { provider } from '@abide/abide/server'
+            import { agent } from '@abide/abide/server'
 
-            const claude = provider.claudeApi({
+            const claude = agent.claudeApi({
                 apiKey: Bun.env.ANTHROPIC_API_KEY ?? '',
                 model: 'claude-opus-5',
                 max_tokens: 1024,
@@ -70,13 +75,13 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section level={3} title="Run the turn on the visitor's own agent">
-        <p>With <code>provider.bridge</code>, the conversation runs on the asker's machine, on
+        <p>With <code>agent.bridge</code>, the conversation runs on the asker's machine, on
             their own plan, by whichever of Claude Code, Codex and Antigravity they paired. Asking
             with no bridge paired is refused 409.</p>
         <Code language="ts" caption="server" code={`
-            import { provider } from '@abide/abide/server'
+            import { agent } from '@abide/abide/server'
 
-            const agent = provider.bridge({
+            const bridge = agent.bridge({
                 systemPrompt: 'Answer in one sentence.',
                 tools: ['mcp__calendar__meetings'],
             })
@@ -89,9 +94,9 @@ import Section from '#src/lib/Section.abide'
         <p>What one agent alone understands goes under its name, and the others read nothing of
             it. An agent you name no <code>model</code> for answers with the visitor's default.</p>
         <Code language="ts" caption="server" code={`
-            import { provider } from '@abide/abide/server'
+            import { agent } from '@abide/abide/server'
 
-            const agent = provider.bridge({
+            const bridge = agent.bridge({
                 effort: 'low',
                 claudeCode: { model: 'sonnet', maxBudgetUsd: 1 },
                 codex: { model: Bun.env.CODEX_MODEL },
@@ -101,14 +106,14 @@ import Section from '#src/lib/Section.abide'
 
     <Section level={3} title="Answer the permission prompt a turn waits on">
         <p>A tool the agent would ask about arrives as a <code>permission</code> event. Send the
-            visitor's answer back through a handler calling <code>provider.bridge.permit</code>.</p>
+            visitor's answer back through a handler calling <code>agent.bridge.permit</code>.</p>
         <Code language="ts" caption="server" code={`
             // permit.rpc.ts
-            import { provider, rpc } from '@abide/abide/server'
+            import { agent, rpc } from '@abide/abide/server'
 
             export default rpc.POST(
                 ({ id, allow }: { id: string; allow: boolean }) =>
-                    provider.bridge.permit(id, allow),
+                    agent.bridge.permit(id, allow),
                 { publish: { mcp: false } },
             )
         `} />
@@ -121,24 +126,24 @@ import Section from '#src/lib/Section.abide'
             refused 400.</p>
         <Code language="ts" caption="server" code={`
             // answerQuestion.rpc.ts
-            import { provider, rpc } from '@abide/abide/server'
+            import { agent, rpc } from '@abide/abide/server'
 
             export default rpc.POST(
                 ({ id, answers }: { id: string; answers: Record<string, string> }) =>
-                    provider.bridge.permit(id, true, { answers }),
+                    agent.bridge.permit(id, true, { answers }),
                 { publish: { mcp: false } },
             )
         `} />
     </Section>
 
     <Section level={3} title="Read the visitor's calendar with no model">
-        <p>Where the server already knows the call, <code>provider.bridge.callTool</code> runs
+        <p>Where the server already knows the call, <code>agent.bridge.callTool</code> runs
             one MCP tool of the visitor's machine. A bridge that can make the call itself asks no
             model.</p>
         <Code language="ts" caption="server" code={`
-            import { provider } from '@abide/abide/server'
+            import { agent } from '@abide/abide/server'
 
-            const { content, isError } = await provider.bridge.callTool(
+            const { content, isError } = await agent.bridge.callTool(
                 'mcp__calendar__meetings',
                 { day: 'today' },
             )
@@ -146,14 +151,14 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section level={3} title="Read every page of a search on one connection">
-        <p><code>provider.bridge.connect</code> starts an MCP server at its first call and keeps
+        <p><code>agent.bridge.connect</code> starts an MCP server at its first call and keeps
             it for the calls after. It lives as long as you hold it: <code>await using</code> ends
             it with the block, and one in a module lasts until the app quits. Its calls share
             whatever the server remembers, so open one for each piece of work that should not.</p>
         <Code language="ts" caption="server" code={`
-            import { provider } from '@abide/abide/server'
+            import { agent } from '@abide/abide/server'
 
-            await using calendar = provider.bridge.connect('calendar')
+            await using calendar = agent.bridge.connect('calendar')
             const monday = await calendar.callTool('meetings', { day: 'monday' })
             const tuesday = await calendar.callTool('meetings', { day: 'tuesday' })
         `} />
@@ -162,13 +167,13 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section level={3} title="Keep the agent open for one conversation">
-        <p><code>provider.bridge.open</code> takes what <code>provider.bridge</code> does, and
+        <p><code>agent.bridge.open</code> takes what <code>agent.bridge</code> does, and
             keeps its agent running for the next message. Hold one for each conversation:
             it ends when you dispose it, or after five minutes with nothing asked.</p>
         <Code language="ts" caption="server" code={`
-            import { assistant, type AssistantMessage, provider } from '@abide/abide/server'
+            import { assistant, type AssistantMessage, agent } from '@abide/abide/server'
 
-            const chat = provider.bridge.open({ tools: ['WebSearch'] })
+            const chat = agent.bridge.open({ tools: ['WebSearch'] })
 
             const answer = (messages: AssistantMessage[]) => assistant(messages, chat)
         `} />

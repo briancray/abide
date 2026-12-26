@@ -27,7 +27,7 @@
 // read in this process by the same core a bridge runs (`@abide/bridge/serveTurns`), and its reports
 // land here as a post's would. It stands in for any pairing a request from the window asks after.
 
-import { type Agent, installedAgents } from '@abide/bridge/agent'
+import { type InstalledAgent, installedAgents } from '@abide/bridge/agent'
 import { type AgentName, AGENTS } from '@abide/bridge/AGENTS'
 import {
     QUESTION_TOOL,
@@ -45,7 +45,7 @@ import { refuse } from '#shared/refuse.ts'
 import { answered } from './answerFailure.ts'
 import { bodyWithin } from './answerRpc.ts'
 import { framed } from './answerValue.ts'
-import type { ProviderEvent, ToolAnswer } from './assistant.ts'
+import type { AgentEvent, ToolAnswer } from './assistant.ts'
 import { bearerOf } from './bearerOf.ts'
 import { callerOf } from './callerOf.ts'
 import { APP_PACKAGE, config } from './config.ts'
@@ -133,7 +133,7 @@ const FOLLOWERS = new Map<
 >()
 
 // 44.77 — the native app's own bridge: the bridge once a turn has started it, the MCP servers 44.58
-// last found in the user scope and in each `--mcp-config` an `onPairing` named (44.78), and the
+// last found in the user scope and in each `--mcp-config` an `onAgentArguments` named (44.78), and the
 // arguments each of its turns runs with, until it ends.
 const LOCAL: {
     bridge: Bridge | undefined
@@ -164,7 +164,7 @@ export function serveLocally(secret: string): Promise<void> {
  * The agent the native app's own bridge runs: the one `ABIDE_BRIDGE_AGENT` names where it is on this
  * machine, or the first that is — looked for again each time, so one installed since is found. 44.135.
  */
-function localAgent(): Agent | undefined {
+function localAgent(): InstalledAgent | undefined {
     const agents = installedAgents()
     const named = config.peek()?.ABIDE_BRIDGE_AGENT
     if (typeof named === 'string' && named !== '')
@@ -198,7 +198,7 @@ function pairingState(
  * What of `tools` `bridge`, or the native app's own where there is none, cannot make available. 44.60.
  *
  * A promise only where the native app's own bridge has an `--mcp-config` to read first, and the
- * request's `onPairing` arguments read before anything is awaited: one reading `principal` throws
+ * request's `onAgentArguments` arguments read before anything is awaited: one reading `principal` throws
  * there until it has landed, and only a throw before the handler's first await is retried.
  */
 function missingFor(
@@ -208,7 +208,7 @@ function missingFor(
     if (bridge !== undefined) return missingOf(tools, bridge.missing)
     const outside: string[] = []
     // 44.78 — given every tool asked for, it lacks only an MCP tool whose server is neither in the
-    // user scope nor in an `--mcp-config` the request's `onPairing` arguments name.
+    // user scope nor in an `--mcp-config` the request's `onAgentArguments` arguments name.
     for (const tool of tools) {
         const server = serverOf(tool)
         if (server !== undefined && !LOCAL.servers.has(server))
@@ -252,7 +252,7 @@ async function serversOf(source: string): Promise<ReadonlySet<string>> {
 }
 
 /**
- * Reads the MCP servers of the user scope and of each `--mcp-config` an `onPairing` named again, and
+ * Reads the MCP servers of the user scope and of each `--mcp-config` an `onAgentArguments` named again, and
  * tells every page watching where they changed. 44.58, 44.61, 44.78.
  */
 async function refreshLocalServers(): Promise<void> {
@@ -274,7 +274,7 @@ function serversSaid(): string {
     return said
 }
 
-/** Every `onPairing`'s arguments, in 37.7's order, asked in the request's scope. 44.76, 44.78. */
+/** Every `onAgentArguments`'s arguments, in 37.7's order, asked in the request's scope. 44.76, 44.78. */
 export function pairingArgs(): string[] {
     const args: string[] = []
     for (const answer of inOrder(HOOKS.pairing)) args.push(...answer())
@@ -384,7 +384,7 @@ export async function* runTurn({
     answer: (method: string, params: unknown) => Promise<unknown>
     signal: AbortSignal
     chat?: OpenChat | undefined
-}): AsyncGenerator<ProviderEvent> {
+}): AsyncGenerator<AgentEvent> {
     const bridge = await pairedBridge(caller, signedIn, local)
     const { turn, inbox } = opened(bridge)
     if (chat !== undefined) {
@@ -417,7 +417,7 @@ export async function* runTurn({
     try {
         for await (const item of inbox) {
             if (item.kind === 'end' || item.kind === 'fail') over = true
-            if (item.kind === 'event') yield item.event as ProviderEvent
+            if (item.kind === 'event') yield item.event as AgentEvent
             else if (item.kind === 'mcp')
                 void answer(item.method, item.params).then((reply) => {
                     bridge.frames.push({
@@ -476,7 +476,7 @@ async function pairedBridge(
     if (bridge === undefined)
         throw refuse(
             409,
-            'No agent is paired with this browser as the one signed in. provider.bridge.pairing() answers the command that pairs one.',
+            'No agent is paired with this browser as the one signed in. agent.bridge.pairing() answers the command that pairs one.',
         )
     return bridge
 }

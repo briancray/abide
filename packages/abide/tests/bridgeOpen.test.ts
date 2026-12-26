@@ -1,4 +1,4 @@
-// 44.117-44.124 — `provider.bridge.open` over a served app, through a real `abide-bridge` paired with
+// 44.117-44.124 — `agent.bridge.open` over a served app, through a real `abide-bridge` paired with
 // it: which turns a kept Claude Code is handed (`fixtures/assistant/fakeOpenClaude.ts`), and what ends it.
 
 import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test'
@@ -22,18 +22,18 @@ const BRIDGE = Bun.fileURLToPath(new URL('../../bridge/', import.meta.url))
 const DIRECTORY = `${Bun.env.TMPDIR ?? '/tmp'}/abide-bridge-open-${process.pid}`
 const STARTS = `${DIRECTORY}/starts`
 
-const HANDLERS = `import { assistant, provider, request, rpc, type AssistantMessage } from '@abide/abide/server'
+const HANDLERS = `import { assistant, agent, request, rpc, type AssistantMessage } from '@abide/abide/server'
 
 const HIDDEN = { publish: { mcp: false } }
 
-export const command = rpc(() => (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })(), HIDDEN)
+export const command = rpc(() => (async (o) => { for await (const status of agent.bridge.pairing(o)) return status })(), HIDDEN)
 
 export const whoami = rpc.POST(() => /who=(\\w+)/.exec(request().headers.get('cookie') ?? '')?.[1] ?? 'nobody', { publish: { mcp: true } })
 
-const held = new Map<string, ReturnType<typeof provider.bridge.open>>()
+const held = new Map<string, ReturnType<typeof agent.bridge.open>>()
 
 export const talk = rpc.POST(({ on, messages, config, maxTurns, tools }: { on: string; messages: AssistantMessage[]; config?: { appendSystemPrompt?: string; claudeCode?: { maxBudgetUsd?: number } }; maxTurns?: number; tools?: boolean }) => {
-    const chat = held.get(on) ?? provider.bridge.open(config)
+    const chat = held.get(on) ?? agent.bridge.open(config)
     held.set(on, chat)
     return assistant(messages, chat, { tools: tools ?? true, maxTurns })
 }, { ...HIDDEN })
@@ -110,7 +110,7 @@ type Asked = {
     signal?: AbortSignal
 }
 
-/** A conversation on the provider `on`, as a page holds one: its transcript, and what each ask answers. */
+/** A conversation on the agent `on`, as a page holds one: its transcript, and what each ask answers. */
 function conversation(caller: string, on = caller) {
     const messages: AssistantMessage[] = []
     return {

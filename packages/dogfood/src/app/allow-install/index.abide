@@ -5,12 +5,12 @@ import Section from '#src/lib/Section.abide'
 </script>
 
 <Doc
-    seeAlso={['/native-app', '/app/on-release', '/ambients/request']}
+    seeAlso={['/native-app', '/app/allow-release', '/ambients/request']}
     tests={[
         {
             path: 'packages/abide/tests/releases.test.ts',
             from: [
-                "test('the feed, the zip and the install script answer a caller onInstall lets install",
+                "test('the feed, the zip and the install script answer a caller allowInstall lets install",
                 "test('the install script fetches the feed and the zip with the query it was asked with",
                 "test('the install script fetches the feed and the zip with the bearer it was asked with",
                 "test('the install script fetches the Linux app below its target with the bearer it was asked with",
@@ -32,9 +32,9 @@ import Section from '#src/lib/Section.abide'
             sees no update rather than an error.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
-            import { onInstall } from '@abide/abide/server'
+            import { allowInstall } from '@abide/abide/server'
 
-            onInstall((caller) => caller.authenticated)
+            allowInstall((caller) => caller.authenticated)
             </script>
         `} />
     </Section>
@@ -48,12 +48,12 @@ import Section from '#src/lib/Section.abide'
             what a proxy that checks logins in front of the app reads.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
-            import { onInstall, request } from '@abide/abide/server'
+            import { allowInstall, request } from '@abide/abide/server'
 
             // stand-in: the passes you handed out, one per person
             const PASSES = new Set(Bun.env.INSTALL_PASSES?.split(',') ?? [])
 
-            onInstall((caller) => {
+            allowInstall((caller) => {
                 const pass = new URL(request().url).searchParams.get('pass')
                 return caller.authenticated || PASSES.has(pass ?? '')
             })

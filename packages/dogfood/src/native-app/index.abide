@@ -9,7 +9,7 @@ import Section from '#src/lib/Section.abide'
 <Doc
     seeAlso={[
         '/app/on-launcher',
-        '/native-app/is-native',
+        '/native-app/native',
         '/native-app/pending-update',
         '/pages/files',
         '/app/environment',
@@ -21,7 +21,7 @@ import Section from '#src/lib/Section.abide'
             app's window, at the size and chrome <code>onLauncher</code> asks for. Plain
             <code>abide dev</code> serves every build the app has: the web build on its port, and
             the Mac build in the window on the next free port. Every save reloads the page in the window. Menus, the titlebar, the menu bar
-            extra, notifications and <code>isNative()</code> all behave as they do in the built
+            extra, notifications and <code>native()</code> all behave as they do in the built
             <code>.app</code>, and the Swift package is rebuilt when a file under
             <code>src/macos/lib</code> changes. File › Disconnect shows the launcher page, and either
             of its forms leads back to the app. Quitting the window stops the command. The
@@ -111,7 +111,7 @@ import Section from '#src/lib/Section.abide'
             Develop menu the app files with <code>onMenu</code> adds its items to this one, below
             abide's.</p>
         <p>Production answers its data at <code>/__abide/snapshot</code> only to whom the app's
-            <code>onSnapshot</code> lets have it, so a developer logs in first. The same work from
+            <code>allowSnapshot</code> lets have it, so a developer logs in first. The same work from
             a terminal:</p>
         <Code code={`
             abide data clear
@@ -120,9 +120,9 @@ import Section from '#src/lib/Section.abide'
         `} />
         <Code language="ts" caption="server" code={`
             // src/layout.abide, in its <script server>
-            import { onSnapshot } from '@abide/abide/server'
+            import { allowSnapshot } from '@abide/abide/server'
 
-            onSnapshot((caller) => caller.role === 'admin')
+            allowSnapshot((caller) => caller.role === 'admin')
         `} />
     </Section>
 
@@ -275,7 +275,7 @@ import Section from '#src/lib/Section.abide'
             </plist>
         `} />
         <Code code={`
-            open 'abide-docs:///native-app/is-native'
+            open 'abide-docs:///native-app/native'
         `} />
         <p>Any website can link to the scheme, so a link reaches the app's own pages alone. It
             never leads to another site or to an address under <code>/__abide</code>. A page that
@@ -340,7 +340,7 @@ import Section from '#src/lib/Section.abide'
         <p><code>abide build --macos --publish</code> sends the signed update to
             <code>/__abide/releases</code> on <code>ABIDE_URL</code>, carrying the login
             <code>login</code> kept for that app. The web build keeps it only from a caller its
-            <a href="/app/on-release"><code>onRelease</code></a> says yes to, and only where the
+            <a href="/app/allow-release"><code>allowRelease</code></a> says yes to, and only where the
             update's feed is signed by the key <code>ABIDE_UPDATE_PUBLIC_KEY</code> names: the key
             <code>abide build</code> signs with, whose public half it prints when the web build
             refuses. It keeps the update in its data folder, takes only a newer version, and
@@ -359,7 +359,7 @@ import Section from '#src/lib/Section.abide'
             the same in PowerShell on Windows, in <code>%LOCALAPPDATA%\Programs</code> with a Start
             menu shortcut and an entry in installed apps. Each answers 404 until a build is
             published, and anyone may read or install until
-            <a href="/app/on-install"><code>onInstall</code></a> says who.</p>
+            <a href="/app/allow-install"><code>allowInstall</code></a> says who.</p>
         <Code code={`
             # the web build's environment, once: the key abide build printed
             ABIDE_UPDATE_PUBLIC_KEY=<the public key abide build printed>
@@ -381,7 +381,7 @@ import Section from '#src/lib/Section.abide'
             built on its own platform, since that is where its toolkit is. Add
             <code>--headless</code> for the executable alone, with no window, which builds on any
             platform for a <code>--target</code> such as <code>linux-arm64</code>. An app that files
-            <code>onUpdate</code>, which only the executable reads, is refused a Linux window and
+            <code>allowUpdate</code>, which only the executable reads, is refused a Linux window and
             built with <code>--linux --headless</code>.</p>
         <p>The app is a directory named for the app. On Linux it holds the executable, its icon
             and a desktop entry. On Windows it holds <code>&lt;name&gt;.exe</code>, carrying the

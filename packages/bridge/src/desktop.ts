@@ -7,7 +7,7 @@
 // 44.64 — A QUESTION THAT CANNOT BE SHOWN IS A NO: a Linux desktop with neither `zenity` nor `kdialog`
 // pairs nothing from a link.
 
-import type { Agent } from './agent.ts'
+import type { InstalledAgent } from './agent.ts'
 import { AGENTS } from './AGENTS.ts'
 import { APP_NAME } from './APP_NAME.ts'
 import { macAlert } from './macAlert.ts'
@@ -290,8 +290,8 @@ export async function ask(
 /** Asks the visitor which of `agents` the site `title` names runs, or `undefined` where they pick none. 44.130. */
 export async function choose(
     { title, icon }: Pick<Question, 'title' | 'icon'>,
-    agents: readonly Agent[],
-): Promise<Agent | undefined> {
+    agents: readonly InstalledAgent[],
+): Promise<InstalledAgent | undefined> {
     const buttons = agents.map(({ name }) => AGENTS[name].label as string)
     return agents[
         await pressed(

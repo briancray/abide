@@ -253,7 +253,7 @@ function routedLane(found: { handler: Mounted | undefined } | undefined): Lane {
 export function laneOf(app: AppSources, request: Request): Lane {
     const arm = armOf(app, request, new URL(request.url).pathname)
     switch (arm.kind) {
-        // A handler abide mounts decides itself who it answers (`onSnapshot`, `onRelease`, `onInstall`, `onUpdate`).
+        // A handler abide mounts decides itself who it answers (`allowSnapshot`, `allowRelease`, `allowInstall`, `allowUpdate`).
         case 'own':
         case 'framework':
             return 'abide'

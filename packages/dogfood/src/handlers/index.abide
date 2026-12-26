@@ -140,7 +140,7 @@ import Section from '#src/lib/Section.abide'
             pages, and the update that installs it. What only the Mac app carries goes under
             <code>src/macos/</code>, and what only the website does under <code>src/web/</code>.
             A page tells the window from a browser with
-            <a href={url('/native-app/is-native')}><code>isNative</code></a>, and adds menus with
+            <a href={url('/native-app/native')}><code>native</code></a>, and adds menus with
             <a href={url('/native-app/on-menu')}><code>onMenu</code></a>.</p>
         <Code code={`
             abide build --macos

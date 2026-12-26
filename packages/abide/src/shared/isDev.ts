@@ -6,6 +6,6 @@
 // A FUNCTION for `build()`'s reason: a module's top level may run before the app is entered.
 
 /** Whether this work is `abide dev`'s — its server, its pages, and its Mac window's. */
-export function dev(): boolean {
+export function isDev(): boolean {
     return process.env.ABIDE_DEV === '1'
 }

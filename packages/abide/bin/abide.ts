@@ -545,7 +545,7 @@ async function nativeApp(
     // 38.381 — only the executable reads its own update, so this build would carry one never read.
     if (made === 'linux' && entry.compilation.filesUpdate) {
         console.error(
-            `${command}: the app files onUpdate, which only the executable abide build --linux --headless makes reads, and this is the Linux native app. Build it with --headless. RULEBOOK 38.381.`,
+            `${command}: the app files allowUpdate, which only the executable abide build --linux --headless makes reads, and this is the Linux native app. Build it with --headless. RULEBOOK 38.381.`,
         )
         return 1
     }

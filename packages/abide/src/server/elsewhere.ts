@@ -10,8 +10,8 @@
 // 16.140 — UNDER `abide dev` SERVING BOTH BUILDS, the web build it serves, whose origin it starts this
 // worker with, and never `ABIDE_URL`, which the rest of the app still reads as the public one.
 
-import { dev } from '#shared/dev.ts'
 import type { Failed } from '#shared/Failed.ts'
+import { isDev } from '#shared/isDev.ts'
 import { refuse } from '#shared/refuse.ts'
 import { remoteCopy } from '#shared/remoteCopy.ts'
 import { declare, type Method } from '#shared/rpc.ts'
@@ -72,7 +72,7 @@ export function reachedWebBuild(
     const session =
         process.env.NODE_ENV === 'test'
             ? 'bun test'
-            : dev()
+            : isDev()
               ? 'abide dev'
               : undefined
     if (

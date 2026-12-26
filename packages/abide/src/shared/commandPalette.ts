@@ -5,7 +5,7 @@
 // on the window, listened to for as long as the setup that made the parts stands.
 
 import { checkParts } from './checkParts.ts'
-import { dialog, type DialogParts } from './dialog.ts'
+import { type Dialog, dialog } from './dialog.ts'
 import { hotkeyListener } from './hotkeyListener.ts'
 import { type LabelRun, labelRuns, needlesOf } from './labelRuns.ts'
 import { type Listbox, listbox } from './listbox.ts'
@@ -59,11 +59,11 @@ export type CommandParts = {
 }
 
 /** The parts `commandPalette` hands back, each spread onto an element: `<input {...palette.input} />`. */
-export type CommandPaletteParts = {
+export type CommandPalette = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The `<dialog>`: `dialog`'s part, opened modal by `open`, and the palette's accessible name. */
-    readonly dialog: DialogParts['dialog'] & {
+    readonly dialog: Dialog['dialog'] & {
         readonly 'data-command-palette-dialog': ''
         readonly 'aria-label': string
     }
@@ -112,9 +112,7 @@ export type CommandPaletteParts = {
 const MATCH = { 'data-command-palette-match': '' }
 
 /** WAI-ARIA's combobox in a modal dialog, over the commands an app can run, as parts to spread. */
-export function commandPalette(
-    options: CommandPaletteOptions,
-): CommandPaletteParts {
+export function commandPalette(options: CommandPaletteOptions): CommandPalette {
     const { items: commands, id = madeId('palette') } = options
     // 49.11 — read where they are used; the id is the ids' base, fixed for the life of the parts.
     const label = () => live(options.label) ?? 'Commands'
@@ -175,7 +173,7 @@ export function commandPalette(
     })
 
     // The palette's dialog is `dialog`'s parts, its accessible name written beside them.
-    const shown: CommandPaletteParts['dialog'] = withPart(
+    const shown: CommandPalette['dialog'] = withPart(
         {
             'data-command-palette-dialog': '',
             get 'aria-label'() {

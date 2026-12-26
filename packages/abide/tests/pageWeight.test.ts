@@ -146,7 +146,7 @@ import { elementSize, reactive } from '@abide/abide'
 let box = reactive({ width: 0, height: 0 })
 </script>
 
-<div {...elementSize(box, { box: 'border-box' })}>{box.width}</div>`,
+<div {...elementSize((size) => { box = size }, { box: 'border-box' })}>{box.width}</div>`,
         'all/index.abide': `<script>
 import { elementRect, elementVisible, reactive } from '@abide/abide'
 
@@ -154,7 +154,7 @@ let seen = reactive(false)
 let placed = reactive<{ x: number }>()
 </script>
 
-<div {...elementVisible(seen)} {...elementRect(placed)}>{seen}</div>`,
+<div {...elementVisible((visible) => { seen = visible })} {...elementRect((rect) => { placed = rect })}>{seen}</div>`,
     })
     const out = `${app}/.abide`
     const built = await buildApp(app)

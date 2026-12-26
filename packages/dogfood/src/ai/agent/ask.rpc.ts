@@ -1,7 +1,7 @@
 import {
+    agent,
     assistant,
     type AssistantMessage,
-    provider,
     rpc,
 } from '@abide/abide/server'
 
@@ -15,7 +15,7 @@ export default rpc.POST(
         const standInAt = new URL(standIn.url({}), ownOrigin())
         yield* assistant(
             messages,
-            provider.claudeApi({
+            agent.claudeApi({
                 apiKey: 'the stand-in reads none',
                 baseURL: standInAt.href.replace('/v1/messages', ''),
                 model: 'claude-opus-5',

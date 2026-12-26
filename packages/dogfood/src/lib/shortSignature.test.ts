@@ -92,7 +92,7 @@ test('a signature untyped is its parameters by name, and what it hands back by a
     expect(bare('`(component: Component) => Promise<Uint8Array>`')).toBe(
         '`(component) => bytes`',
     )
-    expect(bare('`(options?: DialogOptions) => DialogParts`')).toBe(
+    expect(bare('`(options?: DialogOptions) => Dialog`')).toBe(
         '`(options?) => parts`',
     )
     expect(bare('`(claims: Claims) => void`')).toBe('`(claims) => void`')

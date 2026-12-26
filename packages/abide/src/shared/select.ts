@@ -53,7 +53,7 @@ type SelectInput = {
 }
 
 /** The parts `select` hands back, each spread onto an element: `<li {...choose.option(item)}>`. */
-export type SelectParts<Item, Multiple extends boolean = false> = {
+export type Select<Item, Multiple extends boolean = false> = {
     /** The trigger's id, and the base of the list's and the options'. */
     readonly id: string
     /** The element around the field: `data-open` while the list is. */
@@ -112,7 +112,7 @@ const NONE: readonly never[] = []
 /** WAI-ARIA's select-only combobox, as parts to spread onto markup of one's own. */
 export function select<Item, Multiple extends boolean = false>(
     options: SelectOptions<Item, Multiple>,
-): SelectParts<Item, Multiple> {
+): Select<Item, Multiple> {
     const id = options.id ?? madeId('select')
     // 49.11 — read where they are used; the id and whether it picks many are fixed for the life of
     // the parts.
@@ -345,7 +345,7 @@ export function select<Item, Multiple extends boolean = false>(
         },
         input: (many
             ? (item: Item) => field(() => item)
-            : field(() => picks.get()[0])) as unknown as SelectParts<
+            : field(() => picks.get()[0])) as unknown as Select<
             Item,
             Multiple
         >['input'],

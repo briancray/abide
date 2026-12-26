@@ -1,9 +1,9 @@
 // 38.365-38.369 — A HEADLESS HOST KEEPING ITSELF CURRENT: the Linux build, or the Mac one with no window,
 // reads the feed its web build keeps for the target it was built for, through the updater a native app
 // uses (`NativeUpdater`), and changes places with what it staged. There is no window to tell, so a page
-// asks at `/__abide/update`, and who may ask is an `onUpdate` the app files.
+// asks at `/__abide/update`, and who may ask is an `allowUpdate` the app files.
 //
-// NOTHING IS READ WHERE NO `onUpdate` IS FILED: a host whose operator pins the build it runs is not one
+// NOTHING IS READ WHERE NO `allowUpdate` IS FILED: a host whose operator pins the build it runs is not one
 // to replace itself unasked.
 
 import { chmod } from 'node:fs/promises' // bun exposes no permission change of its own

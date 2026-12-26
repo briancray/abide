@@ -1,10 +1,10 @@
 // 38.289-38.293 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: `abide build --publish` sends a
 // build here, and the server keeps it under `ABIDE_DATA_DIR` and answers the feed and the zip the native
-// app updates from (38.142), and the script that installs it. WHO MAY SEND is an `onRelease` the app
+// app updates from (38.142), and the script that installs it. WHO MAY SEND is an `allowRelease` the app
 // files, closed where it files none (38.321), and WHAT IS KEPT is a feed the key `ABIDE_UPDATE_PUBLIC_KEY` names
 // signed (38.322) — the key the native app checks the same feed against (38.143), so a host that can
 // write here still cannot hand an installed copy a build `abide build` did not sign. WHO MAY READ OR
-// INSTALL is an `onInstall` the app files, open where it files none (38.331): a `curl … | sh` and an
+// INSTALL is an `allowInstall` the app files, open where it files none (38.331): a `curl … | sh` and an
 // installed copy that never logged in read them today.
 //
 // WHERE EACH IS KEPT: the Mac's `.app` at the root, an executable's below its target (38.364), and
@@ -122,7 +122,7 @@ let keeping: Promise<void> = Promise.resolve()
 
 /**
  * 38.290 — keeps the build `abide build --publish` sent: `feed`, the feed it wrote, and `zip`, the
- * zipped `.app` it names — from a caller an `onRelease` lets send one (38.321), signed by the key
+ * zipped `.app` it names — from a caller an `allowRelease` lets send one (38.321), signed by the key
  * `ABIDE_UPDATE_PUBLIC_KEY` names (38.322).
  */
 const keepHandler = rpc.POST(
@@ -248,7 +248,7 @@ function installer(
  * names, refuses one whose digest is not the feed's, and installs the native app: the `.app` into
  * `/Applications`, or `~/Applications` where that is not writable, and on Linux as 38.378 places it;
  * then opens it. 38.332 — each fetch carries `query`, the one the script was asked with, and
- * `bearer`, so what an `onInstall` — or a proxy in front of the app — reads there reaches the feed
+ * `bearer`, so what an `allowInstall` — or a proxy in front of the app — reads there reaches the feed
  * and the archive too.
  */
 function shellScript(releases: string, query: string, bearer: string): string {

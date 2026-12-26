@@ -1,6 +1,6 @@
 // THE RUNS THE FAKE MODELS PLAY, as the Messages API streams each, event for event: `fakeMessagesApi`
 // sends them as server-sent events and the fake Claude Code as its `stream_event` lines, so one
-// conversation played by either provider is one sequence of events.
+// conversation played by either agent is one sequence of events.
 
 /** A run's `message_start`, with the usage it opened on. */
 function started(input: number): unknown {

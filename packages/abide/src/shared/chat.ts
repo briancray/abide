@@ -16,7 +16,7 @@ import type {
 import { assistantMessage, ATTACHABLE } from './assistantMessage.ts'
 import { type Autoscroll, autoscroll } from './autoscroll.ts'
 import { callsOf, type ChatCall } from './callsOf.ts'
-import { dropzone, type DropzoneParts } from './dropzone.ts'
+import { type Dropzone, dropzone } from './dropzone.ts'
 import type { Failed } from './Failed.ts'
 import { hotkeyListener } from './hotkeyListener.ts'
 import { isSendable } from './isSendable.ts'
@@ -58,7 +58,7 @@ export type ChatOptions = {
         options: { signal: AbortSignal },
     ) => AsyncIterable<AssistantEvent>
     /**
-     * Answers a `permission` prompt: the app's handler calling `provider.bridge.permit`. Without
+     * Answers a `permission` prompt: the app's handler calling `agent.bridge.permit`. Without
      * it a prompt's buttons are disabled. `answers` is there where `reply` answered a question.
      */
     permit?:
@@ -82,7 +82,7 @@ export type ChatOptions = {
         | undefined
     /** The input's accessible name. `'Message'` by default. */
     label?: Live<string | undefined> | undefined
-    /** Whether the composer refuses to send: a provider not yet paired, say. */
+    /** Whether the composer refuses to send: an agent not yet paired, say. */
     disabled?: Live<boolean | undefined> | undefined
     /** 49.8, 53.105 — the user message being written: bind it to put a question back. Held by the parts, empty, where none is given. */
     draft?: Bindable<AssistantMessage> | undefined
@@ -122,7 +122,7 @@ export type ChatMessageParts = {
 }
 
 /** The parts `chat` hands back: `<ol {...talk.transcript}>`, `<form {...talk.composer}>`. */
-export type ChatParts = {
+export type Chat = {
     /** The conversation: the `messages` handed in, or one of the parts' own. */
     readonly messages: Reactive<
         AssistantMessage[],
@@ -236,7 +236,7 @@ export type ChatParts = {
         readonly onsubmit: (event: SubmitEvent) => void
     }
     /** 49.18, 53.39 — where files are taken: its `host` dropped on or pasted into, its `input` a file picker. */
-    readonly dropzone: DropzoneParts
+    readonly dropzone: Dropzone
     /** 53.33, 53.105 — the text input: Enter sends, Shift+Enter breaks the line. */
     readonly input: {
         readonly 'data-chat-input': ''
@@ -358,7 +358,7 @@ const converted = async (file: File) =>
     (await assistantMessage('user', [file])).content
 
 /** A conversation over an assistant handler, as parts: the transcript and the composer. */
-export function chat(options: ChatOptions): ChatParts {
+export function chat(options: ChatOptions): Chat {
     const messages: Reactive<
         AssistantMessage[],
         AssistantMessage[],

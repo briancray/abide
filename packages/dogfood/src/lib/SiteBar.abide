@@ -18,7 +18,7 @@
 // `site` and `brand` carry no rule — they are what `e2e/dev.spec.ts` finds the bar by, and it
 // edits the brand's markup as written, which is why its span is styled from the link.
 
-import { isNative, route, type RouteLiteral, tooltip, url } from '@abide/abide'
+import { native, route, type RouteLiteral, tooltip, url } from '@abide/abide'
 
 import Ask from './Ask.abide'
 import { SECTIONS } from './SITE.ts'
@@ -42,10 +42,10 @@ const linkClass = (active: boolean): string =>
         <a class={linkClass(route.name === '/rulebook')} href={url('/rulebook' as RouteLiteral)} aria-current={route.name === '/rulebook' ? 'page' : undefined}>Rulebook</a>
     </nav>
     <div class="pr-4 pl-8 max-xl:px-3"><Ask /></div>
-    {#if isNative() !== undefined}
+    {#if native() !== undefined}
         <span class="px-4 font-mono text-micro text-muted" tabindex="0" {...tooltip.tip("The native app's version", {
             side: 'bottom',
             align: 'end',
-        })}>v{isNative()?.version}</span>
+        })}>v{native()?.version}</span>
     {/if}
 </header>

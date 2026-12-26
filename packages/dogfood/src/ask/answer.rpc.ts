@@ -1,8 +1,8 @@
 import {
+    type Agent,
+    agent,
     assistant,
     type AssistantMessage,
-    type Provider,
-    provider,
     rpc,
 } from '@abide/abide/server'
 
@@ -14,13 +14,13 @@ import { SYSTEM_PROMPT } from './lib/SYSTEM_PROMPT.server.ts'
 // has (44.82, 44.85).
 const DOCS_TOOL = /_ask_tools_/
 
-const agent = provider.bridge({ systemPrompt: SYSTEM_PROMPT })
+const bridge = agent.bridge({ systemPrompt: SYSTEM_PROMPT })
 
 // The visitor's own agent, handed the docs' tools alone.
-const docsOnly: Provider = {
+const docsOnly: Agent = {
     run(messages, tools, limits) {
         const list = tools.list.filter((tool) => DOCS_TOOL.test(tool.name))
-        return agent.run(messages, { list, call: tools.call }, limits)
+        return bridge.run(messages, { list, call: tools.call }, limits)
     },
 }
 

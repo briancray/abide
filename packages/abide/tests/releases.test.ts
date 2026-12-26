@@ -1,7 +1,7 @@
 // 38.289-38.293, 38.321, 38.322, 38.331, 38.332, 38.372 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: sent by
-// `abide build --publish` (`sendRelease`), kept under `ABIDE_DATA_DIR` from a caller `onRelease` lets
+// `abide build --publish` (`sendRelease`), kept under `ABIDE_DATA_DIR` from a caller `allowRelease` lets
 // send one and signed by the key `ABIDE_UPDATE_PUBLIC_KEY` names, answered as the feed, the zip and the install
-// script to a caller `onInstall` lets install — and the address the native app reads them under by
+// script to a caller `allowInstall` lets install — and the address the native app reads them under by
 // default.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -38,13 +38,13 @@ let stopOpen = (): void => {}
 let appOnlyBase = ''
 let stopAppOnly = (): void => {}
 
-// Theo, named by the proxy in front, is the one caller `onRelease` refuses, and the one `onInstall`
+// Theo, named by the proxy in front, is the one caller `allowRelease` refuses, and the one `allowInstall`
 // lets install only with the pass in the address, or as the bearer.
 const LAYOUT = `<script server>
 import {
     middleware,
-    onInstall,
-    onRelease,
+    allowInstall,
+    allowRelease,
     request,
     trustedIdentity,
 } from '@abide/abide/server'
@@ -56,8 +56,8 @@ middleware(
         claims: (name) => ({ name }),
     }),
 )
-onRelease((caller) => caller.name !== 'theo')
-onInstall(
+allowRelease((caller) => caller.name !== 'theo')
+allowInstall(
     (caller) =>
         caller.name !== 'theo' ||
         new URL(request().url).searchParams.get('pass') === 'theo-may' ||
@@ -221,9 +221,9 @@ test('the health account says whether a release is kept — 25.8', async () => {
     expect(await releasesOf(closedBase)).toBe(false)
 })
 
-// 38.321 — WHO MAY SEND IS THE APP'S, CLOSED WHERE IT FILES NO `onRelease`. THE REVERT: keep a release
-// whatever `onRelease` answers; the app filing none keeps an anonymous build, and Theo's is kept.
-test('a release is kept only from a caller onRelease lets send one, and nowhere it files none — 38.321', async () => {
+// 38.321 — WHO MAY SEND IS THE APP'S, CLOSED WHERE IT FILES NO `allowRelease`. THE REVERT: keep a release
+// whatever `allowRelease` answers; the app filing none keeps an anonymous build, and Theo's is kept.
+test('a release is kept only from a caller allowRelease lets send one, and nowhere it files none — 38.321', async () => {
     const sent = await written('2.0.0', 'the app, zipped')
     expect(await sendRelease(closedBase, sent.directory, sent.feed)).toContain(
         '404',
@@ -243,11 +243,11 @@ test('a release is kept only from a caller onRelease lets send one, and nowhere 
     await rm(sent.directory, { recursive: true, force: true })
 })
 
-// 38.331 — WHO MAY INSTALL OR UPDATE IS THE APP'S, OPEN WHERE IT FILES NO `onInstall`: a `curl … | sh`
+// 38.331 — WHO MAY INSTALL OR UPDATE IS THE APP'S, OPEN WHERE IT FILES NO `allowInstall`: a `curl … | sh`
 // and an installed copy that never logged in read the feed of an app filing none. THE REVERT: drop the
 // `allowedBy(HOOKS.install, true)` tests from the file and install handlers; Theo is answered the
 // feed, the zip and the script. And answer `false` where none is filed; the open app answers 404.
-test('the feed, the zip and the install script answer a caller onInstall lets install, and everyone where none is filed — 38.331', async () => {
+test('the feed, the zip and the install script answer a caller allowInstall lets install, and everyone where none is filed — 38.331', async () => {
     const theo = { headers: { 'x-forwarded-user': 'theo' } }
     const feed = await (
         await fetch(`${base}/__abide/releases/latest.json`)
@@ -272,7 +272,7 @@ test('the feed, the zip and the install script answer a caller onInstall lets in
 })
 
 // 38.332 — THE SCRIPT CARRIES THE QUERY IT WAS ASKED WITH onto the feed and the zip it fetches, so a
-// pass `onInstall` reads in the address reaches both. THE REVERT: drop `$query` from the script's
+// pass `allowInstall` reads in the address reaches both. THE REVERT: drop `$query` from the script's
 // `curl` lines; the feed and the zip are fetched without the pass, and Theo's install is refused.
 test('the install script fetches the feed and the zip with the query it was asked with — 38.332', async () => {
     const script = await (

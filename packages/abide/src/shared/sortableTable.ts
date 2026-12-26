@@ -78,7 +78,7 @@ export type SortableTableRow = {
 }
 
 /** The parts `sortableTable` hands back, each spread onto an element: `<tr {...deals.row(deal).row}>`. */
-export type SortableTableParts<Row, Key extends ItemKey = KeyOf<Row>> = {
+export type SortableTable<Row, Key extends ItemKey = KeyOf<Row>> = {
     /** The table. */
     readonly table: { readonly 'data-sortable-table-table': '' }
     /** The rows in the order the sort names: what a keyed `{#for}` walks. */
@@ -116,7 +116,7 @@ type KeptRow<Row> = { row: Row; parts: SortableTableRow }
 /** A table sorted by its headers and picked by its rows, as parts to spread onto markup of one's own. */
 export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
     options: SortableTableOptions<Row, Key>,
-): SortableTableParts<Row, Key> {
+): SortableTable<Row, Key> {
     // 49.11 — read where it is used. Keys are held as `ItemKey` inside, and as `Key` at the surface.
     const key: (row: Row) => ItemKey = keyerOf(options)
     const sort = bindable(options.sort) ?? reactive<Sort | undefined>(undefined)

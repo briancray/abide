@@ -1,12 +1,12 @@
 <script>
-import { elementSize, reactive } from '@abide/abide'
+import { elementSize } from '@abide/abide'
 
-let pixels = reactive({ width: 0, height: 0 })
+const pixels = elementSize({ box: 'device-pixel-content-box' })
 </script>
 
 <canvas
     class="h-16 w-48"
-    {...elementSize(pixels, { box: 'device-pixel-content-box' })}
+    {...pixels.host}
     width={pixels.width}
     height={pixels.height}
 ></canvas>

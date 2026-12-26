@@ -70,7 +70,7 @@ export type SliderEnd = {
 }
 
 /** The parts `slider` hands back, each spread onto an element: `<span {...volume.thumb} />`, or `<span {...amount.end(0).thumb} />` for a range. */
-export type SliderParts<Range extends boolean = false> = {
+export type Slider<Range extends boolean = false> = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The root's `data-dragging`, and a range's group role and name. */
@@ -107,7 +107,7 @@ const DEFAULT_LABELS = ['Minimum', 'Maximum'] as const
 /** WAI-ARIA's slider: a value on a track, or a low and a high one where it picks a range, as parts to spread. */
 export function slider<Range extends boolean = false>(
     options: SliderOptions<Range>,
-): SliderParts<Range> {
+): Slider<Range> {
     const range = options.range === true
     // 49.11 — read where they are used.
     const labelOf = (which: number) =>
@@ -276,7 +276,7 @@ export function slider<Range extends boolean = false>(
     })
 
     // Held to the parts' types here, since the whole is handed back cast to the form `Range` picks.
-    const parts: Pick<SliderParts, 'id' | 'root' | 'track' | 'fill'> & {
+    const parts: Pick<Slider, 'id' | 'root' | 'track' | 'fill'> & {
         value: typeof value
     } = {
         id: base,

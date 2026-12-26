@@ -99,7 +99,7 @@ let box = reactive({ width: 0, height: 0 })
 let seen = reactive(false)
 </script>
 
-<div id="panel" {...elementSize(box)} {...elementVisible(seen)}></div>
+<div id="panel" {...elementSize((size) => { box = size })} {...elementVisible((visible) => { seen = visible })}></div>
 <p id="out">{box.width}x{box.height} {seen}</p>`)
     expect(html).not.toContain('bind:')
     expect(html).toContain('<p id="out">0x0 false</p>')
@@ -117,7 +117,7 @@ let rows = reactive(Array.from({ length: 50 }, (_, index) => ({ id: index, box: 
 </script>
 
 <button id="clear" onclick={() => { rows = [] }}>clear</button>
-{#for row of rows key row.id}<div class="row" {...elementSize(row.box)} {...elementVisible(row.seen)}>{row.id}</div>{/for}`
+{#for row of rows key row.id}<div class="row" {...elementSize((size) => { row.box = size })} {...elementVisible((visible) => { row.seen = visible })}>{row.id}</div>{/for}`
 
 // 32.81 — ONE OBSERVER EACH FOR FIFTY ELEMENTS, and every element observed by it. THE REVERT:
 // make the observer per call in `resized` / `visible` (`const observer = new ResizeObserver(…)`
@@ -161,10 +161,10 @@ test('an element that leaves is unobserved — 32.83', async () => {
     expect(`still observed: ${stillObserved}`).toBe('still observed: 0')
 })
 
-// 32.79 — A SIZE THE VALUE ALREADY HOLDS IS NOT WRITTEN: a delivery builds a fresh record, which the
+// 32.79 — A SIZE ALREADY HANDED OVER IS NOT HANDED AGAIN: a delivery builds a fresh record, which a
 // value's identity gate cannot collapse, so the compare is what keeps a reader asleep. THE REVERT:
-// drop the `held` compare in `deliverSizes`; the callback form, held to the same compare against
-// what it was last handed, is called 2 times for one size, and the area computed 2 times.
+// drop the `last` compare in `deliverSize`; the function is called 3 times for one size, and the
+// area computed 2 times.
 test('a delivery of the size already held wakes nobody — 32.79', async () => {
     ;(globalThis as { __AREAS__?: number }).__AREAS__ = 0
     await mountPage(`<script>
@@ -180,12 +180,14 @@ const area = reactive(() => {
 })
 </script>
 
-<div id="sized" {...elementSize(box)}></div>
+<div id="sized" {...elementSize((size) => { box = size })}></div>
 <div id="called" {...elementSize(() => { calls = calls + 1 })}></div>
 <p id="area">{area}</p>
 <p id="calls">{calls}</p>`)
     const sized = document.getElementById('sized') as Element
     const called = document.getElementById('called') as Element
+    resize.counts.deliver?.([sizeOf(sized, 10, 10), sizeOf(called, 10, 10)])
+    flushSync()
     const before = (globalThis as { __AREAS__?: number }).__AREAS__ ?? 0
     resize.counts.deliver?.([sizeOf(sized, 10, 10), sizeOf(called, 10, 10)])
     flushSync()
@@ -255,24 +257,26 @@ test('a measured bind or option is refused with the part that measures it — 32
         return 'compiled'
     }
     expect(refusedFor('<input size="20" bind:size={box}>')).toContain(
-        '`bind:size={x}` is `{...elementSize(x)}`',
+        '`bind:size={x}` is `{...x.host}` with `x = elementSize()`',
     )
     expect(refusedFor('<div bind:visible={seen}></div>')).toContain(
-        '`bind:visible={x}` is `{...elementVisible(x)}`',
+        '`bind:visible={x}` is `{...x.host}` with `x = elementVisible()`',
     )
     expect(refusedFor('<div bind:rect={placed}></div>')).toContain(
-        '`bind:rect={x}` is `{...elementRect(x)}`',
+        '`bind:rect={x}` is `{...x.host}` with `x = elementRect()`',
     )
     expect(refusedFor('<p visibleIn={box}></p>')).toContain(
-        'elementVisible(x, { root })',
+        'elementVisible({ root })',
     )
     expect(refusedFor('<p sizeBox="border"></p>')).toContain(
-        "elementSize(x, { box: 'border-box' })",
+        "elementSize({ box: 'border-box' })",
     )
     expect(refusedFor('<div bind:sizes={box}></div>')).toContain(
         'RULEBOOK 32.74',
     )
-    expect(refusedFor('<div {...elementSize(box)}></div>')).toBe('compiled')
+    expect(
+        refusedFor('<div {...elementSize((size) => { box = size })}></div>'),
+    ).toBe('compiled')
 })
 
 const ROOTED = `<script>
@@ -287,7 +291,7 @@ let rows = reactive(Array.from({ length: 20 }, (_, index) => ({ id: index, seen:
 <button id="unroot" onclick={() => { rooted = !rooted }}>unroot</button>
 <button id="clear" onclick={() => { rows = [] }}>clear</button>
 <div id="scroller" bind:element={scroller}>
-    {#for row of rows key row.id}<p class="row" {...elementVisible(row.seen, { root: root })}>{row.id}</p>{/for}
+    {#for row of rows key row.id}<p class="row" {...elementVisible((visible) => { row.seen = visible }, { root: root })}>{row.id}</p>{/for}
 </div>`
 
 // THE REVERT: observe every box but the border box as the content box, as before — the element is
@@ -298,7 +302,9 @@ test('elementSize observes the box ResizeObserver names, and writes the device p
     document.body.append(canvas)
     const box = reactive({ width: 0, height: 0 })
     const stop = bindPart(
-        elementSize(box, { box: 'device-pixel-content-box' }),
+        elementSize((size) => box.set(size), {
+            box: 'device-pixel-content-box',
+        }),
         canvas,
     )
     try {
@@ -342,7 +348,9 @@ test('elementSize stands the content box in for device pixels where the browser 
     let stop: (() => void) | undefined
     try {
         stop = bindPart(
-            elementSize(pixels, { box: 'device-pixel-content-box' }),
+            elementSize((size) => pixels.set(size), {
+                box: 'device-pixel-content-box',
+            }),
             canvas,
         )
         resize.counts.deliver?.([sizeOf(canvas, 320.4, 180)])
@@ -363,7 +371,10 @@ test('elementVisible hands IntersectionObserver its rootMargin and threshold, an
     document.body.append(card)
     const seen = reactive(false)
     const stop = bindPart(
-        elementVisible(seen, { rootMargin: '100px', threshold: [0.5, 1] }),
+        elementVisible((visible) => seen.set(visible), {
+            rootMargin: '100px',
+            threshold: [0.5, 1],
+        }),
         card,
     )
     try {
@@ -399,8 +410,14 @@ test('an elementSize, an elementRect and a followed popover share one ResizeObse
     document.body.append(sized, placed, anchor, floating)
     const box = reactive({ width: 0, height: 0 })
     const stops = [
-        bindPart(elementSize(box), sized),
-        bindPart(elementRect(reactive()), placed),
+        bindPart(
+            elementSize((size) => box.set(size)),
+            sized,
+        ),
+        bindPart(
+            elementRect(() => {}),
+            placed,
+        ),
         anchored(anchor, floating, {}, () => {}),
     ]
     try {
@@ -475,8 +492,8 @@ const box = reactive(() => (content ? 'content-box' : 'border-box') as 'content-
 </script>
 
 <button id="toggle" onclick={() => { content = !content }}>toggle</button>
-<div id="flat" {...elementSize(flat, { box })}></div>
-<div id="upright" style="writing-mode: vertical-rl" {...elementSize(upright, { box: 'border-box' })}></div>
+<div id="flat" {...elementSize((size) => { flat = size }, { box })}></div>
+<div id="upright" style="writing-mode: vertical-rl" {...elementSize((size) => { upright = size }, { box: 'border-box' })}></div>
 <p id="out">{flat.width}x{flat.height} {upright.width}x{upright.height}</p>`)
     const flat = document.getElementById('flat') as Element
     const upright = document.getElementById('upright') as Element
@@ -536,8 +553,8 @@ let inside = reactive(false)
 </script>
 
 <div id="scroller" bind:element={scroller}>
-    <section id="lazy" {...elementVisible(seen, { once: true })}>{#if seen}<p id="chart">chart</p>{/if}</section>
-    <section id="lazy-in" {...elementVisible(inside, { root: scroller, once: true })}>{inside}</section>
+    <section id="lazy" {...elementVisible((visible) => { seen = visible }, { once: true })}>{#if seen}<p id="chart">chart</p>{/if}</section>
+    <section id="lazy-in" {...elementVisible((visible) => { inside = visible }, { root: scroller, once: true })}>{inside}</section>
 </div>`)
     flushSync()
     const lazy = document.getElementById('lazy') as Element

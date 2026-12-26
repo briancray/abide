@@ -242,7 +242,7 @@ type ChartReadout = {
 }
 
 /** The parts `chart` hands back. Each list is read live; each part is spread onto an element. */
-export type ChartParts = {
+export type Chart = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The root, an `<svg>` or any element: its size, measured (52.24), its name, focus, and the pointer and keys that move the crosshair (52.26, 52.69). */
@@ -324,7 +324,7 @@ export type ChartParts = {
 const BAND = 0.8
 
 /** A chart over one pair of axes, as its geometry and the parts to draw it with. */
-export function chart(options: ChartOptions): ChartParts {
+export function chart(options: ChartOptions): Chart {
     // 49.11 — read where they are used.
     const xFormat = (value: number) => (options.xFormat ?? number)(value)
     const yFormat = (value: number) => (options.yFormat ?? number)(value)
@@ -931,7 +931,7 @@ export function chart(options: ChartOptions): ChartParts {
         })
     }
 
-    const measure = sizeBinding(size)
+    const measure = sizeBinding((measured) => size.set(measured))
     const bindRoot = (element: Element): Disposer => {
         svgRoot.set(element.localName === 'svg')
         const unmeasure = measure(element)
@@ -1022,7 +1022,7 @@ export function chart(options: ChartOptions): ChartParts {
             },
             'bind:element': holdTip,
         },
-        get crosshair(): ChartParts['crosshair'] {
+        get crosshair(): Chart['crosshair'] {
             const read = readout.get()
             if (read === undefined) return undefined
             const { width, height, vars } = plot.get()

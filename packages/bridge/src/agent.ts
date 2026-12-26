@@ -3,7 +3,7 @@
 // `Driver`, and reaches the site and the page by one address alone: the loopback MCP server the bridge
 // serves the turn at, whose tools are the site's, with `/permission` beside it asking the page (44.81).
 
-import type { BridgeConfig, ProviderEvent } from '@abide/abide/server'
+import type { AgentEvent, BridgeConfig } from '@abide/abide/server'
 
 import { type AgentName, AGENTS } from './AGENTS.ts'
 import type { Grant } from './grant.ts'
@@ -30,12 +30,12 @@ export type ChatRequest = {
 }
 
 /** An agent found on this machine. */
-export type Agent = { name: AgentName; command: string }
+export type InstalledAgent = { name: AgentName; command: string }
 
 /** What every agent of a bridge is run with, and by. */
 export type AgentOptions = {
-    agent: Agent
-    /** The visitor's options after `--`, or `onPairing`'s. */
+    agent: InstalledAgent
+    /** The visitor's options after `--`, or `onAgentArguments`'s. */
     args: string[]
     /** Everything the agent has is given, as by the native app's own bridge. 44.78, 44.82. */
     full: boolean
@@ -67,7 +67,7 @@ export type AgentProcess = {
     turn(
         prompt: unknown[],
         signal: AbortSignal,
-        report: (event: ProviderEvent) => void,
+        report: (event: AgentEvent) => void,
     ): Promise<void>
     /** Whether it can be handed another: alive, its last turn ended well, and nothing left running. 44.121. */
     reusable(): boolean
@@ -97,8 +97,10 @@ export class ExitedAgent extends Error {}
  * The agents on this machine, in `AGENTS`' order, each where `path` finds its command — the
  * environment's `PATH` as it is now by default, since a native app assigns the login shell's (44.80).
  */
-export function installedAgents(path: string = Bun.env.PATH ?? ''): Agent[] {
-    const found: Agent[] = []
+export function installedAgents(
+    path: string = Bun.env.PATH ?? '',
+): InstalledAgent[] {
+    const found: InstalledAgent[] = []
     for (const name of Object.keys(AGENTS) as AgentName[]) {
         const command = Bun.which(AGENTS[name].command, { PATH: path })
         if (command !== null) found.push({ name, command })

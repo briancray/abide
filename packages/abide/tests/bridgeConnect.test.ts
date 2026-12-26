@@ -1,4 +1,4 @@
-// 44.108-44.116 — `provider.bridge.connect` over a served app, through a real `abide-bridge` paired
+// 44.108-44.116 — `agent.bridge.connect` over a served app, through a real `abide-bridge` paired
 // with it: the calls of one connection on one server (`fixtures/assistant/fakeMcpServer.ts`), and what
 // ends it.
 
@@ -21,16 +21,16 @@ const FAKE_CLAUDE = `${FIXTURES}fakeClaudeCode.ts`
 const RECORD = `${Bun.env.TMPDIR ?? '/tmp'}/abide-bridge-connect-${process.pid}.json`
 const SCRATCH: string[] = []
 
-const HANDLERS = `import { provider, rpc } from '@abide/abide/server'
+const HANDLERS = `import { agent, rpc } from '@abide/abide/server'
 
 const HIDDEN = { publish: { mcp: false } }
 
-export const command = rpc(() => (async (o) => { for await (const status of provider.bridge.pairing(o)) return status })(), HIDDEN)
+export const command = rpc(() => (async (o) => { for await (const status of agent.bridge.pairing(o)) return status })(), HIDDEN)
 
-const open = new Map<string, ReturnType<typeof provider.bridge.connect>>()
+const open = new Map<string, ReturnType<typeof agent.bridge.connect>>()
 
 export const call = rpc.POST(({ on, server, tool, input }: { on: string; server: string; tool: string; input: unknown }) => {
-    const held = open.get(on) ?? provider.bridge.connect(server)
+    const held = open.get(on) ?? agent.bridge.connect(server)
     open.set(on, held)
     return held.callTool(tool, input)
 }, { ...HIDDEN })
@@ -463,9 +463,9 @@ test('a connection outside a request calls as the native app’s window — 44.1
         `import { servedBuild } from '${SERVER}/appBuild.ts'
 import { bootApp } from '${SERVER}/createApp.ts'
 import { serveLocally } from '${SERVER}/bridgeRelay.ts'
-import { provider } from '${SERVER}/provider.ts'
+import { agent } from '${SERVER}/agent.ts'
 
-const calendar = provider.bridge.connect('calendar')
+const calendar = agent.bridge.connect('calendar')
 const refused = await calendar.callTool('meetings', {}).then(() => 'called', (thrown: Error) => thrown.message)
 process.env.PATH = '${directory}/bin:' + process.env.PATH
 const served = await servedBuild('${app}', '${app}/.abide', undefined)
@@ -474,7 +474,7 @@ await serveLocally('window-secret')
 const read = (answer: { content: unknown[] }) => JSON.parse((answer.content[0] as { text: string }).text)
 const first = read(await calendar.callTool('meetings', {}))
 const second = read(await calendar.callTool('meetings', {}))
-const alone = read(await provider.bridge.callTool('mcp__calendar__meetings', {}))
+const alone = read(await agent.bridge.callTool('mcp__calendar__meetings', {}))
 const hung = await calendar.callTool('meetings', { hang: true }, { signal: AbortSignal.timeout(100) }).then(() => 0, (thrown: { status?: number }) => thrown.status)
 console.log('\\n' + JSON.stringify({ refused, first, second, alone, hung }))
 process.exit(0)

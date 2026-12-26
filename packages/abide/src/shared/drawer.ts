@@ -5,7 +5,7 @@
 // drag would come to rest, carried on by its speed so a flick reaches the next stop, closing it where
 // that is below every stop, and steps a tap on to the next stop.
 
-import { dialog, type DialogOptions, type DialogParts } from './dialog.ts'
+import { type Dialog, dialog, type DialogOptions } from './dialog.ts'
 import { type Live, live } from './live.ts'
 import type { Bindable } from './reactive/bindable.ts'
 import { flushSync, type Reactive, reactive } from './reactive/index.ts'
@@ -31,7 +31,7 @@ export type DrawerOptions = DialogOptions & {
 /** The parts `drawer` hands back: `<dialog {...filters.drawer}>`, `<div {...filters.handle}>`. */
 export type Drawer = {
     /** The `<dialog>`'s part: `dialog`'s, sized as a `resizable`'s panel, with `data-side`. */
-    readonly drawer: DialogParts['dialog'] &
+    readonly drawer: Dialog['dialog'] &
         Resizable['panel'] & {
             readonly 'data-drawer': ''
             readonly 'data-side': 'start' | 'end' | 'top' | 'bottom'
@@ -39,7 +39,7 @@ export type Drawer = {
             readonly 'data-following': '' | undefined
         }
     /** An element inside the `<dialog>` standing for its backdrop: `dialog`'s. */
-    readonly backdrop: DialogParts['backdrop'] & {
+    readonly backdrop: Dialog['backdrop'] & {
         readonly 'data-drawer-backdrop': ''
     }
     /** The handle on its inner edge: a `resizable`'s. */

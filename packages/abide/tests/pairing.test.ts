@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, expect, jest, spyOn, test } from 'bun:test'
 
-import { onPairing, rpc } from '#server'
+import { onAgentArguments, rpc } from '#server'
 import { config } from '#server/config.ts'
 import { flushSync, isFailed } from '#shared'
 import { BRIDGE_ADDRESS, PAIRING_ADDRESS } from '#shared/ADDRESSES.ts'
@@ -465,13 +465,13 @@ test('/__abide/pairing grants no tool a request names — 44.74', async () => {
     expect(granted(status)).toBe('command: no grant, link: no tools')
 })
 
-// 44.76 — THE SITE SHAPES WHAT ITS VISITOR RUNS, PER PERSON: what `onPairing` answers in the asking
+// 44.76 — THE SITE SHAPES WHAT ITS VISITOR RUNS, PER PERSON: what `onAgentArguments` answers in the asking
 // request's scope follows `--` in the command and in the install, after the tools, quoted for a shell —
 // and a request naming arguments of its own reaches neither. THE REVERT: drop `pairingArgs()` from
 // `commandFor` in `bridge.ts`; this reports the command with `--tools WebSearch` alone and the
 // install with no `--` — `install: undefined`.
-test('onPairing’s arguments follow -- in the command and the install, per principal — 44.76, 44.74', async () => {
-    const unfile = onPairing(() => {
+test('onAgentArguments’s arguments follow -- in the command and the install, per principal — 44.76, 44.74', async () => {
+    const unfile = onAgentArguments(() => {
         const { id } = principal.resolved.get()
         return [
             '--mcp-config',

@@ -1,7 +1,7 @@
 import {
+    agent,
     assistant,
     type AssistantMessage,
-    provider,
     rpc,
 } from '@abide/abide/server'
 
@@ -9,7 +9,7 @@ export default rpc.POST(
     async function* ({ messages }: { messages: AssistantMessage[] }) {
         yield* assistant(
             messages,
-            provider.bridge({ systemPrompt: 'Answer in one sentence.' }),
+            agent.bridge({ systemPrompt: 'Answer in one sentence.' }),
             { tools: true },
         )
     },

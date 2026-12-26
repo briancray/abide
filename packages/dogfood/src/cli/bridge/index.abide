@@ -6,7 +6,7 @@ import Terminal from '#src/lib/Terminal.abide'
 </script>
 
 <Doc
-    seeAlso={['/ai/pairing', '/ai/provider', '/app/on-pairing']}
+    seeAlso={['/ai/pairing', '/ai/agent', '/app/on-agent-arguments']}
     tests={[
         {
             path: 'packages/bridge/tests/bridgeLink.test.ts',

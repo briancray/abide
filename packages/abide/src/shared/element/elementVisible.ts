@@ -40,12 +40,16 @@ const rooted = new WeakMap<Root, Map<string, Rooted>>()
  * One `elementVisible`: what it writes, the share of it that counts as in view, and — under
  * 32.100's `once` — how its element stops being observed after the first `true`.
  */
-class Seen extends Measured {
+class Seen extends Measured<boolean> {
     stop: Disposer | undefined = undefined
     once: boolean
     least: number
 
-    constructor(target: unknown, once: boolean, least: number) {
+    constructor(
+        target: (visible: boolean) => void,
+        once: boolean,
+        least: number,
+    ) {
         super(target)
         this.once = once
         this.least = least
@@ -69,38 +73,25 @@ class Rooted {
 }
 
 /**
- * The part writing whether an element intersects the viewport into `target`.
+ * The part telling `target` whether an element intersects the viewport.
  *
  * 32.80 — against the viewport, or 32.89 the root `root` holds, as `IntersectionObserver` takes
  * `root`, `rootMargin` and `threshold`; 32.83 — its binding's `Disposer` stops observing, and 32.100
  * `once` stops it after the first `true`.
  *
  * 32.82 — nothing is read at bind time (`elementSize`'s reason): the observer's first delivery says
- * where the element stands, and the target holds what the author gave it until then.
+ * where the element stands.
  *
  * Two forms per option, for `elementSize`'s reason.
  */
 export function elementVisible(
-    target: Reactive<unknown, boolean, unknown, unknown>,
+    target: (visible: boolean) => void,
     options?: Margins & {
         /** 32.89 — the element visibility is measured against, the viewport where none is given. */
         root?:
             | Reactive<Root | null | undefined, never, unknown, unknown>
             | undefined
         /** 32.100 — stops observing after the first `true`. */
-        once?: boolean | undefined
-    },
-): VisiblePart
-export function elementVisible(
-    target: Reactive<unknown, boolean, unknown, unknown>,
-    options?: Margins & { root?: Root | undefined; once?: boolean | undefined },
-): VisiblePart
-export function elementVisible(
-    target: (visible: boolean) => void,
-    options?: Margins & {
-        root?:
-            | Reactive<Root | null | undefined, never, unknown, unknown>
-            | undefined
         once?: boolean | undefined
     },
 ): VisiblePart
@@ -127,18 +118,20 @@ export function elementVisible(
     target?: unknown,
     options?: Margins & { root?: unknown; once?: boolean | undefined },
 ): VisiblePart | VisibleObserved {
-    // 1.6 — the brand first: a `Reactive` target, or a function handing back the element.
-    if (isReactive(target) || typeof target === 'function')
+    if (typeof target === 'function')
         return {
             'data-element-visible-host': '',
-            'bind:element': visibleBinding(target, options),
+            'bind:element': visibleBinding(
+                target as (visible: boolean) => void,
+                options,
+            ),
         }
     const seen = reactive<boolean | undefined>(undefined)
     return {
         host: {
             'data-element-visible-host': '',
             'bind:element': visibleBinding(
-                seen,
+                (visible) => seen.set(visible),
                 target as
                     | (Margins & { root?: unknown; once?: boolean | undefined })
                     | undefined,
@@ -152,7 +145,7 @@ export function elementVisible(
 
 // The binding the part carries.
 function visibleBinding(
-    target: unknown,
+    target: (visible: boolean) => void,
     options?: Margins & { root?: unknown; once?: boolean | undefined },
 ): (element: Element) => Disposer {
     const root = options?.root
@@ -243,7 +236,6 @@ function release(root: Root | null, key: string, element: Element): void {
     if (root !== null && byKey.size === 0) rooted.delete(root)
 }
 
-// The same boolean written twice to a `Reactive` is collapsed by its own identity gate.
 // 32.100 — a `once` element is released after its first `true` is written, within the delivery.
 // 32.112 — in view is intersecting by at least the smallest share `threshold` names.
 function deliverIntersections(entries: IntersectionObserverEntry[]): void {

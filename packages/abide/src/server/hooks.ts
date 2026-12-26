@@ -95,7 +95,7 @@ export const HOOKS = {
     update: [] as Filed<Allows>[],
 }
 
-/** Whether a caller may have what a hook guards: `onSnapshot`'s, `onRelease`'s, `onInstall`'s and `onUpdate`'s answer. */
+/** Whether a caller may have what a hook guards: `allowSnapshot`'s, `allowRelease`'s, `allowInstall`'s and `allowUpdate`'s answer. */
 export type Allows = (caller: Principal) => boolean | Promise<boolean>
 
 const ROOT = '/'
@@ -297,7 +297,7 @@ export function onHealth(report: () => unknown | Promise<unknown>): () => void {
  *
  * 38.297 — the snapshot is answered where any one filed answers `true` for the caller.
  */
-export function onSnapshot(answer: Allows): () => void {
+export function allowSnapshot(answer: Allows): () => void {
     return filed(HOOKS.snapshot, answer)
 }
 
@@ -306,7 +306,7 @@ export function onSnapshot(answer: Allows): () => void {
  *
  * 38.321 — a release is kept only where any one filed answers `true` for the caller.
  */
-export function onRelease(answer: Allows): () => void {
+export function allowRelease(answer: Allows): () => void {
     return filed(HOOKS.release, answer)
 }
 
@@ -317,7 +317,7 @@ export function onRelease(answer: Allows): () => void {
  * 38.331 — answered to every caller where none is filed, and to one any filed answers `true` for
  * where one is.
  */
-export function onInstall(answer: Allows): () => void {
+export function allowInstall(answer: Allows): () => void {
     return filed(HOOKS.install, answer)
 }
 
@@ -328,7 +328,7 @@ export function onInstall(answer: Allows): () => void {
  * 38.365, 38.369 — a host whose app files none reads no update at all, and one that files any answers
  * the caller any filed answers `true` for.
  */
-export function onUpdate(answer: Allows): () => void {
+export function allowUpdate(answer: Allows): () => void {
     return filed(HOOKS.update, answer)
 }
 
@@ -377,7 +377,7 @@ export function onLauncher(options: () => LauncherOptions): () => void {
  *
  * 44.76 — the site's, per person: a request names none (44.74).
  */
-export function onPairing(args: () => readonly string[]): () => void {
+export function onAgentArguments(args: () => readonly string[]): () => void {
     return filed(HOOKS.pairing, args)
 }
 

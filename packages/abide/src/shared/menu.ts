@@ -10,11 +10,7 @@
 
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
-import {
-    popoverLayer,
-    type PopoverOptions,
-    type PopoverParts,
-} from './popover.ts'
+import { type Popover, popoverLayer, type PopoverOptions } from './popover.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
 import { inGroup, join } from './register.ts'
 import { openingEnd, roving, typeahead } from './roving.ts'
@@ -31,17 +27,17 @@ export type Menu = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The trigger's attributes and listeners: a button that opens and closes the menu, and that it is placed against. */
-    readonly trigger: PopoverParts['trigger'] & {
+    readonly trigger: Popover['trigger'] & {
         readonly 'data-menu-trigger': ''
         readonly 'aria-haspopup': 'menu'
         readonly onkeydown: (event: KeyboardEvent) => void
     }
     /** An element the menu is placed against that does not open it, for a menu opened by writing `open`. */
-    readonly anchor: PopoverParts['anchor'] & {
+    readonly anchor: Popover['anchor'] & {
         readonly 'data-menu-anchor': ''
     }
     /** The menu's attributes and listeners; its children carrying a menu item role are its items. */
-    readonly menu: PopoverParts['popover'] & {
+    readonly menu: Popover['popover'] & {
         readonly 'aria-labelledby': string
         readonly role: 'menu'
         readonly 'data-menu': ''

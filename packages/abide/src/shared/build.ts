@@ -7,7 +7,7 @@
 // environment, which names the build entered last, so a scope an `App` opened reads that app's own
 // (`BUILD`, which `installServer` fills).
 //
-// A FUNCTION, as `isServer` and `isNative` are: a module may be evaluated before the app it is
+// A FUNCTION, as `isServer` and `native` are: a module may be evaluated before the app it is
 // part of is entered, so a value read at its top level would be read too soon.
 
 import type { Build } from './BUILDS.ts'

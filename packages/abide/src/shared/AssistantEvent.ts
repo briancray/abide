@@ -130,7 +130,7 @@ export type AssistantMessage = {
     content: string | AssistantContent[]
 }
 
-/** What a request used, as the Messages API counts it, and whatever else the provider reports. */
+/** What a request used, as the Messages API counts it, and whatever else the model's API reports. */
 export type AssistantUsage = {
     input_tokens: number
     output_tokens: number
@@ -140,7 +140,7 @@ export type AssistantUsage = {
 }
 
 /**
- * What a conversation yields, the same from every provider: each run of the model as the Messages
+ * What a conversation yields, the same from every agent: each run of the model as the Messages
  * API streams it, event for event, and between runs what abide alone knows — what a tool call
  * answered, with its value read as JSON where the app's handler answers one, and a permission prompt
  * the agent asks the page. 44.2, 44.11.

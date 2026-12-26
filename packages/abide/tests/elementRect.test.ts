@@ -243,7 +243,7 @@ test('the last elementRect to leave removes the listeners — 32.86', async () =
     )
 })
 
-// 32.84 — A RECTANGLE THE VALUE ALREADY HOLDS IS NOT WRITTEN. THE REVERT: drop the `held` compare in
+// 32.84 — A RECTANGLE THE VALUE ALREADY HOLDS IS NOT WRITTEN. THE REVERT: drop the `last` compare in
 // `measure`; the derived value computes 2 times for one real move.
 test('a frame reading the rectangle already held wakes nobody — 32.84', async () => {
     ;(globalThis as { __TOPS__?: number }).__TOPS__ = 0
@@ -257,7 +257,7 @@ const shown = reactive(() => {
 })
 </script>
 
-<div id="placed" {...elementRect(rect)}></div>
+<div id="placed" {...elementRect((next) => { rect = next })}></div>
 <p id="top">{shown}</p>`)
     runFrame()
     expect(document.getElementById('top')?.textContent).toBe('10')
