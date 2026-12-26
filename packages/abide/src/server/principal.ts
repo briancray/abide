@@ -338,11 +338,13 @@ export async function signedInPerson(): Promise<boolean> {
 }
 
 /** 26.45 — this request's principal sealed again for a full life, for the device login it approves. */
-export async function handedSeal(): Promise<string | undefined> {
+export async function handedSeal(): Promise<
+    { token: string; expires: number } | undefined
+> {
     const opened = await personsSeal()
-    return opened === null
-        ? undefined
-        : sealedClaims(opened.claims, Date.now() + ttl())
+    if (opened === null) return undefined
+    const expires = Date.now() + ttl()
+    return { token: sealedClaims(opened.claims, expires), expires }
 }
 
 /**

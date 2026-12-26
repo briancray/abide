@@ -65,7 +65,9 @@ test('logging in keeps the seal a device login answers once approved, asking at 
     POLL_WAIT.wait = async (seconds) => void waited.push(seconds)
     const opened: DeviceStarted[] = []
     const asked: string[] = []
-    serving(device([pending(), pending(), approved('handed')], asked))
+    serving(
+        device([pending(), failing('slow_down'), approved('handed')], asked),
+    )
     await logIn('https://app.test/health/', (started) => {
         opened.push({
             userCode: started.userCode,
@@ -74,7 +76,8 @@ test('logging in keeps the seal a device login answers once approved, asking at 
         })
     })
     expect(opened).toEqual([STARTED])
-    expect(waited).toEqual([5, 5])
+    // RFC 8628 3.5 — `slow_down` adds five seconds. THE REVERT: drop its arm; the login is refused.
+    expect(waited).toEqual([5, 10])
     expect(kept.get('https://app.test/health')).toBe('handed')
     expect(asked).toContain('https://app.test/health/__abide/device/code')
     // 38.288 — THE WEB BUILD `abide dev` SERVES on this machine logs in too. THE REVERT: drop the
@@ -82,12 +85,12 @@ test('logging in keeps the seal a device login answers once approved, asking at 
     serving(device([approved('local')]))
     await logIn('http://127.0.0.1:3000', () => {})
     expect(kept.get('http://127.0.0.1:3000')).toBe('local')
-    // THE REVERT: drop the `denied` arm from `logIn`; the denied login asks on, forever.
-    serving(device([Response.json({ state: 'denied' })]))
+    // THE REVERT: drop the `access_denied` arm from `logIn`; the denied login is refused as an answer nothing reads.
+    serving(device([failing('access_denied')]))
     await expect(logIn('https://app.test', () => {})).rejects.toThrow(
         'denied. RULEBOOK 38.288',
     )
-    serving(device([Response.json({ state: 'ended' })]))
+    serving(device([failing('expired_token')]))
     await expect(logIn('https://app.test', () => {})).rejects.toThrow(
         'not approved within 10 minutes. RULEBOOK 38.288',
     )
@@ -123,8 +126,10 @@ const STARTED: DeviceStarted = {
     verificationUriComplete: 'https://app.test/__abide/device?code=BCDF-GHJK',
 }
 
-const pending = () => Response.json({ state: 'pending' })
-const approved = (seal: string) => Response.json({ state: 'approved', seal })
+const failing = (error: string) => Response.json({ error }, { status: 400 })
+const pending = () => failing('authorization_pending')
+const approved = (seal: string) =>
+    Response.json({ access_token: seal, token_type: 'Bearer' })
 
 /** An app offering a login whose device login is answered, at each ask for its seal, the next of `polls`. */
 function device(polls: Response[], asked: string[] = []): typeof fetch {
@@ -134,12 +139,14 @@ function device(polls: Response[], asked: string[] = []): typeof fetch {
         if (url.endsWith('/__abide/health')) return account(true)()
         if (url.endsWith('/__abide/device/code'))
             return Response.json({
-                ...STARTED,
-                deviceCode: 'device-secret',
-                expiresIn: 600,
+                user_code: STARTED.userCode,
+                verification_uri: STARTED.verificationUri,
+                verification_uri_complete: STARTED.verificationUriComplete,
+                device_code: 'device-secret',
+                expires_in: 600,
                 interval: 5,
             })
-        return polls.shift() ?? Response.json({ state: 'ended' })
+        return polls.shift() ?? failing('expired_token')
     }) as unknown as typeof fetch
 }
 

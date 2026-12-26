@@ -8,16 +8,17 @@
 // held from one call to the next, as a mutation's never is (16.7).
 
 import { answered, answerFrom, noAnswer } from './answerOf.ts'
-import { FACES } from './FACES.ts'
+import { FACES, PATCHES } from './FACES.ts'
 import { orThrow } from './Failed.ts'
 import { answerChunks } from './framing.ts'
 import { HandlerRoute } from './HandlerRoute.ts'
 import { startingLoadCall } from './loadCall.ts'
 import { TRACE } from './log.ts'
 import { messageOf } from './messageOf.ts'
+import type { PatchOp } from './reactive/patchLog.ts'
 import type { Method } from './rpc.ts'
 import type { Send } from './RPC_SERVER.ts'
-import { rawInit, rpcRequest } from './rpcRequest.ts'
+import { patchRequest, rawInit, rpcRequest } from './rpcRequest.ts'
 import { sentKey } from './sentKey.ts'
 import { writeArgs, type WriteOptions } from './writeArgs.ts'
 
@@ -59,7 +60,15 @@ export function remoteCopy(
         signal: AbortSignal | undefined,
         verb: Method = method,
     ) => {
-        const request = rpcRequest(verb, route, args, 'no-store')
+        // 16.115 — a relayed patch goes on as the JSON Patch it came as.
+        const ops = verb === 'PATCH' ? args?.ops : undefined
+        const request = Array.isArray(ops)
+            ? patchRequest(
+                  route,
+                  (args?.given as Record<string, unknown>[] | undefined)?.[0],
+                  ops as PatchOp[],
+              )
+            : rpcRequest(verb, route, args, 'no-store')
         const call = { method: verb, url: `${base()}${request.url}` }
         const answer = send(
             request.url,
@@ -129,6 +138,8 @@ export function remoteCopy(
             options,
         ) as Record<string, unknown>
         faces[verb] = face
+        if (member === 'patch')
+            (face as { [PATCHES]?: unknown })[PATCHES] = copy
         // 16.136 — no owner write.
         if (member === 'set' || member === 'patch') continue
         copy[member] = Object.assign(

@@ -13,9 +13,14 @@
 // `cli` to false for a handler returning a `Response`, and 20.10's type-derived
 // schema (19.9) as `argsDocument`.
 
+import { PATCHES } from '#shared/FACES.ts'
 import { isFailed } from '#shared/Failed.ts'
+import { formatAt } from '#shared/formatAt.ts'
 import { essenceOf } from '#shared/framing.ts'
 import { IMAGE_TYPES } from '#shared/IMAGE_TYPES.ts'
+import { isRecord } from '#shared/isRecord.ts'
+import { JSON_PATCH_TYPE } from '#shared/JSON_PATCH_TYPE.ts'
+import type { JsonValue } from '#shared/JsonValue.ts'
 import { namedLogger } from '#shared/log.ts'
 import { mounted } from '#shared/mount.ts'
 import { gateOf } from '#shared/reactive/argsContract.ts'
@@ -24,11 +29,15 @@ import { argsInURL, rpcRequest } from '#shared/rpcRequest.ts'
 
 import { answered } from './answerFailure.ts'
 import { bodyWithin } from './answerRpc.ts'
+import { argsDocumentOf } from './argsContract.ts'
 import type { ToolAnswer, ToolDefinition } from './assistant.ts'
 import { appIdentity } from './config.ts'
 import type { Presumed } from './createApp.ts'
 import { crossingOrigin, crossingRefusal } from './crossingOrigin.ts'
-import { MCP_PROTOCOL_VERSION } from './MCP_PROTOCOL_VERSION.ts'
+import {
+    MCP_HANDSHAKE_VERSIONS,
+    MCP_PROTOCOL_VERSION,
+} from './MCP_PROTOCOL_VERSION.ts'
 import type { Mounted } from './mountHandlers.ts'
 import { type Listed, surfaceOf } from './surfaceOf.ts'
 
@@ -36,8 +45,12 @@ const OPENAPI_LOG = namedLogger('abide:openapi')
 const MCP_LOG = namedLogger('abide:mcp')
 
 // What OpenAPI adds to a listing: whether the handler gates its args, so a gate with no JSON Schema
-// to publish is said aloud rather than published as nothing (20.10).
-type Published = Listed & { gated: boolean }
+// to publish is said aloud rather than published as nothing (20.10), and the `GET` whose value it
+// patches, where a JSON Patch is what it is sent (16.115).
+type Published = Listed & {
+    gated: boolean
+    patches: Mounted['handler'] | undefined
+}
 
 /** Every handler `surface` lists (`surfaceOf`). */
 function listed(
@@ -54,6 +67,11 @@ function listed(
         found.push({
             ...one,
             gated: gateOf(mounted.handler) !== undefined,
+            patches: (
+                mounted.handler as {
+                    [PATCHES]?: Mounted['handler'] | undefined
+                }
+            )[PATCHES],
         })
     }
     return found
@@ -62,13 +80,13 @@ function listed(
 /**
  * A refusal's shape in the OpenAPI document: RFC 9457's members, and `data` as abide's extension.
  *
- * 15.21 — `type` is the refusal's name, or `about:blank` for an undeclared one.
+ * 15.21 — `type` is the refusal's name as a `tag:` URI, or `about:blank` for an undeclared one.
  */
 const PROBLEM_SCHEMA = {
     type: 'object',
     required: ['type', 'title', 'status', 'detail'],
     properties: {
-        type: { type: 'string' },
+        type: { type: 'string', format: 'uri' },
         title: { type: 'string' },
         status: { type: 'integer' },
         detail: { type: 'string' },
@@ -76,14 +94,13 @@ const PROBLEM_SCHEMA = {
     },
 }
 
+type ArgsSchema = {
+    properties?: Record<string, unknown> | undefined
+    required?: string[] | undefined
+}
+
 /** `schema` without the members the path carries, or `schema` itself where it carries none. */
-function withoutMembers(
-    schema: {
-        properties?: Record<string, unknown> | undefined
-        required?: string[] | undefined
-    },
-    names: Set<string>,
-): unknown {
+function withoutMembers(schema: ArgsSchema, names: Set<string>): ArgsSchema {
     if (names.size === 0 || schema.properties === undefined) return schema
     const properties: Record<string, unknown> = {}
     for (const name in schema.properties)
@@ -94,7 +111,65 @@ function withoutMembers(
     return { ...schema, properties, required }
 }
 
-/** The OpenAPI 3.1 document, each handler's `JsonSchema` published as it stands. 20.5. */
+/**
+ * What a handler's 200 carries: its value's schema where its type says one (20.14), or each chunk's where it
+ * streams (20.28).
+ */
+function answeredContent(each: Published): Record<string, unknown> {
+    if (!each.streams)
+        return {
+            'application/json':
+                each.result === undefined ? {} : { schema: each.result },
+        }
+    const { chunk } = each
+    // 16.46 — a stream of binary chunks is bytes, and has no other framing.
+    if ((chunk as { format?: unknown } | undefined)?.format === 'binary')
+        return { 'application/octet-stream': {} }
+    return {
+        'application/jsonl': { itemSchema: chunk ?? {} },
+        // 16.45 — an event's `data` is a chunk as JSON.
+        'text/event-stream': {
+            itemSchema: {
+                type: 'object',
+                required: ['data'],
+                properties: {
+                    data: {
+                        type: 'string',
+                        contentMediaType: 'application/json',
+                        contentSchema: chunk ?? {},
+                    },
+                },
+            },
+        },
+    }
+}
+
+/**
+ * What a mutation's body is sent as: JSON, or a form where its args hold a file, which JSON does not
+ * carry (20.28).
+ */
+function sentContent(schema: ArgsSchema): Record<string, unknown> {
+    if (formatAt(schema as JsonValue, 'binary') === undefined)
+        return { 'application/json': { schema } }
+    const properties: Record<string, unknown> = {}
+    for (const name in schema.properties) {
+        const member = schema.properties[name] as { items?: unknown }
+        // A file is a part of its own bytes, which OpenAPI writes as a schema saying nothing of it.
+        properties[name] = isFile(member)
+            ? {}
+            : isFile(member.items)
+              ? { ...member, items: {} }
+              : member
+    }
+    return { 'multipart/form-data': { schema: { ...schema, properties } } }
+}
+
+/** Whether `schema` is 19.33's, a file. */
+function isFile(schema: unknown): boolean {
+    return isRecord(schema) && schema.format === 'binary'
+}
+
+/** The OpenAPI 3.2 document, each handler's `JsonSchema` published as it stands. 20.5. */
 function openApiOf(handlers: Map<string, Mounted>): {
     openapi: string
     info: { title: string; version: string }
@@ -107,13 +182,7 @@ function openApiOf(handlers: Map<string, Mounted>): {
             responses: {
                 '200': {
                     description: 'The value.',
-                    // 20.14 — what the handler answers, where its type says (19.21).
-                    content: {
-                        'application/json':
-                            each.result === undefined
-                                ? {}
-                                : { schema: each.result },
-                    },
+                    content: answeredContent(each),
                 },
                 '204': { description: 'Nothing to say.' },
                 default: {
@@ -133,12 +202,12 @@ function openApiOf(handlers: Map<string, Mounted>): {
         // 16.65 — a route's parameters are the path's, whatever the method, published with or
         // without a schema to type them. OpenAPI has no optional path parameter, so an optional or
         // rest segment is published present and says it may be left out (30.4, 30.5).
-        const schema = each.schema as
-            | {
-                  properties?: Record<string, unknown> | undefined
-                  required?: string[] | undefined
-              }
-            | undefined
+        // 20.28 — a value's `PATCH` is its `GET`'s args where they would stand in a URL, and the patch its body.
+        const schema = (
+            each.patches === undefined
+                ? each.schema
+                : argsDocumentOf(each.patches)
+        ) as ArgsSchema | undefined
         const inPath = new Set<string>()
         const parameters: unknown[] = []
         // OpenAPI spells a parameter `{id}` where a route spells it `[id]`, and names no matcher.
@@ -171,7 +240,9 @@ function openApiOf(handlers: Map<string, Mounted>): {
                     'The rest of the path, any number of segments, and may be left out with its segment.'
             parameters.push(parameter)
         }
-        const queried = schema !== undefined && argsInURL(each.method)
+        const queried =
+            schema !== undefined &&
+            (each.patches !== undefined || argsInURL(each.method))
         if (queried) {
             const properties = schema.properties ?? {}
             const required = new Set(schema.required ?? [])
@@ -185,23 +256,45 @@ function openApiOf(handlers: Map<string, Mounted>): {
                     })
         }
         if (parameters.length > 0) operation.parameters = parameters
-        if (schema !== undefined && !queried)
+        const sent =
+            schema === undefined ? undefined : withoutMembers(schema, inPath)
+        if (each.patches !== undefined)
             operation.requestBody = {
                 required: true,
                 content: {
-                    'application/json': {
-                        schema: withoutMembers(schema, inPath),
+                    [JSON_PATCH_TYPE]: {
+                        schema: (each.schema as ArgsSchema | undefined)
+                            ?.properties?.ops ?? { type: 'array' },
                     },
                 },
             }
+        else if (sent !== undefined && !queried)
+            operation.requestBody = {
+                required: true,
+                content: sentContent(sent),
+            }
         if (path === '') path = '/'
-        paths[path] ??= {}
-        ;(paths[path] as Record<string, unknown>)[each.method.toLowerCase()] =
-            operation
+        const operations = (paths[path] ??= {})
+        operations[each.method.toLowerCase()] = operation
+        // 16.114, 20.28 — a `GET` with args past its path takes them in a `QUERY`'s body as well.
+        if (each.method === 'GET' && parameters.length > inPath.size) {
+            const { parameters: _, ...asked } = operation
+            operations.query = {
+                ...asked,
+                operationId: each.name.replace(/^get_/, 'query_'),
+                ...(inPath.size === 0
+                    ? {}
+                    : { parameters: parameters.slice(0, inPath.size) }),
+                requestBody: {
+                    required: true,
+                    content: { 'application/json': { schema: sent } },
+                },
+            }
+        }
     }
     const { name, version } = appIdentity()
     return {
-        openapi: '3.1.0',
+        openapi: '3.2.0',
         info: { title: name, version },
         paths,
     }
@@ -239,7 +332,10 @@ type JsonRpc = {
 /** An MCP request answered as JSON-RPC's `result` or `error`, without the envelope. */
 export type McpReply =
     | { result: unknown; error?: undefined }
-    | { result?: undefined; error: { code: number; message: string } }
+    | {
+          result?: undefined
+          error: { code: number; message: string; data?: unknown }
+      }
 
 /** JSON-RPC's `error`. */
 export function mcpFailure(code: number, message: string): McpReply {
@@ -283,8 +379,11 @@ export class McpSurface {
         return this.#published.length > 0
     }
 
-    /** Every tool it lists. 20.8. */
-    list(): ToolDefinition[] {
+    /**
+     * Every tool it lists. 20.8 — `any` declares the shape of a value that is no object too, which
+     * MCP's structured content may be from 2026-07-28 (20.15).
+     */
+    list(any = false): ToolDefinition[] {
         const listing: ToolDefinition[] = []
         for (const tool of this.#published) {
             if (tool.description === undefined)
@@ -307,7 +406,7 @@ export class McpSurface {
                         tool.method === 'PUT' ||
                         tool.method === 'DELETE',
                 },
-                outputSchema: structured(tool) ? tool.result : undefined,
+                outputSchema: structured(tool, any) ? tool.result : undefined,
             })
         }
         return listing
@@ -336,6 +435,7 @@ export class McpSurface {
             args as Record<string, unknown>,
             asker,
             presumed,
+            false,
         )
     }
 
@@ -349,6 +449,7 @@ export class McpSurface {
         args: Record<string, unknown> | undefined,
         asker: Request,
         presumed: Presumed | undefined,
+        any: boolean,
     ): Promise<ToolAnswer> {
         // 28.7 — a closed namespace does not pay for the line it would have written.
         const started = MCP_LOG.enabled() ? performance.now() : undefined
@@ -367,7 +468,7 @@ export class McpSurface {
         if (answer.status < 400 && mimeType.startsWith('image/')) {
             // 20.21 — a tool that promised a value and answered a picture has no structured content
             // to carry: its handler's type is wrong, and the call says so where it happened.
-            if (structured(one)) {
+            if (structured(one, any)) {
                 await answer.body?.cancel()
                 logCall(one.name, 500, started)
                 return {
@@ -406,20 +507,26 @@ export class McpSurface {
         params: Record<string, unknown> | undefined,
         asker: Request,
         presumed?: Presumed,
+        any = false,
     ): Promise<McpReply> {
         switch (method) {
-            case 'initialize':
+            case 'initialize': {
+                // 20.26 — the version asked for where it is one of them, and the newest otherwise.
+                const asked = params?.protocolVersion as string
                 return {
                     result: {
-                        protocolVersion: MCP_PROTOCOL_VERSION,
+                        protocolVersion: MCP_HANDSHAKE_VERSIONS.includes(asked)
+                            ? asked
+                            : MCP_HANDSHAKE_VERSIONS[0],
                         capabilities: { tools: {} },
                         serverInfo: appIdentity(),
                     },
                 }
+            }
             case 'ping':
                 return { result: {} }
             case 'tools/list':
-                return { result: { tools: this.list() } }
+                return { result: { tools: this.list(any) } }
             case 'tools/call': {
                 const tool = this.tool(params?.name)
                 if (tool === undefined) {
@@ -434,8 +541,11 @@ export class McpSurface {
                     params?.arguments as Record<string, unknown> | undefined,
                     asker,
                     presumed,
+                    any,
                 )
                 const [piece] = content
+                const shaped =
+                    !isError && structured(tool, any) && piece?.type === 'text'
                 return {
                     result: {
                         // 20.20 — a `ToolAnswer`'s pieces are already MCP content items.
@@ -443,12 +553,9 @@ export class McpSurface {
                         // 20.15 — the same value as structured content, where the tool declares
                         // its shape; a refusal is not that value. A tool declaring one answers no
                         // image (20.21), so its one piece is its text.
-                        structuredContent:
-                            isError ||
-                            !structured(tool) ||
-                            piece?.type !== 'text'
-                                ? undefined
-                                : JSON.parse(piece.text),
+                        structuredContent: shaped
+                            ? JSON.parse(piece.text)
+                            : undefined,
                         isError,
                     },
                 }
@@ -552,11 +659,13 @@ function admitsObject(schema: unknown): boolean {
 }
 
 /**
- * Whether a tool declares an `outputSchema`: MCP's structured content is an object, so only a
- * result schema that is one. 20.15.
+ * Whether a tool declares an `outputSchema`: a result schema that is an object, which is all MCP's
+ * structured content could be before 2026-07-28, or, given `any`, any it has. 20.15.
  */
-function structured(tool: Listed): boolean {
-    return (tool.result as { type?: unknown } | undefined)?.type === 'object'
+function structured(tool: Listed, any = false): boolean {
+    return any
+        ? tool.result !== undefined
+        : (tool.result as { type?: unknown } | undefined)?.type === 'object'
 }
 
 /**
@@ -591,8 +700,133 @@ export async function answerMcp(
     }
     // A notification is acknowledged and answered with nothing.
     if (message.id === undefined) return new Response(null, { status: 202 })
+    const named = request.headers.get(VERSION_HEADER)
+    // 20.25 — A REQUEST CARRYING ITS OWN VERSION is answered by it alone; 20.26 — one without is a client
+    // that opened with `initialize`, which names the version it was answered in the header, or none.
+    if (
+        metaOf(message)[META_VERSION] !== undefined ||
+        (named !== null && !MCP_HANDSHAKE_VERSIONS.includes(named))
+    )
+        return answerWhole(surface, message, request)
     const reply = await surface.answer(message.method, message.params, request)
     return { jsonrpc: '2.0', id: message.id, ...reply }
+}
+
+const VERSION_HEADER = 'mcp-protocol-version'
+const META_VERSION = 'io.modelcontextprotocol/protocolVersion'
+const META_CAPABILITIES = 'io.modelcontextprotocol/clientCapabilities'
+const META_SERVER = 'io.modelcontextprotocol/serverInfo'
+
+// MCP 2026-07-28's own error codes.
+const HEADER_MISMATCH = -32020
+const UNSUPPORTED_VERSION = -32022
+
+/**
+ * How long a client may keep the list of tools: the route table stands for the app's life, so what this
+ * bounds is how long one goes on with the tools of the release before.
+ */
+const LISTED_MILLISECONDS = 60_000
+
+function metaOf(message: JsonRpc): Record<string, unknown> {
+    const meta = message.params?._meta
+    return isRecord(meta) ? meta : {}
+}
+
+/**
+ * One MCP request answered by the version it carries, as 2026-07-28 has it: no session, no handshake, and
+ * its headers held to its body, since what stands in front routes by them. 20.25, 20.27.
+ */
+async function answerWhole(
+    surface: McpSurface,
+    message: JsonRpc,
+    request: Request,
+): Promise<Response> {
+    const { id, method, params } = message
+    const refused = requestRefusal(message, request.headers)
+    if (refused !== undefined) return replied(id, refused, 400)
+    let reply: McpReply
+    if (method === 'server/discover')
+        reply = {
+            result: {
+                supportedVersions: [MCP_PROTOCOL_VERSION],
+                capabilities: { tools: {} },
+                _meta: { [META_SERVER]: appIdentity() },
+            },
+        }
+    else if (method === 'tools/list' || method === 'tools/call')
+        reply = await surface.answer(method, params, request, undefined, true)
+    else return replied(id, mcpFailure(-32601, `No method ${method}.`), 404)
+    if (reply.error !== undefined) return replied(id, reply, 200)
+    const answer: McpReply = {
+        result: {
+            resultType: 'complete',
+            ...(reply.result as object),
+            // PRIVATE: who may read the list is the app's middleware to say (20.7).
+            ...(method === 'tools/call'
+                ? {}
+                : { ttlMs: LISTED_MILLISECONDS, cacheScope: 'private' }),
+        },
+    }
+    return replied(id, answer, 200)
+}
+
+/** `reply` as the JSON-RPC answer to `id`, which no cache keeps (21.4). */
+function replied(id: JsonRpc['id'], reply: McpReply, status: number): Response {
+    return Response.json(
+        { jsonrpc: '2.0', id, ...reply },
+        { status, headers: { 'cache-control': 'no-store' } },
+    )
+}
+
+/** What a request is refused with where it says too little of itself, or its headers say otherwise. 20.27. */
+function requestRefusal(
+    message: JsonRpc,
+    headers: Headers,
+): McpReply | undefined {
+    const meta = metaOf(message)
+    const version = meta[META_VERSION]
+    if (typeof version !== 'string' || !isRecord(meta[META_CAPABILITIES]))
+        return mcpFailure(
+            -32602,
+            `A request carries \`${META_VERSION}\` and \`${META_CAPABILITIES}\` in its \`_meta\`.`,
+        )
+    if (headers.get(VERSION_HEADER) !== version)
+        return mismatched('MCP-Protocol-Version', META_VERSION)
+    if (version !== MCP_PROTOCOL_VERSION)
+        return {
+            error: {
+                code: UNSUPPORTED_VERSION,
+                message: 'Unsupported protocol version',
+                data: { supported: [MCP_PROTOCOL_VERSION], requested: version },
+            },
+        }
+    if (headerText(headers.get('mcp-method')) !== message.method)
+        return mismatched('Mcp-Method', 'method')
+    if (
+        message.method === 'tools/call' &&
+        headerText(headers.get('mcp-name')) !== message.params?.name
+    )
+        return mismatched('Mcp-Name', 'params.name')
+    return undefined
+}
+
+function mismatched(header: string, member: string): McpReply {
+    return mcpFailure(
+        HEADER_MISMATCH,
+        `The \`${header}\` header is not the request's \`${member}\`.`,
+    )
+}
+
+/** A header's value, out of the `=?base64?…?=` MCP writes text a header cannot carry in. */
+function headerText(value: string | null): string | undefined {
+    if (value === null) return undefined
+    const encoded = /^=\?base64\?(.*)\?=$/.exec(value)?.[1]
+    if (encoded === undefined) return value
+    try {
+        return new TextDecoder().decode(Uint8Array.fromBase64(encoded))
+    } catch {
+        return undefined
+    }
 }
 
 /**
@@ -619,8 +853,9 @@ function callOf(
         headers.set('content-type', 'application/json')
     // 16.10 — under the mount, as `rpc.url` is: the app takes the mount off what it is asked, and a
     // route whose first segment is the mount's name would lose that segment instead.
+    // 16.114 — sent as the call says it is, which is a `QUERY` where a read's args outgrew its URL.
     return new Request(new URL(mounted(call.url), asked.url), {
-        method,
+        method: call.init.method as string,
         headers,
         body: call.body ?? null,
     })

@@ -342,9 +342,7 @@ function routed(
     const preflight = request.method === 'OPTIONS'
     // `null` for an `OPTIONS` that names no method, which is no preflight (Fetch's CORS-preflight
     // request carries one) and so no handler's: the route answers 15.17's 405 with what it allows.
-    const asking = preflight
-        ? request.headers.get('access-control-request-method')
-        : answeredAs(request.method)
+    const asking = preflight ? preflighted(request) : answeredAs(request.method)
     let allowed: Set<string> | undefined
     for (const route of app.routes) {
         const params = matchOf(route.segments, parts)
@@ -360,7 +358,8 @@ function routed(
         if (route.page !== undefined) allowed.add('GET').add('HEAD')
         for (const method of route.handlers.keys()) {
             allowed.add(method)
-            if (method === 'GET') allowed.add('HEAD')
+            // 16.114 — a `GET` is answered with its args in a body too.
+            if (method === 'GET') allowed.add('HEAD').add('QUERY')
         }
     }
     return { found: undefined, allowed }
@@ -510,6 +509,12 @@ export function answerInside(
     rungs: LaneRung[],
 ): (ctx: AppContext) => Promise<Response> {
     return compose(rungs, ({ request }) => answerMatched(app, request, found))
+}
+
+/** The method a preflight asks about, as `answeredAs` answers it, or `null` for an `OPTIONS` that is none. */
+function preflighted(request: Request): string | null {
+    const asked = request.headers.get('access-control-request-method')
+    return asked === null ? null : answeredAs(asked)
 }
 
 /** Whether the request only reads: a `GET` or a `HEAD`. 15.17. */

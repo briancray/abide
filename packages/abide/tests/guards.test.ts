@@ -63,7 +63,7 @@ async function answered(
         claims === undefined ? {} : { principal: claims },
     )
     const body = await answer.json()
-    return `${answer.status} ${body?.type ?? JSON.stringify(body)}${body?.detail ? `: ${body.detail}` : ''}`
+    return `${answer.status} ${body?.type?.replace('tag:abide.dev,2026:', '') ?? JSON.stringify(body)}${body?.detail ? `: ${body.detail}` : ''}`
 }
 
 // 54.21 UNDER A SUB-PATH: word for word, the path included — the one routing names, below the mount.

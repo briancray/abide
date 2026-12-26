@@ -51,6 +51,7 @@ import { defaultedMembers, parameterPattern } from './argsDefaultsIn.ts'
 import {
     argsSchemaOf,
     argsTakeRecord,
+    chunkSchemaOf,
     DEEPEST,
     holdsUndefined,
     resultSchemaOf,
@@ -260,6 +261,9 @@ async function exportsIn(
                             result: declared?.copy?.stream
                                 ? undefined
                                 : await resultSchemaOf(checker, value),
+                            chunk: declared?.copy?.stream
+                                ? await chunkSchemaOf(checker, value)
+                                : undefined,
                             writes,
                             unread,
                         }
@@ -291,6 +295,7 @@ export type DeclaredExport = Pick<
     | 'args'
     | 'takesRecord'
     | 'result'
+    | 'chunk'
     | 'description'
     | 'middleware'
 > & {

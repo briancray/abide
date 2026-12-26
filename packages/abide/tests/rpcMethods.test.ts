@@ -182,6 +182,6 @@ test("a browser's set and patch of a value are sent as PUT and PATCH — 16.116"
     await Bun.sleep(10)
     expect(sent).toEqual([
         'PUT /account/seats {"given":[{"seats":41}]}',
-        'PATCH /account/seats {"given":[],"ops":[{"op":"replace","path":"/seats","value":42}]}',
+        'PATCH /account/seats [{"op":"replace","path":"/seats","value":42}]',
     ])
 })

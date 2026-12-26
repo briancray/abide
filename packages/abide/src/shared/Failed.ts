@@ -9,7 +9,9 @@
 // `console` rendering it as a failure rather than as a bag, and so that a `catch` that
 // caught one from somewhere else still finds the shape it expects.
 
+import { decodedOrKept } from './decodedOrKept.ts'
 import { FAILURE_STATUS_TEXT } from './FAILURE_STATUS_TEXT.ts'
+import { PROBLEM_TYPE } from './PROBLEM_TYPE.ts'
 import { TRANSIENT_STATUSES } from './TRANSIENT_STATUSES.ts'
 
 /**
@@ -99,7 +101,7 @@ export function failed<Name extends string, Data>(
 /**
  * A refusal as it crosses a wire: a Problem Details object (RFC 9457).
  *
- * 15.21 — `type` is the refusal's name, or `about:blank` for an undeclared one, whose `title` is then
+ * 15.21 — `type` is the refusal's name as a `tag:` URI, or `about:blank` for an undeclared one, whose `title` is then
  * its status's reason phrase; `detail` is the message, and `data` rides as an extension member.
  */
 export type Problem = {
@@ -119,7 +121,9 @@ export type Problem = {
 export function problemOf(failure: Failed<string, unknown>): Problem {
     const undeclared = failure.name === 'HttpError'
     const problem: Problem = {
-        type: undeclared ? 'about:blank' : failure.name,
+        type: undeclared
+            ? 'about:blank'
+            : `${PROBLEM_TYPE}${encodeURIComponent(failure.name)}`,
         title: undeclared
             ? (FAILURE_STATUS_TEXT[failure.status] ?? failure.name)
             : failure.name,
@@ -137,10 +141,18 @@ export function isProblem(value: unknown): value is Problem {
     return typeof held.type === 'string' && typeof held.status === 'number'
 }
 
-/** The refusal Problem Details names, rebuilt: `about:blank` is an undeclared `HttpError`. */
+/** The name `type` carries: `about:blank` is an undeclared `HttpError`, and any other service's URI is itself. */
+function nameOf(type: string): string {
+    if (type === 'about:blank') return 'HttpError'
+    return type.startsWith(PROBLEM_TYPE)
+        ? decodedOrKept(type.slice(PROBLEM_TYPE.length))
+        : type
+}
+
+/** The refusal Problem Details names, rebuilt. */
 export function failedFrom(problem: Problem): Failed<string, unknown> {
     return failed(
-        problem.type === 'about:blank' ? 'HttpError' : problem.type,
+        nameOf(problem.type),
         problem.status,
         problem.detail ?? problem.title ?? '',
         problem.data,

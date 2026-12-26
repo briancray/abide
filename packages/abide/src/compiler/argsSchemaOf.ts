@@ -114,6 +114,23 @@ export async function resultSchemaOf(
     return Object.keys(schema).length === 0 ? undefined : schema
 }
 
+/**
+ * 19.37 — the JSON Schema of each chunk a stream answers, or `undefined` where its type says nothing of
+ * one. `value` is what the `Rpc` reads: the list of every chunk (9.6). A chunk of bytes is `binary`, as a
+ * `Blob` arg is (19.33).
+ */
+export async function chunkSchemaOf(
+    checker: Checker,
+    value: Type | undefined,
+): Promise<Schema | undefined> {
+    if (value === undefined || !(await checker.isArrayType(value)))
+        return undefined
+    const [chunk] = await checker.getTypeArguments(value as TypeReference)
+    if (chunk !== undefined && (await isBytes(checker, chunk)))
+        return { type: 'string', format: 'binary' }
+    return resultSchemaOf(checker, chunk)
+}
+
 /** 16.115 — a JSON Patch, as a write's `ops` carry it. */
 const PATCH_OPS: Schema = {
     type: 'array',
@@ -275,6 +292,17 @@ async function isBlob(checker: Checker, type: Type): Promise<boolean> {
     if (name !== 'Blob' && name !== 'File') return false
     for (const member of await checker.getPropertiesOfType(type))
         if (member.name === 'arrayBuffer') return true
+    return false
+}
+
+/** Whether `type` is an `ArrayBuffer` or a view of one: each holds its length in bytes. */
+async function isBytes(checker: Checker, type: Type): Promise<boolean> {
+    if (!(type.flags & TypeFlags.Object)) return false
+    const name = (await type.getSymbol())?.name
+    if (name !== 'ArrayBuffer' && !name?.endsWith('Array') && name !== 'Buffer')
+        return false
+    for (const member of await checker.getPropertiesOfType(type))
+        if (member.name === 'byteLength') return true
     return false
 }
 

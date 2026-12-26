@@ -980,7 +980,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | `rpc.PUT` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(body: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'PUT'>` | `rpc` over a function answering `PUT`. | 16.122 |
 | `rpc.PATCH` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(body: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'PATCH'>` | `rpc` over a function answering `PATCH`. | 16.122 |
 | `rpc.DELETE` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(body: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'DELETE'>` | `rpc` over a function answering `DELETE`. | 16.122 |
-| `PatchOp` | `{ op: 'add' \| 'replace' \| 'test'; path: string; value: unknown } \| { op: 'remove'; path: string } \| { op: 'move' \| 'copy'; from: string; path: string }` | One JSON Patch operation (RFC 6902), its paths JSON Pointers, as a followed `GET` is sent what an `s.patch` wrote. | 18.11, 18.13 |
+| `PatchOp` | `{ op: 'add' \| 'replace' \| 'test'; path: string; value: unknown } \| { op: 'remove'; path: string } \| { op: 'move' \| 'copy'; from: string; path: string }` | One JSON Patch operation (RFC 6902), its paths JSON Pointers, as a followed `GET` is sent what an `s.patch` wrote. | 18.11, 18.13, 16.115, 16.146 |
 
 The aliases a call's failures and a plain handler's options are spelled
 through are declared rather than listed, none of them being a name an app writes. `RungRefusals` is what 16.86 carries,
@@ -1065,6 +1065,8 @@ type Reached = { readonly [REACHED]: true }
 | `vary` | wherever an answer depends on a request header | Names the header the answer varied on. | 21.7 |
 | `content-security-policy: frame-ancestors 'none'` | a page | The default a write through `response` or `csp` overrides. | 21.18, 21.10 |
 | `access-control-allow-origin` | an rpc answer to another origin | The origin a handler admitted. | 21.19, 16.24 |
+| `www-authenticate` | an answer at 401 | The credential the address takes. | 21.26 |
+| `accept-query` | a refused `QUERY` | The type a `QUERY`'s body is read as. | 16.145 |
 | `allow: GET, HEAD` | a page, a public file or the bundle, asked by another method | The methods the address answers. | 15.17 |
 | `server-timing` | an rpc answer; `Middleware` and a `timing` span on any answer | The handler's duration, named `Direct`, `Seeded` from the render's run, `Cached` from a held `global` production, or `Started` to a stream's first chunk; the rungs' time; and each `timing` span. | 21.15, 21.20, 21.21, 24.6 |
 | `etag` | a `GET` answered from a `global` value | The version of the production answered. | 18.5, 18.6, 18.7, 18.9, 18.19, 18.20, 18.22, 18.23, 16.57 |
@@ -1075,14 +1077,14 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `/__abide/openapi.json` | `'GET'` | The generated OpenAPI document. | 19.21, 19.22, 19.36, 20.4, 20.5, 20.6, 20.7, 20.10, 20.12, 20.14, 20.22, 36.6 |
-| `OpenApiDocument` | `JsonValue` | OpenAPI 3.1, whose schema dialect is `JsonSchema`. | 20.5 |
+| `/__abide/openapi.json` | `'GET'` | The generated OpenAPI document. | 19.21, 19.22, 19.36, 20.4, 20.5, 20.6, 20.7, 20.10, 20.12, 20.14, 20.22, 20.28, 19.37, 36.6 |
+| `OpenApiDocument` | `JsonValue` | OpenAPI 3.2, whose schema dialect is `JsonSchema`. | 20.5 |
 
 ## MCP
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `/__abide/mcp` | `'POST'` | The streamable-http MCP endpoint. | 19.21, 19.22, 19.36, 20.4, 20.6, 20.7, 20.8, 20.9, 20.11, 20.12, 20.13, 20.15, 20.16, 20.18, 20.19, 20.20, 20.21, 20.22, 36.6, 16.78 |
+| `/__abide/mcp` | `'POST'` | The streamable-http MCP endpoint. | 19.21, 19.22, 19.36, 20.4, 20.6, 20.7, 20.8, 20.9, 20.11, 20.12, 20.13, 20.15, 20.16, 20.18, 20.19, 20.20, 20.21, 20.22, 20.25, 20.26, 20.27, 36.6, 16.78 |
 
 ## `abide call`
 
@@ -1147,8 +1149,8 @@ type Reached = { readonly [REACHED]: true }
 | `principal.clear` | `() => void` | Signs this caller out. | 18.25, 26.7, 26.9, 26.24 |
 | `principal.at` | `(url?: string) => { authenticated: Reactive<boolean>; expiresAt: Reactive<string \| undefined>; error: Reactive<Problem \| undefined>; resolved: Reactive<Principal>; login(): Promise<void>; clear(): Promise<void> }` | Who this app is to the app at that URL, its web build where none is named. | 26.31, 26.32, 26.33, 26.34, 26.35, 26.36, 26.37, 38.287, 38.288, 38.359 |
 | `principal.device` | `(code: string \| Reactive<string>) => { request: Reactive<{ userCode: string; name: string; address: string \| null; startedAt: string; expiresAt: string; state: 'pending' \| 'approved' \| 'denied' } \| undefined>; error: Reactive<Problem \| undefined>; approve(): Promise<void>; deny(): Promise<void> }` | The device login a code names, read, approved and denied as the person signed in. | 26.44, 26.48, 26.49, 26.50 |
-| `/__abide/device/code` | `'POST'` | Starts a device login for the native app or a command, answering its two codes and the page to approve it on. | 26.30, 26.42 |
-| `/__abide/device/token` | `'POST'` | Answers the one that started a device login whether it is approved yet, and its seal once it is. | 26.43 |
+| `/__abide/device/code` | `'POST'` | Starts a device login for the native app or a command, answering its two codes and the page to approve it on. | 26.30, 26.42, 26.51 |
+| `/__abide/device/token` | `'POST'` | Answers the one that started a device login whether it is approved yet, and its seal once it is. | 26.43, 26.51 |
 | `/__abide/device/request` | `'GET'` | The device login a code names, as a page approving it shows it. | 26.44 |
 | `/__abide/device/approve` | `'POST'` | Approves the device login a code names, as the caller signed in. | 26.40, 26.45 |
 | `/__abide/device/deny` | `'POST'` | Denies the device login a code names. | 26.45 |

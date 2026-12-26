@@ -196,7 +196,7 @@ test('a refusal is answered at its own status with its name and data — 16.40',
     expect(answer.status).toBe(403)
     expect(answer.headers.get('content-type')).toBe('application/problem+json')
     expect(await answer.json()).toEqual({
-        type: 'NotYours',
+        type: 'tag:abide.dev,2026:NotYours',
         title: 'NotYours',
         status: 403,
         detail: 'That invoice belongs to someone else.',
@@ -236,12 +236,12 @@ test('a mutation takes its args from the body, and refuses one that is not JSON 
 test('an address nothing answers is NotFound, and a method nothing answers there is 405 — 15.7, 15.17', async () => {
     const nowhere = await Bun.fetch(`${base}${RPC}/nothingHere`)
     expect(nowhere.status).toBe(404)
-    expect((await nowhere.json()).type).toBe('NotFound')
+    expect((await nowhere.json()).type).toBe('tag:abide.dev,2026:NotFound')
     const wrongMethod = await Bun.fetch(`${base}${RPC}/getInvoice`, {
         method: 'POST',
     })
     expect(wrongMethod.status).toBe(405)
-    expect(wrongMethod.headers.get('allow')).toBe('GET, HEAD')
+    expect(wrongMethod.headers.get('allow')).toBe('GET, HEAD, QUERY')
     // One abide mounts answers a `HEAD` as the app's does. THE REVERT: name its own method alone.
     const own = await Bun.fetch(`${base}/__abide/health`, { method: 'POST' })
     expect(`${own.status} ${own.headers.get('allow')}`).toBe('405 GET, HEAD')

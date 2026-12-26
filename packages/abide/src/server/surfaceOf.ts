@@ -20,6 +20,9 @@ export type Listed = {
     schema: unknown
     /** What it answers, as JSON Schema, where its type says. 19.21. */
     result: unknown
+    /** Whether it answers a stream, and each chunk's JSON Schema, where its type says. 19.37. */
+    streams: boolean
+    chunk: unknown
     /** 23.26 — each matcher its address names, to its anchored source. */
     matchers: Record<string, string>
 }
@@ -55,6 +58,8 @@ export function surfaceOf(
             live === undefined ? mount.description : live.handler.description,
         schema: live === undefined ? mount.args : argsDocumentOf(live.handler),
         result: mount.result,
+        streams: mount.copy?.stream === true,
+        chunk: mount.chunk,
         matchers: mount.matchers,
     }
 }

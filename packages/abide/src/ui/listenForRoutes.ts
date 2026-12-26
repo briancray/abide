@@ -12,6 +12,10 @@ import type { Router } from './Router.ts'
  * ONE LISTENER ON THE DOCUMENT, not one per link: a page rebuilt between the listener and the
  * click has different anchors, and per-link wiring is a subscription per row that the region the
  * router just emptied cannot take back off.
+ *
+ * NOT THE NAVIGATION API: a commit held until the route has loaded is its `precommitHandler`, which Safari
+ * has only from 27.3, and a Mac app built here runs in the WebView of macOS 13 (`infoPlist.ts`), which has
+ * none of it — so adopting it is a second router beside this one until that floor moves.
  */
 export function listenForRoutes(router: Router): () => void {
     const onClick = (event: MouseEvent): void => {

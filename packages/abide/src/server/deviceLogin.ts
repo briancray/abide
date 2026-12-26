@@ -15,8 +15,9 @@
 // with no script is answered with a 303 back to the page (16.38), and the `Origin` gate (16.13) keeps
 // another site from posting one.
 //
-// THE COMMAND CALLS THESE SAME HANDLERS through `handler.at` (16.134, 38.288), so what it sends and
-// reads is these declarations, not a second spelling of them.
+// THE TWO A DEVICE ASKS SPEAK OAUTH'S WIRE, so any client of RFC 8628 logs in with them: a form in, the
+// RFC's names out, and an `error` at 400 while there is no seal to hand over. A request sent as JSON is
+// a build's from before they did, answered in the shape it reads (26.51) until 16.106 lets that go.
 
 import {
     DEVICE_ADDRESS,
@@ -28,6 +29,7 @@ import {
 } from '#shared/ADDRESSES.ts'
 import { escapeAttribute, escapeText } from '#shared/escapeText.ts'
 import { type Failed, isFailed } from '#shared/Failed.ts'
+import { essenceOf } from '#shared/framing.ts'
 import { mounted } from '#shared/mount.ts'
 import {
     type DeviceRequest,
@@ -62,8 +64,11 @@ type DeviceLogin = {
     address: string | null
     startedAt: number
     state: 'pending' | 'approved' | 'denied'
-    seal: string | undefined
+    seal: { token: string; expires: number } | undefined
 }
+
+/** RFC 8628 3.4 — the grant a device's poll names. */
+export const DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code'
 
 const BY_DEVICE_CODE = new ExpiringCodes<DeviceLogin>(LIFE_SECONDS * 1000, () =>
     randomToken(32, 'base64url'),
@@ -114,22 +119,63 @@ function pageAddress(query: Record<string, string>): string {
     return page.href
 }
 
-/** 26.30, 26.42 — a device login started for the `name` the one asking gives. */
+/**
+ * An OAuth answer (RFC 6749 5.1, 5.2): JSON no cache keeps, a grant at 200 or an `error` at `status`.
+ */
+function oauth(body: Record<string, unknown>, status = 200): Response {
+    return Response.json(body, {
+        status,
+        headers: { 'cache-control': 'no-store', pragma: 'no-cache' },
+    })
+}
+
+function oauthError(
+    error: string,
+    description: string,
+    status = 400,
+): Response {
+    return oauth({ error, error_description: description }, status)
+}
+
+/** 26.51 — whether this request is one of a build from before 26.30's wire, which sent JSON. */
+function sentAsJson(): boolean {
+    return (
+        essenceOf(request().headers.get('content-type')) === 'application/json'
+    )
+}
+
+/** A form's one value for a parameter: absent where it was sent empty, or more than once. RFC 8628 3.1. */
+function parameter(value: unknown): string | undefined {
+    return typeof value === 'string' && value.trim() !== ''
+        ? value.trim()
+        : undefined
+}
+
+const TOO_MANY =
+    'Too many device logins are pending. Try again in a few minutes. RULEBOOK 26.42.'
+
+/** 26.30, 26.42 — a device login started for the `name` the one asking gives, or else its `client_id`. */
 export const startDeviceLogin = rpc.POST(
-    (args: { name?: unknown } | undefined) => {
-        if (BY_DEVICE_CODE.size >= PENDING_CAP)
-            return refuse(
-                503,
-                'Too many device logins are pending. Try again in a few minutes. RULEBOOK 26.42.',
+    (args: { name?: unknown; client_id?: unknown } | undefined) => {
+        const json = sentAsJson()
+        const client = parameter(args?.client_id)
+        if (!json && client === undefined)
+            return oauthError(
+                'invalid_request',
+                'A device login names its client_id, once. RULEBOOK 26.30.',
             )
+        if (BY_DEVICE_CODE.size >= PENDING_CAP)
+            return json
+                ? refuse(503, TOO_MANY)
+                : oauthError('temporarily_unavailable', TOO_MANY, 503)
         const from = request.ip()
         const login: DeviceLogin = {
             deviceCode: '',
             userCode: '',
-            name:
-                typeof args?.name === 'string' && args.name.trim() !== ''
-                    ? args.name.trim().slice(0, NAME_LENGTH)
-                    : 'A device',
+            name: (parameter(args?.name) ?? client ?? 'A device').slice(
+                0,
+                NAME_LENGTH,
+            ),
             address:
                 typeof from === 'object' && from !== null ? from.address : null,
             startedAt: Date.now(),
@@ -138,34 +184,95 @@ export const startDeviceLogin = rpc.POST(
         }
         login.deviceCode = BY_DEVICE_CODE.hold(login).code
         login.userCode = BY_USER_CODE.hold(login).code
-        return {
-            deviceCode: login.deviceCode,
-            userCode: shownCode(login.userCode),
-            verificationUri: pageAddress({}),
-            verificationUriComplete: pageAddress({
-                code: shownCode(login.userCode),
-            }),
-            expiresIn: LIFE_SECONDS,
-            interval: INTERVAL_SECONDS,
-        }
+        const page = pageAddress({})
+        const complete = pageAddress({ code: shownCode(login.userCode) })
+        return json
+            ? {
+                  deviceCode: login.deviceCode,
+                  userCode: shownCode(login.userCode),
+                  verificationUri: page,
+                  verificationUriComplete: complete,
+                  expiresIn: LIFE_SECONDS,
+                  interval: INTERVAL_SECONDS,
+              }
+            : oauth({
+                  device_code: login.deviceCode,
+                  user_code: shownCode(login.userCode),
+                  verification_uri: page,
+                  verification_uri_complete: complete,
+                  expires_in: LIFE_SECONDS,
+                  interval: INTERVAL_SECONDS,
+              })
     },
     UNLISTED,
 )
 
 /** 26.43 — what the one asking is answered at each poll, ending a login decided or lapsed. */
 export const pollDeviceLogin = rpc.POST(
-    (args: { deviceCode?: unknown } | undefined) => {
-        const login =
-            typeof args?.deviceCode === 'string'
-                ? BY_DEVICE_CODE.get(args.deviceCode)
-                : undefined
-        if (login === undefined)
-            return { state: 'ended' as const, seal: undefined }
-        if (login.state !== 'pending') ended(login)
-        return { state: login.state, seal: login.seal }
+    (
+        args:
+            | {
+                  deviceCode?: unknown
+                  device_code?: unknown
+                  grant_type?: unknown
+                  client_id?: unknown
+              }
+            | undefined,
+    ) => {
+        if (sentAsJson()) {
+            const { state, seal } = polled(parameter(args?.deviceCode))
+            return { state, seal: seal?.token }
+        }
+        const grant = parameter(args?.grant_type)
+        if (grant !== undefined && grant !== DEVICE_GRANT)
+            return oauthError(
+                'unsupported_grant_type',
+                `This address takes ${DEVICE_GRANT} alone. RULEBOOK 26.43.`,
+            )
+        const code = parameter(args?.device_code)
+        if (
+            grant === undefined ||
+            code === undefined ||
+            parameter(args?.client_id) === undefined
+        )
+            return oauthError(
+                'invalid_request',
+                'A poll names its grant_type, device_code and client_id, each once. RULEBOOK 26.43.',
+            )
+        const { state, seal } = polled(code)
+        if (seal !== undefined)
+            return oauth({
+                access_token: seal.token,
+                token_type: 'Bearer',
+                expires_in: Math.max(
+                    0,
+                    Math.floor((seal.expires - Date.now()) / 1000),
+                ),
+            })
+        if (state === 'pending')
+            return oauthError(
+                'authorization_pending',
+                'Nobody has approved this login yet.',
+            )
+        return state === 'denied'
+            ? oauthError('access_denied', 'The login was denied.')
+            : oauthError(
+                  'expired_token',
+                  'No login is pending for that code: it lapsed, ended or was never started.',
+              )
     },
     UNLISTED,
 )
+
+/** The login `code` names as its poll finds it, a decided one ended by being told. 26.43. */
+function polled(
+    code: string | undefined,
+): Pick<DeviceLogin, 'seal'> & { state: DeviceLogin['state'] | 'ended' } {
+    const login = code === undefined ? undefined : BY_DEVICE_CODE.get(code)
+    if (login === undefined) return { state: 'ended', seal: undefined }
+    if (login.state !== 'pending') ended(login)
+    return { state: login.state, seal: login.seal }
+}
 
 /** The refusal of a code that names no login, citing `clause`. */
 function noLogin(clause: string): Failed<'HttpError', undefined> {

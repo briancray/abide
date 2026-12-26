@@ -15,15 +15,19 @@
 
 import { hostname } from 'node:os' // Bun has no hostname api: the name a device login is approved under
 
-import { HEALTH_ADDRESS } from '#shared/ADDRESSES.ts'
-import { isFailed } from '#shared/Failed.ts'
+import {
+    DEVICE_CODE_ADDRESS,
+    DEVICE_TOKEN_ADDRESS,
+    HEALTH_ADDRESS,
+} from '#shared/ADDRESSES.ts'
 import { isRecord } from '#shared/isRecord.ts'
-import { namedLogger } from '#shared/log.ts'
+import { namedLogger, TRACE } from '#shared/log.ts'
+import { messageOf } from '#shared/messageOf.ts'
 import { refuse } from '#shared/refuse.ts'
 import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
 import { shownName, webBuildUrl, webSeal } from './config.ts'
-import { pollDeviceLogin, startDeviceLogin } from './deviceLogin.ts'
+import { DEVICE_GRANT } from './deviceLogin.ts'
 import { isLoopbackUrl } from './isLoopbackUrl.ts'
 import { opened } from './opened.ts'
 import { SEAL_HEADER } from './SEAL_HEADER.ts'
@@ -247,8 +251,7 @@ export const POLL_WAIT: { wait: (seconds: number) => Promise<void> } = {
  * 38.288 — logs in to the app at `app`: starts a device login on it (26.30), hands what it answered
  * to `open`, asks for the seal at once and then at each interval until the login is approved, denied
  * or lapses (26.43), and keeps the seal. Refuses an app a seal does not travel to (neither https nor on
- * this machine), and one whose health account says it offers no login. Both calls are the app's own
- * handlers through `handler.at` (16.134).
+ * this machine), and one whose health account says it offers no login. Asked as any RFC 8628 client asks.
  *
  * THE ONE LOGIN: the `login` command's, the `login` role's (38.294) and `principal.at`'s (26.35).
  */
@@ -268,28 +271,76 @@ export async function logIn(
             404,
             `${base} names no login page (ABIDE_LOGIN_URL). RULEBOOK 38.288.`,
         )
-    const started = await startDeviceLogin.at(base)({
-        name: `${shownName()} on ${hostname()}`,
+    const client_id = shownName()
+    const answer = await askDevice(base, DEVICE_CODE_ADDRESS, {
+        client_id,
+        name: `${client_id} on ${hostname()}`,
     })
-    if (isFailed(started)) throw started
+    const { device_code: code, interval, expires_in: life } = answer
+    if (typeof code !== 'string')
+        throw refuse(
+            502,
+            `${base} did not start a device login: ${answer.error_description ?? 'it answered no device_code, so its abide is older than this one'}. RULEBOOK 38.288.`,
+        )
     // AWAITED, so a test's `loginAs` has approved before the first ask, which then waits no interval.
-    await open(started)
+    await open({
+        userCode: String(answer.user_code),
+        verificationUri: String(answer.verification_uri),
+        verificationUriComplete: String(
+            answer.verification_uri_complete ?? answer.verification_uri,
+        ),
+    })
+    // RFC 8628 3.2, 3.5 — five seconds between polls where the answer names none, and five more for each
+    // `slow_down`.
+    let wait = typeof interval === 'number' ? interval : 5
     for (;;) {
-        const polled = await pollDeviceLogin.at(base)({
-            deviceCode: started.deviceCode,
+        const polled = await askDevice(base, DEVICE_TOKEN_ADDRESS, {
+            grant_type: DEVICE_GRANT,
+            device_code: code,
+            client_id,
         })
-        if (isFailed(polled)) throw polled
-        if (polled.state === 'approved' && polled.seal !== undefined) {
-            await SEALS.set(base, polled.seal)
+        if (typeof polled.access_token === 'string') {
+            await SEALS.set(base, polled.access_token)
             return
         }
-        if (polled.state === 'denied')
+        if (polled.error === 'access_denied')
             throw refuse(403, 'the login was denied. RULEBOOK 38.288.')
-        if (polled.state === 'ended')
+        if (polled.error === 'expired_token')
             throw refuse(
                 408,
-                `the login was not approved within ${Math.round(started.expiresIn / 60)} minutes. RULEBOOK 38.288.`,
+                `the login was not approved within ${Math.round(Number(life) / 60)} minutes. RULEBOOK 38.288.`,
             )
-        await POLL_WAIT.wait(started.interval)
+        if (polled.error === 'slow_down') wait += 5
+        else if (polled.error !== 'authorization_pending')
+            throw refuse(
+                502,
+                `${base} answered the login with ${polled.error_description ?? polled.error ?? 'nothing this abide reads'}. RULEBOOK 38.288.`,
+            )
+        await POLL_WAIT.wait(wait)
     }
+}
+
+/** What the app at `base` answers one form of a device login with, a grant or an `error` (26.30, 26.43). */
+async function askDevice(
+    base: string,
+    address: string,
+    parameters: Record<string, string>,
+): Promise<Record<string, unknown>> {
+    const url = `${base}${address}`
+    let answer: Response
+    try {
+        answer = await fetch(url, {
+            method: 'POST',
+            headers: { accept: 'application/json', ...TRACE.headers() },
+            body: new URLSearchParams(parameters),
+        })
+    } catch (thrown) {
+        throw refuse(503, `${url} could not be reached: ${messageOf(thrown)}`)
+    }
+    const body: unknown = await answer.json().catch(() => undefined)
+    if (isRecord(body) && (answer.ok || 'error' in body)) return body
+    throw refuse(
+        answer.status >= 400 ? answer.status : 502,
+        `${url} answered ${answer.status}. RULEBOOK 38.288.`,
+    )
 }

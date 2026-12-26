@@ -14,10 +14,10 @@
 // the call hands back a value whose body runs the onion once per args, per request, over the
 // handler's own.
 
-import { applyPatch } from './applyPatch.ts'
+import { applyPatch, patchedCopy } from './applyPatch.ts'
 import { DATED_ARGS } from './DATED_ARGS.ts'
 import { DERIVED_ARGS } from './DERIVED_ARGS.ts'
-import { FACES } from './FACES.ts'
+import { FACES, PATCHES } from './FACES.ts'
 import { type Failed, isFailed, isFailedNamed, orThrow } from './Failed.ts'
 import { GLOBAL_GETS } from './GLOBAL_GETS.ts'
 import { HandlerRoute } from './HandlerRoute.ts'
@@ -1329,7 +1329,15 @@ function declared(
                           [given[0], { key: sentKey(args) }]
                         : ops === undefined
                           ? given
-                          : [...given, (held: unknown) => applyPatch(held, ops)]
+                          : [
+                                ...given,
+                                (held: unknown) => {
+                                    // RFC 5789 2 — ALL OF IT OR NONE: tried on a copy first, so an op
+                                    // that fails leaves the ones before it unwritten.
+                                    patchedCopy(held, ops)
+                                    applyPatch(held, ops)
+                                },
+                            ]
                 const answered = await write(...handed)
                 // 16.115 — an owner write by `PUT` or `PATCH` answers the value it leaves, which the
                 // copy then holds: a `set`'s args are absent where it was handed the value alone.
@@ -1343,6 +1351,8 @@ function declared(
             }) as never,
             shared as never,
         )
+        if (own === undefined && verb === 'PATCH')
+            (faces[verb] as { [PATCHES]?: unknown })[PATCHES] = main
     }
     main[FACES] = faces
     ;(main as unknown as { [POSITIONS]: Positions | undefined })[POSITIONS] =

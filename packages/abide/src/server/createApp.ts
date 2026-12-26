@@ -35,6 +35,7 @@ import {
     spawnedBuild,
 } from './appBuild.ts'
 import { holdsApp } from './appTree.ts'
+import { bearerOf } from './bearerOf.ts'
 import { buildEnvironment } from './buildEnvironment.ts'
 import { defaultBuild, isSplit } from './buildsOf.ts'
 import { presumeCaller } from './callerOf.ts'
@@ -44,6 +45,7 @@ import {
     config,
     configuredMount,
     invalidateConfig,
+    ownOrigin,
     packageUnder,
     positiveSetting,
     publicUrl,
@@ -783,6 +785,8 @@ function stamp(answered: Response, offline: boolean): Response {
     if (offline && stamped.headers.has(PRINCIPAL_HEADER))
         stamped.headers.set('clear-site-data', '"cache"')
     const status = written !== 200 ? written : stamped.status
+    if (status === 401 && !stamped.headers.has('www-authenticate'))
+        stamped.headers.set('www-authenticate', challenge())
     // 17.8 — a failure nobody named a reason for is given its registered one.
     const statusText =
         stamped.statusText === '' && status >= 400
@@ -797,6 +801,19 @@ function stamp(answered: Response, offline: boolean): Response {
     const traced = traceResponse()
     if (traced !== undefined) stamped.headers.set('traceresponse', traced)
     return stamped
+}
+
+/**
+ * 21.26 — what a 401 says it would take: a principal seal as the request's bearer (26.28), at this
+ * app's origin — and, RFC 6750 3.1, that the one the request carried was not taken, where it carried one.
+ */
+function challenge(): string {
+    const asked = currentRequestScope()?.request
+    if (asked === undefined) return 'Bearer realm="abide"'
+    const realm = `Bearer realm="${ownOrigin(asked.url)}"`
+    return bearerOf(asked) === undefined
+        ? realm
+        : `${realm}, error="invalid_token"`
 }
 
 /**

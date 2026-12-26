@@ -37,6 +37,7 @@ function row(path: string, rest: Partial<Mount> = {}): Mount {
         takesRecord: false,
         args: undefined,
         result: undefined,
+        chunk: undefined,
         ...rest,
     }
 }
@@ -102,6 +103,8 @@ test('a mounted handler is projected off the handler, a row off the build — 20
         description: 'At run time.',
         schema: { type: 'object' },
         result: undefined,
+        streams: false,
+        chunk: undefined,
         matchers: {},
     })
     expect(surfaceOf(TABLE[0] as Mount, 'openapi')?.description).toBe(

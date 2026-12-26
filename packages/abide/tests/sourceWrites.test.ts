@@ -188,3 +188,84 @@ test('a write whose args do not hold is refused at 422 — 19.36', async () => {
     const [, rows] = await sent('GET', '/notes')
     expect((rows as { id: string }[]).map((row) => row.id)).toEqual(['b'])
 })
+
+const JSON_PATCH = { 'content-type': 'application/json-patch+json' }
+
+// 16.115 — A VALUE'S `PATCH` IS RFC 5789's: the patch alone is the body, and the args stand in the URL as
+// its `GET`'s do. THE REVERT: read a JSON Patch body as the envelope; every one answers 422.
+test('a value is patched by a bare JSON Patch, its args in the URL — 16.115', async () => {
+    const [status] = await sent(
+        'PATCH',
+        '/board?id=bare',
+        [{ op: 'replace', path: '/count', value: 7 }],
+        JSON_PATCH,
+    )
+    expect(status).toBeLessThan(300)
+    expect(await sent('GET', '/board?id=bare')).toEqual([
+        200,
+        { id: 'bare', count: 7 },
+    ])
+    expect((await sent('GET', '/board?id=other'))[1]).toEqual({
+        id: 'other',
+        count: 0,
+    })
+})
+
+// 16.115 — A PATCH LANDS WHOLE OR NOT AT ALL. THE REVERT: drop the `patchedCopy` ahead of `applyPatch` in
+// `rpc.ts`; the first operation stays and `count` reads 9.
+test('a patch one of whose operations fails changes nothing — 16.115', async () => {
+    const [status] = await sent(
+        'PATCH',
+        '/board?id=whole',
+        [
+            { op: 'replace', path: '/count', value: 9 },
+            { op: 'test', path: '/id', value: 'someone else' },
+        ],
+        JSON_PATCH,
+    )
+    expect(status).toBeGreaterThanOrEqual(400)
+    expect(await sent('GET', '/board?id=whole')).toEqual([
+        200,
+        { id: 'whole', count: 0 },
+    ])
+})
+
+// 16.146 — an address whose `PATCH` is no value's takes no JSON Patch. THE REVERT: drop the 415 in
+// `argsOf`; the array is read as its args.
+test('a JSON Patch sent where none is taken is refused at 415 — 16.146', async () => {
+    const [status] = await sent('PATCH', '/notes', [], JSON_PATCH)
+    expect(status).toBe(415)
+})
+
+// 16.145 — A `QUERY` SAYS WHAT ITS BODY IS, as RFC 10008 has it. THE REVERT: drop `queryRefusal`; both are
+// read as JSON and answer 200.
+test('a QUERY naming no type is refused at 400, and one not JSON at 415 — 16.145', async () => {
+    const asked = (headers: Record<string, string>): Promise<Response> =>
+        fetch(`${served.base}/board`, {
+            method: 'QUERY',
+            headers,
+            body: new TextEncoder().encode('{"id":"q"}'),
+        })
+    const untyped = await asked({})
+    const text = await asked({ 'content-type': 'text/csv' })
+    expect([untyped.status, text.status]).toEqual([400, 415])
+    expect(text.headers.get('accept-query')).toBe('application/json')
+    const read = await asked({ 'content-type': 'application/json' })
+    expect(await read.json()).toEqual({ id: 'q', count: 0 })
+})
+
+// 20.28 — A VALUE'S `PATCH` IS PUBLISHED AS A JSON PATCH, its args the query's. THE REVERT: publish it as
+// any mutation; the body reads `application/json`, an envelope no other tool writes.
+test("a value's PATCH is published as a JSON Patch — 20.28", async () => {
+    const { paths } = (await (
+        await fetch(`${served.base}/__abide/openapi.json`)
+    ).json()) as { paths: Record<string, Record<string, unknown>> }
+    expect(paths['/board']?.patch).toMatchObject({
+        parameters: [{ name: 'id', in: 'query', required: true }],
+        requestBody: {
+            content: {
+                'application/json-patch+json': { schema: { type: 'array' } },
+            },
+        },
+    })
+})

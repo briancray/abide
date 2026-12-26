@@ -932,7 +932,7 @@ const WRITTEN: readonly {
                 route: '/handlers/openapi',
                 title: 'OpenAPI',
                 description:
-                    'Read the OpenAPI 3.1 document abide writes from your handlers, served or printed beside the code.',
+                    'Read the OpenAPI 3.2 document abide writes from your handlers, served or printed beside the code.',
                 where: 'topic',
                 tagline: 'An OpenAPI document written from your handlers.',
             },

@@ -9,8 +9,10 @@
 // (16.65).
 
 import { HandlerRoute } from './HandlerRoute.ts'
+import { JSON_PATCH_TYPE } from './JSON_PATCH_TYPE.ts'
 import { multipartArgs } from './multipartArgs.ts'
 import { queryText } from './queryText.ts'
+import type { PatchOp } from './reactive/patchLog.ts'
 import type { Method } from './rpc.ts'
 
 export type RpcRequest = {
@@ -103,4 +105,31 @@ export function rpcRequest(
     // A form's key is its args' JSON: what a call is, without reading what its files hold.
     const keyed = body instanceof FormData ? JSON.stringify(rest) : (body ?? '')
     return { method, url, body, init, key: `${method} ${url} ${keyed}` }
+}
+
+/**
+ * The request a value's `patch` is: its JSON Patch, sent as one (RFC 5789, RFC 6902) to the address its
+ * `GET` reads `args` at. 16.115, 16.116.
+ */
+export function patchRequest(
+    route: HandlerRoute,
+    args: Record<string, unknown> | undefined,
+    ops: PatchOp[],
+): RpcRequest {
+    const { path, rest } = route.split(args)
+    const text = rest === undefined ? '' : queryText(rest)
+    const url = text === '' ? path : `${path}?${text}`
+    const body = JSON.stringify(ops)
+    return {
+        method: 'PATCH',
+        url,
+        body,
+        init: {
+            method: 'PATCH',
+            cache: 'no-store',
+            headers: { 'content-type': JSON_PATCH_TYPE },
+            body,
+        },
+        key: `PATCH ${url} ${body}`,
+    }
 }

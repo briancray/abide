@@ -69,11 +69,11 @@ export async function callHandler(
             (args === undefined ? 'GET' : 'POST')) as Method,
     )
     // 38.209 — a guess the app refuses as the wrong method is sent again as the one method its
-    // `Allow` names, HEAD and OPTIONS aside: a 405 ran nothing, so the resend is the only call made.
+    // `Allow` names, HEAD, QUERY and OPTIONS aside: a 405 ran nothing, so the resend is the only call made.
     if (guessed && answer.status === 405) {
         const allowed: string[] = []
         for (const method of (answer.headers.get('allow') ?? '').split(','))
-            if (!['', 'HEAD', 'OPTIONS'].includes(method.trim()))
+            if (!['', 'HEAD', 'QUERY', 'OPTIONS'].includes(method.trim()))
                 allowed.push(method.trim())
         if (allowed.length === 1) {
             await answer.body?.cancel()

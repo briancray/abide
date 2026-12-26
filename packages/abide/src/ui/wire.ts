@@ -44,7 +44,11 @@ import {
 import type { PatchOp } from '#shared/reactive/patchLog.ts'
 import { closedRun, standIn } from '#shared/reactive/producer.ts'
 import { type CallOptions, declare, type Method } from '#shared/rpc.ts'
-import { rpcRequest } from '#shared/rpcRequest.ts'
+import {
+    patchRequest,
+    type RpcRequest,
+    rpcRequest,
+} from '#shared/rpcRequest.ts'
 import { startedEarly, takeLandedCall } from '#shared/takeEarlyCall.ts'
 import { writeArgs, type WriteOptions } from '#shared/writeArgs.ts'
 
@@ -386,6 +390,23 @@ function sendsMembers(
     // Taken before the loop: a memo whose `methods` names `POST` has a `refresh` face, and a reload
     // read off `copy` after it was replaced would send the face again.
     const refreshHere = copy.refresh.bind(copy)
+    // Through `answerOf`, as every call is: a principal the member rotated reaches every tab
+    // (26.24), and no answer is a 503 (16.79).
+    const answeredBy = async (
+        request: RpcRequest,
+        options?: WriteOptions,
+    ): Promise<unknown> =>
+        orThrow(
+            answered(
+                await answerOf(
+                    request,
+                    false,
+                    options?.signal,
+                    options?.onprogress,
+                ),
+                request,
+            ),
+        )
     const send = async (
         verb: Method,
         body: Record<string, unknown>,
@@ -414,23 +435,11 @@ function sendsMembers(
             )
             return kept ? value : orThrow(answered(answer, request))
         }
-        // Through `answerOf`, as every call is: a principal the member rotated reaches every tab
-        // (26.24), and no answer is a 503 (16.79).
-        const answer = await answerOf(
-            request,
-            false,
-            options?.signal,
-            options?.onprogress,
-        )
-        return orThrow(answered(answer, request))
+        return answeredBy(request, options)
     }
     // 16.116, 16.117 — a held write keeps what the server answered, and reads again where it failed.
-    const sendHeld = (
-        verb: Method,
-        body: Record<string, unknown>,
-        args: unknown[],
-    ): void => {
-        void send(verb, body).then(
+    const sendHeld = (sent: Promise<unknown>, args: unknown[]): void => {
+        void sent.then(
             (value) => setHere(...args, value),
             () => refreshHere(),
         )
@@ -442,7 +451,7 @@ function sendsMembers(
             copy.set = (...given: unknown[]): void => {
                 setHere(...given)
                 const args = given.slice(0, -1)
-                sendHeld(verb, { given }, args)
+                sendHeld(send(verb, { given }), args)
             }
         else if (held && member === 'patch')
             copy.patch = (...given: unknown[]): void => {
@@ -456,7 +465,16 @@ function sendsMembers(
                     ops = diffOps(before, value, null)
                 })
                 if (ops.length === 0) return
-                sendHeld(verb, { given: args, ops }, args)
+                sendHeld(
+                    answeredBy(
+                        patchRequest(
+                            route,
+                            args[0] as Record<string, unknown> | undefined,
+                            ops,
+                        ),
+                    ),
+                    args,
+                )
             }
         else
             copy[member] = (

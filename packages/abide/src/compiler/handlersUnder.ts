@@ -179,12 +179,20 @@ function ownVerb(
     method: Method,
 ): Pick<
     Mount,
-    'copy' | 'result' | 'args' | 'defaults' | 'takesRecord' | 'cli' | 'mcp'
+    | 'copy'
+    | 'result'
+    | 'chunk'
+    | 'args'
+    | 'defaults'
+    | 'takesRecord'
+    | 'cli'
+    | 'mcp'
 > {
     if (method === each.method)
         return {
             copy: each.copy,
             result: each.result,
+            chunk: each.chunk,
             args: each.args,
             defaults: each.defaults,
             takesRecord: each.takesRecord,
@@ -195,6 +203,7 @@ function ownVerb(
     return {
         copy: undefined,
         result: write?.result,
+        chunk: undefined,
         args: write?.args,
         defaults: undefined,
         takesRecord: false,

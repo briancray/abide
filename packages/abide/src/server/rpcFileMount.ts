@@ -19,6 +19,7 @@ export function rpcFileMount(
         | 'args'
         | 'takesRecord'
         | 'result'
+        | 'chunk'
     > &
         Partial<Pick<Mount, 'methods'>>,
 ): Mount {
@@ -41,5 +42,6 @@ export function rpcFileMount(
         args: declared.args,
         takesRecord: declared.takesRecord,
         result: declared.result,
+        chunk: declared.chunk,
     }
 }

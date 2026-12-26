@@ -1159,8 +1159,8 @@ that answer, save as 15.23 holds it.
 until its `ttl` ends.
 
 15.21 A refusal MUST cross a wire as Problem Details (RFC 9457) under `application/problem+json`: its
-name as `type`, or `about:blank` titled by its status's reason phrase where it was not declared, its
-message as `detail`, and its data as a `data` member.
+name as `type`, a `tag:abide.dev,2026:` URI ending in it, or `about:blank` titled by its status's reason
+phrase where it was not declared, its message as `detail`, and its data as a `data` member.
 
 15.22 The `refuse.notFound` 15.7 returns, and the 405 15.17 answers at a route, MUST be painted as
 a page's failure where the request prefers `text/html` over `application/json`, and MUST cross as
@@ -1542,12 +1542,14 @@ sent to its address as `QUERY`, its args as its JSON body, and a server MUST ans
 `GET` at its address.
 
 16.115 A value's `PUT` MUST write the `value` its body carries as its owner's write (11.76), and a
-value's `PATCH` MUST apply the JSON Patch its body's `ops` carry (18.11) to the value in place, and
-each MUST answer the value then held.
+value's `PATCH` MUST apply the JSON Patch it is sent (18.11) to the value in place, whole or not at all,
+and each MUST answer the value then held. The patch MUST be read from a body of
+`application/json-patch+json`, the args then read as a `GET` of that URL reads them, or from the `ops` of
+a JSON body.
 
 16.116 A browser's copy of a value answering `PUT` or `PATCH` MUST send its `set` as a `PUT` and
-its `patch` as a `PATCH` of the ops the mutation made, and MUST then hold what the server answers,
-or load the value again where the answer is a refusal.
+its `patch` as a `PATCH` whose body is the ops the mutation made as `application/json-patch+json`, and
+MUST then hold what the server answers, or load the value again where the answer is a refusal.
 
 16.117 `rpc` over a `memo`, a `table`, a `job`, a `pipe` or a `ledger` MUST answer `GET` by its read —
 the memo's value, the table's rows for a `match`, the job's or the pipe's `status`, the ledger's
@@ -1660,6 +1662,12 @@ take, beside what it writes, a call's `signal`, `offline` and `onprogress`, as a
 them (16.81-16.84, 16.132), and an `append` its `key` (58.4), and MUST reject where it is refused; each
 call of one in a browser MUST send its own request; and one answered over the wire MUST hand the source
 no option but a `key`.
+
+16.145 A `QUERY` (16.114) naming no `content-type` MUST be refused 400, and one naming any but
+`application/json` 415, each carrying an `accept-query` naming `application/json`.
+
+16.146 An `application/json-patch+json` body sent to an address no value's `PATCH` (16.115) answers MUST be
+refused 415.
 
 # 17. Response helpers
 
@@ -1966,6 +1974,9 @@ served at, the path `ABIDE_URL` names read at run time as 16.10 reads it and the
 the type of the member 16.115 or 16.117 writes it by: a `given` listing what the member takes, beside
 the `ops` of a `patch` and the `key` of an `append`, and what the member answers.
 
+19.37 What each chunk of a handler that streams holds MUST be derived as 19.21 derives a value, a chunk of
+bytes as a `string` of format `binary`.
+
 # 20. Generated surfaces
 
 20.1 Every listing `Publish` names MUST be derived from the route table, and MUST NOT be authored
@@ -1978,9 +1989,9 @@ beside it.
 20.4 `/__abide/openapi.json` and `/__abide/mcp` MUST be served from a value derived from the route
 table, and MUST NOT expire while the route table stands.
 
-20.5 `/__abide/openapi.json` MUST publish OpenAPI 3.1, and MUST publish a handler's `JsonSchema`
-with no translation. It MUST declare every path parameter, with or without a schema, an optional or
-rest one as present and required as OpenAPI requires.
+20.5 `/__abide/openapi.json` MUST publish OpenAPI 3.2, and MUST publish a handler's `JsonSchema`
+with no translation, save where 20.28 has it. It MUST declare every path parameter, with or without a
+schema, an optional or rest one as present and required as OpenAPI requires.
 
 20.6 `/__abide/openapi.json` and `/__abide/mcp` MUST each be open exactly where the route table
 lists a handler for it. What a closed one answers is 36.6.
@@ -2012,7 +2023,7 @@ alone, and `destructiveHint` true for every method but `GET`.
 MUST publish none where 19.21 derives none.
 
 20.15 A tool `/__abide/mcp` lists MUST declare its handler's 19.21 schema as its `outputSchema`
-where that schema is an object, and MUST declare none otherwise.
+where that schema is an object or the request is answered per 20.25, and MUST declare none otherwise.
 
 20.16 A `tools/call` that `/__abide/mcp` answers for a tool declaring an `outputSchema` MUST carry
 the value as `structuredContent` beside its text, and a refused call MUST carry none.
@@ -2044,6 +2055,23 @@ by, anchored, and a matcher's name MUST be no part of the path, the operation or
 
 20.24 An `rpc` whose options written at its call name `clients` MUST be a build error naming
 `publish`.
+
+20.25 A request `/__abide/mcp` is sent that carries its protocol version in its `_meta` MUST be answered as
+MCP 2026-07-28 has it, with no handshake: `server/discover`, `tools/list` and `tools/call` answered, any
+other method refused 404, and a version that is not 2026-07-28 refused 400 naming it.
+
+20.26 `/__abide/mcp` MUST answer `initialize` the version it is asked for where that is 2025-11-25 or
+2025-06-18, and 2025-11-25 otherwise, and MUST answer a client of either as that version has it.
+
+20.27 A request answered per 20.25 MUST be refused 400 where its `_meta` names no protocol version or no
+client capabilities, or where its `mcp-protocol-version`, its `mcp-method` or, on a `tools/call`, its
+`mcp-name` header is not what its body says.
+
+20.28 `/__abide/openapi.json` MUST publish a handler that streams by its 19.37 schema, as the
+`itemSchema` of each framing 16.46 admits and as `application/octet-stream` where its chunks are bytes;
+one whose args hold a `Blob` as taking `multipart/form-data`; a `GET` with args past its path as a `query`
+operation too, named as 20.12 names it with `query` for `get`; and a value's `PATCH` (16.115) as taking
+`application/json-patch+json`, with its `GET`'s args as parameters.
 
 # 21. Generated headers
 
@@ -2111,6 +2139,10 @@ directory MUST answer `cache-control: public, max-age=0, stale-if-error=31536000
 
 21.25 Where 45.1 has a page register the worker `ABIDE_OFFLINE` turns on, a page MUST default to
 `cache-control: private, max-age=0, stale-if-error=31536000`.
+
+21.26 A response at status 401 MUST carry a `www-authenticate` naming the `Bearer` scheme and the app's
+origin as its `realm`, and an `error` of `invalid_token` where its request carried a bearer, unless one
+was written.
 
 # 22. Request-scoped ambients
 
@@ -2400,18 +2432,19 @@ resolved through `onPrincipal` as a sealed cookie's are, MUST NOT write the prin
 per 26.24, MUST settle once every member of `principal` reads what the claims resolved to, and MUST
 throw outside a request (22.1).
 
-26.28 A request whose `authorization` is `Bearer` and a `principal` seal MUST be resolved as the
-cookie 26.18 names would be, and a request carrying both MUST be resolved from the cookie.
+26.28 A request whose `authorization` is `Bearer`, in any case, and a `principal` seal MUST be resolved as
+the cookie 26.18 names would be, and a request carrying both MUST be resolved from the cookie.
 
 26.29 A seal 26.15 refreshes for a request that carried it as a bearer MUST be answered in an
 `abide-seal` header, and MUST NOT be set as a cookie.
 
-26.30 `POST /__abide/device/code` MUST start a device login for the `name` it is sent, and answer
-a `deviceCode` of 32 random bytes, a `userCode` of eight letters drawn from `BCDFGHJKLMNPQRSTVWXZ`
-and read with case, spaces and hyphens aside, `/__abide/device` on the app's own origin as
-`verificationUri` and that address carrying the `userCode` as `code` as `verificationUriComplete`,
-and an `expiresIn` of 600 and an `interval` of 5, the login lapsing `expiresIn` seconds after it
-started.
+26.30 `POST /__abide/device/code` MUST answer RFC 8628's device authorization request: a form naming a
+`client_id`, and a `name` where the device gives one, starting a device login for the `name`, or else the
+`client_id`, and answered a `device_code` of 32 random bytes, a `user_code` of eight letters drawn from
+`BCDFGHJKLMNPQRSTVWXZ` and read with case, spaces and hyphens aside, `/__abide/device` on the app's own
+origin as `verification_uri` and that address carrying the `user_code` as `code` as
+`verification_uri_complete`, and an `expires_in` of 600 and an `interval` of 5, the login lapsing
+`expires_in` seconds after it started.
 
 26.31 Each of `authenticated`, `expiresAt`, `error` and `resolved` that `principal.at(url)` answers
 MUST be its own `Reactive` (26.1) holding that member of the `principal` document the app at `url`
@@ -2452,13 +2485,14 @@ authenticate (26.45).
 
 26.41 `principal.seal` MUST throw where its `ttl` is not a positive finite number, and in a browser.
 
-26.42 `POST /__abide/device/code` MUST be refused 503, naming this clause, while 1000 device logins
-that have not lapsed or ended are held.
+26.42 `POST /__abide/device/code` MUST be refused 503 as `temporarily_unavailable`, naming this clause,
+while 1000 device logins that have not lapsed or ended are held.
 
-26.43 `POST /__abide/device/token` MUST answer, for the `deviceCode` it is sent, a `state` of
-`pending` until the login is approved or denied; once it is, a `state` of `approved` and the `seal`
-it was approved with, or of `denied`, ending the login; and a `state` of `ended` for a code naming no
-login, or one that lapsed or ended.
+26.43 `POST /__abide/device/token` MUST answer RFC 8628's device access token request, a form naming its
+`grant_type`, the `device_code` and a `client_id`: 400 with an `error` of `authorization_pending` until the
+login is approved or denied; once it is, the seal it was approved with as the `access_token`, its
+`token_type` `Bearer`, or an `error` of `access_denied`, ending the login; and an `error` of
+`expired_token` for a code naming no login, or one that lapsed or ended.
 
 26.44 `GET /__abide/device/request` MUST answer, to a caller `principal` authenticates, the device
 login its `code` names: its `userCode`, the `name` it started for, the address `request.ip` read where
@@ -2496,6 +2530,11 @@ settling once it has landed.
 26.50 In a browser, `principal.device` MUST read and decide through the server that served the page,
 at `/__abide/device/request`, `/__abide/device/approve` and `/__abide/device/deny` below the app's
 mount.
+
+26.51 `/__abide/device/code` and `/__abide/device/token` sent `application/json` MUST answer the same login
+(26.30, 26.43) in the members a build from before RFC 8628's wire reads: `deviceCode`, `userCode`,
+`verificationUri`, `verificationUriComplete`, `expiresIn` and `interval`; and a `state` of `pending`,
+`approved` with its `seal`, `denied` or `ended`.
 
 # 27. Configuration
 
@@ -4728,10 +4767,10 @@ whose caller names an `authorization` of its own or that carries `ABIDE_TOKEN` (
 window's seal (38.361), and MUST be replaced by one an answer refreshes (26.29).
 
 38.288 `login` MUST start a device login (26.30) on the app `--url` names, else on `ABIDE_URL`, its
-`name` the app's name (38.87) and the machine's hostname, MUST open its `verificationUriComplete` in
-the browser, the command printing its `verificationUri` and `userCode` as well, MUST ask
-`/__abide/device/token` for its seal at once and then every `interval` seconds, and MUST keep the
-seal it answers (38.287). It MUST be refused naming this clause where the login is denied or lapses,
+`name` the app's name (38.87) and the machine's hostname, MUST open its `verification_uri_complete` in
+the browser, the command printing its `verification_uri` and `user_code` as well, MUST ask
+`/__abide/device/token` for its seal at once and then every `interval` seconds, 5 more each time it is
+told to `slow_down`, and MUST keep the seal it answers (38.287). It MUST be refused naming this clause where the login is denied or lapses,
 and, before any login is started, where the app is neither https nor http on loopback (38.287) or
 the app's `Health` answers `login` false (25.7).
 

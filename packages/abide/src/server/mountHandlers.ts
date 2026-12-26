@@ -68,6 +68,8 @@ export type Mount = {
     takesRecord: boolean
     /** The JSON Schema of what it answers, where its type says one. 19.21. */
     result: JsonValue | undefined
+    /** The JSON Schema of each chunk it answers, where it streams and its type says one. 19.37. */
+    chunk: JsonValue | undefined
 }
 
 /**
@@ -173,6 +175,7 @@ export function mountedOwn(
             args: undefined,
             takesRecord: false,
             result: undefined,
+            chunk: undefined,
             handler: handler as Mounted['handler'],
         },
     ]

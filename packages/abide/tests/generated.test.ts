@@ -53,6 +53,23 @@ export const charted = rpc(
 )
 `
 
+const STREAMS = `import { rpc } from '@abide/abide/server'
+
+export const counted = rpc(async function* ({ to }: { to: number }) {
+    for (let at = 1; at <= to; at += 1) yield { at }
+}, { description: 'Counts.' })
+
+export const bytes = rpc(async function* () {
+    yield new Uint8Array([1])
+}, { description: 'Bytes.' })
+
+export const attach = rpc.POST(({ files, note }: { files: File[]; note: string }) => ({ held: files.length, note }), {
+    description: 'Files.',
+})
+
+export const measure = rpc(({ text }: { text: string }) => ({ length: text.length }), { description: 'How long.' })
+`
+
 let base = ''
 let stop = (): void => {}
 
@@ -61,6 +78,7 @@ beforeAll(async () => {
         {
             'index.abide': '<main>home</main>',
             ...rpcFiles('invoices', HANDLERS),
+            ...rpcFiles('streams', STREAMS),
             'files/[[folder]]/listFiles.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(({ folder }: { folder?: string }) => [folder ?? '/'], {
@@ -116,7 +134,7 @@ test('the OpenAPI document is derived from the route table — 20.1, 20.5, 20.10
             Record<string, { parameters?: unknown[]; description?: string }>
         >
     }
-    expect(document.openapi).toBe('3.1.0')
+    expect(document.openapi).toBe('3.2.0')
     const paths = Object.keys(document.paths).sort()
     expect(paths).toEqual([
         '/files/{folder}/listFiles',
@@ -131,6 +149,10 @@ test('the OpenAPI document is derived from the route table — 20.1, 20.5, 20.10
         '/invoices/sketched',
         '/invoices/stamped',
         '/invoices/tagged',
+        '/streams/attach',
+        '/streams/bytes',
+        '/streams/counted',
+        '/streams/measure',
     ])
     const get = document.paths['/invoices/getInvoice']?.get
     expect(get?.description).toBe('One invoice.')
@@ -190,6 +212,9 @@ test('MCP lists every handler as a tool — 20.8', async () => {
             'post_invoices_pay',
             'get_invoices_sketched',
             'get_invoices_stamped',
+            'get_streams_bytes',
+            'get_streams_counted',
+            'get_streams_measure',
             'post_invoices_shout',
             'post_invoices_tagged',
         ].sort(),
@@ -449,4 +474,230 @@ test('a tool answering an object declares an output schema and answers structure
     const refused = (await mcp('tools/call', { name: 'post_invoices_guarded' }))
         .result as { structuredContent?: unknown }
     expect(refused.structuredContent).toBeUndefined()
+})
+
+// 19.37, 20.28 — A STREAM IS PUBLISHED BY ITS CHUNK, each framing beside it, and bytes as bytes. THE REVERT:
+// publish `result` whatever streams; both read `application/json` with no schema.
+test('a stream is published by its chunk, in each framing it answers — 19.37, 20.28', async () => {
+    const paths = await publishedPaths()
+    const chunk = {
+        type: 'object',
+        properties: { at: { type: 'number' } },
+        required: ['at'],
+    }
+    expect(answeredBy(paths['/streams/counted']?.get)).toEqual({
+        'application/jsonl': { itemSchema: chunk },
+        'text/event-stream': {
+            itemSchema: {
+                type: 'object',
+                required: ['data'],
+                properties: {
+                    data: {
+                        type: 'string',
+                        contentMediaType: 'application/json',
+                        contentSchema: chunk,
+                    },
+                },
+            },
+        },
+    })
+    expect(answeredBy(paths['/streams/bytes']?.get)).toEqual({
+        'application/octet-stream': {},
+    })
+})
+
+// 20.28 — FILES ARE A FORM'S, and a read's args may be a `QUERY`'s body. THE REVERT: publish every body as
+// JSON, and `attach` says a file is a string; drop the `query` operation, and it is undefined.
+test('a handler taking files is published as a form, and a read with args as a QUERY too — 20.28', async () => {
+    const paths = await publishedPaths()
+    expect(paths['/streams/attach']?.post).toMatchObject({
+        requestBody: {
+            content: {
+                'multipart/form-data': {
+                    schema: {
+                        properties: {
+                            files: { type: 'array', items: {} },
+                            note: { type: 'string' },
+                        },
+                    },
+                },
+            },
+        },
+    })
+    const query = paths['/streams/measure']?.query
+    expect(query).toMatchObject({
+        operationId: 'query_streams_measure',
+        requestBody: {
+            content: {
+                'application/json': {
+                    schema: { properties: { text: { type: 'string' } } },
+                },
+            },
+        },
+    })
+    expect(query).not.toHaveProperty('parameters')
+    // One taking none has nothing to send in a body.
+    expect(paths['/invoices/listInvoices']).not.toHaveProperty('query')
+})
+
+async function publishedPaths(): Promise<
+    Record<string, Record<string, unknown>>
+> {
+    const answer = await Bun.fetch(`${base}/__abide/openapi.json`)
+    return (
+        (await answer.json()) as {
+            paths: Record<string, Record<string, unknown>>
+        }
+    ).paths
+}
+
+function answeredBy(operation: unknown): unknown {
+    return (operation as { responses: { '200': { content: unknown } } })
+        .responses['200'].content
+}
+
+// 16.114, 20.9 — A TOOL'S LONG READ KEEPS ITS ARGS. THE REVERT: build `callOf`'s request with the tool's own
+// method; it is a `GET` with a body, which the app does not read, and the call is refused for `text`.
+test('a read tool called with args past what a URL holds is answered with them — 16.114, 20.9', async () => {
+    const called = (
+        await mcp('tools/call', {
+            name: 'get_streams_measure',
+            arguments: { text: 'x'.repeat(5000) },
+        })
+    ).result as { isError: boolean; structuredContent: unknown }
+    expect(called.isError).toBe(false)
+    expect(called.structuredContent).toEqual({ length: 5000 })
+})
+
+const META = {
+    'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+    'io.modelcontextprotocol/clientCapabilities': {},
+}
+
+/** One request as MCP 2026-07-28 sends it, `headers` over the ones its body calls for. */
+async function whole(
+    method: string,
+    params: Record<string, unknown> = {},
+    headers: Record<string, string> = {},
+): Promise<{ status: number; cached: string | null; reply: Reply }> {
+    const answer = await Bun.fetch(`${base}/__abide/mcp`, {
+        method: 'POST',
+        headers: {
+            'content-type': 'application/json',
+            'mcp-protocol-version': '2026-07-28',
+            'mcp-method': method,
+            ...(typeof params.name === 'string'
+                ? { 'mcp-name': params.name }
+                : {}),
+            ...headers,
+        },
+        body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method,
+            params: { _meta: META, ...params },
+        }),
+    })
+    return {
+        status: answer.status,
+        cached: answer.headers.get('cache-control'),
+        reply: (await answer.json()) as Reply,
+    }
+}
+
+type Reply = {
+    result?: Record<string, unknown>
+    error?: { code: number; message: string; data?: unknown }
+}
+
+// 20.25 — A REQUEST CARRYING ITS OWN VERSION NEEDS NO HANDSHAKE. THE REVERT: answer every request as
+// `initialize`'s clients are; `server/discover` is no method and `resultType` is undefined.
+test('MCP 2026-07-28 is answered with no handshake — 20.25, 21.4', async () => {
+    const found = await whole('server/discover')
+    expect(found.status).toBe(200)
+    expect(found.cached).toBe('no-store')
+    expect(found.reply.result).toMatchObject({
+        resultType: 'complete',
+        supportedVersions: ['2026-07-28'],
+        capabilities: { tools: {} },
+        cacheScope: 'private',
+    })
+    const tools = (await whole('tools/list')).reply.result?.tools as Tool[]
+    // 20.15 — a list is a shape it may declare, which the version before could not.
+    expect(
+        tools.find((tool) => tool.name === 'get_invoices_listInvoices')
+            ?.outputSchema,
+    ).toMatchObject({ type: 'array' })
+    const called = await whole('tools/call', {
+        name: 'get_invoices_listInvoices',
+        arguments: {},
+    })
+    expect(called.reply.result).toMatchObject({
+        resultType: 'complete',
+        structuredContent: [{ id: 1 }],
+        isError: false,
+    })
+})
+
+// 20.27 — THE HEADERS SAY WHAT THE BODY DOES, since what stands in front routes by them. THE REVERT: drop
+// `requestRefusal`; each is answered 200, save the unknown method.
+test('an MCP request whose headers and body differ is refused — 20.27', async () => {
+    const codes = async (
+        ...asked: Parameters<typeof whole>
+    ): Promise<unknown> => {
+        const { status, reply } = await whole(...asked)
+        return [status, reply.error?.code]
+    }
+    const list = { name: 'get_invoices_listInvoices' }
+    expect([
+        await codes('tools/list', {}, { 'mcp-method': 'tools/call' }),
+        await codes('tools/call', list, { 'mcp-name': 'another' }),
+        await codes('tools/list', {}, { 'mcp-protocol-version': '2025-11-25' }),
+        await codes('tools/list', { _meta: {} }),
+        await codes('ping'),
+    ]).toEqual([
+        [400, -32020],
+        [400, -32020],
+        [400, -32020],
+        [400, -32602],
+        [404, -32601],
+    ])
+    // A name written in base64 is the name it holds.
+    const encoded = `=?base64?${btoa(list.name)}?=`
+    expect(
+        (await whole('tools/call', list, { 'mcp-name': encoded })).status,
+    ).toBe(200)
+    const later = await whole(
+        'tools/list',
+        {
+            _meta: {
+                ...META,
+                'io.modelcontextprotocol/protocolVersion': '2099-01-01',
+            },
+        },
+        { 'mcp-protocol-version': '2099-01-01' },
+    )
+    expect([later.status, later.reply.error]).toEqual([
+        400,
+        {
+            code: -32022,
+            message: 'Unsupported protocol version',
+            data: { supported: ['2026-07-28'], requested: '2099-01-01' },
+        },
+    ])
+})
+
+// 20.26 — A CLIENT OF THE HANDSHAKE IS ANSWERED THE VERSION IT ASKED FOR, or the newest that has one. THE
+// REVERT: answer `MCP_PROTOCOL_VERSION`; each reads a version with no handshake to answer.
+test('initialize answers a version that has a handshake — 20.26', async () => {
+    const negotiated: unknown[] = []
+    for (const protocolVersion of ['2025-06-18', '2025-11-25', '2026-07-28'])
+        negotiated.push(
+            (
+                (await mcp('initialize', { protocolVersion })).result as {
+                    protocolVersion: string
+                }
+            ).protocolVersion,
+        )
+    expect(negotiated).toEqual(['2025-06-18', '2025-11-25', '2025-11-25'])
 })

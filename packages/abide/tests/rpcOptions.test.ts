@@ -71,6 +71,8 @@ export const pay = rpc.POST(({ amount }: { amount: number }) => ({ paid: amount 
 
 export const shared = rpc.POST(() => 'shared', { crossOrigin: ['https://partner.example'] })
 
+export const sharedRead = rpc(({ text }: { text: string }) => text.length, { crossOrigin: ['https://partner.example'] })
+
 export const untimed = rpc(() => 1)
 
 export const slow = rpc(() => 1, { timeout: 40_000 })
@@ -317,7 +319,7 @@ test('a GET typed only by its annotation is coerced and held to it — 19.9, 19.
         const refused = await Bun.fetch(`${base}${RPC}/annotated?${query}`)
         expect(`${query} ${refused.status}`).toBe(`${query} 422`)
         expect(((await refused.json()) as { type: string }).type).toBe(
-            'ValidationError',
+            'tag:abide.dev,2026:ValidationError',
         )
     }
 })
@@ -472,7 +474,7 @@ test('a call in process is held to the annotation as the wire holds it — 15.8,
     })
     expect(wire.status).toBe(422)
     const wired = (await wire.json()) as { type: string; data: unknown }
-    expect(wired.type).toBe('ValidationError')
+    expect(wired.type).toBe('tag:abide.dev,2026:ValidationError')
     expect(
         await (await Bun.fetch(`${base}${RPC}/tallyInProcess`)).json(),
     ).toEqual({
@@ -562,7 +564,7 @@ test('an arg that fails the schema is refused by ctx.args() — 16.18', async ()
     const answer = await Bun.fetch(`${base}${RPC}/guarded?id=forty`)
     expect(answer.status).toBe(422)
     expect(((await answer.json()) as { type: string }).type).toBe(
-        'ValidationError',
+        'tag:abide.dev,2026:ValidationError',
     )
 })
 
@@ -693,6 +695,23 @@ test('a cross-origin mutation is refused unless declared, and its preflight answ
         body: '{"amount":2}',
     })
     expect(own.status).toBe(200)
+})
+
+// 16.24, 16.114 — A LONG READ FROM ANOTHER ORIGIN IS A `QUERY`, which a browser preflights. THE REVERT: hand
+// `routed` the method as asked; the preflight is a 405.
+test("a cross-origin GET's preflight admits the QUERY a long one is sent as — 16.24, 16.114", async () => {
+    const preflight = await Bun.fetch(`${base}${RPC}/sharedRead`, {
+        method: 'OPTIONS',
+        headers: {
+            origin: 'https://partner.example',
+            'access-control-request-method': 'QUERY',
+            'access-control-request-headers': 'content-type',
+        },
+    })
+    expect(preflight.status).toBe(204)
+    expect(preflight.headers.get('access-control-allow-methods')).toBe(
+        'GET, QUERY',
+    )
 })
 
 // 21.19 — A HANDLER THAT DID NOT DECLARE `crossOrigin` IS NOT ANOTHER ORIGIN'S TO READ: its `GET` is

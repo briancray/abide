@@ -50,6 +50,7 @@ export function inMemoryApp(
                         takesRecord: false,
                         args: undefined,
                         result: undefined,
+                        chunk: undefined,
                     },
                 ),
                 load: async () => exported,

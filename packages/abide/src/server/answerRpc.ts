@@ -6,10 +6,12 @@
 // carried the args as.
 
 import { ARGS_PART } from '#shared/ARGS_PART.ts'
+import { PATCHES } from '#shared/FACES.ts'
 import { type Failed, isFailed } from '#shared/Failed.ts'
 import { essenceOf, framingOf } from '#shared/framing.ts'
 import { isAsyncIterable } from '#shared/isAsyncIterable.ts'
 import { isRecord } from '#shared/isRecord.ts'
+import { JSON_PATCH_TYPE } from '#shared/JSON_PATCH_TYPE.ts'
 import { mounted as underMount } from '#shared/mount.ts'
 import { parsedJson } from '#shared/parsedJson.ts'
 import { tokenName } from '#shared/pointerToken.ts'
@@ -36,6 +38,7 @@ import {
     namesEtag,
     sseHeaders,
 } from './answerValue.ts'
+import { argsFor } from './argsContract.ts'
 import { callerCookieOf } from './callerOf.ts'
 import { isOwnOrigin, positiveSetting } from './config.ts'
 import { CONTINUE_HEADER } from './CONTINUE_HEADER.ts'
@@ -86,6 +89,10 @@ export async function answerRpc(
     // 16.114 — a `QUERY` carries the `GET`'s args in its body.
     const inUrl = argsInURL(found.method) && request.method !== 'QUERY'
     const form = isForm(request)
+    if (request.method === 'QUERY') {
+        const refused = queryRefusal(request)
+        if (refused !== undefined) return refused
+    }
     // 21.19 — the origin the answer admits, where the handler declared it may read.
     const admitted = originGate(
         found.handler,
@@ -99,6 +106,10 @@ export async function answerRpc(
         inUrl,
         form,
         found.handler.maxBodySize,
+        (found.handler as { [PATCHES]?: Mounted['handler'] | undefined })[
+            PATCHES
+        ],
+        params,
     )
     if (isFailed(raw)) return answered(raw)
     // 16.50 — a `HEAD` is the `GET`'s answer, which the server sends without its body; 16.51 — and
@@ -107,7 +118,7 @@ export async function answerRpc(
         found,
         raw.args,
         raw.query,
-        params,
+        raw.placed ? {} : params,
         request.method !== 'HEAD',
     )
     if (isFailed(invoked)) return answered(invoked)
@@ -272,9 +283,12 @@ async function argsOf(
     inUrl: boolean,
     form: boolean,
     maxBodySize: number | undefined,
+    // 16.115 — what a JSON Patch sent here patches, where it is a value's.
+    patches: Mounted['handler'] | undefined,
+    params: Record<string, string | string[]>,
 ): Promise<
-    | { args: unknown; query: string | undefined }
-    | Failed<'HttpError', undefined>
+    | { args: unknown; query: string | undefined; placed?: boolean | undefined }
+    | Failed<string, unknown>
 > {
     if (inUrl) {
         const query = url.searchParams
@@ -308,7 +322,33 @@ async function argsOf(
             ? refuse(400, 'The request body is not a form.')
             : { args: collapsed(fields), query: '' }
     }
-    return argsOfJson(await body.text())
+    if (essenceOf(request.headers.get('content-type')) !== JSON_PATCH_TYPE)
+        return argsOfJson(await body.text())
+    // 16.146
+    if (patches === undefined)
+        return refuse(415, 'This address takes no JSON Patch.')
+    const ops = parsedJson(await body.text())
+    if (!Array.isArray(ops))
+        return refuse(400, 'The request body is not a JSON Patch.')
+    // The value patched is the one a `GET` of this URL reads, so its args are read as that `GET`'s are.
+    try {
+        const args = argsFor(
+            patches,
+            url.searchParams.size === 0
+                ? undefined
+                : collapsed(url.searchParams),
+            url.search,
+            params,
+        )
+        return {
+            args: { given: args === undefined ? [] : [args], ops },
+            query: undefined,
+            placed: true,
+        }
+    } catch (refused) {
+        if (isFailed(refused)) return refused
+        throw refused
+    }
 }
 
 /** What a JSON body's args were read as: typed already, so no query to coerce them from. */
@@ -440,10 +480,29 @@ async function bodyUnder(
     })
 }
 
+/**
+ * 16.145 — what a `QUERY` whose body is not JSON is refused with, or `undefined`: RFC 10008 2 has a
+ * server fail one that does not say what its body is, rather than guess, and 3 says what it takes.
+ */
+function queryRefusal(request: Request): Response | undefined {
+    const type = request.headers.get('content-type')
+    if (type !== null && essenceOf(type) === 'application/json')
+        return undefined
+    const answer = answered(
+        type === null
+            ? refuse(400, 'A QUERY names its body in content-type.')
+            : refuse(415, 'A QUERY carries its args as application/json.'),
+    )
+    answer.headers.set('accept-query', 'application/json')
+    return answer
+}
+
 function preflight(found: Mounted, origin: string, request: Request): Response {
     const headers = new Headers({
         'access-control-allow-origin': origin,
-        'access-control-allow-methods': found.method,
+        // 16.114 — a `GET` whose args outgrow its URL is sent as a `QUERY`, which is preflighted.
+        'access-control-allow-methods':
+            found.method === 'GET' ? 'GET, QUERY' : found.method,
         'access-control-max-age': '600',
         vary: 'origin',
     })
