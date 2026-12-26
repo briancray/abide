@@ -1,5 +1,42 @@
 # @abide/abide
 
+## 0.182.0
+
+### Minor Changes
+
+- cfb6836: principal.device follows a Reactive code (26.48) ([`365f99f`](https://github.com/briancray/abide/commit/365f99f9af0b91aa47ce69abb10f3526f89b071b))
+- 62a3fc6: Breaking: native apps for Linux (WebKitGTK) and Windows (WebView2) ([`376c3a9`](https://github.com/briancray/abide/commit/376c3a95c39206410c0d98725b2e7adb08cd6ca9))
+- cfb6836: principal.device reads, approves and denies a device login under the app's mount (26.48-26.50) ([`382b1b2`](https://github.com/briancray/abide/commit/382b1b20ea3c83d9af44a5e343a8c83656e04e58))
+- cfb6836: device login replaces the loopback seal handoff (26.30, 38.288) ([`fe47ea3`](https://github.com/briancray/abide/commit/fe47ea3f729d2e2d32feb606df3f60aae8ccf03b))
+- 6a4c582: abide speaks the current standards on the wire.
+  
+  - Device login is RFC 8628's, so any OAuth device client can log in: a form in, `device_code`, `access_token` and `error` out. A build from before this still logs in with the JSON it sends (26.51); a new `abide login` needs an app on this release (26.30, 26.43).
+  - A 401 carries `www-authenticate`, and `Bearer` is matched in any case (21.26, 26.28).
+  - **Breaking on the wire:** a refusal's Problem Details `type` is an absolute URI, `tag:abide.dev,2026:<name>`, rather than the bare name (15.21). `principal.error.type` and anything outside abide reading `type` compares against that. A client built before this reads such a refusal's name as the whole URI until it updates.
+  - A value's `PATCH` takes RFC 6902's `application/json-patch+json`, its args in the URL, and lands whole or not at all: one failing operation used to leave the ones before it applied (16.115).
+  - `/__abide/mcp` answers MCP 2026-07-28 with no handshake, beside 2025-11-25 and 2025-06-18 (20.25, 20.26), and a read tool called with long arguments no longer loses them.
+  - `/__abide/openapi.json` is OpenAPI 3.2: a stream is published by its chunk, a file upload as a form, and a read with args as a `query` operation too (20.28).
+  - A `QUERY` says what its body is, or is refused (16.145), is named in `allow`, and is admitted by a `crossOrigin` handler's preflight.
+
+### Patch Changes
+
+- 91be099: one spelling each for the window's page scripts, menu shortcuts, update feeds and the agents' prompts, and the Linux and Windows windows cite their own clauses ([`5cc35f5`](https://github.com/briancray/abide/commit/5cc35f5a556c139e42647bd8dccdd2de66ca52d2))
+- cfb6836: one ExpiringCodes store for bridge pairing and device login; the login command calls the device handlers through handler.at ([`6325572`](https://github.com/briancray/abide/commit/63255727cfcd649367cb905c7ef43f7af779d173))
+- cfb6836: an {#if} or {#for} a {#try} waited on is mounted with its body again, so it shows once the value lands and stops with its page (32.96, 12.13) ([`83298f2`](https://github.com/briancray/abide/commit/83298f22e038a611713b3e2e1274163ccd9d328f))
+- 91be099: a compiled app on Windows is named without its path, and an update check says one thing on every platform (38.50, 38.178) ([`9a8561a`](https://github.com/briancray/abide/commit/9a8561abb33cade675f5054b69216f55942f4400))
+- cfb6836: device login holds to the naming, node: and optional-property conventions ([`9e2c051`](https://github.com/briancray/abide/commit/9e2c051cbdac548fbfc7d36ae2bd9cb1636c68b0))
+- cfb6836: device login clauses (26.30, 26.42-26.47, 36.28, 38.287, 38.288, 38.334), registry rows and pages ([`a9fc340`](https://github.com/briancray/abide/commit/a9fc340f77c598acfc866ecc3325c433e0ee5807))
+- 242d08a: A process watching many `store.database` values asks each database once per poll rather than twice per value (8.45, 58.18). TypeScript re-reads only the files that changed when a `.ts` or `.abide` is saved (38.351). The Linux and Windows windows' errors name the clauses that govern them (38.373).
+  
+  A native app executable on Windows calls itself by its name rather than its whole path in usage and errors (38.50), and the Linux and Windows windows name the version an update check finds is the latest (38.178).
+- 6bb1408: `bun run typecheck`, stock `tsc --runExternalCode` and an editor's TypeScript report the same type errors in a `.abide` that `abide check` does. A reactive value nested in a type, a `bind:` path, a generic component and a narrowed read were each reported as errors where nothing was wrong. An error in an attribute with text and a slot (`class="row {tone}"`) is now placed on its own column (38.346, 38.351).
+- f3ba5a6: A split app's Linux or Windows launcher connects to a server of its own build, where it was held to the Mac's. A Windows window says when a download could not be finished. A Linux window holds a camera, microphone or location request until the person answers it. `store.database` hears a value another connection writes as it reads or writes its own. The editor and `tsc` report a wrong prop on its value's line where the value starts on a later line than its name, as `abide check` does.
+- c229536: The Mac, Linux and Windows native windows run one driver for a page's messages, the menu bar's picks, updates and navigation, so what one does the others do. On Linux and Windows an update check brings the window forward again with what it found (38.178).
+- 8bd9806: A Linux dialog's Cancel is read as Cancel whatever dialog came before it, so a camera, microphone or location request is refused by it (38.194), and a Windows app's window is created. A table's async `refreshes` refreshes once for a batch rather than once a row (47.60). A Mac app with only an `icon.icns` keeps its launcher icon (38.101), `--windows` builds under a test, and an app whose folder cannot be written in no longer downloads an update it cannot unpack. `pendingUpdate` wakes its readers once for a version told again, a page mounted from a package is typed by the route it is mounted at in an editor (38.346), and an editor's check after a save parses only the file that moved.
+- Updated dependencies [91be099]
+- Updated dependencies [1601e9b]
+  - @abide/bridge@0.11.2
+
 ## 0.181.1
 
 ### Patch Changes
