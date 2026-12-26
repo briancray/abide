@@ -1,5 +1,12 @@
 # @abide/bridge
 
+## 0.11.2
+
+### Patch Changes
+
+- 91be099: one spelling each for the window's page scripts, menu shortcuts, update feeds and the agents' prompts, and the Linux and Windows windows cite their own clauses ([`5cc35f5`](https://github.com/briancray/abide/commit/5cc35f5a556c139e42647bd8dccdd2de66ca52d2))
+- 1601e9b: Codex ending before it answers a turn fails that turn with its exit code and what it wrote, rather than the bridge, and a kept Codex or Antigravity is started again when the visitor's tools change (44.120)
+
 ## 0.11.1
 
 ### Patch Changes
