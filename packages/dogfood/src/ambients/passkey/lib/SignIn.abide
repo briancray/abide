@@ -1,0 +1,36 @@
+<script>
+import { passkey, principal, reactive } from '@abide/abide'
+
+import signOut from '../../principal/signOut.rpc.ts'
+import enter from '../enter.rpc.ts'
+import keep from '../keep.rpc.ts'
+
+let last = reactive('nothing yet')
+
+async function make() {
+    try {
+        await keep(await passkey.create({ user: { id: '1', name: 'User 1' } }))
+        last = 'passkey kept'
+    } catch (error) {
+        last = (error as Error).message
+    }
+}
+
+async function signIn() {
+    try {
+        await enter(await passkey.sign())
+        last = 'passkey verified'
+    } catch (error) {
+        last = (error as Error).message
+    }
+}
+</script>
+
+<button onclick={make}><code>passkey.create(…)</code></button>
+{#if principal.authenticated}
+    <button onclick={() => signOut()}><code>signOut()</code></button>
+{:else}
+    <button onclick={signIn}><code>passkey.sign()</code></button>
+{/if}
+<p>Signed in: {principal.resolved.name ?? 'nobody'}</p>
+<p>Last: {last}</p>

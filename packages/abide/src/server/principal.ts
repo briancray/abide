@@ -5,6 +5,7 @@
 // by `onPrincipal` where the app registered one, and the baseline is laid over what it answered (26.4).
 
 import { PRINCIPAL_ADDRESS } from '#shared/ADDRESSES.ts'
+import { fromBase64url, toBase64url } from '#shared/base64url.ts'
 import { COOKIE_BYTES } from '#shared/COOKIE_BYTES.ts'
 import { cookies } from '#shared/cookies.ts'
 import { isFailed, problemOf } from '#shared/Failed.ts'
@@ -66,14 +67,15 @@ const JWT_HEADER = base64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
 
 // 26.40 — WHAT TELLS AN ISSUED SEAL FROM A SIGN-IN'S, in the signed header rather than the payload,
 // where it would be a claim an app's own could collide with.
-const ISSUED_HEADER = base64url(
-    JSON.stringify({ alg: 'HS256', typ: 'issued+jwt' }),
-)
+const ISSUED_HEADER = sealHeader('issued')
+
+/** The header of a seal of `kind`: signed as a principal's is, and never read as one. */
+export function sealHeader(kind: string): string {
+    return base64url(JSON.stringify({ alg: 'HS256', typ: `${kind}+jwt` }))
+}
 
 function base64url(text: string): string {
-    return new TextEncoder()
-        .encode(text)
-        .toBase64({ alphabet: 'base64url', omitPadding: true })
+    return toBase64url(new TextEncoder().encode(text))
 }
 
 /** The claims as a JWT (RFC 7519): their own members, with `exp` and `iat` in seconds. */
@@ -100,20 +102,25 @@ function seal(
  * 26.13 — A BAD SIGNATURE, A LAPSED SEAL AND A MALFORMED COOKIE ARE ONE ANSWER: nothing.
  */
 function unseal(sealed: string | null | undefined): Sealed | undefined {
+    const issued = sealed?.startsWith(`${ISSUED_HEADER}.`) === true
+    const opened = openedUnder(issued ? ISSUED_HEADER : JWT_HEADER, sealed)
+    return opened === undefined ? undefined : { ...opened, issued }
+}
+
+/**
+ * The claims and expiry `sealed` holds under `header`, or `undefined`: a token naming another header —
+ * another `alg`, `none` above all, or a seal of another kind — opens to nothing.
+ */
+export function openedUnder(
+    header: string,
+    sealed: string | null | undefined,
+): Omit<Sealed, 'issued'> | undefined {
     if (sealed === null || sealed === undefined) return undefined
-    const [header, payload, signed, ...rest] = sealed.split('.')
-    // ABIDE'S OWN TWO HEADERS ARE READ: a token naming another `alg` — `none` above all — is no seal.
-    const issued = header === ISSUED_HEADER
-    if (
-        (header !== JWT_HEADER && !issued) ||
-        payload === undefined ||
-        rest.length > 0
-    )
+    const [named, payload, signed, ...rest] = sealed.split('.')
+    if (named !== header || payload === undefined || rest.length > 0)
         return undefined
     try {
-        const given = Uint8Array.fromBase64(signed ?? '', {
-            alphabet: 'base64url',
-        })
+        const given = fromBase64url(signed ?? '')
         let verified = false
         for (const secret of principalSecrets()) {
             const expected = signature(secret, `${header}.${payload}`).digest()
@@ -125,22 +132,20 @@ function unseal(sealed: string | null | undefined): Sealed | undefined {
         }
         if (!verified) return undefined
         const opened: unknown = JSON.parse(
-            new TextDecoder().decode(
-                Uint8Array.fromBase64(payload, { alphabet: 'base64url' }),
-            ),
+            new TextDecoder().decode(fromBase64url(payload)),
         )
         if (!isRecord(opened)) return undefined
         const { exp, iat: _, ...claims } = opened
         if (typeof exp !== 'number' || exp * 1000 <= Date.now())
             return undefined
-        return { claims, expires: exp * 1000, issued }
+        return { claims, expires: exp * 1000 }
     } catch {
         return undefined
     }
 }
 
 /** `claims` sealed until `expires` under the first principal secret, throwing where there is none, for `name`. */
-function sealedClaims(
+export function sealedClaims(
     claims: Record<string, unknown>,
     expires: number,
     name = 'principal.set',

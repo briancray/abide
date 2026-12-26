@@ -98,6 +98,18 @@ export { type RedirectStatus, response, type Values } from './response.ts'
 // 8.25, 8.31 — the server's `store`, over the isomorphic one `export *` brings: the same members, and
 // `store.database` and `store.redis`. A local export shadows a star export's name, as `onError` does.
 export * as store from './stores.ts'
+// 26.51 — signing in with an account held at another service.
+export {
+    type Login,
+    type LoginAnswer,
+    type LoginClaims,
+    login,
+    type OauthOptions,
+    type OidcOptions,
+} from './login.ts'
+// 26.64, 26.65 — the server's `passkey`, over the isomorphic one, as `store` is.
+export * as passkey from './passkeys.ts'
+export type { Passkey } from './verifyPasskey.ts'
 // 24 — the trace this work belongs to.
 export { trace } from './trace.ts'
 // 38.146 — what an app hosting its native app's updates serves.

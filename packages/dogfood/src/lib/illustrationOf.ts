@@ -1238,6 +1238,19 @@ const DRAWN: Readonly<Record<string, string>> = {
         rect(76, 32, 44, 6, 'fill-ink/50') +
         text(76, 46, 36) +
         text(76, 58, 28),
+    '/ambients/login':
+        box(10, 22, 58, 52) +
+        rect(20, 34, 38, 10, 'fill-signal', 5) +
+        text(20, 54, 30) +
+        box(92, 22, 58, 52) +
+        dot(121, 42, 8, 'fill-signal/20 stroke-signal') +
+        text(106, 60, 30) +
+        stroke('M70 40H90M90 56H70', 'stroke-signal'),
+    '/ambients/passkey':
+        box(24, 18, 112, 60) +
+        dot(58, 48, 13, 'fill-signal/20 stroke-signal') +
+        dot(54, 48, 3, 'fill-signal') +
+        stroke('M71 48H112M100 48V57M110 48V55', 'stroke-signal'),
     '/ambients/config':
         box(10, 16, 100, 70) +
         text(20, 30, 30) +

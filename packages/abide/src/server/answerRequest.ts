@@ -59,6 +59,7 @@ import {
     writtenStatus,
 } from './requestScope.ts'
 import { UNCACHED } from './UNCACHED.ts'
+import { PASSKEY_MOUNT } from './verifyPasskey.ts'
 
 // One row of the server's table the compiler writes (`SERVER_TABLE`). The loader is a dynamic import
 // so a page's markup is off the boot path until an address asks for it, which is the same reason
@@ -461,6 +462,7 @@ const OWN_HANDLERS = new Map([
     mountedOwn(HEALTH_ADDRESS, 'health', health),
     ...REPORT_MOUNTS,
     ...DEVICE_MOUNTS,
+    PASSKEY_MOUNT,
     ...RELEASE_MOUNTS,
     ...UPDATE_MOUNTS,
     SNAPSHOT_MOUNT,

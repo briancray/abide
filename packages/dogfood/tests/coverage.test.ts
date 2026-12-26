@@ -6,6 +6,7 @@
 
 import { beforeAll, expect, test } from 'bun:test'
 
+import { HANG_MILLISECONDS } from '../../abide/tests/HANG_MILLISECONDS.ts'
 import { cellsOf } from '../src/lib/cellsOf.ts'
 import { illustrationOf } from '../src/lib/illustrationOf.ts'
 import { registryRows } from '../src/lib/registryRows.ts'
@@ -18,7 +19,7 @@ import { docsPages, DOGFOOD, renderedMarkdown, written } from './docsPages.ts'
 
 // EVERY PAGE, LOADED ONCE AHEAD OF THE TESTS: under the parallel gate the first test to ask would pay
 // for the whole load against the other suites, inside its own deadline.
-beforeAll(() => renderedMarkdown())
+beforeAll(() => renderedMarkdown(), HANG_MILLISECONDS)
 
 const registry = await Bun.file(
     new URL('../../../docs/REGISTRY.md', import.meta.url),

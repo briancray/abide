@@ -364,6 +364,9 @@ export type { Schema, StandardSchemaV1 } from './Schema.ts'
 // 8.22, 8.34, 8.37 — the `Store`s, as one namespace: `store.web`, `store.indexedDB`, `store.cookies`.
 // `@abide/abide/server` exports its own over this one, with the two a server alone has.
 export * as store from './stores.ts'
+// 26.62, 26.63 — a passkey made and asked for in the page: `@abide/abide/server` exports its own over this
+// one, with the `verify` a server alone has.
+export * as passkey from './passkeys.ts'
 // 30.1 — the address builder, and the types that read a route literal for it.
 export {
     type HasParams,

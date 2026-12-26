@@ -35,6 +35,8 @@ export const BUILTIN_TYPES = new Set([
     'TemplateStringsArray',
     'Uint8Array',
     // Web platform
+    'AuthenticationResponseJSON',
+    'RegistrationResponseJSON',
     'AbortSignal',
     'Document',
     'Element',

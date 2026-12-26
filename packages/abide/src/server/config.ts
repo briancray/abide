@@ -419,6 +419,11 @@ export function deviceUrl(): string | undefined {
     return declaredString('ABIDE_DEVICE_URL')
 }
 
+/** 26.68 — `ABIDE_PASSKEY_DOMAIN`, the domain the app's passkeys are for: `undefined` where none is set. */
+export function passkeyDomain(): string | undefined {
+    return declaredString('ABIDE_PASSKEY_DOMAIN')
+}
+
 /**
  * 36.26, 36.28 — a setting naming a page, as the request at `url` reaches it: as written where it is a
  * URL, and below the app's mount on its own origin where it is a path.

@@ -1,0 +1,169 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+
+import appleSource from './lib/apple.ts' with { type: 'text' }
+import appleSecretSource from './lib/appleSecret.ts' with { type: 'text' }
+import githubSource from './lib/github.ts' with { type: 'text' }
+import googleSource from './lib/google.ts' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={[
+        '/ambients/principal',
+        '/ambients/passkey',
+        '/middleware/signed-in',
+        '/middleware/trusted-identity',
+    ]}
+    tests={[
+        {
+            path: 'packages/abide/tests/login.test.ts',
+            from: [
+                "test('finish exchanges the code with the verifier and answers the claims",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/login.test.ts',
+            from: ["test('an answer to no login this browser began is stale"],
+        },
+        {
+            path: 'packages/abide/tests/login.test.ts',
+            from: ["test('an id_token that does not verify signs nobody in"],
+        },
+        {
+            path: 'packages/abide/tests/login.test.ts',
+            from: ["test('a login returns to an address of the app alone"],
+        },
+        {
+            path: 'packages/dogfood/src/ambients/login/lib/appleSecret.test.ts',
+            from: ["test('the secret is a JWT the key Apple gave verifies"],
+        },
+    ]}
+>
+    <Section level={3} title="Name the service people sign in with">
+        <p>Register the app with Google first: it gives you the id and the secret, and asks for the
+            address it sends people back to, <code>redirectUri</code> on your own origin.
+            <code>issuer</code> is all abide needs to find the rest.</p>
+        <Code language="ts" caption="server" code={googleSource} />
+    </Section>
+
+    <Section level={3} title="Send the browser to the service">
+        <p><code>start</code> redirects there, so link to this handler with an <code>a</code>
+            rather than calling it. The way back is kept sealed in a cookie for ten minutes.</p>
+        <Code language="ts" caption="server" code={`
+            // googleLogin.rpc.ts
+            import { rpc } from '@abide/abide/server'
+            import { google } from './lib/google.ts'
+
+            export default rpc(() => google.start())
+        `} />
+    </Section>
+
+    <Section level={3} title="Sign in whoever comes back">
+        <p>File the handler at the <code>redirectUri</code>. <code>finish</code> trades the answer
+            for the person's claims and checks who signed them. Know people by the service and
+            <code>sub</code>, never by email: an address can change hands.</p>
+        <Code language="ts" caption="server" code={`
+            // googleAnswered.rpc.ts
+            import { principal } from '@abide/abide'
+            import { type LoginAnswer, response, rpc } from '@abide/abide/server'
+            import { google } from './lib/google.ts'
+
+            export default rpc(async (answer: LoginAnswer) => {
+                const { claims, returnTo } = await google.finish(answer)
+                await principal.set({
+                    id: \`google:\${claims.sub}\`,
+                    name: claims.name,
+                })
+                return response.redirect(returnTo, 303)
+            })
+        `} />
+    </Section>
+
+    <Section level={3} title="Return to the page the login began on">
+        <p><code>returnTo</code> comes back from <code>finish</code> as you gave it. An address on
+            any other origin is refused at 400, so a link cannot use your login to send people
+            elsewhere.</p>
+        <Code language="ts" caption="server" code={`
+            // googleLogin.rpc.ts
+            import { rpc } from '@abide/abide/server'
+            import { google } from './lib/google.ts'
+
+            export default rpc(({ returnTo }: { returnTo?: string }) =>
+                google.start({ returnTo }),
+            )
+        `} />
+    </Section>
+
+    <Section level={3} title="Say why nobody was signed in">
+        <p>A login that ends without a person is refused <code>LoginRefused</code>, and its
+            <code>reason</code> is <code>denied</code> where they canceled, <code>stale</code> where
+            it lapsed or began in another browser, and <code>failed</code> otherwise. What failed is
+            in the log, under <code>abide:login</code>.</p>
+        <Code language="ts" caption="server" code={`
+            // googleAnswered.rpc.ts
+            import { principal } from '@abide/abide'
+            import {
+                login,
+                type LoginAnswer,
+                response,
+                rpc,
+            } from '@abide/abide/server'
+            import { google } from './lib/google.ts'
+
+            export default rpc(async (answer: LoginAnswer) => {
+                try {
+                    const { claims } = await google.finish(answer)
+                    await principal.set({ id: \`google:\${claims.sub}\` })
+                    return response.redirect('/', 303)
+                } catch (error) {
+                    if (!login.isError(error, 'LoginRefused')) throw error
+                    const { reason } = error.data
+                    return response.redirect(\`/login?reason=\${reason}\`, 303)
+                }
+            })
+        `} />
+    </Section>
+
+    <Section level={3} title="Sign in with Apple">
+        <p>Apple's secret is a token you sign and that lapses, so <code>clientSecret</code> is a
+            function, called at each login. Apple needs an https address, so
+            <code>localhost</code> will not do.</p>
+        <Code language="ts" caption="server" code={appleSource} />
+    </Section>
+
+    <Section level={3} title="Make the secret Apple asks for">
+        <p>The key is the <code>.p8</code> file Apple lets you download once, kept in
+            <code>APPLE_PRIVATE_KEY</code>.</p>
+        <Code language="ts" caption="server" code={appleSecretSource} />
+    </Section>
+
+    <Section level={3} title="Take an answer the service posts">
+        <p>With <code>responseMode: 'form_post'</code> the answer is a form posted from the
+            service's own origin, so the handler is an <code>rpc.POST</code> that lets that origin
+            in.</p>
+        <Code language="ts" caption="server" code={`
+            // appleAnswered.rpc.ts
+            import { principal } from '@abide/abide'
+            import { type LoginAnswer, response, rpc } from '@abide/abide/server'
+            import { apple } from './lib/apple.ts'
+
+            export default rpc.POST(
+                async (answer: LoginAnswer) => {
+                    const { claims, returnTo } = await apple.finish(answer)
+                    await principal.set({ id: \`apple:\${claims.sub}\` })
+                    return response.redirect(returnTo, 303)
+                },
+                { crossOrigin: ['https://appleid.apple.com'] },
+            )
+        `} />
+    </Section>
+
+    <Section level={3} title="Sign in with a service that speaks OAuth alone">
+        <p>GitHub never says who a login is for, so <code>login.oauth</code> takes its two addresses
+            and <code>identify</code>, which asks GitHub's API. <code>start</code> and
+            <code>finish</code> are the same.</p>
+        <Code language="ts" caption="server" code={githubSource} />
+    </Section>
+</Doc>

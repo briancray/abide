@@ -1,0 +1,112 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import SignIn from './lib/SignIn.abide'
+import signInSource from './lib/SignIn.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={[
+        '/ambients/principal',
+        '/ambients/login',
+        '/middleware/signed-in',
+        '/data/table',
+    ]}
+    tests={[
+        {
+            path: 'packages/abide/tests/passkey.test.ts',
+            from: ["test('a passkey made is kept, and signs in either algorithm"],
+        },
+        {
+            path: 'packages/abide/tests/passkey.test.ts',
+            from: [
+                "test('an answer made elsewhere, for elsewhere or for nobody is refused",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/passkey.test.ts',
+            from: ["test('a challenge is answered once"],
+        },
+        {
+            path: 'packages/dogfood/e2e/passkey.spec.ts',
+            from: ["test('a passkey made on the page signs its owner in"],
+        },
+    ]}
+>
+    <Section level={3} title="Sign in with a passkey">
+        <p>Press <code>passkey.create(…)</code> and let your device make one, then
+            <code>passkey.sign()</code> and pick it: Signed in reads User 1.</p>
+        <Example code={signInSource}><SignIn /></Example>
+    </Section>
+
+    <Section level={3} title="Keep a passkey for the person signed in">
+        <p><code>passkey.verify</code> with what the browser made answers what to keep: an id, a
+            public key and a counter, none of them secret. Take the person from
+            <code>principal</code>, never from the call, or anyone could add a passkey to an account
+            that is not theirs.</p>
+        <Code language="ts" caption="server" code={`
+            // keep.rpc.ts
+            import { principal } from '@abide/abide'
+            import { passkey, rpc, signedIn } from '@abide/abide/server'
+            import { PASSKEYS } from './lib/PASSKEYS.server.ts'
+
+            export default rpc.POST(
+                async (created: RegistrationResponseJSON) => {
+                    const made = await passkey.verify(created)
+                    const { id } = await principal.resolved
+                    PASSKEYS.set(made.id, { ...made, user: String(id) })
+                },
+                { middleware: [signedIn] },
+            )
+        `} />
+    </Section>
+
+    <Section level={3} title="Sign in whoever a passkey is kept for">
+        <p>Look the passkey up by its id and hand <code>passkey.verify</code> both. An id nobody
+            kept is refused with the rest, so pass <code>undefined</code> on. Keep the counter it
+            answers: one that goes back means the passkey was copied.</p>
+        <Code language="ts" caption="server" code={`
+            // enter.rpc.ts
+            import { principal } from '@abide/abide'
+            import { passkey, rpc } from '@abide/abide/server'
+            import { PASSKEYS } from './lib/PASSKEYS.server.ts'
+
+            export default rpc.POST(
+                async (signed: AuthenticationResponseJSON) => {
+                    const kept = PASSKEYS.get(signed.id)
+                    const { counter } = await passkey.verify(signed, kept)
+                    if (kept === undefined) return
+                    kept.counter = counter
+                    await principal.set({ id: kept.user })
+                },
+            )
+        `} />
+    </Section>
+
+    <Section level={3} title="Make no second passkey on one device">
+        <p>Pass the ids the person already has as <code>exclude</code>, and a device holding one of
+            them refuses to make another.</p>
+        <Code language="ts" caption="browser" code={`
+            import { passkey } from '@abide/abide'
+
+            export const addPasskey = (ids: string[]) =>
+                passkey.create({
+                    user: { id: '1', name: 'User 1' },
+                    exclude: ids,
+                })
+        `} />
+    </Section>
+
+    <Section level={3} title="Use one passkey on every subdomain">
+        <p>A passkey works on the domain it was made for, the app's own host unless you name
+            another. Name the parent before anyone makes one: a passkey made for the old domain
+            does not move. In development open the app at <code>localhost</code>, since browsers
+            take no passkey for an IP address.</p>
+        <Code code={`
+            ABIDE_PASSKEY_DOMAIN=example.com
+        `} />
+    </Section>
+</Doc>

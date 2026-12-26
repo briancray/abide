@@ -12,6 +12,7 @@
 import { chmod, mkdir, readdir, rm } from 'node:fs/promises' // bun exposes no permission change, directory creation, listing or removal of its own
 import { basename, dirname } from 'node:path' // bun has no path utilities of its own
 
+import { fromBase64url } from '#shared/base64url.ts'
 import { isRecord } from '#shared/isRecord.ts'
 
 import { dataDirectory } from './config.ts'
@@ -96,9 +97,7 @@ export async function publicKeyOf(privateKey: string): Promise<string> {
         'jwk',
         await signingKey(privateKey, true),
     )
-    return Uint8Array.fromBase64(x as string, {
-        alphabet: 'base64url',
-    }).toBase64()
+    return fromBase64url(x as string).toBase64()
 }
 
 /**

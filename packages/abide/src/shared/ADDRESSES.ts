@@ -58,6 +58,8 @@ export const DEVICE_REQUEST_ADDRESS = `${DEVICE_ADDRESS}/request`
 export const DEVICE_APPROVE_ADDRESS = `${DEVICE_ADDRESS}/approve`
 /** Where a device login is denied (26.45). */
 export const DEVICE_DENY_ADDRESS = `${DEVICE_ADDRESS}/deny`
+/** Where a page about to ask for a passkey is answered its challenge (26.61). */
+export const PASSKEY_CHALLENGE_ADDRESS = `${ABIDE_ADDRESS}/passkey/challenge`
 /** Where a build is sent, and the feed and archive it updates from are kept (38.290). */
 export const RELEASES_ADDRESS = `${ABIDE_ADDRESS}/releases`
 /** Where a page asks a headless host for its staged update (38.369). */

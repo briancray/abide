@@ -1019,6 +1019,22 @@ const WRITTEN: readonly {
                 tagline: 'Claims in a cookie, turned into a member.',
             },
             {
+                route: '/ambients/login',
+                title: '`login`',
+                description:
+                    'Sign people in with an account they hold at Google, Apple, GitHub or any other OpenID Connect or OAuth service.',
+                where: 'server',
+                tagline: 'Sign in with another service.',
+            },
+            {
+                route: '/ambients/passkey',
+                title: '`passkey`',
+                description:
+                    'Sign people in with a passkey their device or password manager holds, with no password to keep.',
+                where: 'anywhere',
+                tagline: 'Sign in with a key a device holds.',
+            },
+            {
                 route: '/middleware/trusted-identity',
                 title: '`trustedIdentity`',
                 description:

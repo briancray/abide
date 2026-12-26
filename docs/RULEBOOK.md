@@ -1123,8 +1123,8 @@ args leave a parameter of its route no spelling as a segment (30.3, 30.19) — i
 wire, and before the handler runs — at status 422.
 
 15.9 An implementation MUST declare no refusal names beyond those `refuse.notFound`,
-`refuse.validation` and `refuse.aborted` carry, the one 17.4 names, and those 54.1, 54.4, 54.5 and
-54.9 name.
+`refuse.validation` and `refuse.aborted` carry, the one 17.4 names, and those 26.57, 26.67, 54.1,
+54.4, 54.5 and 54.9 name.
 
 15.10 An expression statement whose type is `Failed` MUST be a compile error naming both repairs.
 
@@ -2531,6 +2531,75 @@ settling once it has landed.
 26.50 In a browser, `principal.device` MUST read and decide through the server that served the page,
 at `/__abide/device/request`, `/__abide/device/approve` and `/__abide/device/deny` below the app's
 mount.
+
+26.51 A `Login`'s `start` MUST answer a redirect to the provider's authorization endpoint asking for a
+`code`, with its `redirectUri` read as 26.46 reads a page's address, a random `state`, an RFC 7636
+`code_challenge` by `S256` and, from `login.oidc`, the scope `openid` and a random `nonce`, none of
+them taken from its `parameters`.
+
+26.52 `start` MUST keep what `finish` checks in an `HttpOnly` cookie alone, sealed as 26.11 seals and
+under a header no principal's seal has, lapsing after 600 seconds, its `SameSite` `Lax`, or `None` with
+`Secure` where the `responseMode` is `form_post`.
+
+26.53 `finish` MUST refuse as `stale`, before it reads anything else of the answer, one whose `state` no
+cookie of the caller's holds for that same `Login`, and MUST spend the cookie that holds it.
+
+26.54 `start` MUST refuse at 400 a `returnTo` that is not on one of the app's own origins (36.2), and
+`finish` MUST answer it as a whole URL, the app's root where `start` was given none.
+
+26.55 The `claims` `login.oidc` answers MUST be those of an `id_token` signed by RS256, PS256, ES256 or
+EdDSA with a key its issuer publishes, naming that issuer, the `clientId` as its audience and any
+authorized party, the login's `nonce` and a `sub`, and standing within 60 seconds of its own times; an
+answer whose `iss` names another issuer MUST be refused.
+
+26.56 What an issuer publishes MUST be read from its `/.well-known/openid-configuration`, MUST be refused
+where it names another issuer, and MUST be held for an hour and past it while reading it again fails, asked
+for again at most once a minute then and for a key it does not hold; a failure with nothing held MUST be
+held for none.
+
+26.57 A login that signs nobody in MUST be refused with a `LoginRefused` at status 401 whose `reason` is
+`denied` where the person refused it, `stale` per 26.53 and `failed` otherwise, and what failed MUST be
+logged on `abide:login` and MUST NOT be sent.
+
+26.58 `login.oauth`'s `claims` MUST be what its `identify` answers for the access token, and one whose
+`sub` is empty, or the text of a missing value, MUST be refused.
+
+26.59 An address a provider is asked at MUST be https, or http on the machine asking, and any other MUST
+throw as the `Login` is made or its issuer read.
+
+26.60 A `clientSecret` that is a function MUST be called at each exchange, and a secret MUST be sent as
+`tokenEndpointAuthMethod` names, else as the issuer says it takes one, else as `client_secret_basic`.
+
+26.61 `POST /__abide/passkey/challenge` MUST answer a random `challenge` of 32 bytes, the `domain` a
+passkey is for and the app's name, and MUST keep that challenge as 26.52 keeps a login, under a header
+of its own and lapsing after 300 seconds.
+
+26.62 `passkey.create` MUST ask the browser for a passkey it can find by itself, made with the person
+verified and for the challenge 26.61 answers, MUST reject with the browser's own error where the browser
+refuses, and MUST throw where there is no browser to ask.
+
+26.63 `passkey.sign` MUST ask the browser to sign the challenge 26.61 answers with whichever of the app's
+passkeys the person picks, and MUST reject and throw as 26.62 has it.
+
+26.64 `passkey.verify` handed what `passkey.create` answered alone MUST answer the `Passkey` it made,
+where it was made for the challenge kept, on one of the app's own origins (36.2), outside any other
+site's frame, for the app's domain and with the person present and verified, and MUST refuse any other.
+
+26.65 `passkey.verify` handed what `passkey.sign` answered and the `Passkey` kept MUST answer the
+`counter` to keep, where 26.64's checks hold, that passkey's key made the signature and the counter moved
+on or neither counts, and MUST refuse any other, one for which no passkey is kept among them.
+
+26.66 A challenge MUST be verified once at most in a process, and MUST be spent by the first answer read
+against it.
+
+26.67 What 26.64 and 26.65 refuse MUST be a `PasskeyRefused` at status 401 with no data, and why MUST be
+logged on `abide:passkey` and MUST NOT be sent.
+
+26.68 The domain a passkey is for MUST be `ABIDE_PASSKEY_DOMAIN`, or the host name of the app's own origin
+where none is set.
+
+26.69 Each login a browser has begun with `start`, and each challenge it was answered, MUST stand in a
+cookie of its own, five at most of either, the oldest forgotten first.
 
 # 27. Configuration
 

@@ -132,6 +132,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `ABIDE_TLS_KEY` | `string \| null` | The path of that certificate's private key. | 38.341 |
 | `ABIDE_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.46, 36.26 |
 | `ABIDE_DEVICE_URL` | `string \| null` | The address of the app's own page for approving a device login. | 26.46, 36.28 |
+| `ABIDE_PASSKEY_DOMAIN` | `string \| null` | The domain the app's passkeys are for. | 26.68 |
 | `ABIDE_UPDATE_PUBLIC_KEY` | `string \| null` | The public key a release sent to `/__abide/releases` is signed by. | 38.322 |
 | `NODE_ENV` | `string` | The environment name, verbatim. | 36.3, 36.15 |
 | `ABIDE_DEV` | `'1' \| null` | Whether a server's work is `abide dev`'s, as `isDev()` answers it: set by `abide dev`, and by a test that runs as it. | 38.327, 38.335 |
@@ -1163,6 +1164,32 @@ type Reached = { readonly [REACHED]: true }
 | --- | --- | --- | --- |
 | `onPrincipal` | `(resolve: (claims: unknown) => unknown \| Promise<unknown>) => () => void` | Turns the sealed claims into the fields `principal.resolved` holds in their place. | 26.4, 26.26, 37.7, 37.13 |
 
+## `login`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `login.oidc` | `(options: OidcOptions) => Login<LoginClaims>` | A provider people sign in with over OpenID Connect. | 26.51, 26.52, 26.55, 26.56, 26.59, 26.60 |
+| `login.oauth` | `<Claims extends { sub: string }>(options: OauthOptions<Claims>) => Login<Claims>` | A provider people sign in with over OAuth alone. | 26.51, 26.52, 26.58, 26.59, 26.60 |
+| `login.isError` | `(error: unknown, name: 'LoginRefused') => error is LoginRefused` | Whether a caught failure is a login that signed nobody in. | 26.57 |
+| `Login<Claims>` | `{ start(options?: { returnTo?: string }): Promise<undefined>; finish(answer: LoginAnswer): Promise<{ claims: Claims; returnTo: string }> }` | The two legs of signing in with one provider. | 26.51, 26.53, 26.54, 26.57, 26.69 |
+| `LoginAnswer` | `{ code?: string; state?: string; iss?: string; error?: string; error_description?: string; user?: string; [parameter: string]: unknown }` | What a provider sends the browser back with. | 26.53 |
+| `LoginClaims` | `{ sub: string; email?: string; email_verified?: boolean; name?: string; picture?: string; [claim: string]: unknown }` | Who an OpenID Connect provider says signed in. | 26.55 |
+| `OidcOptions` | `{ issuer: string; clientId: string; clientSecret?: string \| (() => string \| Promise<string>); redirectUri: string; scopes?: readonly string[]; responseMode?: 'form_post'; tokenEndpointAuthMethod?: 'client_secret_basic' \| 'client_secret_post'; parameters?: Record<string, string> }` | What `login.oidc` is configured by. | 26.51, 26.52, 26.56, 26.59, 26.60 |
+| `OauthOptions<Claims>` | `{ authorize: string; token: string; identify: (accessToken: string) => Claims \| Promise<Claims>; clientId: string; clientSecret?: string \| (() => string \| Promise<string>); redirectUri: string; scopes?: readonly string[]; responseMode?: 'form_post'; tokenEndpointAuthMethod?: 'client_secret_basic' \| 'client_secret_post'; parameters?: Record<string, string> }` | What `login.oauth` is configured by. | 26.51, 26.52, 26.58, 26.59, 26.60 |
+| `LoginRefused` | `Failed<'LoginRefused', { reason: 'denied' \| 'stale' \| 'failed' }>` | The refusal of a login that signed nobody in. | 15.9, 26.57 |
+
+## `passkey`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `passkey` | `{ create; sign }`, and `verify` beside them from `@abide/abide/server` | Signing in with a key a device or its password manager holds. | 26.61, 26.66 |
+| `passkey.create` | `(options: { user: { id: string; name: string }; exclude?: readonly string[] }) => Promise<RegistrationResponseJSON>` | A new passkey of a person's, as the browser made it. | 26.62 |
+| `passkey.sign` | `() => Promise<AuthenticationResponseJSON>` | What a passkey the person picked signed. | 26.63 |
+| `passkey.verify` | `{ (created: RegistrationResponseJSON): Promise<Passkey>; (signed: AuthenticationResponseJSON, kept: Passkey \| undefined): Promise<{ counter: number }> }` | What the browser answered, checked, a member of `@abide/abide/server`'s `passkey` alone. | 26.64, 26.65, 26.66, 26.67 |
+| `Passkey` | `{ id: string; publicKey: string; counter: number }` | A passkey as an app keeps it. | 26.64, 26.65 |
+| `PasskeyRefused` | `Failed<'PasskeyRefused'>` | The refusal of a passkey not verified. | 15.9, 26.67 |
+| `/__abide/passkey/challenge` | `'POST'` | The challenge a page asks for before it asks for a passkey. | 26.61, 26.68, 26.69 |
+
 ## `trustedIdentity`
 
 | Name | Signature | Meaning | Rules |
@@ -1419,6 +1446,8 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `abide:socket` | `debug` | One line per frame on the socket mux. | 28.8 |
 | `abide:lifecycle` | `debug` `error` | A lifecycle hook that ran or threw. | 28.8 |
 | `abide:principal` | `debug` `warning` | A principal set, sealed or cleared, or `ABIDE_TOKEN` unsent. | 28.8, 38.358 |
+| `abide:login` | `warning` | Why a login with another service's account failed. | 26.57, 28.8 |
+| `abide:passkey` | `warning` | Why a passkey was refused. | 26.67, 28.8 |
 | `abide:health` | `warning` | An `onHealth` that threw or answered a non-object. | 25.2, 28.8 |
 | `abide:proxy` | `warning` | A host name among a `trustedIdentity`'s proxies that did not resolve. | 28.8, 54.47 |
 | `abide:mcp` | `debug` `warning` | A handler withheld from MCP, a tool call answered, or a tool published with no description. | 20.3, 20.8, 20.17, 28.8 |
