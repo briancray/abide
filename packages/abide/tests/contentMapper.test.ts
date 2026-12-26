@@ -255,6 +255,37 @@ const wrong: number = route.params.team
     expect(await reported(app)).toEqual(['kit/users/[id].abide:5'])
 })
 
+// THE REVERT: map every prop's name as a copy; the first and the last are reported on 4 and 9, their names'
+// lines, where `abide check` says 5 and 10.
+test('a prop whose value is on a later line is reported on its value’s — 38.346', async () => {
+    const app = appFixture({
+        'tsconfig.json': TSCONFIG,
+        'src/Child.abide': `<script>
+import { props } from '@abide/abide'
+const { size } = props<{ size: number }>()
+</script>
+<p>{size}</p>`,
+        'src/index.abide': `<script>
+import Child from './Child.abide'
+</script>
+<Child size={
+    'wrong'
+} />
+<Child size={'wrong'} />
+<Child size="wrong" />
+<Child size={1} extra={
+    3} />`,
+    })
+    const found = await reported(app)
+    expect(found).toEqual([
+        'index.abide:5',
+        'index.abide:7',
+        'index.abide:8',
+        'index.abide:10',
+    ])
+    expect(found.toSorted()).toEqual(await checked(app))
+})
+
 /** An app of one page, and that page as `mapped` is asked for it. */
 async function onePage(): Promise<{
     app: MappedApp

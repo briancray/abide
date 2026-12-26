@@ -90,9 +90,10 @@ export function database<Stored>(
     const listeners = new Set<() => void>()
     let seen: { db: Database; text: string; moves: string } | undefined
     let forgetLook: (() => void) | undefined
-    const passed = (db: Database, row: Row | null, moves?: string): void => {
-        if (listeners.size === 0) return
-        seen = { db, text: textOf(row), moves: moves ?? movesOf(db) }
+    // `moves` is counted AHEAD of a read, and within a write: one another connection commits after that
+    // is a move at the next look, where counted later it was one already seen.
+    const passed = (db: Database, row: Row | null, moves: string): void => {
+        seen = { db, text: textOf(row), moves }
         resumeLooks()
     }
     const look = (counts = movesOf): void => {
@@ -121,8 +122,9 @@ export function database<Stored>(
         get: () => {
             const stored = keyed()
             const db = connection()
+            const moves = listeners.size === 0 ? undefined : movesOf(db)
             const row = rowOf(db, stored)
-            passed(db, row)
+            if (moves !== undefined) passed(db, row, moves)
             if (row === null) return undefined
             const value = storedValue(
                 { value: JSON.parse(row.value), expires: row.expires },
@@ -140,10 +142,21 @@ export function database<Stored>(
                 value: JSON.stringify(value),
                 expires: expiresAfter(retention.ttl),
             }
-            db.query(
-                `INSERT INTO ${table} (key, value, expires) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, expires = excluded.expires`,
-            ).run(keyed(), row.value, row.expires)
-            passed(db, row)
+            const stored = keyed()
+            const write = (): void => {
+                db.query(
+                    `INSERT INTO ${table} (key, value, expires) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, expires = excluded.expires`,
+                ).run(stored, row.value, row.expires)
+            }
+            if (listeners.size === 0) return write()
+            passed(
+                db,
+                row,
+                db.transaction(() => {
+                    write()
+                    return movesOf(db)
+                })(),
+            )
         },
         // 58.9 — the append face, under the same key.
         ...log,

@@ -1,6 +1,7 @@
 // 38.71-38.75 — WHAT THE NATIVE WINDOW SHOWS, apart from the window: the app booted here, one
 // connected to elsewhere, or neither — and what the launcher did last, kept across launches.
 
+import type { NativeBuild } from '#shared/BUILDS.ts'
 import { isFailed } from '#shared/Failed.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { randomToken } from '#shared/randomToken.ts'
@@ -55,8 +56,8 @@ export class NativeSession {
     /** 38.280 — where the address of the server this session serves is kept while it serves. */
     private readonly serverFile: string
     private readonly boot: () => Promise<App>
-    /** 38.278 — whether the app's two builds answer differently, so a connect to the web one is refused. */
-    private readonly split: boolean
+    /** 38.278 — the one build a connect may reach, where the app's builds answer differently. */
+    private readonly only: NativeBuild | undefined
     /** 38.340 — whether a start opens a network listener too, and on what terms. */
     private readonly network: boolean | 'http'
     /** 38.340 — the port `onLauncher` names for that listener, 0 where it names none. */
@@ -76,7 +77,7 @@ export class NativeSession {
     private constructor(
         directory: string,
         boot: () => Promise<App>,
-        split: boolean,
+        only: NativeBuild | undefined,
         network: boolean | 'http',
         networkPort: number,
         remembered: Remembered,
@@ -84,7 +85,7 @@ export class NativeSession {
         this.stateFile = stateFileOf(directory)
         this.serverFile = serverFileOf(directory)
         this.boot = boot
-        this.split = split
+        this.only = only
         this.network = network
         this.networkPort = networkPort
         this.remembered = remembered
@@ -96,14 +97,14 @@ export class NativeSession {
     }
 
     /**
-     * The session `directory`'s `native.json` remembers, or a fresh one where there is none. `split`
-     * is whether the app's two builds answer differently (38.278), and `network` and `networkPort`
-     * what `onLauncher` answered for it (38.340).
+     * The session `directory`'s `native.json` remembers, or a fresh one where there is none. `only`
+     * is this app's own build where its builds answer differently (38.278), and `network` and
+     * `networkPort` what `onLauncher` answered for it (38.340).
      */
     static async open(
         directory: string,
         boot: () => Promise<App>,
-        split = false,
+        only: NativeBuild | undefined = undefined,
         network: boolean | 'http' = false,
         networkPort = 0,
     ): Promise<NativeSession> {
@@ -121,7 +122,7 @@ export class NativeSession {
         return new NativeSession(
             directory,
             boot,
-            split,
+            only,
             network,
             networkPort,
             remembered,
@@ -265,14 +266,13 @@ export class NativeSession {
                 issues: {},
             })
         }
-        // 38.278 — the window shows the Mac build's pages, which a split app's web build lacks.
-        if (this.split) {
+        // 38.278 — the window shows its own build's pages, which a split app's others lack.
+        if (this.only !== undefined) {
             const reached = withoutTrailingSlash(`${url.origin}${url.pathname}`)
             const refusal = buildRefusal(
                 reached,
                 await buildAnswering(reached),
-                // the launcher is the Mac app's alone, whatever process it runs in under a test
-                'macos',
+                this.only,
                 true,
             )
             if (refusal !== undefined)

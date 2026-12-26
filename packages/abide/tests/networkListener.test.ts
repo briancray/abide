@@ -174,7 +174,7 @@ test('a launcher naming networkPort binds the network listener there — 38.340'
 import { NativeSession } from '${SOURCE}/NativeSession.ts'
 
 const directory = process.env.DIRECTORY as string
-const first = await NativeSession.open(directory, () => createApp(), false, true)
+const first = await NativeSession.open(directory, () => createApp(), undefined, true)
 if ((await first.start({})) !== undefined) throw new Error('first start refused')
 const remembered = first.remembered.networkPort
 await first.disconnect()
@@ -182,7 +182,7 @@ await first.disconnect()
 const probe = Bun.serve({ port: 0, fetch: () => new Response() })
 const port = probe.port as number
 await probe.stop(true)
-const second = await NativeSession.open(directory, () => createApp(), false, true, port)
+const second = await NativeSession.open(directory, () => createApp(), undefined, true, port)
 const refused = await second.start({})
 if (refused !== undefined) throw new Error(refused.message)
 console.log(JSON.stringify({
@@ -217,7 +217,7 @@ test('a start with network serves a guarded listener beside the window’s — 3
         `import { createApp } from '@abide/abide/server'
 import { NativeSession } from '${SOURCE}/NativeSession.ts'
 
-const session = await NativeSession.open(process.env.DIRECTORY as string, () => createApp(), false, true)
+const session = await NativeSession.open(process.env.DIRECTORY as string, () => createApp(), undefined, true)
 const refused = await session.start({})
 if (refused !== undefined) throw new Error(refused.message)
 const port = session.remembered.networkPort

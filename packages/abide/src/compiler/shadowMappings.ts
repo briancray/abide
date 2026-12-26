@@ -19,11 +19,14 @@ const FINDINGS_ALONE = 0
  *
  * EVERY POSITION HAS A PLACE, the one `ShadowMap.toSource` gives it, so a finding `abide check`
  * reports is one TypeScript reports: a run both copied is a copy, and what either wrote of its own
- * is the end of the run before it.
+ * is the end of the run before it. A prop's name is a copy too, so it is renamed and hovered with the
+ * prop, though `toSource` places a finding on it at its value (38.116): spans may not overlap, so one
+ * whose value is on a later line of `source` gives that up, to be reported on the line of its value.
  */
 export function shadowMappings(
     lowered: readonly Origin[],
     projected: readonly Origin[],
+    source: string,
 ): ShadowMapping[] {
     const mappings: ShadowMapping[] = []
     for (let at = 0; at < lowered.length; at += 1) {
@@ -52,13 +55,15 @@ export function shadowMappings(
             const end = Math.min(runEnd, origin.at + origin.length)
             if (end <= start) continue
             own(start)
-            mappings.push([
-                run.at + start - run.source,
-                end - start,
-                origin.source + start - origin.at,
-                end - start,
-                0,
-            ])
+            const written = run.at + start - run.source
+            const copied = origin.source + start - origin.at
+            const pinned = projected[index + 1]
+            mappings.push(
+                pinned?.at === origin.at &&
+                    source.slice(copied, pinned.source).includes('\n')
+                    ? scaffolding(written, end - start, pinned.source)
+                    : [written, end - start, copied, end - start, 0],
+            )
             from = end
         }
         own(runEnd)

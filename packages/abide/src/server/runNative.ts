@@ -167,7 +167,7 @@ async function launch(
     const session = await NativeSession.open(
         dataDirectory,
         () => bootEntered(load),
-        origin.split,
+        origin.split ? made : undefined,
         options.network,
         options.networkPort,
     )

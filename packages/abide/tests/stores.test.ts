@@ -534,6 +534,62 @@ test('store.database hears another writer’s value, and not its own — 8.45', 
     }
 })
 
+// 8.45 — A VALUE WRITTEN BETWEEN A STORE'S OWN READ OR WRITE AND ITS COUNT IS HEARD: the other connection
+// commits as each statement returns. THE REVERT: count after the row in `get`, or outside the write's
+// transaction in `set`; `after a get: 0`, or `after a set: 0`.
+test('store.database hears a value written as it reads or writes its own — 8.45', async () => {
+    const path = `${Bun.env.TMPDIR ?? '/tmp'}/abide-store-between-${crypto.randomUUID()}.db`
+    const reading = new Database(path)
+    const writing = new Database(path)
+    writing.run('PRAGMA busy_timeout = 0')
+    const here = store.database<number>(reading, 'count')
+    const there = store.database<number>(writing, 'count')
+    let heard = 0
+    const unheard = here.watch?.(() => {
+        heard += 1
+    })
+    // Has the other connection write `value` right after the next statement of this one matching
+    // `statement` — as soon after as the lock that statement may hold lets it.
+    const query = reading.query.bind(reading)
+    const writtenAfter = (statement: RegExp, value: number): void => {
+        reading.query = ((sql: string) => {
+            const made = query(sql)
+            if (!statement.test(sql)) return made
+            const wrapped =
+                (method: 'get' | 'run') =>
+                (...given: never[]) => {
+                    reading.query = query as typeof reading.query
+                    const answer = made[method](...given)
+                    if (reading.inTransaction)
+                        queueMicrotask(() => there.set(value, KEPT_FOREVER))
+                    else there.set(value, KEPT_FOREVER)
+                    return answer
+                }
+            return { get: wrapped('get'), run: wrapped('run') }
+        }) as unknown as typeof reading.query
+    }
+    try {
+        here.set(1, KEPT_FOREVER)
+        there.get()
+        writtenAfter(/^SELECT value/, 2)
+        expect(here.get()).toBe(1)
+        await Bun.sleep(200)
+        const afterGet = heard
+        writtenAfter(/^INSERT/, 4)
+        here.set(3, KEPT_FOREVER)
+        await Bun.sleep(200)
+        expect(
+            `after a get: ${afterGet}, after a set: ${heard - afterGet}`,
+        ).toBe('after a get: 1, after a set: 1')
+        expect(here.get()).toBe(4)
+    } finally {
+        unheard?.()
+        reading.close()
+        writing.close()
+        await Bun.file(path).delete()
+    }
+})
+
 // 8.45, 58.18 — A POLL ASKS ONCE PER `Database`, HOWEVER MANY KEYS ARE WATCHED: with nothing moved it runs
 // the one read of what SQLite has counted, and no key's row nor log. THE REVERT: call `look()` with no
 // `counts` in `resumeLooks`; each poll runs two reads a key, 200 over the wait.

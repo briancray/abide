@@ -753,10 +753,10 @@ test('a URL the app is opened with waits for the app to be shown — 38.355', as
 })
 
 // 38.278 — A SPLIT APP'S WINDOW CONNECTS TO ITS NATIVE BUILD ALONE: a server whose health account
-// names the web build is refused, the session showing what it showed; an unsplit app's connects to it.
+// names another build is refused, the session showing what it showed; an unsplit app's connects to it.
 // 38.277 — what the window connected to is what a command of the native executable reaches. THE
-// REVERT: drop the `this.split` check from `NativeSession.connect`; the split session connects, and
-// `shown` reads the web server.
+// REVERT: drop the `this.only` check from `NativeSession.connect`; the split session connects, and
+// `shown` reads the web server. Or hold every app to `'macos'`, and the Linux app's server is refused it.
 test("a split app's launcher refuses to connect to its web build — 38.278, 38.277", async () => {
     const directory = `${tmpdir()}/abide-native-${crypto.randomUUID()}`
     const web = Bun.serve({
@@ -764,20 +764,28 @@ test("a split app's launcher refuses to connect to its web build — 38.278, 38.
         port: 0,
         fetch: () => Response.json({ build: 'web' }),
     })
+    const linux = Bun.serve({
+        hostname: '127.0.0.1',
+        port: 0,
+        fetch: () => Response.json({ build: 'linux' }),
+    })
     const boot = async () => fakeApp([], 'here')
     try {
-        const split = await NativeSession.open(directory, boot, true)
+        const split = await NativeSession.open(directory, boot, 'linux')
         const refused = await split.connect(web.url.origin)
         expect(refused?.message).toContain('serves the web build')
         expect(split.shown).toBeUndefined()
         expect(await rememberedConnect(directory)).toBeUndefined()
 
-        const unsplit = await NativeSession.open(directory, boot, false)
+        expect(await split.connect(linux.url.origin)).toBeUndefined()
+        expect(split.shown).toBe(`${linux.url.origin}/`)
+
+        const unsplit = await NativeSession.open(directory, boot)
         expect(await unsplit.connect(web.url.origin)).toBeUndefined()
         expect(unsplit.shown).toBe(`${web.url.origin}/`)
         expect(await rememberedConnect(directory)).toBe(`${web.url.origin}/`)
     } finally {
-        await web.stop(true)
+        await Promise.all([web.stop(true), linux.stop(true)])
         await rm(directory, { recursive: true, force: true })
     }
 })

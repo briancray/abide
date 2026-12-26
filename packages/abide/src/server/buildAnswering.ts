@@ -1,5 +1,5 @@
 // 38.278 — WHICH BUILD A RUNNING APP IS, as its health account names it (25.6): what a command, or the
-// Mac launcher's connect, reads before it talks to an app whose builds answer differently.
+// launcher's connect, reads before it talks to an app whose builds answer differently.
 
 import { type Build, isBuild } from '#shared/BUILDS.ts'
 

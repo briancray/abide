@@ -25,7 +25,7 @@ import {
     toArrayBuffer,
 } from 'bun:ffi'
 import { existsSync } from 'node:fs' // bun has no synchronous file probe
-import { dirname, join } from 'node:path' // bun has no path api of its own
+import { basename, dirname, join } from 'node:path' // bun has no path api of its own
 
 import type { NativeMenuItem } from '#shared/menuItem.ts'
 
@@ -187,6 +187,7 @@ const PERMISSION_GEOLOCATION = 3
 const PERMISSION_NOTIFICATIONS = 4
 const PERMISSION_ALLOW = 1
 const PERMISSION_DENY = 2
+const DOWNLOAD_INTERRUPTED = 1
 const KEY_DOWN = 0
 const SYSTEM_KEY_DOWN = 2
 const IID_CONTROLLER2 = guid('c979903e-d4ca-4228-92eb-47ee3fa96eab')
@@ -1051,14 +1052,21 @@ function openWin32Window(
                         process.env.USERPROFILE ?? '',
                         'Downloads',
                     )
-                    call(
-                        args,
-                        7,
-                        [P],
-                        i32,
-                        ptr(wide(freePath(downloads, name))),
-                    )
+                    const saving = freePath(downloads, name)
+                    call(args, 7, [P], i32, ptr(wide(saving)))
                     call(args, 9, [i32], i32, 1)
+                    const operation = got(args, 3)
+                    listen(
+                        operation,
+                        7,
+                        handler(() => {
+                            if (
+                                gotNumber(operation, 16) ===
+                                DOWNLOAD_INTERRUPTED
+                            )
+                                driven.downloadFailed(basename(saving))
+                        }),
+                    )
                 }),
             )
         // 38.159, 38.191 — a page's own fullscreen request fills the screen with the window.

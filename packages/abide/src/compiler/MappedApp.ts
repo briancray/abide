@@ -74,7 +74,11 @@ export class MappedApp {
         )
         return {
             text: lowered.text,
-            mappings: shadowMappings(lowered.origins, projection.origins),
+            mappings: shadowMappings(
+                lowered.origins,
+                projection.origins,
+                content,
+            ),
         }
     }
 

@@ -91,6 +91,7 @@ const GOBJECT = library('libgobject-2.0.so.0', {
     g_object_set_property: { args: [P, cstring, P], returns: VOID },
     g_value_init: { args: [P, u64], returns: P },
     g_value_set_boolean: { args: [P, bool], returns: VOID },
+    g_object_ref: { args: [P], returns: P },
     g_object_unref: { args: [P], returns: VOID },
     g_type_check_instance_is_a: { args: [P, u64], returns: bool },
 })
@@ -949,10 +950,8 @@ function openGtkWindow(
                 download,
                 'failed',
                 () =>
-                    ask(
-                        window,
-                        `${saving.slice(saving.lastIndexOf('/') + 1) || 'The file'} could not be downloaded.`,
-                        false,
+                    driven.downloadFailed(
+                        saving.slice(saving.lastIndexOf('/') + 1),
                     ),
                 [P],
             )
@@ -987,11 +986,14 @@ function openGtkWindow(
                   ? 'capture'
                   : undefined
             if (reached === undefined) return false
-            driven.allow(reached, (allowed) =>
-                allowed
-                    ? WEBKIT.symbols.webkit_permission_request_allow(request)
-                    : WEBKIT.symbols.webkit_permission_request_deny(request),
-            )
+            // Held until the person answers, which is after WebKit has let go of it.
+            GOBJECT.symbols.g_object_ref(request)
+            driven.allow(reached, (allowed) => {
+                if (allowed)
+                    WEBKIT.symbols.webkit_permission_request_allow(request)
+                else WEBKIT.symbols.webkit_permission_request_deny(request)
+                GOBJECT.symbols.g_object_unref(request)
+            })
             return true
         },
         [P],

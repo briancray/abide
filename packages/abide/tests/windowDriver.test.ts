@@ -1,4 +1,4 @@
-// 38.88-38.92, 38.145, 38.148, 38.153, 38.156, 38.174, 38.176, 38.178, 38.184, 38.188-38.190, 38.194 — WHAT EVERY NATIVE WINDOW
+// 38.88-38.92, 38.145, 38.148, 38.153, 38.156, 38.174, 38.176, 38.178, 38.184, 38.188-38.190, 38.192, 38.194 — WHAT EVERY NATIVE WINDOW
 // DOES, over a surface that writes down what it is asked: AppKit's, GTK's and Win32's each draw the
 // same calls, so what is asked of one is asked of them all.
 
@@ -239,6 +239,16 @@ test('a page reaches the camera or the location once the person allows it — 38
         'ask Allow Crm to use your camera or microphone? [Cancel]',
     ])
     expect(allowed).toEqual([false, true])
+})
+
+test('a file that could not be saved is told, by its name where it had one — 38.192', () => {
+    const { asked, window } = driven()
+    window.downloadFailed('deals.csv')
+    window.downloadFailed('')
+    expect(asked).toEqual([
+        'ask deals.csv could not be downloaded.',
+        'ask The file could not be downloaded.',
+    ])
 })
 
 test('a menu item is the page’s that numbered it, a role the platform does its own, and Quit the window’s where the Dock follows it — 38.90, 38.184', () => {

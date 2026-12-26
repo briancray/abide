@@ -181,6 +181,8 @@ export type DrivenWindow<Page = void> = {
         reached: 'location' | 'capture',
         answered: (allowed: boolean) => void,
     ): void
+    /** 38.192 — the file being saved as `name`, empty where it had none yet, could not be. */
+    downloadFailed(name: string): void
     /** The window was closed, or the process asked to end: the app is stopped and the process ends. */
     quit(): void
     navigate(address: string): void
@@ -379,6 +381,11 @@ export function driveWindow<Page = void>(
                 `Allow ${appName} to use ${reached === 'location' ? 'your location' : 'your camera or microphone'}?`,
                 true,
                 answered,
+            ),
+        downloadFailed: (name) =>
+            surface.ask(
+                `${name || 'The file'} could not be downloaded.`,
+                false,
             ),
         quit: () => quit(),
         navigate,
