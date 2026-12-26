@@ -11,6 +11,7 @@
 //   run            asks whether a command may run, and says the option chosen.
 //   loop           calls `lookup` again after every answer, until it is cancelled.
 //   escape         reads a file of its own accord, asking nobody.
+//   vanish, die    exits with the turn unanswered.
 //
 // `$FAKE_SIGNED_OUT` is one signed out.
 
@@ -116,6 +117,10 @@ async function call(server: string, tool: string, at: number): Promise<string> {
 }
 
 async function turn(words: string): Promise<string> {
+    if (words.includes('vanish') || words.includes('die')) {
+        process.stderr.write('out of memory')
+        process.exit(3)
+    }
     if (words.includes('look up')) say(await call('app', 'lookup', 1))
     if (words.includes('meetings'))
         say(await call('machine', 'calendar__meetings', 1))

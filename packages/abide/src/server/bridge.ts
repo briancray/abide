@@ -212,15 +212,13 @@ function open(config: BridgeConfig = {}): Provider & AsyncDisposable {
             busy = true
             try {
                 const last = messages.at(-1) as (typeof messages)[number]
-                const continued =
+                chat.continuing =
                     holds !== undefined &&
                     Bun.deepEquals(
                         holds.transcript,
                         transcriptOf(messages.slice(0, -1)),
                         true,
                     )
-                chat.continuing =
-                    continued && holds !== undefined
                         ? { continues: holds.turn, next: foldedContent([last]) }
                         : undefined
                 // 44.120 — who asks, and the tools they are offered.
@@ -433,13 +431,7 @@ function afterDashes(words: readonly string[]): string {
 async function* pairing(
     options: PairingOptions = {},
 ): AsyncGenerator<BridgeStatus> {
-    for await (const {
-        paired,
-        agent,
-        canChange,
-        code,
-        missing,
-    } of pairingStatus(
+    for await (const { code, ...state } of pairingStatus(
         askingCaller(),
         signedInAs(),
         options.tools ?? [],
@@ -447,13 +439,7 @@ async function* pairing(
         request().signal,
         fromNativeWindow(),
     ))
-        yield {
-            paired,
-            agent,
-            canChange,
-            missing,
-            ...commandFor(code, options),
-        }
+        yield { ...state, ...commandFor(code, options) }
 }
 
 /**
@@ -679,7 +665,7 @@ export const bridge: typeof bridgeProvider & {
 const pairingHandler = rpc((): BridgeStatus | Promise<BridgeStatus> => {
     const tools = listSetting('ABIDE_BRIDGE_TOOLS')
     const noted = config.peek()?.ABIDE_BRIDGE_NOTE
-    const { paired, agent, canChange, code, missing } = pairingNow(
+    const { code, missing, ...state } = pairingNow(
         askingCaller(),
         signedInAs(),
         tools,
@@ -691,9 +677,7 @@ const pairingHandler = rpc((): BridgeStatus | Promise<BridgeStatus> => {
         full: settingOn('ABIDE_BRIDGE_FULL'),
     })
     const status = (found: string[]): BridgeStatus => ({
-        paired,
-        agent,
-        canChange,
+        ...state,
         missing: found,
         ...command,
     })

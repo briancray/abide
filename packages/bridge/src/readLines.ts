@@ -1,7 +1,7 @@
 /**
  * The lines `body` carries, each as it lands, the last one whether or not a newline ends it.
  *
- * The relay's pairing stream and the claude child's stdout. Its own because this CLI carries no
+ * The relay's pairing stream and each agent's stdout. Its own because this CLI carries no
  * abide at run time, and abide exports no line reader of its own.
  */
 export async function* readLines(

@@ -3,6 +3,7 @@
 // a loopback address of their own. The page is asked before each call the visitor did not approve ahead.
 
 import type { Launch } from './agent.ts'
+import { failedAnswer } from './failedAnswer.ts'
 import { namesTool, serverOf } from './grant.ts'
 import { messageOf } from './messageOf.ts'
 import { type OpenServer, openServer } from './openServer.ts'
@@ -59,21 +60,17 @@ export function machineServer(
         const granted = grantedName(name)
         const server = serverOf(granted) ?? ''
         const tool = name.slice(server.length + 2)
-        const failed = (text: string): unknown => ({
-            content: [{ type: 'text', text }],
-            isError: true,
-        })
         if (!(server in servers) || !isGranted(server, tool))
-            return failed(`${granted} was not given to this site.`)
+            return failedAnswer(`${granted} was not given to this site.`)
         if (
             !namesTool(allowed, granted, server) &&
             !(await allowedByPage(mcpUrl, granted, input))
         )
-            return failed('The person at the page said no.')
+            return failedAnswer('The person at the page said no.')
         try {
             return await (await opened(server)).call(tool, input, life.signal)
         } catch (thrown) {
-            return failed(messageOf(thrown))
+            return failedAnswer(messageOf(thrown))
         }
     }
     const served = Bun.serve({

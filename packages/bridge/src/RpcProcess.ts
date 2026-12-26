@@ -37,15 +37,11 @@ export class RpcProcess {
     /** What the agent asks of the bridge: its answer, or a throw that refuses it. */
     onRequest: (method: string, params: unknown) => Promise<unknown> = () =>
         Promise.reject(new Error('unsupported'))
-    /** Settles once the agent is gone. */
-    ended: Promise<void>
+    /** What the agent said as it went, once it is gone. */
+    ended: Promise<ExitedAgent>
 
-    constructor(
-        command: string[],
-        cwd: string,
-        env: Record<string, string | undefined> = { ...Bun.env },
-    ) {
-        const ran = disclaimed(command, env)
+    constructor(command: string[], cwd: string) {
+        const ran = disclaimed(command, { ...Bun.env })
         const child = Bun.spawn({
             cmd: ran.cmd,
             cwd,
@@ -68,11 +64,13 @@ export class RpcProcess {
             }
             const code = await child.exited
             await stderr.read
-            this.#gone = new ExitedAgent(
+            const gone = new ExitedAgent(
                 `${command[0]} exited ${code} with no result\n${why}${stderr.said()}`,
             )
-            for (const { fail } of this.#waiting.values()) fail(this.#gone)
+            this.#gone = gone
+            for (const { fail } of this.#waiting.values()) fail(gone)
             this.#waiting.clear()
+            return gone
         })()
     }
 

@@ -9,24 +9,17 @@
 //
 // RUN FULL (44.82), it is Antigravity as the visitor has it, whatever it would ask asked of the page.
 
-import type { ProviderEvent } from '@abide/abide/server'
-
 import type { AgentOptions, AgentProcess, Driver, Launch } from './agent.ts'
 import { effortWithin } from './effortWithin.ts'
-import {
-    homeDirectory,
-    SERVER_NAME,
-    takeFlag,
-    visitorServers,
-} from './grant.ts'
+import { homeDirectory, SERVER_NAME, toolNameOf } from './grant.ts'
 import { launchOf } from './launchOf.ts'
-import { grantedName, MACHINE_SERVER, machineServer } from './machineServer.ts'
-import { promptBlocks, type PromptWriter } from './promptBlocks.ts'
-import { RefusedRequest, RpcProcess } from './RpcProcess.ts'
-import { scratchDirectory } from './scratchDirectory.ts'
+import { grantedName, MACHINE_SERVER } from './machineServer.ts'
+import type { PromptWriter } from './promptBlocks.ts'
+import { rpcAgent } from './rpcAgent.ts'
+import { RefusedRequest, type RpcProcess } from './RpcProcess.ts'
 import { SITE_PROMPT } from './SITE_PROMPT.ts'
 import { allowedByPage, toolsAt } from './siteServer.ts'
-import { resultBlocks, StreamedAnswer } from './StreamedAnswer.ts'
+import { resultBlocks, type ToolContent } from './StreamedAnswer.ts'
 
 const SITE_AGENT = 'site'
 // A tool whose whole name is longer is one Antigravity offers the model nothing of, and says nothing of.
@@ -58,13 +51,12 @@ const KNOWN_AS: Record<string, [name: string, given: string, known: string]> = {
 type ToolCall = {
     toolCallId: string
     name?: string
-    title?: string
     status?: string
     rawInput?: Record<string, unknown>
     rawOutput?: unknown
     content?: {
         type: string
-        content?: Parameters<typeof resultBlocks>[0][number]
+        content?: ToolContent
     }[]
 }
 
@@ -84,11 +76,6 @@ type Update = ToolCall & {
 type ConfigOption = {
     id: string
     options?: { value: string }[]
-}
-
-/** A tool's name as Antigravity writes it into an MCP tool's. */
-function writtenName(name: string): string {
-    return name.replace(/[^A-Za-z0-9_-]/g, '_')
 }
 
 const PROMPT: PromptWriter = {
@@ -116,6 +103,9 @@ const PROMPT: PromptWriter = {
         `Antigravity can’t be handed this ${type}: it takes words, and images and files whole.`,
 }
 
+/** The session an ACP agent runs, and the model it answers as. */
+type Session = { rpc: RpcProcess; id: string; model: string }
+
 /** An MCP server of the visitor's `--mcp-config`, as ACP hands one to a session. */
 function sessionServer(name: string, server: unknown): unknown {
     const { command, args, env, url, headers } = server as {
@@ -135,30 +125,19 @@ function sessionServer(name: string, server: unknown): unknown {
 async function start(
     launch: Launch,
     mcpUrl: string,
-    { agent, full, args, say }: AgentOptions,
+    options: AgentOptions,
 ): Promise<AgentProcess> {
-    const { directory, remove, removeNow } = scratchDirectory()
+    const { full, say } = options
     const { config } = launch
-    const machine =
-        full || launch.grant.mcp.length === 0
-            ? undefined
-            : machineServer(launch, mcpUrl)
-    let rpc: RpcProcess | undefined
-    let session: { id: string; model: string } | undefined
+    const agent = rpcAgent(launch, mcpUrl, options, {
+        prompt: PROMPT,
+        open,
+        ask,
+    })
+    const { directory, machineUrl } = agent
     // The site's tools and the visitor's, by the name Antigravity gives each.
     const offered = new Map<string, string>()
-    let settled = false
-    let ended = false
-    // Whether anything but a tool of the site's ran, which may have left something running. 44.121.
-    let ranOwn = false
     let used = { input: 0, cached: 0, output: 0 }
-    let reading:
-        | {
-              answer: StreamedAnswer
-              end: () => void
-              fail: (thrown: unknown) => void
-          }
-        | undefined
 
     /** The tool a page reads `call` as, with its input, and whether it is the site's. */
     const known = (
@@ -196,26 +175,9 @@ async function start(
         }
     }
 
-    /**
-     * Reports the call `id`, answering whether it may run: made by the last run the turn may take, it
-     * ends the turn unanswered. 44.11.
-     */
-    const begin = (id: string, name: string, input: unknown): boolean => {
-        if (reading === undefined) return false
-        const { answer, end } = reading
-        answer.call(id, name, input)
-        if (!answer.isLast()) return true
-        settled = false
-        answer.end('tool_use')
-        end()
-        reading = undefined
-        rpc?.kill()
-        return false
-    }
-
     const onUpdate = (update: Update): void => {
-        if (reading === undefined) return
-        const { answer } = reading
+        const answer = agent.answer()
+        if (answer === undefined) return
         if (update.sessionUpdate === 'agent_message_chunk') {
             const { text } = update.content as unknown as { text?: string }
             answer.text(text ?? '')
@@ -228,25 +190,18 @@ async function start(
             const over =
                 update.status === 'completed' || update.status === 'failed'
             if (!call.ofSite) {
-                ranOwn = true
+                agent.leftRunning()
                 // 44.15 — nothing of its own is there to run; one it asked for and was refused is `failed`.
                 if (
                     !full &&
                     update.status !== 'failed' &&
                     KNOWN_AS[update.name ?? ''] !== undefined
-                ) {
-                    reading.fail(
-                        new Error(
-                            `Antigravity ran ${call.name}, which this site was not given.`,
-                        ),
-                    )
-                    rpc?.kill()
-                    return
-                }
+                )
+                    return agent.broke(call.name)
             }
-            if (!begin(update.toolCallId, call.name, call.input) || !over)
+            if (!agent.begin(update.toolCallId, call.name, call.input) || !over)
                 return
-            const content: Parameters<typeof resultBlocks>[0][number][] = []
+            const content: ToolContent[] = []
             for (const piece of update.content ?? [])
                 if (piece.content !== undefined) content.push(piece.content)
             if (content.length === 0 && typeof update.rawOutput === 'string')
@@ -288,7 +243,7 @@ async function start(
         // 44.81 — the site's own tools run unasked; held to them, there is nothing else to ask.
         const allowed =
             call !== undefined &&
-            begin(toolCall.toolCallId, call.name, call.input) &&
+            agent.begin(toolCall.toolCallId, call.name, call.input) &&
             // Held to the site, a tool of the visitor's is asked about by the server it is on.
             (call.ofSite ||
                 (!full && offered.has(toolCall.name ?? '')) ||
@@ -306,15 +261,19 @@ async function start(
     /** Writes the directory a restricted Antigravity is run from: the site's agent, and its tools. */
     const heldTo = async (home: string): Promise<string[]> => {
         const servers: Record<string, unknown> = {}
-        for (const [server, url] of [
-            [SERVER_NAME, mcpUrl],
-            [MACHINE_SERVER, machine?.url],
+        const [ofSite, ofMachine] = await Promise.all([
+            toolsAt(mcpUrl),
+            machineUrl === undefined ? [] : toolsAt(machineUrl),
+        ])
+        for (const [server, url, listed] of [
+            [SERVER_NAME, mcpUrl, ofSite],
+            [MACHINE_SERVER, machineUrl, ofMachine],
         ] as const) {
             if (url === undefined) continue
             // Eager, since a tool loaded lazily is read about in a file, which it has no tool to read.
             const tools: Record<string, { eager: true }> = {}
-            for (const { name } of await toolsAt(url)) {
-                const written = `mcp_${server}_${writtenName(name)}`
+            for (const { name } of listed) {
+                const written = `mcp_${server}_${toolNameOf(name)}`
                 if (written.length > LONGEST_TOOL_NAME) {
                     say(
                         `Antigravity can’t be given ${name}: its name is ${written.length - LONGEST_TOOL_NAME} characters too long for it.`,
@@ -372,17 +331,11 @@ async function start(
         ]
     }
 
-    /** The session, opened by the first turn: its tools are asked of the site as that turn's. */
-    const sessionOf = async (): Promise<
-        NonNullable<typeof session> & { rpc: RpcProcess }
-    > => {
-        if (session !== undefined && rpc !== undefined)
-            return { ...session, rpc }
+    async function open(): Promise<Session> {
         const cwd = `${directory}/work`
         await Bun.write(`${cwd}/.keep`, '')
         const flags = full ? [] : await heldTo(`${directory}/gemini`)
-        if (ended) throw new Error('The turn was ended.')
-        rpc = new RpcProcess([agent.command, 'acp', ...flags], cwd)
+        const rpc = agent.spawn([options.agent.command, 'acp', ...flags], cwd)
         rpc.onRequest = onRequest
         rpc.onNotice = (method, params) => {
             if (method === 'session/update')
@@ -398,14 +351,8 @@ async function start(
         const servers: unknown[] = []
         if (full) {
             servers.push(sessionServer(SERVER_NAME, { url: mcpUrl }))
-            const sources = takeFlag([...args], ['--mcp-config'])
-            if (sources !== undefined)
-                for (const [name, server] of await visitorServers(
-                    sources,
-                    'antigravity',
-                    false,
-                ))
-                    servers.push(sessionServer(name, server))
+            for (const [name, server] of Object.entries(launch.named ?? {}))
+                servers.push(sessionServer(name, server))
         }
         const append = [config.systemPrompt, config.appendSystemPrompt]
             .filter((said) => said !== undefined)
@@ -433,7 +380,7 @@ async function start(
         const sessionId = opened.sessionId
         let choices = opened.configOptions ?? []
         const choose = async (id: string, value: string): Promise<void> => {
-            const changed = await rpc?.request<{
+            const changed = await rpc.request<{
                 configOptions?: ConfigOption[]
             }>('session/set_config_option', { sessionId, configId: id, value })
             choices = changed?.configOptions ?? choices
@@ -448,83 +395,27 @@ async function start(
             )
             if (effort !== undefined) await choose('thought_level', effort)
         }
-        session = {
+        return {
+            rpc,
             id: sessionId,
             model: model ?? opened.models?.currentModelId ?? 'antigravity',
         }
-        return { ...session, rpc }
     }
 
-    return {
-        async turn(prompt, signal, report: (event: ProviderEvent) => void) {
-            settled = true
-            const stop = (): void => {
-                settled = false
-                ended = true
-                rpc?.kill()
-            }
-            signal.addEventListener('abort', stop, { once: true })
-            if (signal.aborted) stop()
-            try {
-                const blocks = prompt.flatMap((block) =>
-                    promptBlocks(block, PROMPT),
-                )
-                const opened = await sessionOf()
-                const broken = Promise.withResolvers<never>()
-                broken.promise.catch(() => {})
-                const answer = new StreamedAnswer(
-                    report,
-                    opened.model,
-                    launch.maxTurns,
-                )
-                used = { input: 0, cached: 0, output: 0 }
-                const capped = Promise.withResolvers<{ stopReason?: string }>()
-                reading = {
-                    answer,
-                    end: () => capped.resolve({}),
-                    fail: broken.reject,
-                }
-                const { stopReason } = await Promise.race([
-                    opened.rpc.request<{ stopReason?: string }>(
-                        'session/prompt',
-                        { sessionId: opened.id, prompt: blocks },
-                    ),
-                    broken.promise,
-                    capped.promise,
-                ])
-                // Capped, it is ended already.
-                if (stopReason === undefined) return
-                answer.end(
-                    stopReason === 'max_tokens' || stopReason === 'refusal'
-                        ? stopReason
-                        : 'end_turn',
-                )
-            } catch (thrown) {
-                settled = false
-                if (!signal.aborted) throw thrown
-            } finally {
-                reading = undefined
-                signal.removeEventListener('abort', stop)
-            }
-        },
-        reusable: () => rpc?.alive === true && settled && !ranOwn,
-        endInput() {
-            // It ends with `end`: its input closed, the server drops the turn it is running.
-        },
-        endNow() {
-            ended = true
-            rpc?.kill()
-            machine?.close()
-            removeNow()
-        },
-        async end() {
-            ended = true
-            rpc?.kill()
-            machine?.close()
-            await rpc?.ended
-            await remove()
-        },
+    async function ask({ rpc, id }: Session, prompt: unknown[]): Promise<void> {
+        used = { input: 0, cached: 0, output: 0 }
+        const { stopReason } = await rpc.request<{ stopReason?: string }>(
+            'session/prompt',
+            { sessionId: id, prompt },
+        )
+        agent.finish(
+            stopReason === 'max_tokens' || stopReason === 'refusal'
+                ? stopReason
+                : 'end_turn',
+        )
     }
+
+    return agent.running
 }
 
 /** Antigravity, run as an ACP agent. */

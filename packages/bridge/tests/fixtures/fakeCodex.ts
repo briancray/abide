@@ -7,6 +7,7 @@
 //   run            asks whether a command may run, and says the decision.
 //   loop           calls `lookup` again after every answer, until it is interrupted.
 //   escape         runs a command of its own, asking nobody.
+//   vanish         exits before it takes the turn, and `die` once it has.
 //
 // `$FAKE_OLD` is a release that ignores `isolatedDynamicTools`; `$FAKE_SIGNED_OUT` one signed out.
 
@@ -65,8 +66,14 @@ async function call(tool: string, at: number): Promise<string> {
     return piece?.text ?? ''
 }
 
+function exit(): never {
+    process.stderr.write('out of memory')
+    process.exit(3)
+}
+
 async function turn(words: string): Promise<void> {
     notify('turn/started', { turn: { id: 'turn', status: 'inProgress' } })
+    if (words.includes('die')) exit()
     if (words.includes('look up')) say(await call('lookup', 1))
     if (words.includes('meetings'))
         say(await call('machine__calendar__meetings', 1))
@@ -128,9 +135,8 @@ for await (const line of readLines(Bun.stdin.stream())) {
             ],
         },
     }
+    const [said] = (params?.input ?? []) as { text: string }[]
+    if (said?.text.includes('vanish')) exit()
     print({ id, result: answers[method] ?? {} })
-    if (method === 'turn/start') {
-        const [said] = params?.input as { text: string }[]
-        void turn(said?.text ?? '')
-    }
+    if (method === 'turn/start') void turn(said?.text ?? '')
 }

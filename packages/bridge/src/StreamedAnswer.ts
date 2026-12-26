@@ -82,7 +82,7 @@ export class StreamedAnswer {
 
     result(id: string, content: ResultContent, isError: boolean): void {
         if (!this.#unanswered.delete(id)) return
-        this.#close('tool_use')
+        this.end('tool_use')
         this.#report({
             type: 'tool_result',
             tool_use_id: id,
@@ -100,10 +100,6 @@ export class StreamedAnswer {
     /** Whether the run being written is the last it may take, so a call it makes is not run. 44.11. */
     isLast(): boolean {
         return this.#runs >= this.#maxTurns
-    }
-
-    end(stopReason: string): void {
-        this.#close(stopReason)
     }
 
     #begin(): void {
@@ -126,7 +122,8 @@ export class StreamedAnswer {
         })
     }
 
-    #close(stopReason: string): void {
+    /** Closes the run being written, where one is. */
+    end(stopReason: string): void {
         if (!this.#open) return
         this.endText()
         this.#open = false
@@ -144,17 +141,18 @@ export class StreamedAnswer {
     }
 }
 
-/** What an MCP tool answered, as the Messages API's blocks for a `tool_result`. */
-export function resultBlocks(
-    content: readonly {
-        type: string
-        text?: string
-        data?: string
-        mimeType?: string
-        /** An image the Messages API's own way, as Claude Code writes one. */
-        source?: unknown
-    }[],
-): ResultContent {
+/** A piece of what a tool answered, as an agent writes it: MCP's own, or the Messages API's. */
+export type ToolContent = {
+    type: string
+    text?: string
+    data?: string
+    mimeType?: string
+    /** An image the Messages API's own way, as Claude Code writes one. */
+    source?: unknown
+}
+
+/** What a tool answered, as the Messages API's blocks for a `tool_result`. */
+export function resultBlocks(content: readonly ToolContent[]): ResultContent {
     const blocks: ResultContent = []
     for (const piece of content)
         if (piece.type === 'text' && piece.text !== undefined)

@@ -87,10 +87,7 @@ export function chats(options: {
                 const key = JSON.stringify([
                     chat.key,
                     agent.agent,
-                    launch.flags,
-                    launch.config,
-                    launch.maxTurns,
-                    launch.grant.servers,
+                    launch,
                     agent.full
                         ? await serversRead(agent.agent.name, agent.args)
                         : null,

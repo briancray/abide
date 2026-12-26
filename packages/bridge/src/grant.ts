@@ -1,13 +1,12 @@
 // WHAT A SITE IS GIVEN OF THIS MACHINE (44.29, 44.58): the tools it asked for that the visitor granted —
-// built-in ones by name, an MCP server's as Claude Code names them, `mcp__<server>__<tool>`, or all of
-// a server's as `mcp__<server>` — and of those, the MCP tools whose server the visitor's own Claude Code
-// configuration holds. A site names tools and never a server: a server is a command this machine runs.
+// built-in ones by name, an MCP server's as `mcp__<server>__<tool>`, or all of a server's as
+// `mcp__<server>` — and of those, the MCP tools whose server the visitor's own agent is configured with. A site names tools and never a server: a server is a command this machine runs.
 
 import { type AgentName, AGENTS } from './AGENTS.ts'
 import { messageOf } from './messageOf.ts'
 import { pluginServers } from './pluginServers.ts'
 
-/** What Claude Code names the MCP server the bridge relays to the site, and so the prefix on each of its tools. */
+/** What an agent names the MCP server the bridge relays to the site, and so the prefix on each of its tools. */
 export const SERVER_NAME = 'app'
 
 /**
@@ -83,9 +82,9 @@ export function serverOf(tool: string): string | undefined {
     return end === -1 ? rest : rest.slice(0, end)
 }
 
-/** A server's name as Claude Code writes it into its tools' names. */
-function toolNameOf(server: string): string {
-    return server.replace(/[^A-Za-z0-9_-]/g, '_')
+/** A name as an agent writes it into an MCP tool's: a server's, and as Antigravity does, the tool's. */
+export function toolNameOf(name: string): string {
+    return name.replace(/[^A-Za-z0-9_-]/g, '_')
 }
 
 /** A directory of the visitor's home, or the one `variable` names in its place. */
@@ -257,9 +256,9 @@ export function grantOf(
 }
 
 /**
- * What a site asking for `asked` is given by a visitor who passed `visitorArgs`, beside those args with
- * `--tools` and `--mcp-config` taken out — every tool asked, and the args untouched, where the bridge
- * runs `full` (44.82). The visitor's servers are read only where an MCP tool is asked.
+ * What a site asking for `asked` is given by a visitor who passed `visitorArgs` — every tool asked, where
+ * the bridge runs `full` (44.82) — beside those args with `--tools` and `--mcp-config` taken out, and
+ * what each `--mcp-config` named. The visitor's servers are read only where an MCP tool is asked.
  *
  * Throws where an `--mcp-config` they named cannot be read, unless `unreadable` is given: then that is
  * said to it, and the grant is of no server.
@@ -270,7 +269,11 @@ export async function grantFor(
     full: boolean,
     agent: AgentName,
     unreadable?: (message: string) => void,
-): Promise<{ grant: Grant; args: string[] }> {
+): Promise<{
+    grant: Grant
+    args: string[]
+    sources: string[] | undefined
+}> {
     const args = [...visitorArgs]
     const given = takeFlag(args, ['--tools'])
     const granted = grantedOf(full ? asked : given)
@@ -298,7 +301,8 @@ export async function grantFor(
             // Run full, an agent has every tool of its own.
             full || AGENTS[agent].givesEach,
         ),
-        args: full ? [...visitorArgs] : args,
+        args,
+        sources,
     }
 }
 

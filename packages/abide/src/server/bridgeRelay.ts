@@ -36,6 +36,7 @@ import {
     visitorServers,
 } from '@abide/bridge/grant'
 
+import type { BridgeStatus } from '#shared/BridgeStatus.ts'
 import { isFailed } from '#shared/Failed.ts'
 import { appName, namedLogger } from '#shared/log.ts'
 import { randomToken } from '#shared/randomToken.ts'
@@ -92,7 +93,7 @@ type Bridge = {
     // What its code asked for of the visitor's machine, and of that what it reported it cannot give.
     asked: string[]
     missing: string[]
-    // 44.134 — the agent it said, as it paired, that it runs.
+    // 44.134 — the agent it said, as it paired, that it runs; the native app's own, its last turn's.
     agent: AgentName
     // 44.138 — whether it said the link that started it can ask for another.
     canChange: boolean
@@ -103,13 +104,10 @@ type Bridge = {
 }
 
 /** A pairing as a status stream says it: whether a bridge is paired, the agent it runs, the code that pairs one, and what it cannot give. */
-type PairingState = {
-    paired: boolean
-    agent: AgentName | undefined
-    canChange: boolean
-    code: string
-    missing: string[]
-}
+type PairingState<Missing = string[]> = Pick<
+    BridgeStatus,
+    'paired' | 'agent' | 'canChange'
+> & { code: string; missing: Missing }
 
 const RELAY_LOG = namedLogger('abide:assistant')
 
@@ -175,27 +173,40 @@ function localAgent(): Agent | undefined {
     return agents[0]
 }
 
-/** The agent a pairing reaches — of the bridge a code paired, or of the native app's own — or `undefined` where it is not paired. */
-function agentFor(key: string, local: boolean): AgentName | undefined {
-    return BY_KEY.get(key)?.agent ?? (local ? localAgent()?.name : undefined)
+/**
+ * The pairing filed under `key` as it stands, `code` the one that pairs it: of the bridge a code paired, or
+ * of the native app's own.
+ */
+function pairingState(
+    key: string,
+    local: boolean,
+    tools: readonly string[],
+    code: string,
+): PairingState<string[] | Promise<string[]>> {
+    const bridge = BY_KEY.get(key)
+    const agent = bridge?.agent ?? (local ? localAgent()?.name : undefined)
+    return {
+        paired: agent !== undefined,
+        agent,
+        canChange: bridge?.canChange === true,
+        code,
+        missing: agent === undefined ? [] : missingFor(bridge, tools),
+    }
 }
 
 /**
- * What of `tools` the bridge a pairing reaches cannot make available. 44.60.
+ * What of `tools` `bridge`, or the native app's own where there is none, cannot make available. 44.60.
  *
  * A promise only where the native app's own bridge has an `--mcp-config` to read first, and the
  * request's `onPairing` arguments read before anything is awaited: one reading `principal` throws
  * there until it has landed, and only a throw before the handler's first await is retried.
  */
 function missingFor(
-    key: string,
-    local: boolean,
+    bridge: Bridge | undefined,
     tools: readonly string[],
 ): string[] | Promise<string[]> {
-    const bridge = BY_KEY.get(key)
     if (bridge !== undefined) return missingOf(tools, bridge.missing)
     const outside: string[] = []
-    if (agentFor(key, local) === undefined) return outside
     // 44.78 — given every tool asked for, it lacks only an MCP tool whose server is neither in the
     // user scope nor in an `--mcp-config` the request's `onPairing` arguments name.
     for (const tool of tools) {
@@ -431,7 +442,11 @@ export async function* runTurn({
                     input: item.params,
                 }
             } else if (item.kind === 'end') return
-            else throw refuse(502, `${labelOf(bridge)} failed: ${item.message}`)
+            else
+                throw refuse(
+                    502,
+                    `${AGENTS[bridge.agent].label} failed: ${item.message}`,
+                )
         }
     } finally {
         signal.removeEventListener('abort', cancel)
@@ -466,11 +481,6 @@ async function pairedBridge(
     return bridge
 }
 
-/** The name a person reads for the agent `bridge` runs: the native app's own is whichever it runs now. */
-function labelOf(bridge: Bridge): string {
-    return AGENTS[bridge === LOCAL.bridge ? localName() : bridge.agent].label
-}
-
 /** A fresh turn or call on `bridge`: its id, and the inbox what the bridge reports of it lands in. */
 function opened(bridge: Bridge): { turn: string; inbox: Inbox<TurnItem> } {
     const turn = randomToken(9, 'base64url')
@@ -479,8 +489,12 @@ function opened(bridge: Bridge): { turn: string; inbox: Inbox<TurnItem> } {
     // 44.22 — it is running a turn, so the grace starts again when that ends (`closed`).
     clearTimeout(bridge.idle)
     bridge.idle = undefined
-    // 44.78 — what the asking request answers, held from when it was sent.
-    if (bridge === LOCAL.bridge) LOCAL.args.set(turn, pairingArgs())
+    if (bridge === LOCAL.bridge) {
+        // 44.78 — what the asking request answers, held from when it was sent.
+        LOCAL.args.set(turn, pairingArgs())
+        // 44.135 — whichever it runs now.
+        bridge.agent = localName()
+    }
     return { turn, inbox }
 }
 
@@ -693,19 +707,13 @@ export async function* pairingStatus(
             }
             if (pairing === undefined || CODES.get(pairing.code) === undefined)
                 pairing = mintCode(caller, signedIn, tools, note)
-            const agent = agentFor(key, local)
-            const state: PairingState = {
-                paired: agent !== undefined,
-                agent,
-                canChange: BY_KEY.get(key)?.canChange === true,
-                code: pairing.code,
-                // 44.60 — of what this stream's code asks for: two on one page may ask for different tools.
-                missing: await missingFor(key, local, tools),
-            }
-            const saying = `${state.agent} ${state.canChange} ${state.code} ${state.missing.join(',')}`
+            // 44.60 — of what this stream's code asks for: two on one page may ask for different tools.
+            const state = pairingState(key, local, tools, pairing.code)
+            const missing = await state.missing
+            const saying = `${state.agent} ${state.canChange} ${state.code} ${missing.join(',')}`
             if (saying !== said) {
                 said = saying
-                yield state
+                yield { ...state, missing }
             }
             const renew = setTimeout(rouse, pairing.expires - Date.now())
             await waiting.next()
@@ -738,7 +746,7 @@ export function pairingNow(
     tools: readonly string[],
     note: string | undefined,
     local: boolean,
-): Omit<PairingState, 'missing'> & { missing: string[] | Promise<string[]> } {
+): PairingState<string[] | Promise<string[]>> {
     const key = pairingKey(caller, signedIn)
     const at = `${key}\n${tools.join(',')}\n${note ?? ''}`
     let standing = STANDING.get(at)
@@ -754,14 +762,7 @@ export function pairingNow(
         standing = { code, expires, expiry }
         STANDING.set(at, standing)
     }
-    const agent = agentFor(key, local)
-    return {
-        paired: agent !== undefined,
-        agent,
-        canChange: BY_KEY.get(key)?.canChange === true,
-        code: standing.code,
-        missing: missingFor(key, local, tools),
-    }
+    return pairingState(key, local, tools, standing.code)
 }
 
 /**

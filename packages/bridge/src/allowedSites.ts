@@ -20,7 +20,7 @@ export type AllowedSite = {
 }
 
 /** The agent `allowed` is for: Claude Code where it was kept before there was another. */
-export function agentOf(allowed: AllowedSite): AgentName {
+function agentOf(allowed: AllowedSite): AgentName {
     return allowed.agent ?? 'claudeCode'
 }
 

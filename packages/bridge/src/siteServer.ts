@@ -1,7 +1,10 @@
 // WHAT AN AGENT ASKS THE BRIDGE ON THE AGENT'S BEHALF: a driver whose agent is not handed the turn's MCP
-// server, or the permission server beside it, asks each here as Claude Code would.
+// server, or the permission server beside it, asks each here as one handed them would.
 
 import type { ToolAnswer } from '@abide/abide/server'
+
+import { failedAnswer } from './failedAnswer.ts'
+import { messageOf } from './messageOf.ts'
 
 /** A tool as an MCP server lists it. */
 export type ListedTool = {
@@ -52,10 +55,7 @@ export async function calledAt(
         })) as Partial<ToolAnswer>
         return { content: content ?? [], isError: isError === true }
     } catch (thrown) {
-        return {
-            content: [{ type: 'text', text: (thrown as Error).message }],
-            isError: true,
-        }
+        return failedAnswer(messageOf(thrown))
     }
 }
 

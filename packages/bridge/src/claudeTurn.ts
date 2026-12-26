@@ -24,7 +24,6 @@ import {
 } from './agent.ts'
 import { disclaimed } from './disclaimed.ts'
 import {
-    type Grant,
     grantFor,
     PERMISSION_SERVER,
     SERVER_NAME,
@@ -33,7 +32,7 @@ import {
 } from './grant.ts'
 import { readLines } from './readLines.ts'
 import { scratchDirectory } from './scratchDirectory.ts'
-import { resultBlocks } from './StreamedAnswer.ts'
+import { resultBlocks, type ToolContent } from './StreamedAnswer.ts'
 import { tailOf } from './tailOf.ts'
 
 // Every tool of that server, as `--allowedTools` names them.
@@ -41,15 +40,6 @@ const SERVER_TOOLS = `mcp__${SERVER_NAME}`
 const TOOL_PREFIX = `${SERVER_TOOLS}__`
 /** The tool each permission prompt is asked of, as `--permission-prompt-tool` names it. 44.81. */
 const PERMISSION_TOOL = `mcp__${PERMISSION_SERVER}__ask`
-
-/** What a tool answered, as a `user` line carries it: its words, or blocks — an image as the API's or as MCP's. */
-type Answered = {
-    type: string
-    text?: string
-    source?: unknown
-    data?: string
-    mimeType?: string
-}
 
 type CodeLine = {
     type: string
@@ -73,7 +63,7 @@ type CodeLine = {
                   name?: string
                   input?: unknown
                   tool_use_id?: string
-                  content?: Answered[] | string
+                  content?: ToolContent[] | string
                   is_error?: boolean
               }[]
     }
@@ -129,46 +119,6 @@ function lacksAutoMode(stderr: string): string | undefined {
 }
 
 /**
- * Every flag but the protocol's: the site's, then auto mode, then the visitor's — so theirs wins where
- * two set one — and of a bridge not run `--full`, the tools the site asked for and the visitor granted
- * (44.29) and no setting source where the visitor named none. The site's own tools are approved
- * without asking, beside whatever the visitor's `--allowedTools` approves.
- * Beside them, what the site was given of this machine (`grantFor`).
- */
-async function launchFlags(
-    config: BridgeConfig,
-    visitor: string[],
-    full: boolean,
-): Promise<{ flags: string[]; grant: Grant; allowed: string[] }> {
-    // 44.82 — the visitor's options as they gave them, and Claude Code's own settings and servers.
-    const { grant, args: given } = await grantFor(
-        config.tools ?? [],
-        visitor,
-        full,
-        'claudeCode',
-    )
-    const allowed = takeFlag(given, ['--allowedTools', '--allowed-tools'])
-    const sources = full ? [] : takeFlag(given, ['--setting-sources'])
-    const flags = [
-        ...siteFlags(config),
-        ...(namesPermissionMode(given) ? [] : ['--permission-mode', 'auto']),
-        ...given,
-        '--allowedTools',
-        SERVER_TOOLS,
-        ...(allowed ?? []),
-    ]
-    if (!full)
-        flags.push(
-            '--tools',
-            grant.builtIn.join(','),
-            '--setting-sources',
-            (sources ?? []).join(','),
-            '--strict-mcp-config',
-        )
-    return { flags, grant, allowed: allowed ?? [] }
-}
-
-/**
  * The API's event as Claude Code streamed it, a call to one of the site's tools named as the site
  * lists it rather than as Claude Code's MCP server prefixes it. 44.2, 44.50.
  */
@@ -186,27 +136,51 @@ function siteNamed(event: NonNullable<CodeLine['event']>): ProviderEvent {
     } as ProviderEvent
 }
 
+/**
+ * Every flag but the protocol's: the site's, then auto mode, then the visitor's — so theirs wins where
+ * two set one — and of a bridge not run `--full`, the tools the site asked for and the visitor granted
+ * (44.29) and no setting source where the visitor named none. The site's own tools are approved
+ * without asking, beside whatever the visitor's `--allowedTools` approves.
+ * Beside them, what the site was given of this machine (`grantFor`).
+ */
 async function launchOf(
-    turn: TurnRequest,
-    options: AgentOptions,
+    { config, maxTurns }: TurnRequest,
+    { args: visitor, full, say }: AgentOptions,
 ): Promise<Launch> {
-    const { flags, grant, allowed } = await launchFlags(
-        turn.config,
-        options.args,
-        options.full,
+    const { grant, args } = await grantFor(
+        config.tools ?? [],
+        visitor,
+        full,
+        'claudeCode',
     )
-    if (!options.full)
-        for (const notice of withheldNotices(grant, 'claudeCode'))
-            options.say(notice)
+    // 44.82 — the visitor's options as they gave them, and Claude Code's own settings and servers.
+    const given = full ? [...visitor] : args
+    const allowed = takeFlag(given, ['--allowedTools', '--allowed-tools'])
+    const sources = full ? [] : takeFlag(given, ['--setting-sources'])
+    const flags = [
+        ...siteFlags(config),
+        ...(namesPermissionMode(given) ? [] : ['--permission-mode', 'auto']),
+        ...given,
+        '--allowedTools',
+        SERVER_TOOLS,
+        ...(allowed ?? []),
+    ]
+    if (!full) {
+        flags.push(
+            '--tools',
+            grant.builtIn.join(','),
+            '--setting-sources',
+            (sources ?? []).join(','),
+            '--strict-mcp-config',
+        )
+        for (const notice of withheldNotices(grant, 'claudeCode')) say(notice)
+    }
     const budgeted = takeFlag([...flags], ['--max-budget-usd']) !== undefined
     return {
-        flags: [...flags, '--max-turns', String(turn.maxTurns)],
-        config: turn.config,
+        flags: [...flags, '--max-turns', String(maxTurns)],
+        config,
         grant,
-        allowed,
-        // Its command line holds it to them.
-        denied: [],
-        maxTurns: turn.maxTurns,
+        maxTurns,
         budgeted,
     }
 }

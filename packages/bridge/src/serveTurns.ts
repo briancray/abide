@@ -10,6 +10,7 @@ import { chats } from './chats.ts'
 import { checkSiteConfig } from './checkSiteConfig.ts'
 import { connections } from './connections.ts'
 import { DRIVERS, runTurn } from './drivers.ts'
+import { failedAnswer } from './failedAnswer.ts'
 import { callGrant, PERMISSION_SERVER, QUESTION_TOOL } from './grant.ts'
 import { messageOf } from './messageOf.ts'
 import { openServer } from './openServer.ts'
@@ -80,7 +81,7 @@ type Waiting = {
     deadline: ReturnType<typeof setTimeout>
     /** The tool a prompt asks about. */
     tool: unknown
-    /** A prompt's input, handed back as Claude Code's `updatedInput` where the page allows it. */
+    /** A prompt's input, handed back as its `updatedInput` where the page allows it. */
     input: unknown
 }
 
@@ -102,22 +103,17 @@ function decided(
 }
 
 /**
- * What Claude Code is answered where the site never replied: a prompt denied, a failed call, or a
+ * What an agent is answered where the site never replied: a prompt denied, a failed call, or a
  * JSON-RPC error.
  */
 function unanswered(method: string, message: string): Record<string, unknown> {
     if (method === 'permission') return decided(false, undefined, message)
     return method === 'tools/call'
-        ? {
-              result: {
-                  content: [{ type: 'text', text: message }],
-                  isError: true,
-              },
-          }
+        ? { result: failedAnswer(message) }
         : { error: { code: -32603, message } }
 }
 
-/** What the bridge's own permission server answers Claude Code, short of a prompt. 44.81. */
+/** What the bridge's own permission server answers, short of a prompt. 44.81. */
 function permissionServer(method: string, params: unknown): unknown {
     if (method === 'initialize')
         return {
@@ -190,9 +186,9 @@ export function serveTurns(options: {
     const kept = connections()
     let asked = 0
     const secret = crypto.randomUUID()
-    // The turn each chat's Claude Code is running, by the address it was given.
+    // The turn each chat's agent is running, by the address it was given.
     const carrying = new Map<string, string>()
-    // TOOLS ARE RELAYED, NEVER CALLED FROM HERE: Claude Code is handed an MCP server on loopback, behind
+    // TOOLS ARE RELAYED, NEVER CALLED FROM HERE: an agent is handed an MCP server on loopback, behind
     // a path no other process is told, and each request it makes there is reported for the site to
     // answer. Beside it, under `/permission`, the server whose one tool is each permission prompt
     // (44.81): answered here but for the prompt itself, which is reported for the page to answer.
@@ -206,7 +202,7 @@ export function serveTurns(options: {
             const [, given, address, server] = new URL(
                 request.url,
             ).pathname.split('/')
-            // A chat's Claude Code asks as whichever turn it is running.
+            // A chat's agent asks as whichever turn it is running.
             const turn =
                 address === undefined
                     ? undefined
@@ -254,7 +250,7 @@ export function serveTurns(options: {
                     answer: done,
                     tool: tool_name,
                     input,
-                    // 44.24 — a reply lost on the way is a failure Claude Code is told of.
+                    // 44.24 — a reply lost on the way is a failure the agent is told of.
                     deadline: setTimeout(
                         () =>
                             answer(
@@ -360,7 +356,7 @@ export function serveTurns(options: {
                 )
                 const said = (event: ProviderEvent): void =>
                     report({ type: 'event', turn: turn.id, event })
-                // 44.117 — on the Claude Code its chat keeps open, or one of its own.
+                // 44.117 — on the agent its chat keeps open, or one of its own.
                 if (turn.chat === undefined)
                     await runTurn(
                         turn,

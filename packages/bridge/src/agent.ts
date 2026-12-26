@@ -48,10 +48,12 @@ export type Launch = {
     flags: string[]
     config: BridgeConfig
     grant: Grant
-    /** The visitor's `--allowedTools`, which are approved without asking. 44.29. */
-    allowed: string[]
-    /** Their `--disallowedTools`, for an agent the bridge holds to it. */
-    denied: string[]
+    /** The visitor's `--allowedTools`, approved without asking, for an agent the bridge holds to it. 44.29. */
+    allowed?: string[] | undefined
+    /** Their `--disallowedTools`, for the same. */
+    denied?: string[] | undefined
+    /** The servers of each `--mcp-config` they passed, for an agent run full that takes none itself. 44.82. */
+    named?: Record<string, unknown>
     maxTurns: number
     budgeted: boolean
 }

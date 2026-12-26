@@ -12,15 +12,15 @@ import type { ToolAnswer } from '@abide/abide/server'
 
 import type { AgentOptions, AgentProcess, Driver, Launch } from './agent.ts'
 import { effortWithin } from './effortWithin.ts'
-import { SERVER_NAME, takeFlag, visitorServers } from './grant.ts'
+import { SERVER_NAME } from './grant.ts'
 import { launchOf } from './launchOf.ts'
-import { grantedName, MACHINE_SERVER, machineServer } from './machineServer.ts'
-import { promptBlocks, type PromptWriter } from './promptBlocks.ts'
-import { RpcProcess } from './RpcProcess.ts'
-import { scratchDirectory } from './scratchDirectory.ts'
+import { grantedName, MACHINE_SERVER } from './machineServer.ts'
+import type { PromptWriter } from './promptBlocks.ts'
+import { rpcAgent } from './rpcAgent.ts'
+import type { RpcProcess } from './RpcProcess.ts'
 import { SITE_PROMPT } from './SITE_PROMPT.ts'
 import { allowedByPage, calledAt, toolsAt } from './siteServer.ts'
-import { resultBlocks, StreamedAnswer } from './StreamedAnswer.ts'
+import { resultBlocks, type ToolContent } from './StreamedAnswer.ts'
 
 const MACHINE_PREFIX = `${MACHINE_SERVER}__`
 
@@ -37,8 +37,7 @@ type Item = {
     changes?: unknown
     query?: string
     status?: string
-    contentItems?: { type: string; text?: string }[] | null
-    result?: { content?: Parameters<typeof resultBlocks>[0] } | null
+    result?: { content?: ToolContent[] } | null
     error?: { message?: string } | null
 }
 
@@ -55,6 +54,9 @@ type Notice = {
         }
     }
 }
+
+/** The thread an app server runs, and what each turn on it names. */
+type Thread = { rpc: RpcProcess; id: string; model: string; effort?: string }
 
 /** The items that are a call, by the tool a page reads each as: the one Claude Code names alike. */
 function callOf(item: Item): { name: string; input: unknown } | undefined {
@@ -122,27 +124,30 @@ async function dynamicTools(
     mcpUrl: string,
     machine: string | undefined,
 ): Promise<unknown[]> {
+    const [ofSite, ofMachine] = await Promise.all([
+        toolsAt(mcpUrl),
+        machine === undefined ? [] : toolsAt(machine),
+    ])
     const tools: unknown[] = []
-    for (const [url, prefix] of [
-        [mcpUrl, ''],
-        [machine, MACHINE_PREFIX],
+    for (const [listed, prefix] of [
+        [ofSite, ''],
+        [ofMachine, MACHINE_PREFIX],
     ] as const)
-        if (url !== undefined)
-            for (const tool of await toolsAt(url))
-                tools.push({
-                    type: 'function',
-                    name: `${prefix}${tool.name}`,
-                    description: tool.description ?? '',
-                    inputSchema: tool.inputSchema,
-                })
+        for (const { name, description, inputSchema } of listed)
+            tools.push({
+                type: 'function',
+                name: `${prefix}${name}`,
+                description: description ?? '',
+                inputSchema,
+            })
     return tools
 }
 
 /** The MCP servers a full thread is started with beside the visitor's own: the site's, and each their `--mcp-config` names. */
-async function threadServers(
+function threadServers(
     mcpUrl: string,
-    args: readonly string[],
-): Promise<Record<string, unknown>> {
+    named: Record<string, unknown> = {},
+): Record<string, unknown> {
     const config: Record<string, unknown> = {
         [`mcp_servers.${SERVER_NAME}`]: {
             url: mcpUrl,
@@ -150,64 +155,41 @@ async function threadServers(
             default_tools_approval_mode: 'approve',
         },
     }
-    const sources = takeFlag([...args], ['--mcp-config'])
-    if (sources !== undefined)
-        for (const [name, server] of await visitorServers(
-            sources,
-            'codex',
-            false,
-        )) {
-            const { command, args, env, url, headers } = server as Record<
-                string,
-                unknown
-            >
-            config[`mcp_servers.${name}`] =
-                url === undefined
-                    ? { command, args: args ?? [], env: env ?? {} }
-                    : { url, http_headers: headers ?? {} }
-        }
+    for (const [name, server] of Object.entries(named)) {
+        const { command, args, env, url, headers } = server as Record<
+            string,
+            unknown
+        >
+        config[`mcp_servers.${name}`] =
+            url === undefined
+                ? { command, args: args ?? [], env: env ?? {} }
+                : { url, http_headers: headers ?? {} }
+    }
     return config
 }
 
 async function start(
     launch: Launch,
     mcpUrl: string,
-    { agent, full, args }: AgentOptions,
+    options: AgentOptions,
 ): Promise<AgentProcess> {
-    const { directory, remove, removeNow } = scratchDirectory()
+    const { full } = options
     const { config } = launch
-    let rpc: RpcProcess
-    try {
-        rpc = new RpcProcess([agent.command, 'app-server'], directory)
-    } catch (thrown) {
-        await remove()
-        throw thrown
-    }
-    const machine =
-        full || launch.grant.mcp.length === 0
-            ? undefined
-            : machineServer(launch, mcpUrl)
-    let thread: { id: string; model: string; effort?: string } | undefined
-    let settled = false
-    // Whether anything but a tool of the site's ran, which may have left something running. 44.121.
-    let ranOwn = false
-    // The turn being read, or none between two.
-    let reading:
-        | {
-              answer: StreamedAnswer
-              end: () => void
-              fail: (thrown: unknown) => void
-          }
-        | undefined
+    const agent = rpcAgent(launch, mcpUrl, options, {
+        prompt: PROMPT,
+        open,
+        ask,
+    })
+    const { directory, machineUrl } = agent
     // What the bridge answered a call, whole: Codex says it back without its images.
     const answers = new Map<string, ToolAnswer>()
     // The last call begun of each MCP server, which is the one an approval names no tool of.
     const begun = new Map<string, Item>()
 
-    rpc.onNotice = (method, params) => {
+    const onNotice = (method: string, params: unknown): void => {
         const notice = params as Notice
-        if (reading === undefined) return
-        const { answer } = reading
+        const answer = agent.answer()
+        if (answer === undefined) return
         const { item } = notice
         if (method === 'item/agentMessage/delta')
             answer.text(notice.delta ?? '')
@@ -215,28 +197,12 @@ async function start(
             const call = callOf(item)
             if (call === undefined) return
             if (item.type !== 'dynamicToolCall') {
-                if (!full) {
-                    // 44.15 — nothing of its own is there to run, so one that ran is a broken promise.
-                    reading.fail(
-                        new Error(
-                            `Codex ran ${call.name}, which this site was not given.`,
-                        ),
-                    )
-                    rpc.kill()
-                    return
-                }
-                if (item.server !== SERVER_NAME) ranOwn = true
+                // 44.15 — nothing of its own is there to run, so one that ran is a broken promise.
+                if (!full) return agent.broke(call.name)
+                if (item.server !== SERVER_NAME) agent.leftRunning()
                 if (item.server !== undefined) begun.set(item.server, item)
             }
-            answer.call(item.id, call.name, call.input)
-            if (answer.isLast()) {
-                // 44.11 — ended with the call unanswered; asked for next, it is no turn's to run.
-                settled = false
-                answer.end('tool_use')
-                reading.end()
-                reading = undefined
-                rpc.kill()
-            }
+            agent.begin(item.id, call.name, call.input)
         } else if (method === 'item/completed' && item !== undefined) {
             if (item.type === 'agentMessage') answer.endText()
             const call = callOf(item)
@@ -262,21 +228,31 @@ async function start(
                 outputTokens,
             )
         } else if (method === 'turn/completed') {
-            if (notice.turn?.status === 'completed') {
-                answer.end('end_turn')
-                reading.end()
-            } else {
-                settled = false
-                reading.fail(
+            if (notice.turn?.status === 'completed') agent.finish('end_turn')
+            else
+                agent.fail(
                     new Error(
                         notice.turn?.error?.message ?? 'The turn was ended.',
                     ),
                 )
-            }
         }
     }
 
-    rpc.onRequest = async (method, params) => {
+    /** What Codex would ask, asked of the page: held to the site's tools, there is nothing to ask. 44.81. */
+    const decided = async (
+        name: string,
+        input: unknown,
+    ): Promise<{ decision: string }> => ({
+        decision:
+            full && (await allowedByPage(mcpUrl, name, input))
+                ? 'accept'
+                : 'decline',
+    })
+
+    const onRequest = async (
+        method: string,
+        params: unknown,
+    ): Promise<unknown> => {
         const asked = params as {
             callId: string
             tool: string
@@ -291,11 +267,11 @@ async function start(
             } | null
         }
         // 44.11 — a turn ended at its last run is what asked.
-        if (reading === undefined) throw new Error('The turn ended.')
+        if (agent.answer() === undefined) throw new Error('The turn ended.')
         if (method === 'item/tool/call') {
             const ofMachine = asked.tool.startsWith(MACHINE_PREFIX)
             const answered = await calledAt(
-                ofMachine && machine !== undefined ? machine.url : mcpUrl,
+                ofMachine ? (machineUrl ?? mcpUrl) : mcpUrl,
                 ofMachine
                     ? asked.tool.slice(MACHINE_PREFIX.length)
                     : asked.tool,
@@ -314,28 +290,15 @@ async function start(
                 )
             return { success: !answered.isError, contentItems }
         }
-        // 44.81 — what Codex would ask is asked of the page; held to the site's tools, there is nothing to ask.
         if (method === 'item/commandExecution/requestApproval')
-            return {
-                decision:
-                    full &&
-                    (await allowedByPage(mcpUrl, 'Bash', {
-                        command: asked.command ?? asked.reason ?? '',
-                    }))
-                        ? 'accept'
-                        : 'decline',
-            }
+            return decided('Bash', {
+                command: asked.command ?? asked.reason ?? '',
+            })
         if (method === 'item/fileChange/requestApproval')
-            return {
-                decision:
-                    full &&
-                    (await allowedByPage(mcpUrl, 'Edit', {
-                        reason: asked.reason,
-                        directory: asked.grantRoot,
-                    }))
-                        ? 'accept'
-                        : 'decline',
-            }
+            return decided('Edit', {
+                reason: asked.reason,
+                directory: asked.grantRoot,
+            })
         if (method === 'mcpServer/elicitation/request') {
             const call = begun.get(asked.serverName)
             const allowed =
@@ -359,9 +322,13 @@ async function start(
         throw new Error(`abide-bridge answers no ${method}.`)
     }
 
-    /** The thread, started by the first turn: its tools are asked of the site as that turn's. */
-    const threadOf = async (): Promise<NonNullable<typeof thread>> => {
-        if (thread !== undefined) return thread
+    async function open(): Promise<Thread> {
+        const rpc = agent.spawn(
+            [options.agent.command, 'app-server'],
+            directory,
+        )
+        rpc.onNotice = onNotice
+        rpc.onRequest = onRequest
         await rpc.request('initialize', {
             clientInfo: {
                 name: 'abide_bridge',
@@ -394,12 +361,12 @@ async function start(
                       sandbox: 'workspace-write',
                       baseInstructions: config.systemPrompt,
                       developerInstructions: config.appendSystemPrompt,
-                      config: await threadServers(mcpUrl, args),
+                      config: threadServers(mcpUrl, launch.named),
                   }
                 : {
                       isolatedDynamicTools: true,
                       environments: [],
-                      dynamicTools: await dynamicTools(mcpUrl, machine?.url),
+                      dynamicTools: await dynamicTools(mcpUrl, machineUrl),
                       // Both are asked for whole, so neither is Codex's own in the site's name.
                       baseInstructions: config.systemPrompt ?? SITE_PROMPT,
                       developerInstructions: config.appendSystemPrompt ?? '',
@@ -409,7 +376,11 @@ async function start(
             throw new Error(
                 'This Codex can’t be held to a site’s own tools. Update it, or allow the site full access.',
             )
-        thread = { id: started.thread.id, model: started.model }
+        const thread: Thread = {
+            rpc,
+            id: started.thread.id,
+            model: started.model,
+        }
         if (config.effort !== undefined) {
             const { data } = await rpc.request<{
                 data: {
@@ -429,59 +400,18 @@ async function start(
         return thread
     }
 
-    return {
-        async turn(prompt, signal, report) {
-            settled = true
-            const stop = (): void => {
-                settled = false
-                rpc.kill()
-            }
-            signal.addEventListener('abort', stop, { once: true })
-            if (signal.aborted) stop()
-            try {
-                const input = prompt.flatMap((block) =>
-                    promptBlocks(block, PROMPT),
-                )
-                const { id, model, effort } = await threadOf()
-                const over = Promise.withResolvers<void>()
-                reading = {
-                    answer: new StreamedAnswer(report, model, launch.maxTurns),
-                    end: over.resolve,
-                    fail: over.reject,
-                }
-                void rpc.ended.then(() =>
-                    over.reject(new Error('codex exited with no result')),
-                )
-                await rpc.request('turn/start', {
-                    threadId: id,
-                    input,
-                    ...(effort === undefined ? {} : { effort }),
-                })
-                await over.promise
-            } catch (thrown) {
-                settled = false
-                if (!signal.aborted) throw thrown
-            } finally {
-                reading = undefined
-                signal.removeEventListener('abort', stop)
-            }
-        },
-        reusable: () => rpc.alive && settled && !ranOwn,
-        endInput() {
-            // It ends with `end`: its input closed, the app server drops the turn it is running.
-        },
-        endNow() {
-            rpc.kill()
-            machine?.close()
-            removeNow()
-        },
-        async end() {
-            rpc.kill()
-            machine?.close()
-            await rpc.ended
-            await remove()
-        },
+    async function ask(
+        { rpc, id, effort }: Thread,
+        input: unknown[],
+    ): Promise<void> {
+        await rpc.request('turn/start', {
+            threadId: id,
+            input,
+            ...(effort === undefined ? {} : { effort }),
+        })
     }
+
+    return agent.running
 }
 
 /** Codex, run as its app server. */

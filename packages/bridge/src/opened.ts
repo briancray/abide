@@ -32,7 +32,7 @@ import { siteTls } from './siteTls.ts'
 
 /**
  * What install found, kept beside this file: `bun` and the `PATH` it was run on — and what the visitor
- * gave it for every link (44.44): the agent its `--agent` named, the Claude Code options after its `--` and each `--env`.
+ * gave it for every link (44.44): the agent its `--agent` named, the options after its `--` and each `--env`.
  */
 export type HandlerSettings = {
     bun: string
@@ -102,7 +102,7 @@ export function offersSiteTools(
 /**
  * What the visitor is asked before `pairing` runs (44.42), by the app `asker` names beside its site
  * where the site names one, with its `note` as its own words (44.91): a site asking for full access is named as asking for it, and none of its tools
- * (44.85); else each tool it asks for, and each MCP tool of a server their Claude Code is not
+ * (44.85); else each tool it asks for, and each MCP tool of a server their agent is not
  * configured with, `unserved` (44.65). Its icon is the caller's to lay on.
  */
 export function question(
@@ -194,7 +194,7 @@ export function bridgeArguments(
     ]
 }
 
-/** The Claude Code options the bridge for `pairing` is run with: install's, then the link's tools. */
+/** The options after `--` the bridge for `pairing` is run with: install's, then the link's tools. */
 function argsOf(pairing: Pairing, settings: HandlerSettings): string[] {
     const args = [...settings.args]
     if (pairing.tools.length > 0) args.push('--tools', pairing.tools.join(','))
@@ -315,7 +315,7 @@ export async function iconOf(site: string): Promise<Uint8Array | undefined> {
     }
 }
 
-/** The MCP tools `pairing` asks for whose server the visitor's Claude Code is not configured with. 44.65. */
+/** The MCP tools `pairing` asks for whose server the visitor's `agent` is not configured with. 44.65. */
 export async function unservedOf(
     pairing: Pairing,
     settings: HandlerSettings,
