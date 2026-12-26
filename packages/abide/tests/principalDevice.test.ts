@@ -70,8 +70,20 @@ const posted = (
         principal === undefined ? {} : { principal },
     )
 
-const started = async (): Promise<{ deviceCode: string; userCode: string }> =>
-    (await posted('/__abide/device/code', { name: 'the nas' })).json()
+const asked = async (path: string, fields: Record<string, string>) =>
+    (
+        await app.fetch(
+            new Request(`http://127.0.0.1/__abide/device/${path}`, {
+                method: 'POST',
+                body: new URLSearchParams({ client_id: 'the nas', ...fields }),
+            }),
+        )
+    ).json()
+
+const started = async (): Promise<{ deviceCode: string; userCode: string }> => {
+    const login = await asked('code', {})
+    return { deviceCode: login.device_code, userCode: login.user_code }
+}
 
 const looked = async (code: string, principal?: Record<string, unknown>) =>
     (
@@ -98,11 +110,11 @@ test('approving through principal.device answers the poll its seal, and reads th
     expect(
         await (await posted('/approve', { code: userCode }, ADA)).json(),
     ).toEqual(['pending', 'approved'])
-    const polled = (await (
-        await posted('/__abide/device/token', { deviceCode })
-    ).json()) as { state: string; seal: string }
-    expect(polled.state).toBe('approved')
-    expect(polled.seal).toBeString()
+    const granted = await asked('token', {
+        grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+        device_code: deviceCode,
+    })
+    expect(granted.access_token).toBeString()
     const other = await started()
     expect(
         await (await posted('/deny', { code: other.userCode }, ADA)).json(),

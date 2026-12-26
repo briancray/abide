@@ -16,8 +16,7 @@
 // another site from posting one.
 //
 // THE TWO A DEVICE ASKS SPEAK OAUTH'S WIRE, so any client of RFC 8628 logs in with them: a form in, the
-// RFC's names out, and an `error` at 400 while there is no seal to hand over. A request sent as JSON is
-// a build's from before they did, answered in the shape it reads (26.51) until 16.106 lets that go.
+// RFC's names out, and an `error` at 400 while there is no seal to hand over.
 
 import {
     DEVICE_ADDRESS,
@@ -29,7 +28,6 @@ import {
 } from '#shared/ADDRESSES.ts'
 import { escapeAttribute, escapeText } from '#shared/escapeText.ts'
 import { type Failed, isFailed } from '#shared/Failed.ts'
-import { essenceOf } from '#shared/framing.ts'
 import { mounted } from '#shared/mount.ts'
 import {
     type DeviceRequest,
@@ -137,13 +135,6 @@ function oauthError(
     return oauth({ error, error_description: description }, status)
 }
 
-/** 26.51 — whether this request is one of a build from before 26.30's wire, which sent JSON. */
-function sentAsJson(): boolean {
-    return (
-        essenceOf(request().headers.get('content-type')) === 'application/json'
-    )
-}
-
 /** A form's one value for a parameter: absent where it was sent empty, or more than once. RFC 8628 3.1. */
 function parameter(value: unknown): string | undefined {
     return typeof value === 'string' && value.trim() !== ''
@@ -151,31 +142,26 @@ function parameter(value: unknown): string | undefined {
         : undefined
 }
 
-const TOO_MANY =
-    'Too many device logins are pending. Try again in a few minutes. RULEBOOK 26.42.'
-
 /** 26.30, 26.42 — a device login started for the `name` the one asking gives, or else its `client_id`. */
 export const startDeviceLogin = rpc.POST(
     (args: { name?: unknown; client_id?: unknown } | undefined) => {
-        const json = sentAsJson()
         const client = parameter(args?.client_id)
-        if (!json && client === undefined)
+        if (client === undefined)
             return oauthError(
                 'invalid_request',
                 'A device login names its client_id, once. RULEBOOK 26.30.',
             )
         if (BY_DEVICE_CODE.size >= PENDING_CAP)
-            return json
-                ? refuse(503, TOO_MANY)
-                : oauthError('temporarily_unavailable', TOO_MANY, 503)
+            return oauthError(
+                'temporarily_unavailable',
+                'Too many device logins are pending. Try again in a few minutes. RULEBOOK 26.42.',
+                503,
+            )
         const from = request.ip()
         const login: DeviceLogin = {
             deviceCode: '',
             userCode: '',
-            name: (parameter(args?.name) ?? client ?? 'A device').slice(
-                0,
-                NAME_LENGTH,
-            ),
+            name: (parameter(args?.name) ?? client).slice(0, NAME_LENGTH),
             address:
                 typeof from === 'object' && from !== null ? from.address : null,
             startedAt: Date.now(),
@@ -184,25 +170,16 @@ export const startDeviceLogin = rpc.POST(
         }
         login.deviceCode = BY_DEVICE_CODE.hold(login).code
         login.userCode = BY_USER_CODE.hold(login).code
-        const page = pageAddress({})
-        const complete = pageAddress({ code: shownCode(login.userCode) })
-        return json
-            ? {
-                  deviceCode: login.deviceCode,
-                  userCode: shownCode(login.userCode),
-                  verificationUri: page,
-                  verificationUriComplete: complete,
-                  expiresIn: LIFE_SECONDS,
-                  interval: INTERVAL_SECONDS,
-              }
-            : oauth({
-                  device_code: login.deviceCode,
-                  user_code: shownCode(login.userCode),
-                  verification_uri: page,
-                  verification_uri_complete: complete,
-                  expires_in: LIFE_SECONDS,
-                  interval: INTERVAL_SECONDS,
-              })
+        return oauth({
+            device_code: login.deviceCode,
+            user_code: shownCode(login.userCode),
+            verification_uri: pageAddress({}),
+            verification_uri_complete: pageAddress({
+                code: shownCode(login.userCode),
+            }),
+            expires_in: LIFE_SECONDS,
+            interval: INTERVAL_SECONDS,
+        })
     },
     UNLISTED,
 )
@@ -212,17 +189,12 @@ export const pollDeviceLogin = rpc.POST(
     (
         args:
             | {
-                  deviceCode?: unknown
                   device_code?: unknown
                   grant_type?: unknown
                   client_id?: unknown
               }
             | undefined,
     ) => {
-        if (sentAsJson()) {
-            const { state, seal } = polled(parameter(args?.deviceCode))
-            return { state, seal: seal?.token }
-        }
         const grant = parameter(args?.grant_type)
         if (grant !== undefined && grant !== DEVICE_GRANT)
             return oauthError(
@@ -266,9 +238,9 @@ export const pollDeviceLogin = rpc.POST(
 
 /** The login `code` names as its poll finds it, a decided one ended by being told. 26.43. */
 function polled(
-    code: string | undefined,
+    code: string,
 ): Pick<DeviceLogin, 'seal'> & { state: DeviceLogin['state'] | 'ended' } {
-    const login = code === undefined ? undefined : BY_DEVICE_CODE.get(code)
+    const login = BY_DEVICE_CODE.get(code)
     if (login === undefined) return { state: 'ended', seal: undefined }
     if (login.state !== 'pending') ended(login)
     return { state: login.state, seal: login.seal }

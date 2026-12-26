@@ -6,5 +6,6 @@ import { setDefaultTimeout } from 'bun:test'
 // beside the tests after it, so one slow build was a whole file red. A test names a deadline of its
 // own only where it needs LONGER than this.
 //
-// A preload, since `timeout` is no key `bunfig.toml` reads.
+// A preload, since `timeout` is no key `bunfig.toml` reads — and bun carries a preload's past the first
+// file only under `--parallel` or `--isolate`, so every script naming more than one file passes one.
 setDefaultTimeout(120_000)

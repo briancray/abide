@@ -2532,11 +2532,6 @@ settling once it has landed.
 at `/__abide/device/request`, `/__abide/device/approve` and `/__abide/device/deny` below the app's
 mount.
 
-26.51 `/__abide/device/code` and `/__abide/device/token` sent `application/json` MUST answer the same login
-(26.30, 26.43) in the members a build from before RFC 8628's wire reads: `deviceCode`, `userCode`,
-`verificationUri`, `verificationUriComplete`, `expiresIn` and `interval`; and a `state` of `pending`,
-`approved` with its `seal`, `denied` or `ended`.
-
 # 27. Configuration
 
 27.1 `config` MUST throw what `onConfig` threw.

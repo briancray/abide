@@ -1146,8 +1146,8 @@ type Reached = { readonly [REACHED]: true }
 | `principal.clear` | `() => void` | Signs this caller out. | 18.25, 26.7, 26.9, 26.24 |
 | `principal.at` | `(url?: string) => { authenticated: Reactive<boolean>; expiresAt: Reactive<string \| undefined>; error: Reactive<Problem \| undefined>; resolved: Reactive<Principal>; login(): Promise<void>; clear(): Promise<void> }` | Who this app is to the app at that URL, its web build where none is named. | 26.31, 26.32, 26.33, 26.34, 26.35, 26.36, 26.37, 38.287, 38.288, 38.359 |
 | `principal.device` | `(code: string \| Reactive<string>) => { request: Reactive<{ userCode: string; name: string; address: string \| null; startedAt: string; expiresAt: string; state: 'pending' \| 'approved' \| 'denied' } \| undefined>; error: Reactive<Problem \| undefined>; approve(): Promise<void>; deny(): Promise<void> }` | The device login a code names, read, approved and denied as the person signed in. | 26.44, 26.48, 26.49, 26.50 |
-| `/__abide/device/code` | `'POST'` | Starts a device login for the native app or a command, answering its two codes and the page to approve it on. | 26.30, 26.42, 26.51 |
-| `/__abide/device/token` | `'POST'` | Answers the one that started a device login whether it is approved yet, and its seal once it is. | 26.43, 26.51 |
+| `/__abide/device/code` | `'POST'` | Starts a device login for the native app or a command, answering its two codes and the page to approve it on. | 26.30, 26.42 |
+| `/__abide/device/token` | `'POST'` | Answers the one that started a device login whether it is approved yet, and its seal once it is. | 26.43 |
 | `/__abide/device/request` | `'GET'` | The device login a code names, as a page approving it shows it. | 26.44 |
 | `/__abide/device/approve` | `'POST'` | Approves the device login a code names, as the caller signed in. | 26.40, 26.45 |
 | `/__abide/device/deny` | `'POST'` | Denies the device login a code names. | 26.45 |

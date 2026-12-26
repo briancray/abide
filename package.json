@@ -11,7 +11,7 @@
         "test:native": "bun test .native.test.ts --parallel --timings=test-timings.json",
         "test:timings": "bun run build && bun test packages/abide/tests packages/harness/tests packages/bridge/tests packages/dogfood/tests --parallel --timings=test-timings.json --update-timings",
         "test:serial": "bun run build && bun test packages/abide/tests packages/harness/tests packages/bridge/tests packages/dogfood/tests --isolate",
-        "test:changed": "bun test --changed",
+        "test:changed": "bun test --changed --isolate",
         "build": "bun run --filter abide-docs build",
         "dev": "bun run --filter abide-docs dev",
         "format": "abide format packages && bun fmt",

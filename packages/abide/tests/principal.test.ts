@@ -406,50 +406,44 @@ test('a device login approved in a signed-in browser answers the seal to its own
             },
             body: JSON.stringify(body),
         })
-    const started = (await (
-        await posted('code', { name: 'a laptop' })
-    ).json()) as {
-        deviceCode: string
-        userCode: string
+    const asked = async (path: string, fields: Record<string, string>) =>
+        (
+            await Bun.fetch(`${base}/__abide/device/${path}`, {
+                method: 'POST',
+                body: new URLSearchParams({ client_id: 'a laptop', ...fields }),
+            })
+        ).json()
+    const started = (await asked('code', {})) as {
+        device_code: string
+        user_code: string
     }
-    expect(started.userCode).toMatch(
+    const poll = () =>
+        asked('token', {
+            grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+            device_code: started.device_code,
+        })
+    expect(started.user_code).toMatch(
         /^[BCDFGHJKLMNPQRSTVWXZ]{4}-[BCDFGHJKLMNPQRSTVWXZ]{4}$/,
     )
-    expect((await posted('approve', { code: started.userCode })).status).toBe(
+    expect((await posted('approve', { code: started.user_code })).status).toBe(
         401,
     )
-    expect(
-        await (
-            await posted('token', { deviceCode: started.deviceCode })
-        ).json(),
-    ).toEqual({
-        state: 'pending',
-    })
+    expect(await poll()).toMatchObject({ error: 'authorization_pending' })
     // 26.30 — case, spaces and hyphens aside.
     const approval = await posted(
         'approve',
-        { code: ` ${started.userCode.toLowerCase().replace('-', ' ')}` },
+        { code: ` ${started.user_code.toLowerCase().replace('-', ' ')}` },
         principal,
     )
     expect(approval.status).toBe(200)
-    expect(JSON.stringify(await approval.json())).not.toContain('seal')
-    const polled = (await (
-        await posted('token', { deviceCode: started.deviceCode })
-    ).json()) as {
-        state: string
-        seal: string
-    }
-    expect(polled.state).toBe('approved')
+    expect(await approval.json()).not.toHaveProperty('seal')
+    const { access_token } = (await poll()) as { access_token: string }
     const signedInWith = (await (
         await Bun.fetch(`${base}${RPC}/whoami`, {
-            headers: { authorization: `Bearer ${polled.seal}` },
+            headers: { authorization: `Bearer ${access_token}` },
         })
     ).json()) as { resolved: { name?: string } }
     expect(signedInWith.resolved.name).toBe('ada')
     // ENDED BY ITS ANSWER: the code answers no second seal.
-    expect(
-        await (
-            await posted('token', { deviceCode: started.deviceCode })
-        ).json(),
-    ).toEqual({ state: 'ended' })
+    expect(await poll()).toMatchObject({ error: 'expired_token' })
 })

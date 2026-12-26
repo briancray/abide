@@ -314,30 +314,6 @@ test('a device login asked for wrongly is answered its OAuth error — 26.30, 26
     ])
 })
 
-// 26.51 — A BUILD FROM BEFORE 26.30's WIRE sends JSON, and is answered in the shape it reads. THE
-// REVERT: drop the `sentAsJson` arms; its login is refused `invalid_request`.
-test('a device login asked for in JSON is answered as builds before the OAuth wire read it — 26.51', async () => {
-    const login = (await (await posted('code', { name: 'old' })).json()) as {
-        deviceCode: string
-        userCode: string
-        expiresIn: number
-    }
-    expect(login.expiresIn).toBe(600)
-    const asked = async () =>
-        (await posted('token', { deviceCode: login.deviceCode })).json()
-    expect(await asked()).toEqual({ state: 'pending' })
-    await posted(
-        'approve',
-        { code: login.userCode },
-        { 'x-forwarded-user': 'grace' },
-    )
-    expect(await asked()).toMatchObject({
-        state: 'approved',
-        seal: expect.any(String),
-    })
-    expect(await asked()).toEqual({ state: 'ended' })
-})
-
 // 21.26 — A 401 SAYS WHAT IT WOULD TAKE, and that the bearer it was sent was not taken. THE REVERT: drop
 // the header from `stamp`; both read null.
 test('a 401 carries a Bearer challenge — 21.26', async () => {
