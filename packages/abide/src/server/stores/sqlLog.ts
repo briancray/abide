@@ -207,12 +207,15 @@ export function sqlLog(
             }
         return origin.id
     }
+    // 58.18 — until it is, the poll another log began neither opens this one nor asks for its rows.
+    let used = false
     const passed = (db: Database, now: number): void => {
         if (db !== seenIn) seenOrigin = originOf(db)
         seen = now
         seenIn = db
     }
     const connection = (): Database => {
+        used = true
         const db = made()
         if (listeners.size > 0) {
             if (seen === undefined && !db.inTransaction) passed(db, lastOf(db))
@@ -221,21 +224,23 @@ export function sqlLog(
         return db
     }
     const look: Look = (counts) => {
+        if (!used) return
         let db: Database
         let now: number
         try {
             db = acquire()
             // 47.41 — an open transaction's appends are not yet anyone's to hear.
             if (db.inTransaction) return
-            if (counts !== undefined) {
-                const moves = counts(db)
-                if (looked?.db === db && looked.moves === moves) return
-                // Ahead of the read, so a value store with no log is asked for one once per move.
-                looked = { db, moves }
-            }
+            const moves = counts?.(db)
+            if (
+                moves !== undefined &&
+                looked?.db === db &&
+                looked.moves === moves
+            )
+                return
             now = lastOf(db)
+            if (moves !== undefined) looked = { db, moves }
         } catch {
-            if (waits.size > 0) looked = undefined
             // 58.21 — a log that cannot be read, its `Database` closed among them: each waiting read is
             // woken to read it, and errors with what that throws. One that can be read again waits on.
             for (const wake of [...waits]) wake()
@@ -352,6 +357,7 @@ export function sqlLog(
         look: () => look(),
         resume: () => {
             if (listeners.size === 0) return
+            used = true
             if (seen === undefined) look()
             resumeLooks()
         },

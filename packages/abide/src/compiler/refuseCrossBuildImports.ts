@@ -1,12 +1,12 @@
 // 23.38 — WHAT ONE BUILD ALONE CARRIES IS IMPORTED FROM THAT BUILD ALONE. A module outside a build
-// directory is in every build, so an import of one under it reaches a file the other build never
-// has; and a module in one build directory reaching into the other's crosses the same line from the
+// directory is in every build, so an import of one under it reaches a file every other build never
+// has; and a module in one build directory reaching into another's crosses the same line from the
 // other side.
 //
 // READ ONCE, IN THE LAYOUT, because the layout is the one pipeline `abide build`, `abide dev` and
 // `abide check` all walk (`compiled`): a refusal here is a build's error and a check's finding at the
 // same file (38.33). OFF THE SOURCE, NOT THE BUNDLE: the bundle of the build being made never holds the
-// other build's files, so an edge into them is a missing module there rather than this refusal, and a
+// other builds' files, so an edge into them is a missing module there rather than this refusal, and a
 // check bundles nothing.
 //
 // 23.39 — SAVE AN RPC FILE OF THE WEB BUILD, imported from any module the web build does not alone
@@ -42,7 +42,7 @@ export function refuseCrossBuildImports(
     texts: readonly string[],
     resolve: Resolve,
     refusals: Diagnostics,
-    reached: Map<string, Build>,
+    reached: Set<string>,
     build: Build,
 ): void {
     const own = platformOf(importer)
@@ -64,7 +64,7 @@ export function refuseCrossBuildImports(
             const carried = platformOf(below)
             if (carried === undefined || carried === own) continue
             if (carried === 'web' && isRpcFile(below)) {
-                if (build !== 'web') reached.set(below, carried)
+                if (build !== 'web') reached.add(below)
                 continue
             }
             if (refused.has(below)) continue

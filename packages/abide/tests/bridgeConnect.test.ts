@@ -8,8 +8,8 @@ import { mkdir, readdir, rm } from 'node:fs/promises' // bun has no directory li
 import { spawned } from '@abide/harness/gate'
 
 import { rpcFiles, serveApp } from './builtApp.ts'
-import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
+import { until } from './until.ts'
 
 const FIXTURES = Bun.fileURLToPath(
     new URL('./fixtures/assistant/', import.meta.url),
@@ -181,18 +181,6 @@ async function statusOf(answering: Promise<Response>): Promise<number> {
     return answer.status
 }
 
-/** Whether `holds` ever came to. */
-async function becomes(
-    holds: () => boolean | Promise<boolean>,
-): Promise<boolean> {
-    const deadline = Date.now() + HANG_MILLISECONDS
-    while (Date.now() < deadline) {
-        if (await holds()) return true
-        await Bun.sleep(50)
-    }
-    return false
-}
-
 function gone(pid: number): boolean {
     try {
         process.kill(pid, 0)
@@ -253,7 +241,7 @@ test('disposing a connection ends its server, and no other — 44.108', async ()
     const held = await meetings(call('disposed', 'disposed', {}))
     const other = await meetings(call('disposed', 'disposed-other', {}))
     await dispose('disposed', 'disposed')
-    expect(await becomes(() => gone(held.pid))).toBe(true)
+    await until(() => gone(held.pid), 'ended')
     expect(await isThere(held.cwd)).toBe(false)
     expect(gone(other.pid)).toBe(false)
     expect(await statusOf(call('disposed', 'disposed', {}))).toBe(499)
@@ -266,7 +254,7 @@ test('a bridge stopped by a signal ends what it keeps open — 44.30', async () 
     const held = await meetings(call('stopped', 'stopped', {}))
     running.kill('SIGTERM')
     await running.exited
-    expect(await becomes(() => gone(held.pid))).toBe(true)
+    await until(() => gone(held.pid), 'ended')
     expect(await isThere(held.cwd)).toBe(false)
 })
 
@@ -295,11 +283,10 @@ test('calls on a connection neither wait on nor end each other — 44.110', asyn
     expect((await meetings(call('beside', 'beside', {}))).pid).toBe(pid)
     hangUp.abort()
     await hung
-    expect(
-        await becomes(async () =>
-            (await started()).includes(`${pid}.cancelled`),
-        ),
-    ).toBe(true)
+    await until(
+        async () => (await started()).includes(`${pid}.cancelled`),
+        'cancelled',
+    )
     expect((await meetings(call('beside', 'beside', {}))).pid).toBe(pid)
 })
 
@@ -322,7 +309,7 @@ test('a connection whose server is configured otherwise is lost — 44.114', asy
     written.mcpServers.calendar.env.ADDED = '1'
     await Bun.write(config, JSON.stringify(written))
     expect(await statusOf(call('changed', 'changed', {}))).toBe(502)
-    expect(await becomes(() => gone(held.pid))).toBe(true)
+    await until(() => gone(held.pid), 'ended')
 })
 
 // THE REVERT: let `runCall` answer `undefined` for a connection, and no 502 is answered.
@@ -444,7 +431,7 @@ test('a connection whose http session is over is refused — 44.114', async () =
         // 44.108 — one disposed tells the server its session is over.
         expect(await on('again')).toBe(200)
         await dispose('over', 'again')
-        expect(await becomes(() => ended === 1)).toBe(true)
+        await until(() => ended === 1, 'ended')
     } finally {
         server.stop(true)
     }
@@ -504,6 +491,6 @@ process.exit(0)
     expect(second.pid).toBe(first.pid)
     expect(alone.pid).not.toBe(first.pid)
     expect(hung).toBe(499)
-    expect(await becomes(() => gone(first.pid))).toBe(true)
+    await until(() => gone(first.pid), 'ended')
     expect(await isThere(first.cwd)).toBe(false)
 })

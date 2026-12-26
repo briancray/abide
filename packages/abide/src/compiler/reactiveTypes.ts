@@ -39,10 +39,20 @@ export async function readReturnOf(
 ): Promise<Type | undefined> {
     const present = await checker.getNonNullableType(type)
     if (present === undefined) return undefined
-    const get = await checker.getPropertyOfType(present, 'get')
-    if (get === undefined) return undefined
-    const read = await checker.getTypeOfSymbol(get)
+    const read = await memberTypeOf(checker, present, 'get')
     return read === undefined ? undefined : callReturnOf(checker, read)
+}
+
+/** The type `member` of `type` has, or `undefined` where it has none. */
+export async function memberTypeOf(
+    checker: Checker,
+    type: Type,
+    member: string,
+): Promise<Type | undefined> {
+    const property = await checker.getPropertyOfType(type, member)
+    return property === undefined
+        ? undefined
+        : checker.getTypeOfSymbol(property)
 }
 
 /** What the first parameter of a callable type's call takes: an `Rpc`'s args, a component's props. */

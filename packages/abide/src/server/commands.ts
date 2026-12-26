@@ -7,7 +7,7 @@ import { resolve } from 'node:path' // bun exposes no path helpers of its own
 import { parseArgs } from 'node:util' // bun exposes no argv parser of its own yet
 
 import { MCP_ADDRESS, OPENAPI_ADDRESS } from '#shared/ADDRESSES.ts'
-import { BUILDS, PLATFORM_FACTS } from '#shared/BUILDS.ts'
+import { BUILD_FLAGS, BUILDS, isNativeBuild } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
@@ -396,18 +396,15 @@ function parseFlags(argv: string[]) {
             // 38.289 — `abide build --publish`: each native app's update sent to `ABIDE_URL`.
             publish: { type: 'boolean' },
             // 38.258, 38.267, 38.270 — `abide dev --macos`, the Mac app's window on the Mac build;
-            // `abide build --macos`, its .app; and the same of the Linux and Windows builds.
-            macos: { type: 'boolean' },
-            linux: { type: 'boolean' },
-            windows: { type: 'boolean' },
+            // `abide build --macos`, its .app; the same of the Linux and Windows builds; and
+            // `abide build --web`, the web executable.
+            ...BUILD_FLAGS,
             // 38.316 — `abide build --visionos`, the visionOS app; `abide dev --visionos`, it in the
             // Simulator.
             visionos: { type: 'boolean' },
             // 38.316 — `abide build --ios`, the iOS app; `abide dev --ios`, it in the Simulator.
             ios: { type: 'boolean' },
-            // 38.270 — `abide build --web`, the web executable.
-            web: { type: 'boolean' },
-            // 38.258, 38.271 — the Mac build with no window on it, served or written.
+            // 38.258, 38.271 — a native build with no window on it, served or written.
             headless: { type: 'boolean' },
             platforms: { type: 'string' },
             json: { type: 'boolean' },
@@ -687,7 +684,7 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
     }
     const from = given.values.from
     // the platform with a window has an installed app to pull from (38.299)
-    const installed = PLATFORM_FACTS[app.build].window
+    const installed = isNativeBuild(app.build)
     if (action === 'pull' && from === undefined && !installed) {
         console.error(
             `${said} pull: only a native build has an installed app to pull from — name a server with --from. RULEBOOK 38.299.`,

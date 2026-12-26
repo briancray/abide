@@ -1,6 +1,6 @@
 // 38.142-38.145 — A NATIVE APP KEEPING ITSELF CURRENT: the feed `onLauncher`'s `update` names is
-// read, a newer `.app` it signs is unzipped beside this one, and the two change places as the app
-// quits — after `App.stop` (38.76), so nothing is running out of the bundle being replaced.
+// read, a newer app it signs is unpacked beside this one, and the two change places as the app
+// quits — after `App.stop` (38.76), so nothing is running out of the app being replaced.
 //
 // STAGED BESIDE THE APP, on the same volume, so the swap is renames rather than a copy a crash could
 // leave half done. THE MAC'S `.app` AND AN EXECUTABLE CHANGE PLACES WHOLE; a Linux or Windows app's
@@ -8,14 +8,20 @@
 // running executable is in yet renames the executable itself — and Linux takes the same steps, so
 // there is one swap for a directory.
 
-import { readdir, rename, rm } from 'node:fs/promises' // bun exposes no directory listing, rename or removal of its own
+import { mkdir, readdir, rename, rm } from 'node:fs/promises' // bun exposes no directory creation, listing, rename or removal of its own
 
 import { log } from '#shared/log.ts'
 import { messageOf } from '#shared/messageOf.ts'
+import { retryWait } from '#shared/retryWait.ts'
 
 import { sealedFetch } from './heldSeals.ts'
 import { ran } from './ran.ts'
-import { FEED_FILE, verifiedFeed } from './updateFeed.ts'
+import {
+    FEED_FILE,
+    unpackedDirectory,
+    type UpdateFeed,
+    verifiedFeed,
+} from './updateFeed.ts'
 
 /** An update read, checked and unzipped, waiting for the app to quit. */
 export type Staged = {
@@ -41,19 +47,37 @@ export const NUDGE_INTERVAL = 5 * 60 * 1000
 const FEED_TIMEOUT = 30 * 1000
 /** 38.333 — the answers of a feed that is there but not for this caller, or not there at all. */
 const REFUSED_STATUSES = new Set([401, 403, 404])
-/**
- * 38.365, 38.372 — what differs where the feed is one target's — an executable's, or a Linux or
- * Windows app's directory: the Mac's `.app` has none of it.
- */
-export type TargetUpdate = {
-    /** The target the feed must name. */
-    target: string
-    /** Unpacks `archive` into `staging` and answers what it unpacked, or throws why it will not do. */
-    unpack: (archive: string, staging: string) => Promise<string>
+/** What differs between the apps an update replaces: the Mac's `.app`, a directory, an executable. */
+export type UpdateKind = {
+    /** 38.364 — the target the feed must name, and stands below the update's address for. */
+    target: string | undefined
     /** 38.368 — a version that never served here, and is not staged again. */
     refused: string | undefined
-    /** 38.372 — whether the app is a directory, changing places file by file. */
-    directory: boolean
+    /** Unpacks `archive` into `staging` and answers what it unpacked, or throws why it will not do. */
+    unpack: (archive: string, staging: string) => Promise<string>
+    /** Puts `staged` where `app` is, or throws with `app` as it was. */
+    place: (staged: string, app: string) => Promise<void>
+}
+
+/** 38.142 — the Mac's `.app`. */
+export const APP_BUNDLE: UpdateKind = {
+    target: undefined,
+    refused: undefined,
+    unpack: unzippedApp,
+    place: async (staged, app) => {
+        await placedWhole(staged, app)
+        await rm(`${app}${REPLACED}`, { recursive: true, force: true })
+    },
+}
+
+/** 38.372 — a Linux or Windows app's directory, its feed naming `target`. */
+export function directoryApp(target: string): UpdateKind {
+    return {
+        target,
+        refused: undefined,
+        unpack: unpackedDirectory,
+        place: swapped,
+    }
 }
 
 /** The `.app` unzipped from `archive` into `staging`. */
@@ -96,35 +120,52 @@ export class NativeUpdater {
     sealedFor: string | undefined
     /** 38.292, 38.330 — asked before each read: whether the feed is offered at all. */
     offered: () => Promise<boolean>
-    targeted: TargetUpdate | undefined
+    kind: UpdateKind
+    /** Told what each check found, once however many asked for it. */
+    onChecked: (checked: Checked) => void
 
-    constructor(
-        update: string,
-        publicKey: string,
-        app: string,
-        version: string,
-        onStaged: (staged: Staged | undefined) => void,
-        sealedFor: string | undefined = undefined,
-        offered: () => Promise<boolean> = OFFERED_ALWAYS,
-        targeted: TargetUpdate | undefined = undefined,
-    ) {
+    constructor(options: {
+        /** The address the feed stands below: at its root, or below the kind's target. */
+        update: string
+        publicKey: string
+        app: string
+        version: string
+        kind: UpdateKind
+        onStaged?: ((staged: Staged | undefined) => void) | undefined
+        onChecked?: ((checked: Checked) => void) | undefined
+        sealedFor?: string | undefined
+        offered?: (() => Promise<boolean>) | undefined
+    }) {
+        const { update, kind } = options
+        const below = kind.target === undefined ? '' : `${kind.target}/`
         this.feed = new URL(
-            FEED_FILE,
+            `${below}${FEED_FILE}`,
             update.endsWith('/') ? update : `${update}/`,
         )
-        this.publicKey = publicKey
-        this.app = app
-        this.version = version
+        this.publicKey = options.publicKey
+        this.app = options.app
+        this.version = options.version
         this.staged = undefined
         this.checking = undefined
-        this.onStaged = onStaged
+        this.onStaged = options.onStaged ?? (() => {})
         this.lastChecked = Number.NEGATIVE_INFINITY
         this.due = 0
         this.unreachableInARow = 0
         this.stopping = new AbortController()
-        this.sealedFor = sealedFor
-        this.offered = offered
-        this.targeted = targeted
+        this.sealedFor = options.sealedFor
+        this.offered = options.offered ?? OFFERED_ALWAYS
+        this.kind = kind
+        this.onChecked = options.onChecked ?? (() => {})
+    }
+
+    /**
+     * 38.142 — checks now, and from here on whenever the wall clock says one is due: hourly, or
+     * sooner after a feed that could not be read, which is why the clock is read as often as a retry
+     * can come.
+     */
+    keepChecking(): void {
+        void this.check()
+        setInterval(() => void this.checkWhenDue(false), RETRY_INTERVAL)
     }
 
     /**
@@ -151,9 +192,9 @@ export class NativeUpdater {
                     now +
                     (this.unreachableInARow === 0
                         ? CHECK_INTERVAL
-                        : Math.min(
-                              RETRY_INTERVAL *
-                                  2 ** (this.unreachableInARow - 1),
+                        : retryWait(
+                              this.unreachableInARow - 1,
+                              RETRY_INTERVAL,
                               CHECK_INTERVAL,
                           ))
                 logged(
@@ -163,6 +204,7 @@ export class NativeUpdater {
                           ? `${this.version}: current`
                           : `${this.version}: ${checked.outcome} ${checked.reason}`,
                 )
+                this.onChecked(checked)
                 return checked
             })
         return this.checking
@@ -221,7 +263,7 @@ export class NativeUpdater {
         const feed = await verifiedFeed(
             answered,
             this.publicKey,
-            this.targeted?.target,
+            this.kind.target,
         )
         if (typeof feed === 'string')
             return { outcome: 'refused', reason: feed }
@@ -229,40 +271,36 @@ export class NativeUpdater {
         // one naming what is staged leaves that staged.
         if (Bun.semver.order(feed.version, newest) <= 0) return this.current()
         // 38.368.
-        if (feed.version === this.targeted?.refused)
+        if (feed.version === this.kind.refused)
             return {
                 outcome: 'refused',
                 reason: `${feed.version} stopped before it served here, so ${this.version} was put back`,
             }
-        const zip = await this.read(new URL(feed.file, this.feed), {
-            signal: AbortSignal.any([signal, AbortSignal.timeout(ZIP_TIMEOUT)]),
-        })
-            .then((response) =>
-                response.ok
-                    ? response.bytes()
-                    : Promise.reject(response.status),
-            )
-            .catch(() => undefined)
-        if (zip === undefined || signal.aborted)
-            return {
-                outcome: 'unreachable',
-                reason: `${new URL(feed.file, this.feed)} could not be read`,
-            }
-        // 38.143.
-        if (
-            new Bun.CryptoHasher('sha256').update(zip).digest('hex') !==
-            feed.sha256
-        )
-            return {
-                outcome: 'refused',
-                reason: `${feed.file} is not the file the update feed signed`,
-            }
         const staging = `${this.app}.update`
+        const unpackable = (thrown: unknown): Checked => ({
+            outcome: 'refused',
+            reason: `the update could not be unpacked beside ${this.app}: ${messageOf(thrown)}`,
+        })
+        // Made before the archive is read, so a folder nothing can be written in costs no download.
+        try {
+            await mkdir(staging, { recursive: true })
+        } catch (thrown) {
+            return unpackable(thrown)
+        }
+        const zip = await this.archive(feed)
+        if (!(zip instanceof Uint8Array)) {
+            // What is staged stands in it.
+            if (this.staged === undefined)
+                await rm(staging, { recursive: true, force: true })
+            return zip
+        }
         try {
             await rm(staging, { recursive: true, force: true })
             await Bun.write(`${staging}/${feed.file}`, zip)
-            const unpack = this.targeted?.unpack ?? unzippedApp
-            const app = await unpack(`${staging}/${feed.file}`, staging)
+            const app = await this.kind.unpack(
+                `${staging}/${feed.file}`,
+                staging,
+            )
             this.staged = {
                 version: feed.version,
                 required: feed.required,
@@ -277,13 +315,38 @@ export class NativeUpdater {
                 this.staged = undefined
                 this.onStaged(undefined)
             }
-            return {
-                outcome: 'refused',
-                reason: `the update could not be unpacked beside ${this.app}: ${messageOf(thrown)}`,
-            }
+            return unpackable(thrown)
         }
         this.onStaged(this.staged)
         return { outcome: 'staged', staged: this.staged }
+    }
+
+    /** The archive `feed` names, or why it is not one to unpack. */
+    async archive(feed: UpdateFeed): Promise<Uint8Array | Checked> {
+        const { signal } = this.stopping
+        const address = new URL(feed.file, this.feed)
+        const zip = await this.read(address, {
+            signal: AbortSignal.any([signal, AbortSignal.timeout(ZIP_TIMEOUT)]),
+        })
+            .then((response) =>
+                response.ok
+                    ? response.bytes()
+                    : Promise.reject(response.status),
+            )
+            .catch(() => undefined)
+        if (zip === undefined || signal.aborted)
+            return {
+                outcome: 'unreachable',
+                reason: `${address} could not be read`,
+            }
+        // 38.143.
+        return new Bun.CryptoHasher('sha256').update(zip).digest('hex') ===
+            feed.sha256
+            ? zip
+            : {
+                  outcome: 'refused',
+                  reason: `${feed.file} is not the file the update feed signed`,
+              }
     }
 
     /** No newer update read: what is staged stays staged. */
@@ -294,38 +357,39 @@ export class NativeUpdater {
     }
 
     /**
-     * 38.144 — puts the staged `.app` where this one is; answers whether it did. Where the second
-     * rename fails the first is undone, so the app that ran is the app that is there.
+     * 38.144 — puts the staged update where this app is; answers whether it did, or throws with the
+     * app that ran still there.
      */
     async install(): Promise<boolean> {
         this.stopping.abort()
         await this.checking
         const staged = this.staged
         if (staged === undefined) return false
-        if (this.targeted?.directory === true)
-            await swapped(staged.app, this.app)
-        else {
-            const replaced = `${this.app}.replaced`
-            await rm(replaced, { recursive: true, force: true })
-            await rename(this.app, replaced)
-            try {
-                await rename(staged.app, this.app)
-            } catch (thrown) {
-                await rename(replaced, this.app)
-                throw thrown
-            }
-            // 38.368 — an executable's is kept until the new one has served.
-            if (this.targeted === undefined)
-                await rm(replaced, { recursive: true, force: true })
-        }
+        await this.kind.place(staged.app, this.app)
         this.staged = undefined
         await rm(`${this.app}.update`, { recursive: true, force: true })
         return true
     }
 }
 
-/** What an entry the swap set aside is renamed to, removed at the next launch where it cannot be now. */
+/** What a swap renames what it sets aside to. */
 const REPLACED = '.replaced'
+
+/**
+ * Puts `staged` where `app` is, the app there set aside first, and back where the second rename
+ * fails. What is set aside is the caller's to remove.
+ */
+export async function placedWhole(staged: string, app: string): Promise<void> {
+    const replaced = `${app}${REPLACED}`
+    await rm(replaced, { recursive: true, force: true })
+    await rename(app, replaced)
+    try {
+        await rename(staged, app)
+    } catch (thrown) {
+        await rename(replaced, app)
+        throw thrown
+    }
+}
 
 /**
  * Moves each entry of `staged` into `app`, the one standing there set aside first — a running

@@ -2,7 +2,7 @@
 // page file with `onMenu` — apart from `installMenu.ts`, which builds it as an `NSMenu`, so what the
 // bar holds is read without AppKit.
 
-import { MENU_BAR_ADDRESS } from '#shared/ADDRESSES.ts'
+import { ABIDE_ADDRESS, MENU_BAR_ADDRESS } from '#shared/ADDRESSES.ts'
 import { decodedOrKept } from '#shared/decodedOrKept.ts'
 import type { NativeMenuItem } from '#shared/menuItem.ts'
 import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
@@ -133,6 +133,9 @@ export function opensInWindow(
     return `${origin}${pathname}/`.startsWith(appBase(shown))
 }
 
+// One of abide's own addresses, read below an app's.
+const ABIDE_PATH = new RegExp(`^/*${ABIDE_ADDRESS.slice(1)}(?:[/?#]|$)`)
+
 /**
  * The page of the app shown at `shown` that `given`, a URL the native app was opened with, names:
  * what follows its scheme and slashes, so `notes://a/1` and `notes:///a/1` are one page. 38.355.
@@ -147,7 +150,7 @@ export function openedAddress(given: string, shown: string): string {
     if (address === null || !opensInWindow(address.href, shown)) return shown
     // Read as a route is: each part decoded, and an empty one dropped.
     const below = decodedOrKept(address.href.slice(base.length))
-    return /^\/*__abide(?:[/?#]|$)/.test(below) ? shown : address.href
+    return ABIDE_PATH.test(below) ? shown : address.href
 }
 
 /**

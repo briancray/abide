@@ -13,6 +13,7 @@ import { symlinkSync, unlinkSync } from 'node:fs' // bun exposes no symlink of i
 
 import { checkSource } from '#compiler/checkApp.ts'
 import { openChecker } from '#compiler/compileApp.ts'
+import { framed } from '#compiler/framedMessages.ts'
 
 import { appFixture, BIN } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
@@ -120,10 +121,7 @@ function languageServer(): {
     })()
     return {
         send(message) {
-            const body = JSON.stringify({ jsonrpc: '2.0', ...message })
-            server.stdin.write(
-                `Content-Length: ${new TextEncoder().encode(body).length}\r\n\r\n${body}`,
-            )
+            for (const part of framed(message)) server.stdin.write(part)
             server.stdin.flush()
         },
         async next(matches) {

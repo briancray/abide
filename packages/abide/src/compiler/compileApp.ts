@@ -36,6 +36,7 @@ import { isAbideSpecifier } from './hookCalls.ts'
 import { nearest } from './nearest.ts'
 import { projectShadow } from './projectShadow.ts'
 import {
+    type ParsedFiles,
     type ParsedSource,
     type ReadSource,
     readSources,
@@ -127,21 +128,28 @@ export async function openChecker(appRoot: string): Promise<AppChecker> {
     const moved = new Set<string>()
     let movedSomewhere = false
     const layouts = new Map<Build, Promise<AppLayout>>()
+    // A move drops every layout and one file's parse, so a save parses the file it wrote and no other.
+    const parsed: ParsedFiles = new Map()
     return {
         session,
         root,
         saw: (path) => {
             layouts.clear()
             if (path === undefined) movedSomewhere = true
-            else moved.add(path)
+            else {
+                moved.add(path)
+                parsed.delete(path)
+            }
         },
         layout: (build = defaultBuild(root)) => {
             let layout = layouts.get(build)
             if (layout === undefined) {
-                layout = appLayout(root, build).catch((thrown: unknown) => {
-                    layouts.delete(build)
-                    throw thrown
-                })
+                layout = appLayout(root, build, parsed).catch(
+                    (thrown: unknown) => {
+                        layouts.delete(build)
+                        throw thrown
+                    },
+                )
                 layouts.set(build, layout)
             }
             return layout

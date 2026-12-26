@@ -12,7 +12,7 @@
 import { homedir } from 'node:os' // bun exposes no home directory of its own
 
 import { build } from '#shared/build.ts'
-import { atAppUrl, type Build, BUILDS } from '#shared/BUILDS.ts'
+import { type Build, BUILDS, isNativeBuild } from '#shared/BUILDS.ts'
 import { dev as isDev } from '#shared/dev.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { mounted } from '#shared/mount.ts'
@@ -346,9 +346,9 @@ let appUrlFor: string | undefined
 let appUrlIs: URL | undefined
 let mountIs = ''
 function appUrl(entering: Build): URL | undefined {
-    const declared = atAppUrl(entering)
-        ? CONFIGS[entering].peek()?.ABIDE_URL
-        : undefined
+    const declared = isNativeBuild(entering)
+        ? undefined
+        : CONFIGS[entering].peek()?.ABIDE_URL
     const text = typeof declared === 'string' ? declared : ''
     if (text !== appUrlFor) {
         appUrlFor = text

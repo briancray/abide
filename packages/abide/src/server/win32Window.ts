@@ -16,7 +16,6 @@
 
 import {
     CFunction,
-    dlopen,
     type FFIFunction,
     FFIType,
     JSCallback,
@@ -33,22 +32,22 @@ import type { NativeMenuItem } from '#shared/menuItem.ts'
 import { freePath } from './freePath.ts'
 import type { Launcher } from './launcherOptions.ts'
 import { nativeUserAgentSuffix } from './nativeUserAgent.ts'
-import type { LauncherThread } from './openNativeWindow.ts'
 import { pointerLibrary } from './pointerLibrary.ts'
-import { WEB_SCHEMES } from './WEB_SCHEMES.ts'
 import { WEBVIEW2_LOADER } from './WEBVIEW2_LOADER.ts'
 import { webView2LoaderPath } from './webView2Loader.ts'
 import {
     driveWindow,
     type MenuChoice,
+    type MenuShortcut,
     menuShortcut,
+    NON_MAC_SURFACE,
     type NotificationShown,
     WINDOW_HANDLERS,
     type WindowSurface,
     withoutMacRoles,
 } from './windowDriver.ts'
 import { blankPage } from './windowPage.ts'
-import type { WindowHost } from './windowThread.ts'
+import type { LauncherThread, WindowHost } from './windowThread.ts'
 
 const P = FFIType.ptr
 const i32 = FFIType.i32
@@ -190,10 +189,10 @@ const PERMISSION_ALLOW = 1
 const PERMISSION_DENY = 2
 const KEY_DOWN = 0
 const SYSTEM_KEY_DOWN = 2
-const IID_CONTROLLER2 = 'c979903e-d4ca-4228-92eb-47ee3fa96eab'
-const IID_SETTINGS2 = 'ee9a0f68-f46c-4e32-ac23-ef8cac224d2a'
-const IID_WEBVIEW_4 = '20d02d59-6df2-42dc-bd06-f98a694b1302'
-const IID_WEBVIEW_16 = '0eb34dc9-9f91-41e1-8639-95cd5943906b'
+const IID_CONTROLLER2 = guid('c979903e-d4ca-4228-92eb-47ee3fa96eab')
+const IID_SETTINGS2 = guid('ee9a0f68-f46c-4e32-ac23-ef8cac224d2a')
+const IID_WEBVIEW_4 = guid('20d02d59-6df2-42dc-bd06-f98a694b1302')
+const IID_WEBVIEW_16 = guid('0eb34dc9-9f91-41e1-8639-95cd5943906b')
 
 // Kept for the process's life: Windows and WebView2 hold each one, and may call it at any time.
 const KEPT: unknown[] = []
@@ -226,7 +225,6 @@ function guid(text: string): Buffer {
             hex.slice(16 + index * 2, 18 + index * 2),
             16,
         )
-    KEPT.push(bytes)
     return bytes
 }
 
@@ -280,8 +278,8 @@ function gotNumber(object: Pointer | null, index: number): number {
     return out[0] as number
 }
 
-function queried(object: Pointer | null, iid: string): Pointer | null {
-    return got(object, 0, [P, ptr(guid(iid))])
+function queried(object: Pointer | null, iid: Buffer): Pointer | null {
+    return got(object, 0, [P, ptr(iid)])
 }
 
 /**
@@ -359,12 +357,14 @@ function setBounds(controller: Pointer, rect: Int32Array): void {
 }
 
 const WINDOW_CLASS = 'abideWindow'
+// -1n leaves a message to Windows — as every one is until a window is open: `WM_NCCREATE` answered 0
+// is a window refused.
 let windowProcedure: (
     window: Pointer,
     message: number,
     wParam: bigint,
     lParam: bigint,
-) => bigint = () => 0n
+) => bigint = () => -1n
 let registered = false
 
 /** Registers the one window class every window here is made of, routing its messages to `windowProcedure`. */
@@ -415,13 +415,10 @@ function sleepInMessages(): void {
     setImmediate(turn)
 }
 
-/** A `MenuItem`'s `key` as a virtual key and its modifiers (53.9). */
+/** A `MenuItem`'s `key` as Windows takes it: its virtual key, its modifiers, and what the menu shows. */
 type Accelerator = {
-    key: number
-    control: boolean
-    shift: boolean
-    alt: boolean
-    windows: boolean
+    virtualKey: number
+    shortcut: MenuShortcut
     label: string
 }
 
@@ -441,8 +438,8 @@ const VIRTUAL_KEYS: Record<string, [number, string]> = {
 function accelerator(key: string | undefined): Accelerator | undefined {
     const shortcut = menuShortcut(key)
     if (shortcut === undefined) return undefined
-    const { control, shift, alt, system, functionKey } = shortcut
-    const [virtual, name] =
+    const { functionKey } = shortcut
+    const [virtualKey, name] =
         VIRTUAL_KEYS[shortcut.key] ??
         (functionKey !== undefined
             ? [0x70 + functionKey - 1, `F${functionKey}`]
@@ -451,18 +448,11 @@ function accelerator(key: string | undefined): Accelerator | undefined {
                   shortcut.key.toUpperCase(),
               ])
     let label = ''
-    if (control) label += 'Ctrl+'
-    if (shift) label += 'Shift+'
-    if (alt) label += 'Alt+'
-    if (system) label += 'Win+'
-    return {
-        key: virtual,
-        control,
-        shift,
-        alt,
-        windows: system,
-        label: `${label}${name}`,
-    }
+    if (shortcut.control) label += 'Ctrl+'
+    if (shortcut.shift) label += 'Shift+'
+    if (shortcut.alt) label += 'Alt+'
+    if (shortcut.system) label += 'Win+'
+    return { virtualKey, shortcut, label: `${label}${name}` }
 }
 
 function held(key: number): boolean {
@@ -511,18 +501,19 @@ const MESSAGE_HANDLERS_SHIM = `(() => { const handlers = {}; for (const name of 
 function loader() {
     const beside = join(dirname(process.execPath), WEBVIEW2_LOADER)
     const file = existsSync(beside) ? beside : webView2LoaderPath()
-    try {
-        return dlopen(file, {
+    return pointerLibrary(
+        file,
+        {
             CreateCoreWebView2EnvironmentWithOptions: {
                 args: [P, P, P, P],
                 returns: i32,
             },
-        })
-    } catch (thrown) {
-        throw new Error(
-            `abide: the window needs ${WEBVIEW2_LOADER} beside the app, and ${file} could not be loaded (${(thrown as Error).message}). RULEBOOK 38.373.`,
-        )
-    }
+        },
+        (missing, reason) =>
+            new Error(
+                `abide: the window needs ${WEBVIEW2_LOADER} beside the app, and ${missing} could not be loaded (${reason}). RULEBOOK 38.373.`,
+            ),
+    )
 }
 
 /**
@@ -620,7 +611,7 @@ function openWin32Window(
         )
     }
     const menuChoices = new Map<number, () => void>()
-    let menuShortcuts: { shortcut: Accelerator; choose: () => void }[] = []
+    let accelerators: { pressed: Accelerator; choose: () => void }[] = []
     let menuBar: Pointer | null = null
     // 38.159 — the window filling its monitor, with the frame it is restored to.
     let restoreStyle = 0n
@@ -677,9 +668,11 @@ function openWin32Window(
         filling = true
     }
     const surface: WindowSurface = {
+        ...NON_MAC_SURFACE,
         load: (address: string) =>
             whenReady(() => call(view, 5, [P], i32, ptr(wide(address)))),
         reload: () => whenReady(() => call(view, 31, [], i32)),
+        openOutside,
         evaluate,
         evaluateEvery: evaluate,
         // A script that changed replaces its old one for every document after, and runs in the
@@ -774,20 +767,12 @@ function openWin32Window(
                     ) === IDOK
                 answered?.(accepted)
             }),
-        // The dialog saying what the check found is all these draw of one.
-        showChecking: () => () => {},
-        // 38.376 — no titlebar is drawn over the page, no Dock follows the window, and the answer to
-        // a request for notifications stands for this run of the app.
-        titlebar: () => [0, 0],
-        dockFollowsWindow: false,
-        permission: 'default',
-        keepPermission: () => {},
         setMenu: (
             menu: NativeMenuItem[],
             choose: (item: MenuChoice) => void,
         ) => {
             menuChoices.clear()
-            menuShortcuts = []
+            accelerators = []
             let next = 1
             const build = (items: NativeMenuItem[], into: Pointer): void => {
                 for (const item of items) {
@@ -810,17 +795,17 @@ function openWin32Window(
                     const id = next++
                     const chosen = (): void => choose(item)
                     menuChoices.set(id, chosen)
-                    const shortcut = accelerator(item.key)
-                    if (shortcut !== undefined)
-                        menuShortcuts.push({ shortcut, choose: chosen })
+                    const pressed = accelerator(item.key)
+                    if (pressed !== undefined)
+                        accelerators.push({ pressed, choose: chosen })
                     USER32.symbols.AppendMenuW(
                         into,
                         MF_STRING,
                         BigInt(id),
                         wide(
-                            shortcut === undefined
+                            pressed === undefined
                                 ? item.label
-                                : `${item.label}\t${shortcut.label}`,
+                                : `${item.label}\t${pressed.label}`,
                         ),
                     )
                 }
@@ -858,7 +843,7 @@ function openWin32Window(
         // 38.188, 38.377 — Windows draws no count on a taskbar button an app has not drawn itself,
         // so the badge stands before the window's title, as a browser tab shows one.
         setBadge: (label: string) => {
-            badge = label === 'flag' ? '•' : label
+            badge = label
             showTitle()
         },
     }
@@ -1004,18 +989,7 @@ function openWin32Window(
             7,
             handler((_sender, args) => {
                 const address = wideAt(got(args, 3))
-                const scheme = address.slice(
-                    0,
-                    Math.max(address.indexOf(':'), 0),
-                )
-                if (
-                    WEB_SCHEMES.has(scheme) ||
-                    scheme === 'about' ||
-                    scheme === 'data'
-                )
-                    return
-                call(args, 8, [i32], i32, 1)
-                openOutside(address)
+                if (!driven.loads(address)) call(args, 8, [i32], i32, 1)
             }),
         )
         // 38.176 — a new window onto the app is the window; any other address opens outside it.
@@ -1025,7 +999,7 @@ function openWin32Window(
             handler((_sender, args) => {
                 const address = wideAt(got(args, 3))
                 call(args, 6, [i32], i32, 1)
-                if (!driven.showInWindow(address)) openOutside(address)
+                driven.newWindow(address)
             }),
         )
         // 38.194 — the camera, the microphone and the person's location, once the person allows it.
@@ -1040,29 +1014,25 @@ function openWin32Window(
                 }
                 const reached =
                     kind === PERMISSION_GEOLOCATION
-                        ? 'your location'
+                        ? 'location'
                         : kind === PERMISSION_CAMERA ||
                             kind === PERMISSION_MICROPHONE
-                          ? 'your camera or microphone'
+                          ? 'capture'
                           : undefined
                 if (reached === undefined) return
                 call(args, 1, [], u32)
                 const deferral = got(args, 8)
-                surface.ask(
-                    `Allow ${appName} to use ${reached}?`,
-                    true,
-                    (allowed) => {
-                        call(
-                            args,
-                            7,
-                            [i32],
-                            i32,
-                            allowed ? PERMISSION_ALLOW : PERMISSION_DENY,
-                        )
-                        call(deferral, 3, [], i32)
-                        call(args, 2, [], u32)
-                    },
-                )
+                driven.allow(reached, (allowed) => {
+                    call(
+                        args,
+                        7,
+                        [i32],
+                        i32,
+                        allowed ? PERMISSION_ALLOW : PERMISSION_DENY,
+                    )
+                    call(deferral, 3, [], i32)
+                    call(args, 2, [], u32)
+                })
             }),
         )
         // 38.192 — saved to the person's Downloads folder, under the name it suggests, numbered
@@ -1111,14 +1081,15 @@ function openWin32Window(
                 const control = held(VK_CONTROL)
                 const shift = held(VK_SHIFT)
                 const alt = held(VK_MENU)
-                const windows = held(VK_LWIN) || held(VK_RWIN)
-                for (const { shortcut, choose } of menuShortcuts) {
+                const system = held(VK_LWIN) || held(VK_RWIN)
+                for (const { pressed, choose } of accelerators) {
+                    const { shortcut, virtualKey } = pressed
                     if (
-                        shortcut.key === key &&
+                        virtualKey === key &&
                         shortcut.control === control &&
                         shortcut.shift === shift &&
                         shortcut.alt === alt &&
-                        shortcut.windows === windows
+                        shortcut.system === system
                     ) {
                         call(args, 8, [i32], i32, 1)
                         choose()
@@ -1133,11 +1104,6 @@ function openWin32Window(
     USER32.symbols.ShowWindow(window, SW_SHOW)
     sleepInMessages()
     return driven.navigate
-}
-
-/** 38.190 — notifications on Windows are the system's, which asks nobody before one is shown. */
-async function requestNotificationPermission(): Promise<boolean> {
-    return true
 }
 
 /**
@@ -1168,6 +1134,5 @@ export function win32Window(): WindowHost {
     return {
         openWakePort,
         openNativeWindow: openWin32Window,
-        requestNotificationPermission,
     }
 }

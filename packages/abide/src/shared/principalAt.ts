@@ -1,9 +1,9 @@
 // 26.31-26.37 — WHO THIS APP IS TO ANOTHER: the principal the app at a URL — its web build, by default
-// — resolves for the seal this Mac app keeps for it (38.287), read as that app answers its own
+// — resolves for the seal this native app keeps for it (38.287), read as that app answers its own
 // callers' document (26.17), the seal its bearer (26.28). The seal is sealed under the other app's
 // secret, so its claims are never read here: what `resolved` holds is what that app resolved them to.
 //
-// ONE DOCUMENT PER APP, FOR THE WHOLE PROCESS (26.32): the seal is the Mac app's, kept in its keychain,
+// ONE DOCUMENT PER APP, FOR THE WHOLE PROCESS (26.32): the seal is the native app's, kept in its keychain,
 // not a caller's, so a request reads the one a job reads, and a login or a logout from anywhere — the
 // Log In item, a page, a job — is the one every reader sees.
 //
@@ -16,15 +16,13 @@ import {
     PRINCIPAL_AT_CLEAR_ADDRESS,
     PRINCIPAL_AT_LOGIN_ADDRESS,
 } from './ADDRESSES.ts'
-import { answeredValue } from './answerOf.ts'
 import { type Failed, isFailed, type Problem, problemOf } from './Failed.ts'
 import { httpBaseOf } from './httpBaseOf.ts'
-import { mounted } from './mount.ts'
+import { posted } from './posted.ts'
 import type { Principal } from './principal.ts'
 import { cellOf } from './reactive/cellShape.ts'
 import { processWide } from './reactive/index.ts'
 import type { Reactive } from './reactive/Reactive.ts'
-import { rpcRequest } from './rpcRequest.ts'
 import { seededDocument } from './seededDocument.ts'
 
 /** Who this app is to the app at a URL, and the login and logout of it. 26.31. */
@@ -61,8 +59,8 @@ const BROWSER_PRINCIPAL_AT: Asks = {
             ? seeded.then(principalOf)
             : principalOf(seeded)
     },
-    login: (url) => posted(PRINCIPAL_AT_LOGIN_ADDRESS, url),
-    clear: (url) => posted(PRINCIPAL_AT_CLEAR_ADDRESS, url),
+    login: (url) => posted(PRINCIPAL_AT_LOGIN_ADDRESS, { url }),
+    clear: (url) => posted(PRINCIPAL_AT_CLEAR_ADDRESS, { url }),
 }
 
 /** The slots `principal.at` asks through: a page's, which the server replaces. */
@@ -82,13 +80,6 @@ export function principalOf(
               error: problemOf(loaded),
           }
         : loaded
-}
-
-async function posted(address: string, url: string | undefined): Promise<void> {
-    const value = await answeredValue(
-        rpcRequest('POST', mounted(address), url === undefined ? {} : { url }),
-    )
-    if (isFailed(value)) throw value
 }
 
 /** 26.31 — `url` with no trailing slash, or what refuses it where it is no http or https URL. */

@@ -14,6 +14,7 @@ import {
 import { answeredValue } from './answerOf.ts'
 import { type Failed, isFailed, type Problem, problemOf } from './Failed.ts'
 import { mounted } from './mount.ts'
+import { posted } from './posted.ts'
 import { isReactive, reactive } from './reactive/index.ts'
 import type { Reactive } from './reactive/Reactive.ts'
 import { rpcRequest } from './rpcRequest.ts'
@@ -54,20 +55,11 @@ export const BROWSER_PRINCIPAL_DEVICE: Asks = {
         (await answeredValue(
             rpcRequest('GET', mounted(DEVICE_REQUEST_ADDRESS), { code }),
         )) as DeviceRequest | Failed<'HttpError', undefined>,
-    decide: async (code, state) => {
-        const value = await answeredValue(
-            rpcRequest(
-                'POST',
-                mounted(
-                    state === 'approved'
-                        ? DEVICE_APPROVE_ADDRESS
-                        : DEVICE_DENY_ADDRESS,
-                ),
-                { code },
-            ),
-        )
-        if (isFailed(value)) throw value
-    },
+    decide: (code, state) =>
+        posted(
+            state === 'approved' ? DEVICE_APPROVE_ADDRESS : DEVICE_DENY_ADDRESS,
+            { code },
+        ),
 }
 
 /** The slots `principal.device` asks through: a page's, which the server replaces. */

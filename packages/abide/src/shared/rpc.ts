@@ -18,7 +18,7 @@ import { applyPatch } from './applyPatch.ts'
 import { DATED_ARGS } from './DATED_ARGS.ts'
 import { DERIVED_ARGS } from './DERIVED_ARGS.ts'
 import { FACES } from './FACES.ts'
-import { type Failed, isFailed, isFailedNamed } from './Failed.ts'
+import { type Failed, isFailed, isFailedNamed, orThrow } from './Failed.ts'
 import { GLOBAL_GETS } from './GLOBAL_GETS.ts'
 import { HandlerRoute } from './HandlerRoute.ts'
 import { httpBaseOf } from './httpBaseOf.ts'
@@ -85,11 +85,11 @@ import { adopting, isStreamBody } from './reactive/Reactive.ts'
 import { builtHere, isForwarder } from './reactive/scoped.ts'
 import { SERVES_NO_REACTIVE } from './reactive/SERVED_BODIES.ts'
 import { checkArgs } from './refuse.ts'
-import { remoteCopy } from './remoteCopy.ts'
 import { RPC_SERVER } from './RPC_SERVER.ts'
 import { RPC_SOURCE } from './RPC_SOURCE.ts'
 import { rawInit, rpcRequest } from './rpcRequest.ts'
 import type { Schema } from './Schema.ts'
+import { sentKey } from './sentKey.ts'
 import { surfaceName } from './surfaceName.ts'
 import { valueSource } from './valueSource.ts'
 
@@ -1016,8 +1016,8 @@ export function declare<Declared extends Method>(
             [DATED_ARGS]: undefined as HeldToAnnotation[typeof DATED_ARGS],
             isError: isFailedNamed,
             at(url: string): unknown {
-                const sendTo = RPC_SERVER.sendTo
-                if (sendTo === null)
+                const { sendTo, remoteCopy } = RPC_SERVER
+                if (sendTo === null || remoteCopy === null)
                     throw new Error(
                         'abide: `handler.at` was called in a browser. It sends from a server, which holds the seal the other app signs it in by; call a handler of this app that calls `.at`. RULEBOOK 16.135.',
                     )
@@ -1183,7 +1183,6 @@ export type RpcSource = {
 export type Positions = {
     /** The log's own name, or one standing in where its store has none, and its last number. */
     standing(): Promise<{ log: string; last: number }>
-    of(chunk: unknown): number
 }
 
 /** A value carrying its `RpcSource`, built with what hears it change. */
@@ -1302,12 +1301,9 @@ function declared(
         // as it does on the browser's copy, and each names the verb it is sent with there.
         const own = source.write(member)
         if (own !== undefined)
-            main[member] = async (...given: unknown[]) => {
-                const answer = await own(...given)
-                // A refusal the source answered rejects, as a call of the `Rpc` does (16.3).
-                if (isFailed(answer)) throw answer
-                return answer
-            }
+            // A refusal the source answered rejects, as a call of the `Rpc` does (16.3).
+            main[member] = async (...given: unknown[]) =>
+                orThrow(await own(...given))
         const write = main[member] as (...given: unknown[]) => unknown
         Object.defineProperties(write, {
             method: { value: verb },
@@ -1329,18 +1325,8 @@ function declared(
                     own !== undefined
                         ? // 16.144 — a source's write is handed the one thing it writes, and the options
                           // the wire may name: never what stood beside it, which would be read as a
-                          // `signal`. 46.23 — a queued call's key, the same on every send of it.
-                          [
-                              given[0],
-                              {
-                                  key:
-                                      args?.key ??
-                                      RPC_SERVER.request().headers.get(
-                                          'idempotency-key',
-                                      ) ??
-                                      undefined,
-                              },
-                          ]
+                          // `signal`.
+                          [given[0], { key: sentKey(args) }]
                         : ops === undefined
                           ? given
                           : [...given, (held: unknown) => applyPatch(held, ops)]

@@ -82,7 +82,7 @@ function configuredSeal(app: string): string | undefined {
 }
 
 /** 38.359 — refuses `action` for an app the machine is signed in to by its settings. */
-export function refuseConfigured(app: string, action: string): void {
+function refuseConfigured(app: string, action: string): void {
     if (configuredSeal(app) !== undefined)
         throw refuse(
             409,
@@ -90,32 +90,14 @@ export function refuseConfigured(app: string, action: string): void {
         )
 }
 
+/** 26.35 — forgets the seal kept for the app at `app`. */
+export async function forgetSeal(app: string): Promise<void> {
+    refuseConfigured(app, 'forget')
+    await SEALS.delete(app)
+}
+
 const PRINCIPAL_LOG = namedLogger('abide:principal')
 let warnedUnsent = false
-
-/**
- * The headers a call to the app at `app` carries: `ABIDE_TOKEN`, else the seal kept for it, as the
- * bearer, where it travels.
- */
-export async function sealedHeaders(
-    app: string,
-): Promise<Record<string, string>> {
-    const configured = configuredSeal(app)
-    if (!sealTravels(app)) {
-        // 38.358 — ONCE: every call to the app would say it again.
-        if (configured !== undefined && !warnedUnsent) {
-            warnedUnsent = true
-            PRINCIPAL_LOG.warning(
-                `ABIDE_TOKEN is not sent to ${app}, which is neither https nor on this machine. RULEBOOK 38.358.`,
-            )
-        }
-        return {}
-    }
-    const seal =
-        configured ??
-        (await SEALS.get(withoutTrailingSlash(app)).catch(() => null))
-    return seal === null ? {} : { authorization: `Bearer ${seal}` }
-}
 
 /** The server the native app serves, and what reads the seal its window is signed in with. 38.361. */
 const OWN_SERVER: {
@@ -132,24 +114,39 @@ export function sendWindowSeal(
     OWN_SERVER.seal = seal
 }
 
-/** 26.29 — keeps the seal `answer` refreshed, for the app at `app`. */
-export async function keepRefreshed(
+/**
+ * The seal a call to the app at `app` carries as its bearer, and whether one its answer refreshes is
+ * kept in the keychain: the window's (38.361), else `ABIDE_TOKEN` (38.357), else the one kept — each
+ * of the last two only where it travels.
+ */
+async function sealFor(
     app: string,
-    answer: Response,
-): Promise<void> {
-    const refreshed = answer.headers.get(SEAL_HEADER)
-    if (
-        refreshed !== null &&
-        sealTravels(app) &&
-        configuredSeal(app) === undefined
-    )
-        await SEALS.set(withoutTrailingSlash(app), refreshed).catch(() => {})
+): Promise<{ seal: string | undefined; keepsRefreshed: boolean }> {
+    if (OWN_SERVER.app === app) {
+        const seal = await OWN_SERVER.seal()
+        // A window's seal in the keychain would outlast the window's sign-out.
+        if (seal !== undefined) return { seal, keepsRefreshed: false }
+    }
+    const configured = configuredSeal(app)
+    if (!sealTravels(app)) {
+        // 38.358 — ONCE: every call to the app would say it again.
+        if (configured !== undefined && !warnedUnsent) {
+            warnedUnsent = true
+            PRINCIPAL_LOG.warning(
+                `ABIDE_TOKEN is not sent to ${app}, which is neither https nor on this machine. RULEBOOK 38.358.`,
+            )
+        }
+        return { seal: undefined, keepsRefreshed: false }
+    }
+    if (configured !== undefined)
+        return { seal: configured, keepsRefreshed: false }
+    const kept = await SEALS.get(app).catch(() => null)
+    return { seal: kept ?? undefined, keepsRefreshed: true }
 }
 
 /**
- * `url` fetched as a call to the app at `app`: carrying the seal kept for it, and keeping a seal the
- * answer refreshes. 38.287. The native app's own server is sent its window's seal in place of one
- * kept, and keeps that one refreshed itself. 38.360, 38.361.
+ * `url` fetched as a call to the app at `app`: carrying the seal `sealFor` it, and keeping one the
+ * answer refreshes (26.29). 38.287.
  */
 export async function sealedFetch(
     app: string,
@@ -157,21 +154,16 @@ export async function sealedFetch(
     init: RequestInit = {},
     fetcher: typeof fetch = fetch,
 ): Promise<Response> {
+    const base = withoutTrailingSlash(app)
     const headers = new Headers(init.headers)
-    const windowSeal =
-        OWN_SERVER.app === withoutTrailingSlash(app)
-            ? await OWN_SERVER.seal()
-            : undefined
-    const sealed =
-        windowSeal === undefined
-            ? await sealedHeaders(app)
-            : { authorization: `Bearer ${windowSeal}` }
+    const { seal, keepsRefreshed } = await sealFor(base)
     // 38.287 — a caller's own `authorization` is sent as it named it.
-    for (const [name, value] of Object.entries(sealed))
-        if (!headers.has(name)) headers.set(name, value)
+    if (seal !== undefined && !headers.has('authorization'))
+        headers.set('authorization', `Bearer ${seal}`)
     const answer = await fetcher(url, { ...init, headers })
-    // A window's seal in the keychain would outlast the window's sign-out.
-    if (windowSeal === undefined) await keepRefreshed(app, answer)
+    const refreshed = answer.headers.get(SEAL_HEADER)
+    if (refreshed !== null && keepsRefreshed)
+        await SEALS.set(base, refreshed).catch(() => {})
     return answer
 }
 

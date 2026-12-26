@@ -96,9 +96,10 @@ import Section from '#src/lib/Section.abide'
             same command serves, whatever <code>ABIDE_URL</code> says, so a dev session never
             writes to production. Serving the Mac build alone, or under <code>bun test</code>, a
             call to an <code>ABIDE_URL</code> off this machine is refused.</p>
-        <p>With no <code>ABIDE_URL</code> the call is refused. The other way round, the web build
-            cannot reach the native app, so a handler of <code>src/macos/</code> imported into
-            <code>src/web/</code> refuses every call. A shared file imports neither.</p>
+        <p>With no <code>ABIDE_URL</code> the call is refused. A shared file may
+            import a web rpc file too, and calls it the same way from the Mac build. The web build
+            cannot reach the native app, so importing a handler of <code>src/macos/</code> from
+            <code>src/web/</code>, or from a shared file, is a build error.</p>
     </Section>
 
     <Section title="Work on a copy of the data while developing">

@@ -28,7 +28,7 @@ import {
 import { ARGS_DOCUMENT } from '#shared/ARGS_DOCUMENT.ts'
 import { CONTINUE_KEY } from '#shared/CONTINUE_KEY.ts'
 import type { CopyOptions } from '#shared/CopyOptions.ts'
-import { isFailed } from '#shared/Failed.ts'
+import { isFailed, orThrow } from '#shared/Failed.ts'
 import { answerChunks } from '#shared/framing.ts'
 import { HandlerRoute } from '#shared/HandlerRoute.ts'
 import { heldPosition } from '#shared/heldPosition.ts'
@@ -43,7 +43,7 @@ import {
 } from '#shared/reactive/parameterDefaults.ts'
 import type { PatchOp } from '#shared/reactive/patchLog.ts'
 import { closedRun, standIn } from '#shared/reactive/producer.ts'
-import { declare, type Method } from '#shared/rpc.ts'
+import { type CallOptions, declare, type Method } from '#shared/rpc.ts'
 import { rpcRequest } from '#shared/rpcRequest.ts'
 import { startedEarly, takeLandedCall } from '#shared/takeEarlyCall.ts'
 import { writeArgs, type WriteOptions } from '#shared/writeArgs.ts'
@@ -119,40 +119,32 @@ export function wire(
         // A STAND-IN IS FOR A COPY HOLDING NOTHING: a reload that gets no answer over one this page
         // already holds keeps serving it (7.4, 7.19) rather than trading it for a default.
         const first = !answeredOnce.has(request.key)
-        const queued =
-            queuedId === undefined
-                ? undefined
-                : {
-                      id: queuedId,
-                      method,
-                      address,
-                      url: request.url,
-                      args: args as Record<string, JsonValue> | undefined,
-                  }
-        let standing: { value: unknown } | undefined
-        if (queued !== undefined) standing = standForLoadCall()
-        const stoodIn = (failed: Answer): unknown => {
-            const value = (offline as (args: unknown) => unknown)(args)
-            if (queued === undefined) {
-                whenOnline(args, request.key, reloading, failed.retryAt)
-                return standIn(value)
-            }
-            return enqueue(queued, standing as { value: unknown }, value).then(
-                (kept) => (kept ? standIn(value) : answered(failed, request)),
-            )
-        }
-        // 16.83 — BEHIND CALLS NOT YET DELIVERED A CALL WAITS ITS TURN, rather than overtaking them.
-        if (queued !== undefined && undelivered() !== 0)
-            return Promise.resolve(stoodIn(noAnswer()))
+        const standsIn = offline
+        if (queuedId !== undefined && standsIn !== undefined)
+            return answerOrQueue(
+                request,
+                {
+                    id: queuedId,
+                    method,
+                    address,
+                    url: request.url,
+                    args: args as Record<string, JsonValue> | undefined,
+                },
+                () => standsIn(args),
+                standForLoadCall(),
+                signal,
+                onprogress,
+            ).then(({ answer, kept, value }) => {
+                if (answer.ok) answeredOnce.add(request.key)
+                return kept ? standIn(value) : answered(answer, request)
+            })
         const settle = (answer: Answer): unknown => {
             if (answer.ok) answeredOnce.add(request.key)
             if (answer.ok && !answer.kept) retries.delete(request.key)
-            if (
-                offline !== undefined &&
-                unanswered(answer) &&
-                (first || queued !== undefined)
-            )
-                return stoodIn(answer)
+            if (standsIn !== undefined && unanswered(answer) && first) {
+                whenOnline(args, request.key, reloading, answer.retryAt)
+                return standIn(standsIn(args))
+            }
             follow(args, answer)
             // 16.85 — A COPY THE WORKER KEPT IS NOT THE SERVER'S ANSWER: held as written here, and
             // asked of the network once there is one.
@@ -244,8 +236,7 @@ export function wire(
                 log = answer.log
             }
             if (answer.body === undefined || answer.body === null) {
-                const value = answered(answer, request)
-                if (isFailed(value)) throw value
+                const value = orThrow(answered(answer, request))
                 if (Array.isArray(value)) yield* value
                 return
             }
@@ -274,10 +265,8 @@ export function wire(
                 }
                 if (token === undefined) break
                 body = await continueOverMux(address, token, signal, restart)
-                if (body.body === undefined || body.body === null) {
-                    const refused = answered(body, request)
-                    if (isFailed(refused)) throw refused
-                }
+                if (body.body === undefined || body.body === null)
+                    orThrow(answered(body, request))
             }
             if (!dropped) return
             dropped = false
@@ -408,11 +397,9 @@ function sendsMembers(
         const request = rpcRequest(verb, route, body, 'no-store', id)
         // 16.144 — an `Rpc`'s own way with a mutation no server answered (16.81-16.83): never a load of
         // the copy, which would join two writes given the same thing.
-        const stoodIn = async (failed: Answer): Promise<unknown> => {
-            const value = (offline as NonNullable<typeof offline>)(
-                (body.given as unknown[])[0],
-            )
-            const kept = await enqueue(
+        if (offline !== undefined) {
+            const { answer, kept, value } = await answerOrQueue(
+                request,
                 {
                     id: id as string,
                     method: verb,
@@ -420,13 +407,13 @@ function sendsMembers(
                     url: request.url,
                     args: body as Record<string, JsonValue>,
                 },
+                () => offline((body.given as unknown[])[0]),
                 { value: undefined },
-                value,
+                options?.signal,
+                options?.onprogress,
             )
-            return kept ? value : settledOr(answered(failed, request))
+            return kept ? value : orThrow(answered(answer, request))
         }
-        if (offline !== undefined && undelivered() !== 0)
-            return stoodIn(noAnswer())
         // Through `answerOf`, as every call is: a principal the member rotated reaches every tab
         // (26.24), and no answer is a 503 (16.79).
         const answer = await answerOf(
@@ -435,8 +422,7 @@ function sendsMembers(
             options?.signal,
             options?.onprogress,
         )
-        if (offline !== undefined && unanswered(answer)) return stoodIn(answer)
-        return settledOr(answered(answer, request))
+        return orThrow(answered(answer, request))
     }
     // 16.116, 16.117 — a held write keeps what the server answered, and reads again where it failed.
     const sendHeld = (
@@ -485,10 +471,26 @@ function sendsMembers(
     }
 }
 
-/** `value`, or its throw where it is a refusal: a member's promise rejects as an `Rpc`'s call does (16.3). */
-function settledOr(value: unknown): unknown {
-    if (isFailed(value)) throw value
-    return value
+/**
+ * 16.82, 16.83, 46.10 — A MUTATION THAT MAY BE QUEUED: its answer, or `value` standing in for it where
+ * no server answered and the outbox kept the call. Behind calls not yet delivered it waits its turn
+ * rather than overtaking them.
+ */
+async function answerOrQueue(
+    request: ReturnType<typeof rpcRequest>,
+    call: Parameters<typeof enqueue>[0],
+    offline: () => unknown,
+    standing: { value: unknown },
+    signal: AbortSignal | undefined,
+    onprogress: CallOptions['onprogress'],
+): Promise<{ answer: Answer; kept: boolean; value: unknown }> {
+    const answer =
+        undelivered() === 0
+            ? await answerOf(request, false, signal, onprogress)
+            : noAnswer()
+    if (!unanswered(answer)) return { answer, kept: false, value: undefined }
+    const value = offline()
+    return { answer, kept: await enqueue(call, standing, value), value }
 }
 
 /** The token a chunk carries where it is an early call's continuation rather than a chunk (16.97). */

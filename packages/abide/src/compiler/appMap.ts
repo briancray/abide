@@ -1,7 +1,7 @@
 // 38.108 — THE APP'S MAP: every address it answers, the file answering each, and where every hook is
 // filed. What `abide routes` prints, off the build's own reading of the tree — the routes and the
 // handler mounts `compileApp` answers with — so the map and what the server answers are one walk.
-// 38.267 — ONE BUILD'S, its platform directory's files among them; 38.329 — the other build's rpc
+// 38.267 — ONE BUILD'S, its platform directory's files among them; 38.329 — a web rpc
 // file it relays (23.39) marked with the build answering it.
 //
 // THE HOOKS ARE READ, NOT RUN, as the handlers are: a call of one of abide's hooks in a `.abide`'s
@@ -56,11 +56,11 @@ export async function appMap(
             // A page declares no rungs of its own: what runs over it is filed by a hook (37.2).
             middleware: [],
         })
-    // 23.39 — each rpc file of the other build this one relays, to the build answering it.
-    const relayed = new Map<string, Build>()
-    for (const file of layout.elsewhere) relayed.set(file.relative, file.build)
+    // 23.39 — each rpc file of the web build this one relays.
+    const relayed = new Set<string>()
+    for (const file of layout.elsewhere) relayed.add(file.relative)
     for (const mount of app.mounts) {
-        const relayedTo = relayed.get(mount.source)
+        const relayedTo = relayed.has(mount.source) ? 'web' : undefined
         routes.push({
             method: mount.method,
             address: mount.address,

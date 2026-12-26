@@ -665,7 +665,7 @@ test('calls with one key join the item waiting or running, and a later call star
 
 // 57.13, 57.24 — A CALL THAT LEAVES A JOINED ITEM LEAVES ALONE: it rejects with its own signal's
 // reason, and the step's signal aborts only once every call joined to the item has. THE REVERT: abort
-// the item's controller on any call leaving in `follow`, and `told after one left: true`.
+// the item's controller on any call leaving in `JoinedWork.wait`, and `told after one left: true`.
 test('a joined call aborting rejects alone, and the item ends once every call has left — 57.13, 57.24', async () => {
     let signal: AbortSignal | undefined
     let finish = (): void => undefined

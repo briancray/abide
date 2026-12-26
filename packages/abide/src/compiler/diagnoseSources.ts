@@ -21,7 +21,7 @@ import {
 } from './Diagnostics.ts'
 import { lineOf } from './lineOf.ts'
 import { LoweredFile } from './LoweredFile.ts'
-import { CHECKED_RECORD } from './Lowering.ts'
+import { CHECKED_RECORD, routedOf } from './Lowering.ts'
 import { projectShadow } from './projectShadow.ts'
 import type { ReadSource } from './readSources.ts'
 import { routesDeclaration } from './routesDeclaration.ts'
@@ -81,10 +81,7 @@ export async function diagnoseSources(
         const shadow = checkedShadow(
             source.file,
             source.answer,
-            (source.kind === 'page' || source.kind === 'layout') &&
-                source.route !== undefined
-                ? { route: source.route, kind: source.kind }
-                : undefined,
+            routedOf(source),
         )
         const map = new ShadowMap(
             host.canonical(source.path),

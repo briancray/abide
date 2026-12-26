@@ -22,7 +22,11 @@ import {
 import type { JsonValue } from '#shared/JsonValue.ts'
 import { deepEqual } from '#shared/reactive/deepEqual.ts'
 
-import { firstParameterType, unionMembers } from './reactiveTypes.ts'
+import {
+    firstParameterType,
+    memberTypeOf,
+    unionMembers,
+} from './reactiveTypes.ts'
 
 type Schema = { [keyword: string]: JsonValue }
 
@@ -132,7 +136,7 @@ const PATCH_OPS: Schema = {
  * 19.36 — the JSON Schema of what one write of an `rpc`'s face is sent: `given`, what its `member` was
  * handed, and what stands beside it — a `patch`'s `ops`, an `append`'s `key`.
  *
- * `held` is a value's or a memo's `set` and `patch`, whose args are the `rpc`'s own ahead of what they
+ * `owner` is a value's or a memo's `set` and `patch`, whose args are the `rpc`'s own ahead of what they
  * write; any other member takes one thing, its first parameter's type. `value` is what the `rpc` reads.
  * An envelope is left open to members it does not name: a route's parameters are laid beside these.
  */
@@ -140,11 +144,10 @@ export async function writeSchemaOf(
     checker: Checker,
     rpc: Type,
     member: string,
-    held: boolean,
+    owner: boolean,
     value: Type | undefined,
 ): Promise<Schema | undefined> {
     const walk: SchemaWalk = { seen: new Map(), depth: 0, result: false }
-    const owner = held && member !== 'refresh'
     const taken: (Type | undefined)[] = []
     if (owner) {
         taken.push(await firstParameterType(checker, rpc))
@@ -190,18 +193,6 @@ export async function writeSchemaOf(
     const schema: Schema = { type: 'object', properties }
     if (required.length > 0) schema.required = required
     return schema
-}
-
-/** The type `member` of `type` has, or `undefined` where it has none. */
-export async function memberTypeOf(
-    checker: Checker,
-    type: Type,
-    member: string,
-): Promise<Type | undefined> {
-    const property = await checker.getPropertyOfType(type, member)
-    return property === undefined
-        ? undefined
-        : checker.getTypeOfSymbol(property)
 }
 
 async function schemaOf(

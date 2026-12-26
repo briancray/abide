@@ -97,7 +97,7 @@ type DevWorker = {
     terminate(): void
 }
 
-/** What the listener hands `abide dev --macos`'s window (`devWindow`), as JSON in `ABIDE_DEV_WINDOW`. */
+/** What the listener hands `abide dev`'s native window (`devWindow`), as JSON in `ABIDE_DEV_WINDOW`. */
 export type DevWindow = {
     /** 38.87 — the name the app shows, as its app answered it. */
     name: string

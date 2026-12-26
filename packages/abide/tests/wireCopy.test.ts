@@ -337,7 +337,7 @@ test('a call that reaches no server refuses with HttpError at 503 — 16.79', as
 // 16.79, 16.144 — A FACE MEMBER IS A CALL, and refuses as one where nothing answered: the `HttpError` at
 // 503, not the browser's `TypeError`. THE REVERTS: send the member with `fetch` itself in `sendsMembers`
 // rather than through `answerOf`; this reads `threw TypeError undefined`. Answer the refusal in place of
-// `settledOr`'s throw; it reads `served` and the refusal.
+// `orThrow`'s throw; it reads `served` and the refusal.
 test('a face member that reaches no server refuses with HttpError at 503 — 16.79, 16.144', async () => {
     const shelf = wire(['GET', 'POST'], '/library/shelf', {
         faces: { archive: 'POST' },

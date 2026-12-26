@@ -1,8 +1,8 @@
-// 38.258 — `abide dev --macos`'s WINDOW: the one the native app's executable opens (`openWindow`),
+// 38.258 — `abide dev`'s WINDOW: the one the native app's executable opens (`openWindow`),
 // in a process of its own, on the app `abide dev` serves. Its own process because the window takes
-// the main thread for AppKit's wait (`appKitLoop`) and the listener needs bun's loop on its own; the
-// listener spawns this once, and it outlives every app it replaces, so a save reloads the page and
-// leaves the window, its frame and its menu bar extra where they are.
+// the main thread for its toolkit's wait (`appKitLoop` on the Mac) and the listener needs bun's loop
+// on its own; the listener spawns this once, and it outlives every app it replaces, so a save
+// reloads the page and leaves the window, its frame and its menu bar extra where they are.
 //
 // THE LAUNCHER'S THREAD IS A STAND-IN. A built app's holds the app, the session and the updater; here
 // the app is the listener's, nothing is remembered and nothing is installed, so what the window
@@ -13,6 +13,7 @@ import {
     DEV_LAUNCHER_ADDRESS,
     DEV_WINDOW_ADDRESS,
 } from '#shared/ADDRESSES.ts'
+import { BUILDS, isNativeBuild, NATIVE_SYSTEMS } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { DEV_MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
 
@@ -47,9 +48,15 @@ else {
             (answered) => answered.text(),
             (thrown: unknown) => messageOf(thrown),
         )
+    // The native build of this machine, which is the one `abide dev` opened a window for.
+    const made = BUILDS.find(
+        (build) =>
+            isNativeBuild(build) &&
+            NATIVE_SYSTEMS[build].process === process.platform,
+    )
     // 38.282, 38.283, 38.294 — the command line and its login are the built app's.
     const builtOnly = async (): Promise<string> =>
-        'This is abide dev’s window: the command line is the built app’s — run abide build --macos, and pick this in the app it writes.'
+        `This is abide dev’s window: the command line is the built app’s — run abide build --${made}, and pick this in the app it writes.`
     // `forget` has nothing remembered to forget, and `check` no update to check.
     const nothing = async (): Promise<undefined> => undefined
     const calls: WindowCalls = {

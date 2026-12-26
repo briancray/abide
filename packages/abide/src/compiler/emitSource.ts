@@ -57,18 +57,13 @@ export function emitSource(
     // component's token is added only where a component-level `<style>` requires it.
     const token = scopeToken(relative)
     const componentStyled = file.styles.length > 0
-    const bodies = markScoped(file, token, componentStyled ? [token] : [])
+    const { bodies, unmark } = markScoped(
+        file,
+        token,
+        componentStyled ? [token] : [],
+    )
     let sheet: string | undefined
     let transitions = false
-    if (componentStyled || bodies.length > 0) {
-        const styles = file.styles.join('\n')
-        sheet = scopeCss(styles, token)
-        transitions = namesViewTransition(styles)
-        for (const body of bodies) {
-            sheet += `\n${scopeCss(body.css, body.token)}`
-            transitions ||= namesViewTransition(body.css)
-        }
-    }
     // 30.7 — A ROUTABLE PAGE CARRIES ITS OWN MARKUP for the same reason an invoked component
     // does, and it is the same mechanism: a page the reader ARRIVED at was painted by the
     // server and hydrates, and a page they NAVIGATED to is handed the empty anchor pair and
@@ -89,28 +84,43 @@ export function emitSource(
         text === undefined ? undefined : []
     const clientChunks: LoweredChunk[] | undefined =
         text === undefined ? undefined : []
-    const client = emitClient(
-        file,
-        answer,
-        invoked
-            ? selfFilled
-                ? 'both'
-                : 'invoked'
-            : selfFilled
-              ? 'routed'
-              : 'none',
-        clientChunks,
-    )
-    // 41.19 — a page and a layout are built a level at a time by `render`.
-    const server = emitComponent(
-        file,
-        answer,
-        kind !== 'component',
-        source.scope,
-        platformOf(source.relative),
-        serverChunks,
-        derived,
-    )
+    let client: string
+    let server: string
+    try {
+        if (componentStyled || bodies.length > 0) {
+            const styles = file.styles.join('\n')
+            sheet = scopeCss(styles, token)
+            transitions = namesViewTransition(styles)
+            for (const body of bodies) {
+                sheet += `\n${scopeCss(body.css, body.token)}`
+                transitions ||= namesViewTransition(body.css)
+            }
+        }
+        client = emitClient(
+            file,
+            answer,
+            invoked
+                ? selfFilled
+                    ? 'both'
+                    : 'invoked'
+                : selfFilled
+                  ? 'routed'
+                  : 'none',
+            clientChunks,
+        )
+        // 41.19 — a page and a layout are built a level at a time by `render`.
+        server = emitComponent(
+            file,
+            answer,
+            kind !== 'component',
+            source.scope,
+            platformOf(source.relative),
+            serverChunks,
+            derived,
+        )
+    } finally {
+        unmark()
+    }
     const name = relative.slice(relative.lastIndexOf('/') + 1)
     const browser = withStandIns(
         client !== '' && sheet !== undefined

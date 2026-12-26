@@ -18,6 +18,7 @@ import {
     sendTyped,
     stringOf,
 } from './appKit.ts'
+import type { NotificationShown } from './windowDriver.ts'
 
 // Loaded for the classes it registers.
 dlopen(
@@ -77,7 +78,7 @@ export function requestNotificationPermission(): Promise<boolean> {
 /** Shows a notification, replacing the one shown under the same `id`. */
 export function showNotification(
     center: Id,
-    notification: { id: string; title: string; body: string; silent: boolean },
+    notification: NotificationShown,
 ): void {
     const content = send(objcClass('UNMutableNotificationContent'), 'new')
     send(content, 'setTitle:', nsString(notification.title))

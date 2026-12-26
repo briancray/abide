@@ -82,7 +82,7 @@ export function reachedWebBuild(
     )
         return refuse(
             503,
-            `${subject}, and under ${session} it is reached on this machine alone, where ABIDE_URL is ${app}. ${session === 'bun test' ? 'Set ABIDE_URL to a web build the test serves on this machine' : 'Serve the web build beside the Mac one (abide dev with no build flag), or set ABIDE_URL to a web build on this machine'}. RULEBOOK 16.139.`,
+            `${subject}, and under ${session} it is reached on this machine alone, where ABIDE_URL is ${app}. ${session === 'bun test' ? 'Set ABIDE_URL to a web build the test serves on this machine' : 'Serve the web build beside this one (abide dev with no build flag), or set ABIDE_URL to a web build on this machine'}. RULEBOOK 16.139.`,
         )
     return app
 }

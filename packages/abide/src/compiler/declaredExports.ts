@@ -53,7 +53,6 @@ import {
     argsTakeRecord,
     DEEPEST,
     holdsUndefined,
-    memberTypeOf,
     resultSchemaOf,
     type Walk,
     writeSchemaOf,
@@ -71,6 +70,7 @@ import {
     boundInitializer,
     callReturnOf,
     isReactiveMember,
+    memberTypeOf,
     unionMembers,
 } from './reactiveTypes.ts'
 import type { ShadowHost } from './ShadowHost.ts'
@@ -330,23 +330,18 @@ async function writesOf(
     const writes: Writes = {}
     // A plain value's copy is written no faces (`valueFaces`).
     const faces = declared.copy?.faces ?? SOURCE_MEMBERS.value.members
-    const held = declared.copy?.faces === undefined || declared.copy.held
+    const held =
+        declared.copy?.faces === undefined || declared.copy.held === true
     for (const [member, verb] of Object.entries(faces)) {
         if (!declared.methods.includes(verb)) continue
-        const args = await writeSchemaOf(
-            checker,
-            rpc,
-            member,
-            held === true,
-            value,
-        )
+        const owner = held && member !== 'refresh'
+        const args = await writeSchemaOf(checker, rpc, member, owner, value)
         // 16.115 — an owner's write answers the value it leaves.
-        const answered =
-            held === true
-                ? member === 'refresh'
-                    ? undefined
-                    : value
-                : await answeredBy(checker, rpc, member)
+        const answered = owner
+            ? value
+            : held
+              ? undefined
+              : await answeredBy(checker, rpc, member)
         // 16.37 — a file is one no tool and no shell can send.
         const sendable =
             args === undefined || formatAt(args, 'binary') === undefined

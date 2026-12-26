@@ -16,6 +16,7 @@ import { keepLoads } from '#shared/reactive/producer.ts'
 
 import { inMemoryApp } from './inMemoryApp.ts'
 import { keptSeals } from './keptSeals.ts'
+import { signedSeal } from './signedSeal.ts'
 
 const WEB = 'https://web.test'
 const SECRET = 'principal-at-secret'
@@ -64,25 +65,13 @@ afterAll(async () => {
     await mac.stop()
 })
 
-/** A seal of `claims` under the web build's secret, for a week. */
-function sealOf(claims: Record<string, unknown>): string {
-    const part = (value: unknown) =>
-        Buffer.from(JSON.stringify(value)).toString('base64url')
-    const now = Math.floor(Date.now() / 1000)
-    const signed = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ ...claims, iat: now, exp: now + 7 * 86_400 })}`
-    const signature = new Bun.CryptoHasher('sha256', SECRET)
-        .update(signed)
-        .digest('base64url')
-    return `${signed}.${signature}`
-}
-
 // 26.31 — THE MEMBERS ARE THE OTHER APP'S DOCUMENT, READ WITH THE SEAL KEPT FOR IT: the claims it
 // resolved, though the seal is never opened here. THE REVERT: read the document in `documentAt` with
 // a bare `fetch` of `/__abide/principal` rather than `principalDocument.at`; no bearer is sent and
 // the members read signed out. THE REVERT: call `readAt` tracked in `documentAt`; the document runs
 // again as each read lands, sending another without end, and the test times out.
 test('principal.at reads the principal the app at the URL resolves for the kept seal — 26.31', async () => {
-    kept.set(WEB, sealOf({ name: 'ada' }))
+    kept.set(WEB, signedSeal({ name: 'ada' }, SECRET))
     const sent = bearers.length
     const at = principal.at(`${WEB}/`)
     expect(await at.authenticated).toBe(true)
@@ -102,7 +91,7 @@ test('principal.at reads the principal the app at the URL resolves for the kept 
 // drop the reload from `principalAt`'s `reloaded`; `clear` settles with `authenticated` still true.
 // THE REVERT: have `SERVER_PRINCIPAL_AT.clear` keep the seal; the reload reads ada again.
 test('clear forgets the seal and login keeps a new one, each read again once done — 26.35', async () => {
-    kept.set(WEB, sealOf({ name: 'ada' }))
+    kept.set(WEB, signedSeal({ name: 'ada' }, SECRET))
     const at = principal.at(WEB)
     expect(await at.authenticated).toBe(true)
     await at.clear()
@@ -153,7 +142,7 @@ test('settled waits on a login a click started — 26.37', async () => {
 // THE REVERT: drop `PRINCIPAL_AT_MOUNTS` from `OWN_HANDLERS`; the document is answered `not found`,
 // which reads as no JSON.
 test("a page's principal.at is read and cleared through its own server — 26.36", async () => {
-    kept.set(WEB, sealOf({ name: 'ada' }))
+    kept.set(WEB, signedSeal({ name: 'ada' }, SECRET))
     const asked = `url=${encodeURIComponent(WEB)}`
     const read = async () =>
         (await (

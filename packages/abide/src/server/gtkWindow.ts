@@ -27,20 +27,20 @@ import { freePath } from './freePath.ts'
 import type { Launcher } from './launcherOptions.ts'
 import { nativeUserAgentSuffix } from './nativeUserAgent.ts'
 import { opened } from './opened.ts'
-import type { LauncherThread } from './openNativeWindow.ts'
 import { pointerLibrary } from './pointerLibrary.ts'
-import { WEB_SCHEMES } from './WEB_SCHEMES.ts'
 import {
     driveWindow,
+    isAttachment,
     type MenuChoice,
     menuShortcut,
+    NON_MAC_SURFACE,
     type NotificationShown,
     WINDOW_HANDLERS,
     type WindowSurface,
     withoutMacRoles,
 } from './windowDriver.ts'
 import { blankPage } from './windowPage.ts'
-import type { WindowHost } from './windowThread.ts'
+import type { LauncherThread, WindowHost } from './windowThread.ts'
 
 const P = FFIType.ptr
 const i32 = FFIType.i32
@@ -510,7 +510,14 @@ function openGtkWindow(
         WEBKIT.symbols.webkit_web_view_get_user_content_manager(view)
     let menuBar: Pointer | null = null
     let shortcuts: Pointer | null = null
+    // What each menu action runs, by the number its one callback is handed as the user data.
     let actions = 0
+    const choices = new Map<number, () => void>()
+    const activated = callback(
+        (_action: never, _parameter: never, key: Pointer) =>
+            choices.get(Number(key))?.(),
+        [P, P, P],
+    )
     const desktopId = `${process.execPath.slice(process.execPath.lastIndexOf('/') + 1)}.desktop`
     const session = GIO.symbols.g_bus_get_sync(G_BUS_TYPE_SESSION, null, null)
     // 38.190 — each notification shown, by its id, to the id the server gave it; and the page's back.
@@ -536,9 +543,11 @@ function openGtkWindow(
         )
     }
     const surface: WindowSurface = {
+        ...NON_MAC_SURFACE,
         load: (address: string) =>
             WEBKIT.symbols.webkit_web_view_load_uri(view, text(address)),
         reload: () => WEBKIT.symbols.webkit_web_view_reload(view),
+        openOutside,
         evaluate,
         evaluateEvery: evaluate,
         installScripts: (window: readonly string[], every: string) => {
@@ -603,19 +612,12 @@ function openGtkWindow(
                 window,
             ),
         ask: (message, cancellable, answered) =>
-            void ask(window, message, cancellable).then(answered),
-        // The dialog saying what the check found is all these draw of one.
-        showChecking: () => () => {},
-        // 38.376 — no titlebar is drawn over the page, no Dock follows the window, and the answer to
-        // a request for notifications stands for this run of the app.
-        titlebar: () => [0, 0],
-        dockFollowsWindow: false,
-        permission: 'default',
-        keepPermission: () => {},
+            ask(window, message, cancellable, answered),
         setMenu: (
             menu: NativeMenuItem[],
             choose: (item: MenuChoice) => void,
         ) => {
+            choices.clear()
             const group = GIO.symbols.g_simple_action_group_new()
             const controller = GTK.symbols.gtk_shortcut_controller_new()
             GTK.symbols.gtk_shortcut_controller_set_scope(
@@ -623,13 +625,23 @@ function openGtkWindow(
                 GTK_SHORTCUT_SCOPE_GLOBAL,
             )
             // Names unique across every menu built, so an action of an earlier bar is never one of this one's.
-            const action = (item: MenuChoice): string => {
+            const action = (
+                item: MenuChoice,
+                keys: string | undefined,
+            ): string => {
                 actions += 1
                 const name = `item${actions}`
                 const made = GIO.symbols.g_simple_action_new(text(name), null)
-                connect(made, 'activate', () => choose(item), [P])
+                choices.set(actions, () => choose(item))
+                GOBJECT.symbols.g_signal_connect_data(
+                    made,
+                    text('activate'),
+                    activated,
+                    actions as never,
+                    null,
+                    0,
+                )
                 GIO.symbols.g_action_map_add_action(group, made)
-                const keys = accelerator(item.key)
                 if (keys !== undefined)
                     GTK.symbols.gtk_shortcut_controller_add_shortcut(
                         controller,
@@ -665,11 +677,11 @@ function openGtkWindow(
                         )
                         continue
                     }
+                    const keys = accelerator(item.key)
                     const entry = GIO.symbols.g_menu_item_new(
                         text(item.label),
-                        text(`menu.${action(item)}`),
+                        text(`menu.${action(item, keys)}`),
                     )
-                    const keys = accelerator(item.key)
                     if (keys !== undefined)
                         GIO.symbols.g_menu_item_set_attribute_value(
                             entry,
@@ -874,7 +886,7 @@ function openGtkWindow(
                               ),
                           )
                 if (
-                    /^\s*attachment/i.test(disposition) ||
+                    isAttachment(disposition) ||
                     !WEBKIT.symbols.webkit_response_policy_decision_is_mime_type_supported(
                         decision,
                     )
@@ -898,14 +910,8 @@ function openGtkWindow(
                     ),
                 ),
             )
-            const scheme = uri.slice(0, Math.max(uri.indexOf(':'), 0))
-            if (type === POLICY_NEW_WINDOW_ACTION) {
-                if (!driven.showInWindow(uri)) openOutside(uri)
-                WEBKIT.symbols.webkit_policy_decision_ignore(decision)
-                return true
-            }
-            if (WEB_SCHEMES.has(scheme)) return false
-            openOutside(uri)
+            if (type === POLICY_NEW_WINDOW_ACTION) driven.newWindow(uri)
+            else if (driven.loads(uri)) return false
             WEBKIT.symbols.webkit_policy_decision_ignore(decision)
             return true
         },
@@ -943,7 +949,7 @@ function openGtkWindow(
                 download,
                 'failed',
                 () =>
-                    void ask(
+                    ask(
                         window,
                         `${saving.slice(saving.lastIndexOf('/') + 1) || 'The file'} could not be downloaded.`,
                         false,
@@ -963,33 +969,28 @@ function openGtkWindow(
                     request,
                     type as never,
                 )
-            const reached = is(
-                WEBKIT.symbols.webkit_geolocation_permission_request_get_type(),
-            )
-                ? 'your location'
-                : is(
-                        WEBKIT.symbols.webkit_user_media_permission_request_get_type(),
-                    )
-                  ? 'your camera or microphone'
-                  : is(
-                          WEBKIT.symbols.webkit_notification_permission_request_get_type(),
-                      )
-                    ? undefined
-                    : null
-            if (reached === null) return false
-            if (reached === undefined) {
+            if (
+                is(
+                    WEBKIT.symbols.webkit_notification_permission_request_get_type(),
+                )
+            ) {
                 WEBKIT.symbols.webkit_permission_request_allow(request)
                 return true
             }
-            void ask(window, `Allow ${appName} to use ${reached}?`, true).then(
-                (allowed) =>
-                    allowed
-                        ? WEBKIT.symbols.webkit_permission_request_allow(
-                              request,
-                          )
-                        : WEBKIT.symbols.webkit_permission_request_deny(
-                              request,
-                          ),
+            const reached = is(
+                WEBKIT.symbols.webkit_geolocation_permission_request_get_type(),
+            )
+                ? 'location'
+                : is(
+                        WEBKIT.symbols.webkit_user_media_permission_request_get_type(),
+                    )
+                  ? 'capture'
+                  : undefined
+            if (reached === undefined) return false
+            driven.allow(reached, (allowed) =>
+                allowed
+                    ? WEBKIT.symbols.webkit_permission_request_allow(request)
+                    : WEBKIT.symbols.webkit_permission_request_deny(request),
             )
             return true
         },
@@ -1036,17 +1037,18 @@ function openOutside(uri: string): void {
         opened(uri)
 }
 
-// The dialog open, and what answers it, by the number its callback is handed.
-const ASKED = new Map<number, (accepted: boolean) => void>()
+// What answers each dialog open with the button chosen, by the number its callback is handed.
+const ASKED = new Map<number, (chosen: number) => void>()
 let asked = 0
 let dialogAnswered: Pointer | null = null
 
-/** 38.178 — a dialog modal to `window`, answering whether it was accepted. */
+/** 38.178 — a dialog modal to `window`, telling `answered` whether it was accepted. */
 function ask(
     window: Pointer | null,
     message: string,
     cancellable: boolean,
-): Promise<boolean> {
+    answered?: (accepted: boolean) => void,
+): void {
     dialogAnswered ??= callback(
         (dialog: Pointer, result: Pointer, key: Pointer) => {
             const chosen = GTK.symbols.gtk_alert_dialog_choose_finish(
@@ -1057,7 +1059,7 @@ function ask(
             const answer = ASKED.get(Number(key))
             ASKED.delete(Number(key))
             GOBJECT.symbols.g_object_unref(dialog)
-            answer?.(cancellable ? chosen === 1 : true)
+            answer?.(chosen)
         },
         [P, P, P],
     )
@@ -1078,23 +1080,16 @@ function ask(
     GTK.symbols.gtk_alert_dialog_set_modal(dialog, true)
     asked += 1
     const key = asked
-    return new Promise((resolve) => {
-        ASKED.set(key, resolve)
-        // The labels must outlive the call that copies them.
-        void words
-        GTK.symbols.gtk_alert_dialog_choose(
-            dialog,
-            window,
-            null,
-            dialogAnswered,
-            key as never,
-        )
-    })
-}
-
-/** 38.190 — notifications on Linux are the desktop's, which asks nobody before one is shown. */
-async function requestNotificationPermission(): Promise<boolean> {
-    return true
+    ASKED.set(key, (chosen) => answered?.(!cancellable || chosen === 1))
+    // The labels must outlive the call that copies them.
+    void words
+    GTK.symbols.gtk_alert_dialog_choose(
+        dialog,
+        window,
+        null,
+        dialogAnswered,
+        key as never,
+    )
 }
 
 /** The main thread's wake is GLib's own, which `wakeGtkWindow` reaches from the launcher's thread. */
@@ -1107,6 +1102,5 @@ export function gtkWindow(): WindowHost {
     return {
         openWakePort,
         openNativeWindow: openGtkWindow,
-        requestNotificationPermission,
     }
 }

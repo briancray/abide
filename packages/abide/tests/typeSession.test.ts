@@ -414,11 +414,6 @@ let beta = reactive(2)
     ])
 })
 
-// 38.4 — A `.abide` THAT IS GONE TAKES WITH IT EVERY FILE THE CHECKER READ FOR IT. An import of it
-// resolves to the declaration a stand-in answered, and its `<script module>` to the checked module a
-// stand-in answered, and the checker caches both as files the disk never had. THE REVERT: drop the
-// stand-ins from `ShadowHost.edited`'s deleted, and `count` is still read as the `Reactive` it
-// exported — 1 name where 0 are due — and its checked module is still in the program.
 test('an ambient declaration in a <script module> is no binding its browser module takes — 34.33', async () => {
     const file = parseAbide(`<script module>
 declare const fromTheHost: number
@@ -458,6 +453,11 @@ const shown = gone
     }
 })
 
+// 38.4 — A `.abide` THAT IS GONE TAKES WITH IT EVERY FILE THE CHECKER READ FOR IT. An import of it
+// resolves to the declaration a stand-in answered, and its `<script module>` to the checked module a
+// stand-in answered, and the checker caches both as files the disk never had. THE REVERT: drop the
+// stand-ins from `ShadowHost.edited`'s deleted, and `count` is still read as the `Reactive` it
+// exported — 1 name where 0 are due — and its checked module is still in the program.
 test('a deleted .abide is no longer a module another reads — 38.4', async () => {
     const gone = `${ROOT}src/GoneSoon.abide`
     const exporter = `<script module>

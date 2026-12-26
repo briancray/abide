@@ -8,6 +8,7 @@ import { afterAll, expect, test } from 'bun:test'
 import { spawned } from '@abide/harness/gate'
 
 import { checkApp } from '#compiler/checkApp.ts'
+import { COMPILER_OPTIONS } from '#compiler/writeDefaultProject.ts'
 
 import { appFixture } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
@@ -26,14 +27,7 @@ test('abide check writes Config for a checker that is not its own — 27.13', as
     const app = appFixture({
         'tsconfig.json': JSON.stringify({
             compilerOptions: {
-                strict: true,
-                target: 'esnext',
-                module: 'preserve',
-                moduleResolution: 'bundler',
-                moduleDetection: 'force',
-                allowImportingTsExtensions: true,
-                noEmit: true,
-                skipLibCheck: true,
+                ...COMPILER_OPTIONS,
                 types: ['bun'],
             },
             include: ['.', '.abide/types'],

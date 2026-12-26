@@ -7,13 +7,11 @@
 // server fills — a slot rather than an import, so the server's hooks stay out of a browser bundle.
 
 import { REPORT_ADDRESS, REPORT_LINES_ADDRESS } from './ADDRESSES.ts'
-import { answeredValue } from './answerOf.ts'
-import { isFailed, traceOf } from './Failed.ts'
+import { traceOf } from './Failed.ts'
 import { log, type LogRecord, tsvLine } from './log.ts'
-import { mounted } from './mount.ts'
+import { posted } from './posted.ts'
 import { randomToken } from './randomToken.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
-import { rpcRequest } from './rpcRequest.ts'
 import { seededDocument } from './seededDocument.ts'
 
 /** What a draft's lines are cut to, newest kept: the page's, and the server's (48.2, 48.3). */
@@ -124,7 +122,7 @@ export class ReportDraft {
             ),
         }
         if (REPORTING.send !== undefined) return REPORTING.send(report)
-        const request = rpcRequest('POST', mounted(REPORT_ADDRESS), {
+        return posted(REPORT_ADDRESS, {
             id: this.id,
             summary,
             description,
@@ -132,8 +130,6 @@ export class ReportDraft {
             traces: report.traces,
             lines: pageLinesOf(lines),
         })
-        const value = await answeredValue(request)
-        if (isFailed(value)) throw value
     }
 }
 

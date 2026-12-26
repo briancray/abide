@@ -3,15 +3,16 @@
 // that is one lands on the line and column the author typed. And the compiler's own warnings —
 // 14.14 to 14.17 — each where the read is, and nowhere a near miss stands.
 
-import { afterAll, beforeAll, expect, test } from 'bun:test'
+import { afterAll, beforeAll, expect, spyOn, test } from 'bun:test'
 import { realpathSync } from 'node:fs' // bun exposes no realpath of its own
 import { relative } from 'node:path' // bun exposes no path helpers of its own
 
 import { spawned } from '@abide/harness/gate'
 
 import { checkApp } from '#compiler/checkApp.ts'
-import { compileApp } from '#compiler/compileApp.ts'
+import { compileApp, openChecker } from '#compiler/compileApp.ts'
 import type { Diagnosis } from '#compiler/Diagnostics.ts'
+import * as parseAbideModule from '#compiler/parseAbide.ts'
 
 import { appFixture, BIN } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
@@ -604,9 +605,6 @@ test('an error lands on the name, not on an earlier echo of it — 38.3', () => 
     ])
 })
 
-// 38.3 — A WRITE UNDOES A NARROWING, as the program it runs as does. THE REVERT: return `undefined`
-// from `checkedWriteParts`, so a write is `x.set(3)` — a call, which undoes nothing — and each
-// `x.toFixed()` after one reports `x` as possibly null (TS18047).
 // THE REVERT: place an interpolated value as one copy of its text. The four land at columns
 // 24, 38, 58 and 58 rather than 22, 35, 63 and 88.
 test('an error in a slot of an attribute with text in it lands on its own column — 38.3, 32.3', async () => {
@@ -804,6 +802,9 @@ test('a defaulted prop is typed without undefined — 33.20', () => {
     expect(inFile('lib/Defaulted.abide')).toEqual([])
 })
 
+// 38.3 — A WRITE UNDOES A NARROWING, as the program it runs as does. THE REVERT: return `undefined`
+// from `checkedWriteParts`, so a write is `x.set(3)` — a call, which undoes nothing — and each
+// `x.toFixed()` after one reports `x` as possibly null (TS18047).
 test('a write narrows the name it writes — 38.3', () => {
     expect(inFile('narrowed/index.abide')).toEqual([])
 })
@@ -1896,4 +1897,36 @@ test('abide check reports an import across a build directory at the importer —
     expect(
         found.map((finding) => relative(realpathSync(app), finding.path)),
     ).toEqual(['index.abide'])
+})
+
+// A SAVE PARSES THE FILE IT WROTE AND NO OTHER, and what is kept is what was parsed: a compile adds its
+// scope tokens to the elements it emits and takes them off again. THE REVERTS: hand `appLayout` no
+// `parsed` in `openChecker`; the save parses 3 files where 1 is due. Drop `unmark` from `emitSource`; the
+// second compile writes each token twice.
+test('a kept checker parses what moved alone, and compiles the rest as it did — 38.4', async () => {
+    const app = realpathSync(
+        appFixture({
+            'index.abide': `<script>
+import Card from './lib/Card.abide'
+</script>
+<Card /><p>home</p>
+<style>p { color: red }</style>`,
+            'lib/Card.abide': '<b>card</b><style>b { color: red }</style>',
+            'about.abide': '<p>about</p>',
+        }),
+    )
+    const checker = await openChecker(app)
+    const parsed = spyOn(parseAbideModule, 'parseAbide')
+    try {
+        const { files } = await compileApp(app, checker, 'web')
+        parsed.mockClear()
+        checker.saw(`${app}/about.abide`)
+        checker.current()
+        const again = await compileApp(app, checker, 'web')
+        expect(parsed).toHaveBeenCalledTimes(1)
+        expect(again.files).toEqual(files)
+    } finally {
+        parsed.mockRestore()
+        await checker.close()
+    }
 })

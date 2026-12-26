@@ -4,7 +4,7 @@
 import { expect, jest, spyOn, test } from 'bun:test'
 
 import { inReleasedScope } from '#server/requestScope.ts'
-import { flushSync, pendingUpdate } from '#shared'
+import { flushSync, pendingUpdate, watch } from '#shared'
 import { askUpdate } from '#shared/updateChannel.ts'
 
 import { elapse } from './elapse.ts'
@@ -33,6 +33,26 @@ test('pendingUpdate holds what the window staged, and nothing on a server — 38
         told(null)
     }
     expect(pendingUpdate.get()).toBeUndefined()
+})
+
+// 38.148, 38.369 — A HOST ANSWERS THE SAME UPDATE AT EVERY READ, and a reader hears it once. THE REVERT: a
+// new `StagedUpdate` for each; the reader reruns 2 times.
+test('an update told again wakes no reader of pendingUpdate — 38.148, 38.369', () => {
+    let reruns = -1
+    const stop = watch(() => {
+        pendingUpdate.get()
+        reruns += 1
+    })
+    try {
+        told({ version: '1.1.0', required: false, notes: undefined })
+        told({ version: '1.1.0', required: false, notes: undefined })
+        expect(reruns).toBe(1)
+        told({ version: '1.2.0', required: false, notes: undefined })
+        expect(pendingUpdate.get()?.version).toBe('1.2.0')
+    } finally {
+        stop()
+        told(null)
+    }
 })
 
 // THE REVERT is `install` posting nothing: the window is never asked, and `posted` stays empty.

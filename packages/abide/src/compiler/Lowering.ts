@@ -63,6 +63,17 @@ export type ItemUses = { cell: number; record: number }
 /** 23.9 — a page's or a layout's route, which its `route.params` promises. */
 export type Routed = { route: string; kind: 'page' | 'layout' }
 
+/** `placed` as what types its `route.params`; `undefined` for what is neither a page nor a layout. */
+export function routedOf(placed: {
+    kind?: string | undefined
+    route?: string | undefined
+}): Routed | undefined {
+    const { kind, route } = placed
+    return route !== undefined && (kind === 'page' || kind === 'layout')
+        ? { route, kind }
+        : undefined
+}
+
 /** A run of emitted code a `Lowering` wrote, and where each of its runs stood in the projection. */
 export type LoweredChunk = { text: string; origins: Origin[] }
 

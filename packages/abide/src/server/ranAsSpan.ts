@@ -3,7 +3,7 @@
 
 import { namedLogger, writeSpan } from '#shared/log.ts'
 
-import { openedSpan } from './trace.ts'
+import { timedSpan } from './trace.ts'
 
 const SQL_NAMESPACE = 'abide:sql'
 
@@ -20,9 +20,7 @@ export function ranAsSpan<T extends readonly unknown[] | number>(
     run: () => T,
 ): T {
     if (!SQL_LOG.enabled()) return run()
-    const { id, parent } = openedSpan()
-    const startedAt = new Date().toISOString()
-    const started = performance.now()
+    const closed = timedSpan()
     let status: 'ok' | 'error' = 'error'
     let rows = 0
     try {
@@ -31,24 +29,19 @@ export function ranAsSpan<T extends readonly unknown[] | number>(
         status = 'ok'
         return result
     } finally {
-        const duration = performance.now() - started
         const query = typeof text === 'string' ? text : [...text].join('; ')
         writeSpan(
-            startedAt,
-            `${query} ${rows} rows ${duration.toFixed(3)}ms`,
-            {
-                id,
-                parent,
-                name: VERB.exec(query)?.[1]?.toUpperCase() ?? 'SQL',
-                kind: 'internal',
-                duration,
+            ...closed(
                 status,
-                attributes: {
+                VERB.exec(query)?.[1]?.toUpperCase() ?? 'SQL',
+                'internal',
+                {
                     'db.system.name': 'sqlite',
                     'db.query.text': query,
                     'db.response.returned_rows': rows,
                 },
-            },
+                `${query} ${rows} rows`,
+            ),
             SQL_NAMESPACE,
             'debug',
         )

@@ -9,15 +9,16 @@
 
 import { answered, answerFrom, noAnswer } from './answerOf.ts'
 import { FACES } from './FACES.ts'
-import { isFailed } from './Failed.ts'
+import { orThrow } from './Failed.ts'
 import { answerChunks } from './framing.ts'
 import { HandlerRoute } from './HandlerRoute.ts'
 import { startingLoadCall } from './loadCall.ts'
 import { TRACE } from './log.ts'
 import { messageOf } from './messageOf.ts'
 import type { Method } from './rpc.ts'
-import { RPC_SERVER, type Send } from './RPC_SERVER.ts'
+import type { Send } from './RPC_SERVER.ts'
 import { rawInit, rpcRequest } from './rpcRequest.ts'
+import { sentKey } from './sentKey.ts'
 import { writeArgs, type WriteOptions } from './writeArgs.ts'
 
 /** What a remote copy is declared with: `declare`, handed in so this module does not import its own importer. */
@@ -91,8 +92,7 @@ export function remoteCopy(
             yield* answerChunks(settled.body, settled.framing)
             return
         }
-        const value = answered(settled, call)
-        if (isFailed(value)) throw value
+        const value = orThrow(answered(settled, call))
         if (Array.isArray(value)) yield* value
     }
     const copy = declare(method, { streams })(
@@ -118,11 +118,9 @@ export function remoteCopy(
         // the key it was sent under, which the app it reaches reads beside the entry.
         const face = declare(verb, { streams: false })(
             async (args: Record<string, unknown> | undefined) => {
-                const key =
-                    args?.key ??
-                    RPC_SERVER.request().headers.get('idempotency-key')
+                const key = sentKey(args)
                 const { call, answer } = sent(
-                    key === null ? args : { ...args, key },
+                    key === undefined ? args : { ...args, key },
                     startingLoadCall().signal,
                     verb,
                 )
@@ -140,9 +138,7 @@ export function remoteCopy(
                     given?.signal,
                     verb,
                 )
-                const value = answered(await answer, call)
-                if (isFailed(value)) throw value
-                return value
+                return orThrow(answered(await answer, call))
             },
             { method: verb, address },
         )

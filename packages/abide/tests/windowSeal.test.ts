@@ -16,6 +16,7 @@ import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
 import { inMemoryApp } from './inMemoryApp.ts'
 import { keptSeals } from './keptSeals.ts'
+import { signedSeal } from './signedSeal.ts'
 
 const WINDOW = 'abide-native-credential=window-secret'
 const DAY = 86_400_000
@@ -90,15 +91,6 @@ const asWindow = (path: string, seal?: string, body?: object) =>
         body,
     )
 
-/** `claims` sealed as a sign-in's, with a day of its week left. */
-function halfSpent(claims: object): string {
-    const part = (value: object) =>
-        Buffer.from(JSON.stringify(value)).toString('base64url')
-    const exp = Math.floor((Date.now() + DAY) / 1000)
-    const signed = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ ...claims, exp })}`
-    return `${signed}.${new Bun.CryptoHasher('sha256', SECRET).update(signed).digest('base64url')}`
-}
-
 /** Who a command of the executable calls the app as, once what the window did is written. */
 async function commandIs(): Promise<unknown> {
     // the write is not the answer's to wait on
@@ -106,7 +98,7 @@ async function commandIs(): Promise<unknown> {
     return (await sendTo(url)('/whoami', {})).json()
 }
 
-// THE REVERT: drop the `OWN_SERVER` arm of `sealedFetch`; the signed-in command reads null. THE
+// THE REVERT: drop the `OWN_SERVER` arm of `sealFor`; the signed-in command reads null. THE
 // REVERT: drop `windowSealed` from `clear`; the command is still `ada` after the sign-out.
 test('a command calls as whoever the window is signed in as, and as nobody once it signs out — 38.360, 38.361', async () => {
     expect(await commandIs()).toBeNull()
@@ -149,10 +141,10 @@ test('another browser’s sign-in and a replayed upgrade’s cookies change noth
 })
 
 // THE REVERT: drop `renewWindowSeal` from `resolvePrincipal`; the kept seal is the one sent. THE
-// REVERT: call `keepRefreshed` whatever was sent; the keychain holds the refreshed seal, which would
+// REVERT: answer `keepsRefreshed: true` for the window's in `sealFor`; the keychain holds the refreshed seal, which would
 // outlast the window's sign-out.
 test('a command’s call refreshes the window’s seal where it is kept, and not in the keychain — 38.360, 38.361', async () => {
-    const seal = halfSpent({ name: 'ada' })
+    const seal = signedSeal({ name: 'ada' }, SECRET, DAY)
     holdWindowSeal(seal, (now) => void session.rememberSeal(now))
     await session.rememberSeal(seal)
     expect(await commandIs()).toBe('ada')

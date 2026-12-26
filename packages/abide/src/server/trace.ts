@@ -117,22 +117,12 @@ export const trace = Object.assign((): string => current()?.trace.id ?? '', {
         if (under === undefined) return body()
         // 24.9 — its own id, and the span it opened under.
         const id = hex(8)
-        const parent = under.id
-        const startedAt = new Date().toISOString()
-        const started = performance.now()
-        const close = (status: 'ok' | 'error'): void => {
-            const duration = performance.now() - started
-            writeSpan(startedAt, `${name} ${duration.toFixed(3)}ms`, {
-                id,
-                parent,
-                name,
-                kind: 'internal',
-                duration,
-                status,
-                attributes: {},
-            })
+        const closed = timedSpan(id, under.id)
+        const close = (status: Span['status']): void => {
+            const line = closed(status, name, 'internal', {})
+            writeSpan(...line)
             if (timing && under.scope !== undefined)
-                timed(under.scope.timing, name, duration)
+                timed(under.scope.timing, name, line[2].duration)
         }
         const succeeded = (): void => close('ok')
         const failed = (): void => close('error')
@@ -175,9 +165,31 @@ export const trace = Object.assign((): string => current()?.trace.id ?? '', {
     },
 })
 
-/** A new span's id, and the span it opens under: the current one, or `''` outside every trace. */
-export function openedSpan(): { id: string; parent: string } {
-    return { id: hex(8), parent: current()?.id ?? '' }
+/**
+ * A span `id` open from now, under the current one unless told `parent` — `''` outside every trace.
+ * What it answers closes it: when it started, the line saying how long it took — `said`, its name where
+ * none is given — and its record, as `writeSpan` and `exportSpan` take them.
+ */
+export function timedSpan(
+    id = hex(8),
+    parent = current()?.id ?? '',
+): (
+    status: Span['status'],
+    name: string,
+    kind: Span['kind'],
+    attributes: Span['attributes'],
+    said?: string,
+) => [startedAt: string, message: string, span: Span] {
+    const startedAt = new Date().toISOString()
+    const started = performance.now()
+    return (status, name, kind, attributes, said = name) => {
+        const duration = performance.now() - started
+        return [
+            startedAt,
+            `${said} ${duration.toFixed(3)}ms`,
+            { id, parent, name, kind, duration, status, attributes },
+        ]
+    }
 }
 
 /**
@@ -232,31 +244,15 @@ function closing<T>(
     failed: (answer: T) => boolean,
 ): Promise<T> {
     return SPAN.run(opened, async () => {
-        const startedAt = new Date().toISOString()
-        const started = performance.now()
+        const closed = timedSpan(opened.id, parent)
         let status: Span['status'] = 'error'
         try {
             const answer = await body()
             if (!failed(answer)) status = 'ok'
             return answer
         } finally {
-            const duration = performance.now() - started
             const { namespace, name, kind, attributes } = spanning
-            write(
-                startedAt,
-                `${name} ${duration.toFixed(3)}ms`,
-                {
-                    id: opened.id,
-                    parent,
-                    name,
-                    kind,
-                    duration,
-                    status,
-                    attributes,
-                },
-                namespace,
-                'debug',
-            )
+            write(...closed(status, name, kind, attributes), namespace, 'debug')
         }
     })
 }

@@ -3,7 +3,8 @@ import { retryWait } from '#shared/retryWait.ts'
 
 /**
  * The next attempt at what the network did not answer, waited out as `retryWait` times it from
- * `floor` to `ceiling` — 18.33's mux and 46.8's outbox, each with its own pair.
+ * `floor` to `ceiling` — 18.33's mux, 46.8's outbox and 16.81's
+ * unanswered reloads, each with its own pair.
  */
 export class RetryTimer {
     floor: number

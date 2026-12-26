@@ -4,7 +4,7 @@
 // retries, their spacing and a deadline are a `pipe`'s (57.9-57.12), whose signal it ends on as it
 // ends on any owner's (54.8).
 
-import { isFailed, isFailedNamed } from './Failed.ts'
+import { isFailed, isFailedNamed, orThrow } from './Failed.ts'
 import { type FetchFailed, fetchFailed } from './fetchFailed.ts'
 import { readBody, refusedBy } from './handle.ts'
 import { namedLogger, TRACE } from './log.ts'
@@ -57,9 +57,7 @@ async function fetchBody<T>(
     options: FetchOptions<T> = {},
 ): Promise<T> {
     // 54.9 — a refusal rejects, as a handler's call does (16.3): `await` hands back the body alone.
-    const answered = await answeredFor(url, options)
-    if (isFailed(answered)) throw answered
-    return answered
+    return orThrow(await answeredFor(url, options)) as T
 }
 
 /**

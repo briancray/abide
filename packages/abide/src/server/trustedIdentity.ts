@@ -44,7 +44,7 @@ export function trustedIdentity(options: {
             return next()
         }
         const trusted = isProxy(peer, asked)
-        // A promise only where a name is being looked up: addresses answer at once.
+        // A promise only where a name is listed: addresses and a predicate answer at once.
         return typeof trusted === 'boolean'
             ? entered(trusted)
             : trusted.then(entered)

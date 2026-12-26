@@ -8,6 +8,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { tmpdir } from 'node:os' // bun exposes no temporary directory of its own
 
 import { DOCS_SITE } from '#compiler/DOCS_SITE.ts'
+import { framed } from '#compiler/framedMessages.ts'
 
 import { appFixture, BIN } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
@@ -80,10 +81,7 @@ let server: Bun.Subprocess<'pipe', 'pipe', 'pipe'> | undefined
 const received: { method?: string; id?: number; params?: unknown }[] = []
 
 function send(message: object): void {
-    const body = JSON.stringify({ jsonrpc: '2.0', ...message })
-    server?.stdin.write(
-        `Content-Length: ${new TextEncoder().encode(body).length}\r\n\r\n${body}`,
-    )
+    for (const part of framed(message)) server?.stdin.write(part)
     server?.stdin.flush()
 }
 

@@ -1,10 +1,14 @@
-import { afterAll, expect, test } from 'bun:test'
+import { afterAll, expect, spyOn, test } from 'bun:test'
 
 import { spawned } from '@abide/harness/gate'
 
 import { checkApp } from '#compiler/checkApp.ts'
 import { framed, framedMessages } from '#compiler/framedMessages.ts'
+import { MappedApp } from '#compiler/MappedApp.ts'
+import * as readSourcesModule from '#compiler/readSources.ts'
 import { serveContentMapper } from '#compiler/serveContentMapper.ts'
+import { TypeSession } from '#compiler/TypeSession.ts'
+import { COMPILER_OPTIONS } from '#compiler/writeDefaultProject.ts'
 
 import { appFixture } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
@@ -18,14 +22,7 @@ const TSC = `${REPOSITORY}/node_modules/.bin/tsc`
 
 const TSCONFIG = JSON.stringify({
     compilerOptions: {
-        strict: true,
-        target: 'esnext',
-        module: 'preserve',
-        moduleResolution: 'bundler',
-        moduleDetection: 'force',
-        allowImportingTsExtensions: true,
-        noEmit: true,
-        skipLibCheck: true,
+        ...COMPILER_OPTIONS,
         types: ['bun'],
     },
     include: ['src'],
@@ -40,7 +37,7 @@ async function reported(app: string, flags: string[] = []): Promise<string[]> {
     )
     const found: string[] = []
     for (const match of run.stdout.matchAll(
-        /^src\/([^(]+)\((\d+),\d+\): error TS\d+/gm,
+        /^(?:src\/|(?=kit\/))([^(]+)\((\d+),\d+\): error TS\d+/gm,
     ))
         found.push(`${match[1]}:${match[2]}`)
     if (found.length === 0) expect(run.stdout).toBe('')
@@ -236,6 +233,78 @@ const wrong: number = route.params.path
 <p>{joined}</p>`,
     })
     expect(await reported(app)).toEqual(['files/[...path].abide:4'])
+})
+
+// THE REVERT: type each page by `placement` of its path below its own package's `src`; the mounted one is
+// a page at `/users/[id]` of no `team`, and line 4 is reported where nothing is due.
+test('a mounted page’s route.params are the ones its mount gives it — 38.346, 23.19', async () => {
+    const app = appFixture({
+        'tsconfig.json': TSCONFIG.replace('["src"]', '["src", "kit"]'),
+        'src/teams/[team]/layout.abide': `<script module>
+import '../../../kit' with { type: 'routes' }
+</script>
+<slot/>`,
+        'kit/users/[id].abide': `<script>
+import { route } from '@abide/abide'
+const id: string = route.params.id
+const team: string = route.params.team
+const wrong: number = route.params.team
+</script>
+<p>{id} {team}</p>`,
+    })
+    expect(await reported(app)).toEqual(['kit/users/[id].abide:5'])
+})
+
+/** An app of one page, and that page as `mapped` is asked for it. */
+async function onePage(): Promise<{
+    app: MappedApp
+    page: string
+    content: string
+}> {
+    const content = '<script>\nconst one = 1\n</script>\n<p>{one}</p>'
+    const root = appFixture({
+        'tsconfig.json': TSCONFIG,
+        'src/index.abide': content,
+    })
+    // Past the instant the files were written, or the watcher hears them as moves and asks everything again.
+    await Bun.sleep(20)
+    return {
+        app: new MappedApp(`${root}/src`),
+        page: `${root}/src/index.abide`,
+        content,
+    }
+}
+
+// A PAGE THAT DOES NOT PARSE COSTS NO CHECKER: opening one is most of a save. THE REVERT: throw the
+// parser's refusal inside `run` rather than after it; 2 checkers are opened where 1 is due.
+test('a .abide the parser refuses leaves the checker open — 38.346', async () => {
+    const { app, page, content } = await onePage()
+    const opened = spyOn(TypeSession, 'open')
+    try {
+        await app.mapped(page, content)
+        expect(await app.mapped(page, '{#if').catch(String)).toContain('abide:')
+        expect((await app.mapped(page, content)).text).toContain('one')
+        expect(opened).toHaveBeenCalledTimes(1)
+    } finally {
+        opened.mockRestore()
+        await app.close()
+    }
+})
+
+// THE REVERT: keep `answers` where `run` throws; the second ask is refused with the first's failure.
+test('a read of the app that failed is made again on the next ask — 38.346', async () => {
+    const { app, page, content } = await onePage()
+    const read = spyOn(readSourcesModule, 'readSources')
+    read.mockImplementationOnce(() => Promise.reject(new Error('gone')))
+    try {
+        expect(await app.mapped(page, content).catch(String)).toBe(
+            'Error: gone',
+        )
+        expect((await app.mapped(page, content)).text).toContain('one')
+    } finally {
+        read.mockRestore()
+        await app.close()
+    }
 })
 
 /** What a native build writes beside the build, `file` exporting what `declaration` declares. */

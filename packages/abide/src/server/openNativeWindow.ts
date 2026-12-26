@@ -6,8 +6,6 @@
 
 import { FFIType } from 'bun:ffi'
 
-import type { DevelopRole } from '#shared/menuItem.ts'
-
 import {
     blockOnce,
     callBlock,
@@ -43,19 +41,19 @@ import {
     notificationCenter,
     showNotification,
 } from './nativeNotifications.ts'
-import type { Checked, Staged } from './NativeUpdater.ts'
 import { nativeUserAgent } from './nativeUserAgent.ts'
 import { NOTIFICATION_PERMISSION_KEY } from './NOTIFICATION_PERMISSION_KEY.ts'
-import { WEB_SCHEMES } from './WEB_SCHEMES.ts'
 import { WINDOW_STYLE } from './WINDOW_STYLE.ts'
 import {
     type DrivenWindow,
     driveWindow,
+    isAttachment,
     PANEL_HANDLERS,
     WINDOW_HANDLERS,
     type WindowSurface,
 } from './windowDriver.ts'
 import { blankPage } from './windowPage.ts'
+import type { LauncherThread } from './windowThread.ts'
 
 const SIGINT = 2
 const SIGTERM = 15
@@ -66,53 +64,6 @@ const FLOATING_WINDOW_LEVEL = 3
 const UNIFIED_TOOLBAR_STYLE = 3
 const CLOSE_BUTTON = 0
 const ZOOM_BUTTON = 2
-
-/** What the window reaches of the launcher's thread, which holds the session and the updater. */
-export type LauncherThread = {
-    /** The address of the app the window shows, `undefined` while it shows the launcher. */
-    shown: string | undefined
-    /** 38.142 — `undefined` where nothing is checked for; `onStaged` and `onRefused` are the window's to set. */
-    updates:
-        | {
-              staged: Staged | undefined
-              /** 38.352 — why the last update read was refused. */
-              refused: string | undefined
-              /** 38.292, 38.330 — whether the feed is offered, so the `update` item stands. */
-              offered: boolean
-              check(): Promise<Checked>
-              /** The Mac woke, or the app came to the front: a check where one is due. */
-              nudge(): void
-              onStaged: () => void
-              onRefused: () => void
-          }
-        | undefined
-    /** 38.74. */
-    forget(): Promise<void>
-    /** Whether the app at `address` answers it. */
-    hasPage(address: string): Promise<boolean>
-    /** 38.190 — asks the person to allow notifications, answering whether they are. */
-    requestNotifications(): Promise<boolean>
-    /** 38.294 — the login item's label, `undefined` where there is none. */
-    login: string | undefined
-    /** 38.330 — told that what `ABIDE_URL` offers changed; the window's to set. */
-    onOffered: () => void
-    /** 38.301 — `abide dev`'s Develop menu, `undefined` in a built app. */
-    develop: { production: boolean } | undefined
-    /** 38.282, 38.283, 38.294, 38.301 — performs the role, answering what to tell the person. */
-    perform(
-        role: 'installCommandLine' | 'registerMcp' | 'login' | DevelopRole,
-    ): Promise<string>
-    /** 38.156. */
-    rememberBackground(color: [number, number, number]): void
-    /** 38.355 — the native app was opened with `url`: the page it names is navigated to, or held for. */
-    opened(url: string): void
-    /**
-     * 38.76 — stops the app, installs what was staged (38.144), opens it where `reopen` (38.145),
-     * and then ends the process.
-     */
-    quit(reopen: boolean): void
-    report(error: unknown): void
-}
 
 /**
  * Opens the app's window on a blank page, hands the main thread to AppKit, and answers how to
@@ -304,7 +255,10 @@ export function openNativeWindow(
         if (flagOf(view, 'respondsToSelector:', selector('setInspectable:')))
             sendFlag(view, 'setInspectable:', true)
     }
-    const uiDelegate = send(uiDelegateClass(), 'new')
+    const uiDelegate = send(
+        uiDelegateClass(() => driven),
+        'new',
+    )
     send(view, 'setUIDelegate:', uiDelegate)
     send(view, 'setNavigationDelegate:', uiDelegate)
     send(
@@ -557,6 +511,12 @@ export function openNativeWindow(
                 send(controller, 'addUserScript:', userScript(every))
             }
         },
+        openOutside: (address) =>
+            void send(
+                send(objcClass('NSWorkspace'), 'sharedWorkspace'),
+                'openURL:',
+                send(objcClass('NSURL'), 'URLWithString:', nsString(address)),
+            ),
         titlebar,
         front,
         close: () => void send(window, 'close'),
@@ -614,11 +574,10 @@ export function openNativeWindow(
             void send(
                 dockTile,
                 'setBadgeLabel:',
-                label === '' ? null : nsString(label === 'flag' ? '•' : label),
+                label === '' ? null : nsString(label),
             ),
     }
     driven = driveWindow(appName, version, options, base, launcher, surface)
-    showInWindow = driven.showInWindow
 
     front()
     send(application, 'finishLaunching')
@@ -632,12 +591,8 @@ export function openNativeWindow(
 // waits on (38.178), a download is saved (38.192) and a file input opens the open panel (38.193).
 // The window's and the panel's web views take one of these as their UI delegate and their
 // navigation delegate alike.
-let uiDelegate: Id = null
-// What the window does with an address a page asks to open in a new window: shows it, and answers
-// `true`, where it is the app the window shows. 38.176.
-let showInWindow: (address: string) => boolean = () => false
-function uiDelegateClass(): Id {
-    uiDelegate ??= definedClass('AbideUIDelegate', {
+function uiDelegateClass(driven: () => DrivenWindow<Id>): Id {
+    return definedClass('AbideUIDelegate', {
         // 38.174 — WebKit fails a navigation to a scheme it has no loader for, where a browser hands it
         // to the system: an `abide-bridge:` link (44.70), `mailto:`, an app's own.
         'webView:decidePolicyForNavigationAction:decisionHandler:': {
@@ -646,14 +601,9 @@ function uiDelegateClass(): Id {
             returns: FFIType.void,
             run: (_view: Id, action: Id, decide: Id) => {
                 const url = send(send(action, 'request'), 'URL')
-                const scheme = url === null ? '' : stringOf(send(url, 'scheme'))
-                const loads = url === null || WEB_SCHEMES.has(scheme)
-                if (!loads)
-                    send(
-                        send(objcClass('NSWorkspace'), 'sharedWorkspace'),
-                        'openURL:',
-                        url,
-                    )
+                const loads =
+                    url === null ||
+                    driven().loads(stringOf(send(url, 'absoluteString')))
                 // WKNavigationActionPolicyDownload for a link marked `download` (38.192), else
                 // Allow, or Cancel.
                 callBlock(
@@ -688,7 +638,7 @@ function uiDelegateClass(): Id {
                       )
                     : ''
                 const saved =
-                    /^\s*attachment/i.test(disposition) ||
+                    isAttachment(disposition) ||
                     !flagOf(navigation, 'canShowMIMEType')
                 // WKNavigationResponsePolicyDownload, or Allow.
                 callBlock(decide, [FFIType.i64], saved ? 2 : 1)
@@ -788,14 +738,9 @@ function uiDelegateClass(): Id {
                 returns: FFIType.ptr,
                 run: (_view: Id, _configuration: Id, action: Id) => {
                     const url = send(send(action, 'request'), 'URL')
-                    if (
-                        url !== null &&
-                        !showInWindow(stringOf(send(url, 'absoluteString')))
-                    )
-                        send(
-                            send(objcClass('NSWorkspace'), 'sharedWorkspace'),
-                            'openURL:',
-                            url,
+                    if (url !== null)
+                        driven().newWindow(
+                            stringOf(send(url, 'absoluteString')),
                         )
                     return null
                 },
@@ -855,7 +800,6 @@ function uiDelegateClass(): Id {
                 },
             },
     })
-    return uiDelegate
 }
 
 /**

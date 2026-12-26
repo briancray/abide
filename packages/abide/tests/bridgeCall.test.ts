@@ -7,8 +7,8 @@ import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test'
 import { mkdir, readdir, rm } from 'node:fs/promises' // bun has no directory listing or recursive remove of its own
 
 import { rpcFiles, serveApp } from './builtApp.ts'
-import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
+import { until } from './until.ts'
 
 const FIXTURES = Bun.fileURLToPath(
     new URL('./fixtures/assistant/', import.meta.url),
@@ -551,13 +551,10 @@ test('a call lost with its bridge is not made again on the next — 44.107', asy
     const args = ['--mcp-config', config, '--tools', 'mcp__calendar']
     await pairBridge('replaced', args)
     const answer = call('replaced', 'mcp__calendar__meetings', { hang: true })
-    for (
-        const deadline = Date.now() + HANG_MILLISECONDS;
-        Date.now() < deadline;
-    ) {
-        if ((await readdir(`${directory}/started`)).length > 0) break
-        await Bun.sleep(50)
-    }
+    await until(
+        async () => (await readdir(`${directory}/started`)).length > 0,
+        'started',
+    )
     await pairBridge('replaced', args)
     const answered = await answer
     expect(answered.status).toBe(502)

@@ -59,6 +59,12 @@ export function isFailed(value: unknown): value is Failed<string, unknown> {
     )
 }
 
+/** `value`, or its throw where it is a refusal: a call's promise rejects with one (16.3). */
+export function orThrow(value: unknown): unknown {
+    if (isFailed(value)) throw value
+    return value
+}
+
 /**
  * Builds a `Failed` with all four fields enumerable.
  *

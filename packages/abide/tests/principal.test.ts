@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import { rpcFiles, serveApp, startApp } from './builtApp.ts'
+import { signedSeal } from './signedSeal.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 const HANDLERS = `import { principal, rpc } from '@abide/abide/server'
@@ -342,22 +343,6 @@ test('a sign-in and a sign-out clear the browser cache where pages are kept offl
     ])
 })
 
-/** A seal of `claims` under the served app's signing secret, lapsing in `lapsesIn` milliseconds. */
-function sealOf(claims: Record<string, unknown>, lapsesIn: number): string {
-    const part = (value: unknown) =>
-        Buffer.from(JSON.stringify(value)).toString('base64url')
-    const now = Date.now()
-    const signed = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({
-        ...claims,
-        iat: Math.floor(now / 1000),
-        exp: Math.floor((now + lapsesIn) / 1000),
-    })}`
-    const signature = new Bun.CryptoHasher('sha256', 'new-secret')
-        .update(signed)
-        .digest('base64url')
-    return `${signed}.${signature}`
-}
-
 const DAY = 24 * 60 * 60 * 1000
 
 // 26.28 — A SEAL CARRIED AS A BEARER SIGNS ITS CALLER IN as the cookie would, and where a request
@@ -372,14 +357,14 @@ test('a seal carried as a bearer signs in, and a cookie beside it wins — 26.28
             resolved: { name?: string } | undefined
         }
     const bearer = await whoami({
-        authorization: `Bearer ${sealOf({ name: 'bob' }, 6 * DAY)}`,
+        authorization: `Bearer ${signedSeal({ name: 'bob' }, 'new-secret', 6 * DAY)}`,
     })
     expect(bearer.authenticated).toBe(true)
     expect(bearer.resolved?.name).toBe('bob')
     const { principal } = await signedIn()
     const both = await whoami({
         cookie: principal,
-        authorization: `Bearer ${sealOf({ name: 'bob' }, 6 * DAY)}`,
+        authorization: `Bearer ${signedSeal({ name: 'bob' }, 'new-secret', 6 * DAY)}`,
     })
     expect(both.resolved?.name).toBe('ada')
     const other = await whoami({ authorization: 'Bearer not-a-seal' })
@@ -390,7 +375,9 @@ test('a seal carried as a bearer signs in, and a cookie beside it wins — 26.28
 // `writeSeal` whatever carried it; the answer sets the principal cookie and carries no header.
 test('a half-spent bearer seal is refreshed in a header, not a cookie — 26.29', async () => {
     const answer = await Bun.fetch(`${base}${RPC}/whoami`, {
-        headers: { authorization: `Bearer ${sealOf({ name: 'bob' }, DAY)}` },
+        headers: {
+            authorization: `Bearer ${signedSeal({ name: 'bob' }, 'new-secret', DAY)}`,
+        },
     })
     expect(answer.status).toBe(200)
     expect(cookieFrom(answer, 'abide-principal')).toBeUndefined()

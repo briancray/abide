@@ -4,24 +4,13 @@
 //
 // PURE, as `pendingUpdate` is, so an app that never names it does not ship it.
 
-import { hydratedValue } from './hydrating.ts'
 import type { Reactive } from './reactive/Reactive.ts'
-import { askUpdate } from './updateChannel.ts'
+import { heardUpdate } from './updateChannel.ts'
 
 /** Why the native app refused the last update it read, as a `Reactive`; `undefined` where it did not. */
 export const refusedUpdate: Reactive<string | undefined> =
-    /* @__PURE__ */ (() => {
-        let told: string | undefined
-        const { value, write } = hydratedValue<string | undefined>(
-            'refusedUpdate',
-            undefined,
-            () => told,
-        )
-        if (typeof window === 'undefined') return value
-        window.addEventListener('abide:update-refused', (event) => {
-            told = (event as CustomEvent<string | null>).detail ?? undefined
-            write(told)
-        })
-        askUpdate()
-        return value
-    })()
+    /* @__PURE__ */ heardUpdate<string, string | null>(
+        'refusedUpdate',
+        'abide:update-refused',
+        (reason) => reason ?? undefined,
+    )

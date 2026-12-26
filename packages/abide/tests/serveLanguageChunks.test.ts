@@ -6,31 +6,23 @@
 
 import { expect, test } from 'bun:test'
 
+import { framed } from '#compiler/framedMessages.ts'
 import { serveLanguage } from '#compiler/serveLanguage.ts'
 
 const CHUNK = 64 * 1024
-const ENCODER = new TextEncoder()
-
-function framed(message: object): Uint8Array {
-    const body = ENCODER.encode(JSON.stringify({ jsonrpc: '2.0', ...message }))
-    const head = ENCODER.encode(`Content-Length: ${body.length}\r\n\r\n`)
-    const out = new Uint8Array(head.length + body.length)
-    out.set(head)
-    out.set(body, head.length)
-    return out
-}
 
 async function bytesCopied(size: number): Promise<number> {
-    const big = framed({
-        id: 1,
-        method: 'x/unserved',
-        params: { blob: 'a'.repeat(size) },
-    })
-    const exit = framed({ method: 'exit' })
+    const big = Buffer.concat(
+        framed({
+            id: 1,
+            method: 'x/unserved',
+            params: { blob: 'a'.repeat(size) },
+        }),
+    )
     const chunks: Uint8Array[] = []
     for (let at = 0; at < big.length; at += CHUNK)
         chunks.push(big.slice(at, at + CHUNK))
-    chunks.push(exit)
+    chunks.push(...framed({ method: 'exit' }))
     let next = 0
     const input = new ReadableStream<Uint8Array>({
         pull(controller) {

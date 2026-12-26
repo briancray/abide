@@ -4,16 +4,11 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { invalidateConfig } from '#server/config.ts'
-import {
-    keepRefreshed,
-    logIn,
-    loginLabel,
-    OFFERED_UNREAD,
-    sealedHeaders,
-} from '#server/heldSeals.ts'
+import { logIn, loginLabel, OFFERED_UNREAD } from '#server/heldSeals.ts'
 import { SERVER_PRINCIPAL_AT } from '#server/principalAt.ts'
 import { log } from '#shared/log.ts'
 
+import { bearerSentTo } from './bearerSentTo.ts'
 import { keptSeals } from './keptSeals.ts'
 
 const { kept } = keptSeals()
@@ -37,31 +32,24 @@ afterEach(() => {
 })
 
 // THE REVERT: drop the address test from `configuredSeal`; the other app is sent the seal. THE REVERT:
-// read `SEALS` first in `sealedHeaders`; the web build is sent `kept`.
+// read `SEALS` first in `sealFor`; the web build is sent `kept`.
 test('ABIDE_TOKEN is the bearer of a call to the web build alone, over one kept — 38.357', async () => {
     kept.set('https://web.test/notes', 'kept')
-    expect(await sealedHeaders('https://web.test/notes/')).toEqual({
-        authorization: 'Bearer issued',
-    })
+    expect(await bearerSentTo('https://web.test/notes/')).toBe('Bearer issued')
     for (const other of [
         'https://web.test',
         'https://web.test/notes2',
         'https://other.test/notes',
     ])
-        expect(await sealedHeaders(other)).toEqual({})
+        expect(await bearerSentTo(other)).toBeNull()
     // A seal kept is not written over by an answer to one that was never it.
-    await keepRefreshed(
-        'https://web.test/notes',
-        new Response(null, { headers: { 'abide-seal': 'refreshed' } }),
-    )
+    await bearerSentTo('https://web.test/notes', 'refreshed')
     expect(kept.get('https://web.test/notes')).toBe('kept')
     setting('ABIDE_TOKEN', undefined)
-    expect(await sealedHeaders('https://web.test/notes')).toEqual({
-        authorization: 'Bearer kept',
-    })
+    expect(await bearerSentTo('https://web.test/notes')).toBe('Bearer kept')
 })
 
-// THE REVERT: read `configured` ahead of `sealTravels` in `sealedHeaders`; plain http carries the seal.
+// THE REVERT: answer `configured` ahead of `sealTravels` in `sealFor`; plain http carries the seal.
 test('ABIDE_TOKEN is not sent over plain http off this machine, warned of once — 38.358', async () => {
     setting('ABIDE_URL', 'http://web.test')
     const warned = () =>
@@ -69,13 +57,11 @@ test('ABIDE_TOKEN is not sent over plain http off this machine, warned of once �
             .get()
             .filter(({ message }) => message.includes('RULEBOOK 38.358')).length
     const before = warned()
-    expect(await sealedHeaders('http://web.test')).toEqual({})
-    expect(await sealedHeaders('http://web.test')).toEqual({})
+    expect(await bearerSentTo('http://web.test')).toBeNull()
+    expect(await bearerSentTo('http://web.test')).toBeNull()
     expect(warned() - before).toBe(1)
     setting('ABIDE_URL', 'http://127.0.0.1:3000')
-    expect(await sealedHeaders('http://127.0.0.1:3000')).toEqual({
-        authorization: 'Bearer issued',
-    })
+    expect(await bearerSentTo('http://127.0.0.1:3000')).toBe('Bearer issued')
 })
 
 // THE REVERT: drop `refuseConfigured` from `logIn`; a browser is opened for a login never read.

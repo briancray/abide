@@ -29,7 +29,8 @@ export function scopeToken(relative: string): string {
 
 /**
  * Adds the scope token to every element the component authors; returns each styled body's CSS and
- * token.
+ * token, and `unmark`, which takes every token off again: a parsed file is kept across compiles
+ * (`openChecker`), so what one emit adds is that emit's alone.
  *
  * The token is added as a static bare attribute — so the server's markup, a row the browser builds
  * and hydration all carry it with nothing added to any of them.
@@ -46,8 +47,9 @@ export function markScoped(
     file: { template: TemplateNode[]; components: InlineComponent[] },
     token: string,
     tokens: string[],
-): { css: string; token: string }[] {
+): { bodies: { css: string; token: string }[]; unmark: () => void } {
     const bodies: { css: string; token: string }[] = []
+    const marked: { attributes: unknown[]; written: number }[] = []
     visitBodies(fileBody(file), tokens, (body, around) => {
         const own = bodyTokens(body.style, token, around, bodies)
         for (const node of body.children) {
@@ -60,12 +62,20 @@ export function markScoped(
                 UNSCOPED.has(node.lowerTag)
             )
                 continue
-            for (const each of own)
-                node.attributes.push(attribute(each, '', false))
+            if (own.length === 0) continue
+            const { attributes } = node
+            marked.push({ attributes, written: attributes.length })
+            for (const each of own) attributes.push(attribute(each, '', false))
         }
         return own
     })
-    return bodies
+    return {
+        bodies,
+        unmark: () => {
+            for (const { attributes, written } of marked)
+                attributes.length = written
+        },
+    }
 }
 
 /** The tokens a body's elements carry: the ones around it, and its own where it has a `<style>`. */

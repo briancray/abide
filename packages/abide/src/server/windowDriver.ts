@@ -16,12 +16,14 @@ import {
 
 import type { Launcher } from './launcherOptions.ts'
 import { menuBar, opensInWindow, updateItemLabel } from './menuBar.ts'
-import type { LauncherThread } from './openNativeWindow.ts'
+import { functionKeyOf } from './menuShortcut.ts'
 import { pageBridge } from './pageBridge.ts'
 import { toldUpdate } from './toldUpdate.ts'
 import { updateChecker } from './updateChecker.ts'
+import { WEB_SCHEMES } from './WEB_SCHEMES.ts'
 import { windowBridge } from './windowBridge.ts'
 import { kindAndRest, pageEvent, titlebarScript } from './windowPage.ts'
+import type { LauncherThread } from './windowThread.ts'
 
 /** An item a menu bar may hold that is no separator. */
 export type MenuChoice = Exclude<NativeMenuItem, 'separator'>
@@ -30,6 +32,8 @@ export type MenuChoice = Exclude<NativeMenuItem, 'separator'>
 export type WindowSurface<Page = void> = {
     load(address: string): void
     reload(): void
+    /** Hands `address` to the app the system opens it with. */
+    openOutside(address: string): void
     /** Runs `script` in the page the window shows. */
     evaluate(script: string): void
     /** Runs `script` in every page the app shows: the window's, and the menu bar extra's panel's. */
@@ -78,7 +82,7 @@ export type WindowSurface<Page = void> = {
     /** 38.190 — answering where a click is heard through `clicked`. */
     notify(notification: NotificationShown): void
     closeNotification(id: string): void
-    /** 38.188 — `''` clears it, `flag` is a mark with no number. */
+    /** 38.188 — `''` clears it, `•` is a mark with no number. */
     setBadge(label: string): void
 }
 
@@ -89,6 +93,19 @@ export type NotificationShown = {
     body: string
     silent: boolean
 }
+
+/**
+ * 38.178, 38.376 — what the Linux and Windows windows answer alike: no titlebar is drawn over the page,
+ * no Dock follows the window, the answer to a request for notifications stands for this run of the
+ * app, and the dialog saying what a check found is all they draw of one.
+ */
+export const NON_MAC_SURFACE = {
+    titlebar: () => [0, 0],
+    dockFollowsWindow: false,
+    permission: 'default',
+    keepPermission: () => {},
+    showChecking: () => () => {},
+} satisfies Partial<WindowSurface>
 
 /** Roles a Linux or Windows window has no counterpart of, left out of its menu bar. 38.374. */
 const MAC_ONLY_ROLES: ReadonlySet<string> = new Set<MenuRole>([
@@ -137,10 +154,9 @@ export function menuShortcut(
 ): MenuShortcut | undefined {
     if (key === undefined || key === '') return undefined
     const binding = hotkeyBinding(key)
-    const numbered = /^f([1-9]|1[0-2])$/.exec(binding.key)
     return {
         key: binding.key,
-        functionKey: numbered === null ? undefined : Number(numbered[1]),
+        functionKey: functionKeyOf(binding.key),
         control: binding.ctrl || binding.mod || binding.meta,
         shift: binding.shift === true,
         alt: binding.alt,
@@ -156,11 +172,23 @@ export type DrivenWindow<Page = void> = {
     titlebarChanged(): void
     /** 38.190 — the notification shown under `id` was clicked. */
     clicked(id: string): void
-    /** 38.176 — whether `address`, asked for in a new window, is the app's, now shown in the window. */
-    showInWindow(address: string): boolean
+    /** 38.174 — whether the window loads `address` itself; one of a scheme it cannot is handed to the system. */
+    loads(address: string): boolean
+    /** 38.176 — a page asked for `address` in a new window. */
+    newWindow(address: string): void
+    /** 38.194 — asks the person whether a page may use `reached`, where the platform asks nobody. */
+    allow(
+        reached: 'location' | 'capture',
+        answered: (allowed: boolean) => void,
+    ): void
     /** The window was closed, or the process asked to end: the app is stopped and the process ends. */
     quit(): void
     navigate(address: string): void
+}
+
+/** 38.192 — whether an answer's `Content-Disposition` sends it to be saved rather than shown. */
+export function isAttachment(disposition: string): boolean {
+    return /^\s*attachment/i.test(disposition)
 }
 
 /** The handlers the window's page posts it under. */
@@ -297,7 +325,7 @@ export function driveWindow<Page = void>(
                 launcher.rememberBackground(color)
             }
         } else if (handler === 'abidePage') {
-            if (kind === 'badge') surface.setBadge(rest)
+            if (kind === 'badge') surface.setBadge(rest === 'flag' ? '•' : rest)
             else if (kind === 'print') surface.print(page)
             else if (kind === 'permission')
                 void launcher.requestNotifications().then(answerPermission)
@@ -333,13 +361,25 @@ export function driveWindow<Page = void>(
             surface.front()
             tellPages('notification', { id, type: 'click' })
         },
-        // 38.176 — a new window asked for onto the app the window shows is the window, brought forward.
-        showInWindow: (address) => {
-            if (!opensInWindow(address, launcher.shown)) return false
+        loads: (address) => {
+            const scheme = address.slice(0, Math.max(address.indexOf(':'), 0))
+            if (WEB_SCHEMES.has(scheme)) return true
+            surface.openOutside(address)
+            return false
+        },
+        // 38.176 — one onto the app the window shows is the window, brought forward.
+        newWindow: (address) => {
+            if (!opensInWindow(address, launcher.shown))
+                return surface.openOutside(address)
             navigate(address)
             surface.front()
-            return true
         },
+        allow: (reached, answered) =>
+            surface.ask(
+                `Allow ${appName} to use ${reached === 'location' ? 'your location' : 'your camera or microphone'}?`,
+                true,
+                answered,
+            ),
         quit: () => quit(),
         navigate,
     }

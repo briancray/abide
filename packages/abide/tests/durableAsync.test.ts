@@ -24,8 +24,8 @@ import { keyedOf } from '#shared/reactive/createMemo.ts'
 import type { Reactive } from '#shared/reactive/Reactive.ts'
 
 import { elapse } from './elapse.ts'
-import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { inMemoryApp } from './inMemoryApp.ts'
+import { until } from './until.ts'
 
 afterEach(() => {
     jest.useRealTimers()
@@ -76,13 +76,12 @@ const shelfOver = (kept: unknown) =>
         store: () => kept as never,
     })
 
-/** Turns until `done` holds, or the wait is a hang. */
-async function until(done: () => boolean): Promise<void> {
-    const deadline = Date.now() + HANG_MILLISECONDS
-    while (!done() && Date.now() < deadline) {
-        await Bun.sleep(5)
+/** Turns until `done` holds, its effects run each turn. */
+function untilFlushed(done: () => boolean): Promise<void> {
+    return until(() => {
         flushSync()
-    }
+        return done()
+    })
 }
 
 // THE REVERT: answer `null` from `chainOf` where the log's `last` is a promise (the sync-only chain
@@ -94,19 +93,19 @@ test('a log read asynchronously records each change, and a reopened value stands
     await first()
     const before = entryOf(first)
     versionOf(before)
-    await until(() => records.length === 1)
+    await untilFlushed(() => records.length === 1)
     first.patch((titles: string[]) => {
         titles.push('emma')
     })
     flushSync()
     const named = versionOf(before)
-    await until(() => records.length === 2)
+    await untilFlushed(() => records.length === 2)
 
     const reopened = shelfOver(face())
     expect(await reopened()).toEqual(['dune'])
     const after = entryOf(reopened)
     versionOf(after)
-    await until(() => records.length === 3)
+    await untilFlushed(() => records.length === 3)
     expect(
         `named: ${named}, records: ${records.length}, patch: ${JSON.stringify(records[1]?.entry)}`,
     ).toBe(
@@ -127,9 +126,9 @@ test('two processes naming one version meet as a conflict, and both stand at the
     const hereEntry = entryOf(here)
     const thereEntry = entryOf(there)
     versionOf(hereEntry)
-    await until(() => records.length === 1)
+    await untilFlushed(() => records.length === 1)
     versionOf(thereEntry)
-    await until(() => versionOf(thereEntry) === 1)
+    await untilFlushed(() => versionOf(thereEntry) === 1)
     here.patch((titles: string[]) => {
         titles.push('emma')
     })
@@ -139,7 +138,7 @@ test('two processes naming one version meet as a conflict, and both stand at the
     flushSync()
     const hereNamed = versionOf(hereEntry)
     const thereNamed = versionOf(thereEntry)
-    await until(
+    await untilFlushed(
         () =>
             (hereEntry.peek() as string[]).length === 3 &&
             (thereEntry.peek() as string[]).length === 3 &&
@@ -179,15 +178,15 @@ test.skipIf(URL === undefined)(
         const hereEntry = entryOf(here)
         const thereEntry = entryOf(there)
         versionOf(hereEntry)
-        await until(() => versionOf(hereEntry) === 1)
+        await untilFlushed(() => versionOf(hereEntry) === 1)
         versionOf(thereEntry)
-        await until(() => versionOf(thereEntry) === 1)
+        await untilFlushed(() => versionOf(thereEntry) === 1)
         here.patch((titles: string[]) => {
             titles.push('emma')
         })
         flushSync()
         const named = versionOf(hereEntry)
-        await until(() => (thereEntry.peek() as string[]).length === 2)
+        await untilFlushed(() => (thereEntry.peek() as string[]).length === 2)
         expect(
             `named: ${named}; there: ${thereEntry.peek()} at ${versionOf(thereEntry)}`,
         ).toBe('named: 2; there: dune,emma at 2')
@@ -256,7 +255,7 @@ test('a change after the request a value was first versioned in is recorded — 
     inOpenScope(scope, () => versionOf(entryOf(shelf)))
     releaseScope(scope)
     addTo(shelf, 'emma')
-    await until(() => records.length === 2)
+    await untilFlushed(() => records.length === 2)
     expect(records.length).toBe(2)
 })
 
@@ -271,7 +270,7 @@ test('a log that throws as it is appended to is written to again — 18.46', asy
     addTo(shelf, 'emma')
     broken.on = undefined
     addTo(shelf, 'clay')
-    await until(() => records.length === 3)
+    await untilFlushed(() => records.length === 3)
     expect(records.length).toBe(3)
 })
 
@@ -285,10 +284,9 @@ test('a change made while a look that fails is in flight is written — 18.46', 
     broken.on = 'since'
     broken.late = true
     const looked = asked.since
-    await until(() => asked.since > looked)
+    await untilFlushed(() => asked.since > looked)
     addTo(shelf, 'emma')
-    const deadline = Date.now() + HANG_MILLISECONDS
-    while (records.length < 2 && Date.now() < deadline) await Bun.sleep(20)
+    await until(() => records.length >= 2, 'written')
     expect(records.length).toBe(2)
 })
 
@@ -346,14 +344,11 @@ test('an entry let go is asked nothing more, and is held by neither its clock no
         }
     }
     await opened()
-    const deadline = Date.now() + HANG_MILLISECONDS
     const alive = () => held.filter((each) => each.deref() !== undefined).length
-    while ((alive() > 3 || watching.size > 3) && Date.now() < deadline) {
-        await Bun.sleep(100)
+    await until(() => {
         Bun.gc(true)
-    }
-    expect(alive()).toBeLessThanOrEqual(3)
-    expect(watching.size).toBeLessThanOrEqual(3)
+        return alive() <= 3 && watching.size <= 3
+    }, 'let go')
 })
 
 // 47.10, 18.45 — AN APP BOOTED AGAIN HEARS ITS LOGS, whether or not anything asks a value's version first. THE

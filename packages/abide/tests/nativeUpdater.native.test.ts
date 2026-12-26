@@ -15,6 +15,7 @@ import { launcherOf } from '#server/launcherOptions.ts'
 import { menuBar, updateItemLabel } from '#server/menuBar.ts'
 import { plistValue } from '#server/mergedPlist.ts'
 import {
+    APP_BUNDLE,
     CHECK_INTERVAL,
     type Checked,
     NativeUpdater,
@@ -98,13 +99,14 @@ async function installed(version: string, update: string, privateKey: string) {
     const app = `${directory}/Applications/CRM.app`
     await fakeApp(app, version)
     const told: string[] = []
-    const updater = new NativeUpdater(
+    const updater = new NativeUpdater({
         update,
-        await publicKeyOf(privateKey),
+        publicKey: await publicKeyOf(privateKey),
         app,
         version,
-        (staged) => told.push(staged?.version ?? 'lost'),
-    )
+        kind: APP_BUNDLE,
+        onStaged: (staged) => told.push(staged?.version ?? 'lost'),
+    })
     return { app, updater, told }
 }
 
@@ -418,18 +420,17 @@ test('a feed whose web build keeps no release is not read, and is asked again ea
     const { app } = await installed('1.0.0', `${server.url}updates`, key)
     let asked = 0
     let keeps = false
-    const updater = new NativeUpdater(
-        `${server.url}updates`,
-        await publicKeyOf(key),
+    const updater = new NativeUpdater({
+        update: `${server.url}updates`,
+        publicKey: await publicKeyOf(key),
         app,
-        '1.0.0',
-        () => {},
-        undefined,
-        async () => {
+        version: '1.0.0',
+        kind: APP_BUNDLE,
+        offered: async () => {
             asked += 1
             return keeps
         },
-    )
+    })
     expect(outcome(await updater.check())).toBe('current')
     expect(reads).toEqual([])
     keeps = true

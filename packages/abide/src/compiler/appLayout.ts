@@ -41,7 +41,11 @@ import {
 } from './matchersOf.ts'
 import { mountsOf } from './mountsOf.ts'
 import { type AbideFile, scriptBodies } from './parseAbide.ts'
-import { type ParsedSource, parseSources } from './readSources.ts'
+import {
+    type ParsedFiles,
+    type ParsedSource,
+    parseSources,
+} from './readSources.ts'
 import { refuseCrossBuildImports } from './refuseCrossBuildImports.ts'
 import { type Resolve, resolverIn } from './resolverIn.ts'
 import { attributedImports } from './splitImports.ts'
@@ -76,10 +80,7 @@ export type PlacedRpcFile = RpcFile & {
 }
 
 /** 23.39 — an rpc file of the web build, as a stand-in for it is placed: where it answers there. */
-type ElsewhereRpcFile = Omit<PlacedRpcFile, 'text'> & {
-    /** The build that answers it. */
-    build: Build
-}
+type ElsewhereRpcFile = Omit<PlacedRpcFile, 'text'>
 
 /** A page or an error page and the layouts it renders inside. */
 export type AppRoute = {
@@ -141,10 +142,12 @@ export type AppLayout = {
  *
  * ONE WALK (`appFiles`), then each `.abide` parsed and followed through its component imports and its
  * mounts (`withDependencies`), then each placed. A missing root is an app with nothing in it.
+ * `kept` is what a caller laying the app out again parsed last time.
  */
 export async function appLayout(
     root: string,
     build: Build,
+    kept?: ParsedFiles,
 ): Promise<AppLayout> {
     // COLLECTED, whoever asks: a layout is kept across checks (`AppChecker`), and a build adopts
     // what it found (`Diagnostics.adopt`).
@@ -172,6 +175,7 @@ export async function appLayout(
     const own = parseSources(
         await textsAt(abide.map((path) => `${root}/${path}`)),
         unparsed,
+        kept,
     )
     const found = await withDependencies(
         root,
@@ -180,6 +184,7 @@ export async function appLayout(
         resolve,
         refusals,
         unparsed,
+        kept,
     )
     // 55.1 — a mounted directory's worker files are the app's threads too, by their path from the root.
     Object.assign(
@@ -224,9 +229,9 @@ export async function appLayout(
             matchers: {},
         })
     }
-    // 23.39 — each rpc file of the web build a file of this one imports, to the web build. An
+    // 23.39 — each rpc file of the web build a file of this one imports, by its path. An
     // app with no platform directory has no line to cross, so nothing is scanned.
-    const reached = new Map<string, Build>()
+    const reached = new Set<string>()
     const platformed = await Promise.all(
         PLATFORMS.map((platform) => isDirectory(`${root}/${platform}`)),
     )
@@ -242,9 +247,7 @@ export async function appLayout(
                 build,
             )
     const elsewhere: ElsewhereRpcFile[] = []
-    for (const [relative, carried] of [...reached].sort(([one], [two]) =>
-        one < two ? -1 : 1,
-    )) {
+    for (const relative of [...reached].sort()) {
         const position = positionOf(relative)
         elsewhere.push({
             path: `${root}/${relative}`,
@@ -254,7 +257,6 @@ export async function appLayout(
             scope: placement(relative, position).scope,
             matchers: {},
             hooks: [],
-            build: carried,
         })
     }
     refuseStrayLauncher(build, sources, placedRpcFiles, refusals)
@@ -347,6 +349,7 @@ async function withDependencies(
     refusals: Diagnostics,
     /** Where what the parser refuses of a file reached here goes, where apart from `refusals`. */
     unparsed: Diagnostics,
+    kept: ParsedFiles | undefined,
 ): Promise<{
     sources: ParsedSource[]
     rpcFiles: RpcFile[]
@@ -387,7 +390,7 @@ async function withDependencies(
             if ((thrown as { code?: unknown }).code === 'ENOENT') return
             throw thrown
         }
-        for (const one of parseSources([{ path, text }], unparsed)) {
+        for (const one of parseSources([{ path, text }], unparsed, kept)) {
             byPath.set(one.path, one)
             all.push(one)
         }

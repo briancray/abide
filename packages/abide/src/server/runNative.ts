@@ -21,7 +21,7 @@ import { messageOf } from '#shared/messageOf.ts'
 import { principal } from '#shared/principal.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
-import { nativeAppOf, reopened } from './appOf.ts'
+import { nativeAppOf, openedApp } from './appOf.ts'
 import { serveLocally } from './bridgeRelay.ts'
 import {
     addDerived,
@@ -49,10 +49,11 @@ import { LOOPBACK } from './LOOPBACK.ts'
 import { menuBarIcon } from './menuBarIcon.ts'
 import { NativeSession } from './NativeSession.ts'
 import {
+    APP_BUNDLE,
     type Checked,
     clearReplaced,
+    directoryApp,
     NativeUpdater,
-    RETRY_INTERVAL,
 } from './NativeUpdater.ts'
 import { holdWindowSeal, windowCookie } from './nativeWindow.ts'
 import { plainAnswer } from './plainAnswer.ts'
@@ -61,7 +62,6 @@ import { updateAddress } from './releases.ts'
 import { type ExecutableOrigin, runCompiled } from './runCompiled.ts'
 import { type BuildParts, builtSources } from './servedApp.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
-import { unpackedDirectory } from './updateFeed.ts'
 import {
     openWindow,
     SHARED_WINDOW_CALLS,
@@ -291,7 +291,7 @@ async function launch(
 
     const version = origin.package.version ?? UNVERSIONED
     // 38.142 — an executable outside a `.app` has nothing to replace, and checks for nothing.
-    const bundled = nativeAppOf(process.execPath, made)
+    const bundled = nativeAppOf(process.execPath)
     // 38.144 — what a swap on Windows set aside while its executable ran.
     if (bundled !== undefined && made !== 'macos')
         void clearReplaced(bundled).catch(reportUnexpected)
@@ -328,46 +328,37 @@ async function launch(
         })
         return reading
     }
-    // 38.372 — a Linux or Windows app's feed is its target's `app`, below the Mac's at the root.
-    const target = nativeFeedTarget(made)
-    const updater =
-        update === undefined || bundled === undefined
-            ? undefined
-            : new NativeUpdater(
-                  target === undefined
-                      ? update
-                      : `${update.replace(/\/$/, '')}/${target}`,
-                  publicKey,
-                  bundled,
-                  version,
-                  (staged) => tell({ kind: 'staged', staged }),
-                  appUrlsFeed ? appUrl : undefined,
-                  appUrlsFeed
-                      ? async () => (await readOffered()).releases
-                      : undefined,
-                  target === undefined
-                      ? undefined
-                      : {
-                            target,
-                            unpack: unpackedDirectory,
-                            refused: undefined,
-                            directory: true,
-                        },
-              )
     // 38.143 — a feed that refused is reported, wherever the check was asked from.
-    const reported = async (checking: Promise<Checked> | undefined) => {
-        const checked = await checking
-        if (checked?.outcome === 'refused') {
+    const heard = (checked: Checked): void => {
+        if (checked.outcome === 'refused') {
             tell({ kind: 'refused', reason: checked.reason })
             reportUnexpected(
                 new Error(`abide: ${checked.reason}. RULEBOOK 38.143.`),
             )
         }
         // 38.352 — a feed that could not be reached says nothing of the update refused before it.
-        else if (checked !== undefined && checked.outcome !== 'unreachable')
+        else if (checked.outcome !== 'unreachable')
             tell({ kind: 'refused', reason: undefined })
-        return checked
     }
+    // 38.372 — a Linux or Windows app's feed is its target's `app`, below the Mac's at the root.
+    const target = nativeFeedTarget(made)
+    const updater =
+        update === undefined || bundled === undefined
+            ? undefined
+            : new NativeUpdater({
+                  update,
+                  publicKey,
+                  app: bundled,
+                  version,
+                  kind:
+                      target === undefined ? APP_BUNDLE : directoryApp(target),
+                  onStaged: (staged) => tell({ kind: 'staged', staged }),
+                  onChecked: heard,
+                  sealedFor: appUrlsFeed ? appUrl : undefined,
+                  offered: appUrlsFeed
+                      ? async () => (await readOffered()).releases
+                      : undefined,
+              })
     // 38.301 — a built app carries no Develop menu, so nothing asks these.
     const undeveloped = async (): Promise<undefined> => undefined
     const calls: WindowCalls = {
@@ -386,7 +377,7 @@ async function launch(
             installed(bundled, () =>
                 mcpRegistered(executableName(origin.package.name)),
             ),
-        check: () => reported(updater?.check()),
+        check: async () => updater?.check(),
         clearData: undeveloped,
         pullInstalled: undeveloped,
         pullProduction: undeveloped,
@@ -402,8 +393,7 @@ async function launch(
             if (address !== undefined) tell({ kind: 'navigate', address })
         }
         // 38.142 — the machine woke, or the app came to the front.
-        else if (message.kind === 'nudge')
-            void reported(updater?.checkWhenDue(true))
+        else if (message.kind === 'nudge') void updater?.checkWhenDue(true)
         else if (message.kind === 'quit')
             // 38.76 — the app is stopped first, and the process ends after.
             session
@@ -412,7 +402,7 @@ async function launch(
                     if (updater === undefined || !(await updater.install()))
                         return
                     // 38.145.
-                    if (message.reopen) reopened(updater.app, process.execPath)
+                    if (message.reopen) openedApp(updater.app, '-n')
                 })
                 .catch(reportUnexpected)
                 .finally(() => process.exit(0))
@@ -432,15 +422,7 @@ async function launch(
     // 38.294, 38.330 — asked once the app is up: an account that takes its time does not hold the
     // window.
     void readOffered()
-    if (updater === undefined) return
-    // 38.142 — as it launches, and whenever the wall clock says one is due: hourly, or sooner
-    // after a feed that could not be read, which is why the clock is read as often as a retry can
-    // come. Only a refusal is reported (38.143).
-    void reported(updater.check())
-    setInterval(
-        () => void reported(updater.checkWhenDue(false)),
-        RETRY_INTERVAL,
-    )
+    updater?.keepChecking()
 }
 
 /**

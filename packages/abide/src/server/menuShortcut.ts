@@ -16,6 +16,12 @@ const NAMED_KEYS: Record<string, string> = {
     arrowright: '\uf703',
 }
 
+/** The number of the function key `key` names, `f1` to `f12`, or `undefined` where it names none. */
+export function functionKeyOf(key: string): number | undefined {
+    const numbered = /^f([1-9]|1[0-2])$/.exec(key)
+    return numbered === null ? undefined : Number(numbered[1])
+}
+
 /**
  * A `MenuItem`'s `key` as AppKit spells a shortcut: the key, and the mask of the modifiers written
  * before it. 53.9 — read by `hotkeyBinding`, as `hotkeys` and `keyLabel` read it, and a menu bar is
@@ -33,11 +39,11 @@ export function menuShortcut(key: string | undefined): {
         (binding.ctrl ? EVENT_MODIFIER.CONTROL : 0) |
         (binding.alt ? EVENT_MODIFIER.OPTION : 0) |
         (binding.meta || binding.mod ? EVENT_MODIFIER.COMMAND : 0)
-    const function_ = /^f([1-9]|1[0-2])$/.exec(binding.key)
+    const functionKey = functionKeyOf(binding.key)
     const keyEquivalent =
         NAMED_KEYS[binding.key] ??
-        (function_ === null
+        (functionKey === undefined
             ? binding.key
-            : String.fromCharCode(0xf704 + Number(function_[1]) - 1))
+            : String.fromCharCode(0xf704 + functionKey - 1))
     return { keyEquivalent, modifiers }
 }

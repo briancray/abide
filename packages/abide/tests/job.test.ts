@@ -400,8 +400,8 @@ test('a call whose signal aborts leaves with its reason, the run it alone held i
     await digest.stop()
 })
 
-// THE REVERT: abort the run on the first call that leaves (drop the check in `follow`), or once the
-// last call given a signal leaves (drop `!joined.held`), and the run is aborted under a call still
+// THE REVERT: abort the run on the first call that leaves (drop the `callers` check in `JoinedWork.wait`), or
+// once the last call given a signal leaves (drop its `held` check), and the run is aborted under a call still
 // waiting — `told: true, last: undefined`.
 test('a run joined by calls is aborted only once every call holding it has left, and a call given no signal holds it — 54.13, 54.44', async () => {
     const release = Promise.withResolvers<void>()

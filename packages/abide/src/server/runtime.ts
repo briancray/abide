@@ -19,7 +19,7 @@ export { addressed } from './addressed.ts'
 // its annotation derives (15.8).
 // 11.86's: what it calls where the handler's `Args` are a required record.
 export { derivedArgs, recordArgs } from './argsContract.ts'
-// 23.39's run-time half: the module an rpc file of the other build is loaded as.
+// 23.39's run-time half: the module an rpc file of the web build is loaded as.
 export { elsewhere } from './elsewhere.ts'
 // 37.1's run-time half: what a compiled server module calls around its `<script server>`, so the
 // hooks it makes are filed at its route.

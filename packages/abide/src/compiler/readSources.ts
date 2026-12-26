@@ -21,7 +21,13 @@ export type ReadSource<Source extends ParsedSource = ParsedSource> = Source & {
     answer: CheckerAnswer
 }
 
-/** Each source parsed, around a source the parser refuses — a quiet one's refusal is nobody's. */
+/** Each `.abide` as last parsed, by path, with the text it was parsed from. */
+export type ParsedFiles = Map<string, Pick<ParsedSource, 'text' | 'file'>>
+
+/**
+ * Each source parsed, around a source the parser refuses — a quiet one's refusal is nobody's. One
+ * `kept` holds at the same text is not parsed again.
+ */
 export function parseSources(
     sources: readonly {
         path: string
@@ -29,20 +35,26 @@ export function parseSources(
         quiet?: boolean | undefined
     }[],
     refusals: Diagnostics,
+    kept?: ParsedFiles,
 ): ParsedSource[] {
     const parsed: ParsedSource[] = []
     for (const source of sources) {
         const quiet = source.quiet === true
+        const { path, text } = source
+        const held = kept?.get(path)
         let file: AbideFile
-        try {
-            file = parseAbide(source.text)
-        } catch (thrown) {
-            if (!quiet) refusals.at(source.path, thrown, source.text)
-            continue
-        }
+        if (held?.text === text) file = held.file
+        else
+            try {
+                file = parseAbide(text)
+                kept?.set(path, { text, file })
+            } catch (thrown) {
+                if (!quiet) refusals.at(path, thrown, text)
+                continue
+            }
         parsed.push({
-            path: source.path,
-            text: source.text,
+            path,
+            text,
             file,
             quiet,
         })

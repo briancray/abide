@@ -546,7 +546,7 @@ test('a poll of many watched values asks their Database once — 8.45, 58.18', a
             unheard.push(kept.watch?.(() => {}))
             kept.set(at, KEPT_FOREVER)
         }
-        // Past the first poll, which looks for each key's log.
+        // Past the first poll.
         await Bun.sleep(150)
         const query = db.query.bind(db)
         let reads = 0
@@ -561,5 +561,41 @@ test('a poll of many watched values asks their Database once — 8.45, 58.18', a
     } finally {
         for (const forget of unheard) forget?.()
         db.close()
+    }
+})
+
+// 58.18 — A LOG NOT USED IS NOT LOOKED FOR, though the store's value is watched and the poll is running:
+// its tables may not be there, nor its database open. THE REVERT: drop `used` from `sqlLog`'s `look`;
+// `log reads: 3, opens: 3`.
+test('a watched log nothing has used is neither read nor opened — 58.18', async () => {
+    const db = new Database(':memory:')
+    const unused = new Database(':memory:')
+    let opens = 0
+    const kept = store.database<number>(db, 'value-only')
+    const beside = store.database<number>(() => {
+        opens += 1
+        return unused
+    }, 'unused')
+    const unheard = [kept.watch?.(() => {}), beside.watch?.(() => {})]
+    try {
+        kept.set(1, KEPT_FOREVER)
+        const query = db.query.bind(db)
+        let polls = 0
+        let logReads = 0
+        db.query = ((sql: string) => {
+            if (sql.includes('data_version')) polls += 1
+            if (sql.includes('_log')) logReads += 1
+            return query(sql)
+        }) as typeof db.query
+        db.run('CREATE TABLE unrelated (n INTEGER)')
+        db.run('INSERT INTO unrelated VALUES (1)')
+        await until(() => polls > 2)
+        expect(`log reads: ${logReads}, opens: ${opens}`).toBe(
+            'log reads: 0, opens: 0',
+        )
+    } finally {
+        for (const forget of unheard) forget?.()
+        db.close()
+        unused.close()
     }
 })

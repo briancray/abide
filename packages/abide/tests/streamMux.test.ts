@@ -13,6 +13,7 @@ import { resetSocketWire } from '#ui/socketWire.ts'
 import { wire } from '#ui/wire.ts'
 
 import { fromLoopbackBrowser, installMuxLoopback } from './muxLoopback.ts'
+import { until } from './until.ts'
 
 // AN ORIGIN OF THIS FILE'S OWN, for `followWire.test.ts`'s reason: the muxes are process-wide.
 const ORIGIN = 'http://stream-mux.test'
@@ -374,8 +375,7 @@ test('a stream whose mux closes is refused before its head and run again after i
                 n: 'lost',
             },
         ) as Copy
-        for (let turns = 0; turns < 200 && !answering.has('lost'); turns += 1)
-            await Bun.sleep(1)
+        await until(() => answering.has('lost'), 'asked')
         answering.get('lost')?.send('{"at":1}\n')
         expect(await landed(headed)).toEqual([{ at: 1 }])
         expect(sockets.length).toBe(1)
@@ -383,12 +383,7 @@ test('a stream whose mux closes is refused before its head and run again after i
         const before = answering.get('lost')
         socket.readyState = 3
         socket.onclose?.()
-        for (
-            let turns = 0;
-            turns < 200 && headless.error() === undefined;
-            turns += 1
-        )
-            await Bun.sleep(1)
+        await until(() => headless.error() !== undefined, 'refused')
         flushSync()
         expect({
             headless: (headless.error() as { status?: number } | undefined)
@@ -402,27 +397,14 @@ test('a stream whose mux closes is refused before its head and run again after i
             headless: 503,
             headed: { busy: true, failed: false, shows: [{ at: 1 }] },
         })
-        for (
-            let turns = 0;
-            turns < 1000 && answering.get('lost') === before;
-            turns += 1
-        )
-            await Bun.sleep(1)
+        await until(() => answering.get('lost') !== before, 'run again')
         expect(sockets.length).toBe(2)
         // What it showed stands until the new run's first chunk (9.7).
         expect(headed.get()).toEqual([{ at: 1 }])
         answering.get('lost')?.send('{"at":2}\n')
-        for (
-            let turns = 0;
-            turns < 200 && !Bun.deepEquals(headed.get(), [{ at: 2 }]);
-            turns += 1
-        )
-            await Bun.sleep(1)
-        expect(headed.get()).toEqual([{ at: 2 }])
+        await until(() => Bun.deepEquals(headed.get(), [{ at: 2 }]), 'replaced')
         answering.get('lost')?.close()
-        for (let turns = 0; turns < 200 && headed.busy(); turns += 1)
-            await Bun.sleep(1)
-        expect(headed.busy()).toBe(false)
+        await until(() => !headed.busy(), 'closed')
         expect(headed.error()).toBeUndefined()
     } finally {
         globalThis.WebSocket = loopback

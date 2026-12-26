@@ -27,7 +27,10 @@ export const NATIVE_SYSTEMS: Readonly<
     windows: { process: 'win32', target: 'windows' },
 }
 
-/** Whether `build` has a native app. */
+/**
+ * Whether `build` has a native app: it runs on a machine of its owner's, where `ABIDE_URL` names the
+ * public app it calls, while the web build is the hosted one `ABIDE_URL` names (36.25, 16.137).
+ */
 export function isNativeBuild(build: Build): build is NativeBuild {
     return build !== 'web'
 }
@@ -57,71 +60,58 @@ export type Platform = (typeof PLATFORMS)[number]
 
 /**
  * What each platform is, read wherever a platform is decided on rather than spelled per site: its
- * name as a person reads it; whether its app is a window, made on its own platform alone
- * (38.77, 38.270, 38.258), and whether `--headless` makes it without one (38.258);
- * and the build that serves it — its own, or for a window on another's server, that one's (38.316).
+ * name as a person reads it, and the build that serves it — its own, or for a window on another's
+ * server, that one's (38.316).
  */
 export const PLATFORM_FACTS: Readonly<
     Record<
         Platform,
         {
             name: string
-            window: boolean
-            headless: boolean
             servedBy: Build
         }
     >
 > = {
     web: {
         name: 'the web build',
-        window: false,
-        headless: false,
         servedBy: 'web',
     },
     macos: {
         name: 'the Mac app',
-        window: true,
-        headless: true,
         servedBy: 'macos',
     },
     linux: {
         name: 'the Linux app',
-        window: true,
-        headless: true,
         servedBy: 'linux',
     },
     windows: {
         name: 'the Windows app',
-        window: true,
-        headless: true,
         servedBy: 'windows',
     },
     visionos: {
         name: 'the visionOS app',
-        window: true,
-        headless: false,
         servedBy: 'web',
     },
     ios: {
         name: 'the iOS app',
-        window: true,
-        headless: false,
         servedBy: 'web',
     },
 }
 
-/** Whether `platform` is made as a window, given whether `--headless` was. 38.258. */
+/**
+ * Whether `platform` is made as a window, given whether `--headless` was: a native app but for that
+ * flag, and a shell app always. 38.258, 38.270.
+ */
 export function windowed(platform: Platform, headless: boolean): boolean {
-    const facts = PLATFORM_FACTS[platform]
-    return facts.window && !(facts.headless && headless)
+    return isBuild(platform) ? isNativeBuild(platform) && !headless : true
 }
 
-/**
- * Whether `build` is the one `ABIDE_URL` names: the web build is the hosted one, while every other
- * runs on a machine of its owner's, where `ABIDE_URL` names the public app it calls (36.25, 16.137).
- */
-export function atAppUrl(build: Build): boolean {
-    return build === 'web'
+/** The flag naming each build, as `parseArgs` takes it: what `buildFlagged` reads. 38.267. */
+export const BUILD_FLAGS: Readonly<Record<Build, { type: 'boolean' }>> = {
+    web: { type: 'boolean' },
+    macos: { type: 'boolean' },
+    linux: { type: 'boolean' },
+    windows: { type: 'boolean' },
 }
 
 /**

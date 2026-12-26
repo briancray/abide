@@ -18,14 +18,19 @@ export class JoinedWork {
     }
 
     /**
-     * One call's wait on `work`: what it settles to, or `told`'s reason where that aborts first.
+     * One call's wait on `work`: what it settles to, or `told`'s reason where that aborts first. A
+     * call given no signal holds it.
      * `ended` runs as the last call out ends the work, ahead of its abort.
      */
     wait<Result>(
         work: Promise<Result>,
-        told: AbortSignal,
+        told: AbortSignal | undefined,
         ended?: () => void,
     ): Promise<Result> {
+        if (told === undefined) {
+            this.held = true
+            return work
+        }
         return new Promise<Result>((answered, refused) => {
             this.callers += 1
             const leave = (): void => {

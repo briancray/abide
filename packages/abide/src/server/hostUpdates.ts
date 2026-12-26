@@ -1,5 +1,5 @@
 // 38.365-38.369 — A HEADLESS HOST KEEPING ITSELF CURRENT: the Linux build, or the Mac one with no window,
-// reads the feed its web build keeps for the target it was built for, through the updater the Mac app
+// reads the feed its web build keeps for the target it was built for, through the updater a native app
 // uses (`NativeUpdater`), and changes places with what it staged. There is no window to tell, so a page
 // asks at `/__abide/update`, and who may ask is an `onUpdate` the app files.
 //
@@ -13,7 +13,6 @@ import {
     UPDATE_ADDRESS,
     UPDATE_INSTALL_ADDRESS,
 } from '#shared/ADDRESSES.ts'
-import { build } from '#shared/build.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
 import { UNLISTED } from '#shared/UNLISTED.ts'
@@ -24,7 +23,7 @@ import type { App } from './createApp.ts'
 import { OFFERED_UNREAD, offeredBy } from './heldSeals.ts'
 import { HOOKS, inOrder, reportUnexpected } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
-import { type Checked, NativeUpdater, RETRY_INTERVAL } from './NativeUpdater.ts'
+import { type Checked, NativeUpdater, placedWhole } from './NativeUpdater.ts'
 import { allowedBy } from './principal.ts'
 import { ran } from './ran.ts'
 import {
@@ -34,7 +33,6 @@ import {
     trying,
 } from './replacedExecutable.ts'
 import { toldUpdate } from './toldUpdate.ts'
-import { UNVERSIONED } from './UNVERSIONED.ts'
 
 /** What `abide build` built into a headless executable to update it by. */
 export type ExecutableRelease = {
@@ -76,42 +74,37 @@ export function keepHostCurrent(
     if (
         release === undefined ||
         appUrl === undefined ||
-        build() === 'web' ||
         inOrder(HOOKS.update).length === 0
     )
         return
     let offered = OFFERED_UNREAD
-    const updater = new NativeUpdater(
-        `${appUrl}${RELEASES_ADDRESS}/${release.target}`,
-        release.publicKey,
-        process.execPath,
-        appIdentity().version ?? UNVERSIONED,
-        () => {},
-        appUrl,
-        async () => {
+    const updater = new NativeUpdater({
+        update: `${appUrl}${RELEASES_ADDRESS}`,
+        publicKey: release.publicKey,
+        app: process.execPath,
+        version: appIdentity().version,
+        kind: {
+            target: release.target,
+            refused: refusedVersion(),
+            unpack: unpackedExecutable,
+            // 38.368 — the one set aside stays until the new one has served.
+            place: placedWhole,
+        },
+        onChecked: heard,
+        sealedFor: appUrl,
+        offered: async () => {
             offered = await offeredBy(appUrl, offered)
             return offered.releases
         },
-        {
-            target: release.target,
-            unpack: unpackedExecutable,
-            refused: refusedVersion(),
-            directory: false,
-        },
-    )
+    })
     HOST.app = app
     HOST.updater = updater
-    void reported(updater.check())
-    setInterval(
-        () => void reported(updater.checkWhenDue(false)),
-        RETRY_INTERVAL,
-    )
+    updater.keepChecking()
 }
 
 /** 38.143 — a feed that refused is reported, and kept for the page that asks. */
-async function reported(checking: Promise<Checked> | undefined): Promise<void> {
-    const checked = await checking
-    if (checked === undefined || checked.outcome === 'unreachable') return
+function heard(checked: Checked): void {
+    if (checked.outcome === 'unreachable') return
     const reason = checked.outcome === 'refused' ? checked.reason : undefined
     // Once for each reason: a host reads its feed every hour for as long as it is up.
     if (reason !== undefined && reason !== HOST.refused)
@@ -132,7 +125,7 @@ const readHandler = rpc(async () => {
     if (updater === undefined || !(await allowedBy(HOOKS.update)))
         return refuse(404)
     // A page is somebody at the app, as the Mac app coming to the front is.
-    void reported(updater.checkWhenDue(true))
+    void updater.checkWhenDue(true)
     return {
         startedAt: STARTED_AT,
         staged: toldUpdate(updater.staged),

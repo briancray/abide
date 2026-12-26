@@ -214,7 +214,7 @@ export function table<Row extends Record<string, unknown>>(
     const wrote = (db: Database, count: number): number => {
         if (count === 0) return count
         const watch = watchOf(database, connection, name)
-        if (watch.broken) changed(watch, undefined, undefined)
+        if (watch.broken) changed(watch, undefined)
         else if (!db.inTransaction) watch.log.look()
         return count
     }
@@ -816,6 +816,7 @@ function prepare(db: Database, name: string, key: string | undefined): void {
  */
 type Watch = {
     owner: object
+    connection: () => Database
     name: string
     log: SqlLog
     followers: Set<() => void>
@@ -855,6 +856,7 @@ function watchOf(
     }
     const watch: Watch = {
         owner,
+        connection,
         name,
         log: sqlLog(connection, CHANGE_LOG, () => name),
         followers: new Set(),
@@ -878,7 +880,7 @@ function watchOf(
         }
         return watch
     }
-    watch.log.watch((from) => changed(watch, from, connection))
+    watch.log.watch((from) => changed(watch, from))
     // 47.26 — the baseline taken as the table is first used, so a write before the first look is heard.
     watch.log.resume()
     return watch
@@ -889,14 +891,10 @@ function watchOf(
  * name; 47.28 — and the log kept short. `from` is the last change passed before, `undefined` where
  * what changed cannot be read.
  */
-function changed(
-    watch: Watch,
-    from: number | undefined,
-    connection: (() => Database) | undefined,
-): void {
+function changed(watch: Watch, from: number | undefined): void {
     for (const heard of watch.followers) heard()
     const given = REFRESHES.get(watch.owner)?.get(watch.name)
-    if (given !== undefined) refreshFor(watch, given, from, connection)
+    if (given !== undefined) refreshFor(watch, given, from)
     if (watch.broken) return
     let least = Number.POSITIVE_INFINITY
     for (const reader of watch.readers)
@@ -913,23 +911,43 @@ function refreshFor(
     watch: Watch,
     given: ReadonlySet<Refreshes>,
     from: number | undefined,
-    connection: (() => Database) | undefined,
 ): void {
     const warn = (failure: unknown): void =>
         WATCH_LOG.warning(
             `the refreshes of ${watch.name} failed, and its change is kept. RULEBOOK 47.62.`,
             failure,
         )
+    const refreshAll = (named: Set<Refreshed[number]>): void => {
+        const entries = [...named]
+        named.clear()
+        try {
+            // A list holds no promise, so this one is refreshed as it returns.
+            void refreshEach(entries)
+        } catch (failure) {
+            warn(failure)
+        }
+    }
     const named = new Set<Refreshed[number]>()
     const asking: ((change: Change<Record<string, unknown>>) => unknown)[] = []
     for (const refreshes of given)
         if (typeof refreshes === 'function') asking.push(refreshes)
         else for (const entry of refreshes) named.add(entry)
-    if (asking.length > 0 && from !== undefined && connection !== undefined) {
-        const { coded } = describe(connection(), watch.name)
+    if (asking.length > 0 && from !== undefined) {
+        const { coded } = describe(watch.connection(), watch.name)
+        // What promises settled to, refreshed as one for all that settle together: each on its own
+        // refreshed a tag once a row, and waiting on every one let one that never settles hold the rest.
+        const late = new Set<Refreshed[number]>()
+        const landed = (answered: Refreshed): void => {
+            for (const entry of answered) {
+                if (late.size === 0) queueMicrotask(() => refreshAll(late))
+                late.add(entry)
+            }
+        }
         const settle = (answered: unknown): void => {
             if (isThenable(answered))
-                Promise.resolve(refreshEach(answered as never)).catch(warn)
+                Promise.resolve(answered as PromiseLike<Refreshed>)
+                    .then(landed)
+                    .catch(warn)
             else for (const entry of answered as Refreshed) named.add(entry)
         }
         for (let at = from; ;) {
@@ -948,13 +966,7 @@ function refreshFor(
             at = last.seq
         }
     }
-    if (named.size === 0) return
-    try {
-        // A list holds no promise, so this one is refreshed as it returns.
-        void refreshEach([...named])
-    } catch (failure) {
-        warn(failure)
-    }
+    if (named.size > 0) refreshAll(named)
 }
 
 /** One logged change as a reader is handed it: its rows' coded columns decoded (47.38). */

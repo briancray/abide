@@ -4,6 +4,7 @@
 
 import { afterAll, expect, spyOn, test } from 'bun:test'
 
+import { framed } from '#compiler/framedMessages.ts'
 import { serveLanguage } from '#compiler/serveLanguage.ts'
 import { TypeSession } from '#compiler/TypeSession.ts'
 
@@ -41,13 +42,7 @@ test('a refused tree neither reopens the checker nor silences the page — 38.34
         },
     })
     const send = (message: object): void => {
-        const body = new TextEncoder().encode(
-            JSON.stringify({ jsonrpc: '2.0', ...message }),
-        )
-        feed.enqueue(
-            new TextEncoder().encode(`Content-Length: ${body.length}\r\n\r\n`),
-        )
-        feed.enqueue(body)
+        for (const part of framed(message)) feed.enqueue(part)
     }
     const served = serveLanguage(app, input, (bytes) => {
         pending += decoder.decode(bytes)

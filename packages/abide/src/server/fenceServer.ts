@@ -46,7 +46,7 @@ export function fenceServer(root: string): Bun.BunPlugin {
         setup(build) {
             for (const namespace of FENCED)
                 build.onLoad({ filter, namespace }, (args) => {
-                    // 16.74 — an rpc file crosses as its wrapper, its face — 23.39 the other build's too.
+                    // 16.74 — an rpc file crosses as its wrapper, its face — 23.39 the web build's too.
                     if (
                         args.path.endsWith(RPC_FILE_SUFFIX) ||
                         args.path.endsWith(ELSEWHERE_SUFFIX)

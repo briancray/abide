@@ -1,22 +1,28 @@
 import { realpathSync } from 'node:fs' // bun exposes no realpath of its own
+import { relative } from 'node:path' // bun exposes no path helpers of its own
 
 import { buildsOf } from '#server/buildsOf.ts'
-import { placement } from '#server/placement.ts'
+import { type Placement, placement } from '#server/placement.ts'
 
-import { appRootOf } from './appRootOf.ts'
+import type { PlacedSource } from './appLayout.ts'
 import { checkedShadow } from './checkedShadow.ts'
-import type { CheckerAnswer } from './CheckerAnswer.ts'
 import type { AppChecker } from './compileApp.ts'
 import { Diagnostics } from './Diagnostics.ts'
 import { KeptChecker } from './KeptChecker.ts'
-import type { Routed } from './Lowering.ts'
+import { routedOf } from './Lowering.ts'
 import { type AbideFile, parseAbide } from './parseAbide.ts'
 import { projectShadow } from './projectShadow.ts'
-import { type ParsedSource, readSources } from './readSources.ts'
+import { type ReadSource, readSources } from './readSources.ts'
 import { type ShadowMapping, shadowMappings } from './shadowMappings.ts'
 
-/** What the checker answered of one `.abide`, for the text it was asked with. */
-type Answered = { text: string; file: AbideFile; answer: CheckerAnswer }
+/** What moves the types of a `.abide`: any source of the app a checker reads. */
+export const TYPED_FILE = /\.(?:ts|abide)$/
+
+/** What the checker answered of one `.abide`, for the text it was asked with, and where the app places it. */
+type Answered = Pick<
+    ReadSource<PlacedSource>,
+    'text' | 'file' | 'answer' | 'kind' | 'route'
+>
 
 /**
  * An app as abide's content mapper answers for it: its checker, kept while TypeScript runs, and what
@@ -47,14 +53,23 @@ export class MappedApp {
         content: string,
     ): Promise<{ text: string; mappings: ShadowMapping[] }> {
         const path = realpathSync(fileName)
-        const { file, answer } = await this.checker.run((checker) =>
-            this.answered(checker, path, content),
-        )
+        let read: Answered | Error
+        try {
+            read = await this.checker.run((checker) =>
+                this.answered(checker, path, content),
+            )
+        } catch (thrown) {
+            // What failed is not kept: every ask after it would be answered with the one failure.
+            this.answers = undefined
+            throw thrown
+        }
+        if (read instanceof Error) throw read
+        const { file, answer } = read
         const projection = projectShadow(file)
         const lowered = checkedShadow(
             file,
             answer,
-            routedOf(path),
+            routedOf(read),
             componentName(path, projection.text),
         )
         return {
@@ -66,7 +81,7 @@ export class MappedApp {
     /** Told that the file at `path` has moved, by whoever heard it before this app's own watcher. */
     moved(path: string): void {
         // A native build's manifest is no source of the checker's, and what it types is any of them.
-        if (/\.(?:ts|abide)$/.test(path))
+        if (TYPED_FILE.test(path))
             this.checker.told(this.realRoot + path.slice(this.root.length))
         else this.checker.saw(undefined)
     }
@@ -75,20 +90,32 @@ export class MappedApp {
         return this.checker.close()
     }
 
-    /** What the checker reads of the file: the app's one read of every file, or one of its own. */
+    /**
+     * What the checker reads of the file: the app's one read of every file, or one of its own.
+     *
+     * A FILE THE PARSER REFUSES IS HANDED BACK, not thrown: a throw drops the checker
+     * (`KeptChecker.run`), and one that does not parse is what an editor holds between keystrokes.
+     */
     private async answered(
         checker: AppChecker,
         path: string,
         content: string,
-    ): Promise<Answered> {
+    ): Promise<Answered | Error> {
         this.answers ??= readApp(checker)
         const answers = this.answers
         const kept = (await answers).get(path)
         if (kept?.text === content) return kept
         // A file no page reaches, or one an editor holds ahead of the disk.
-        const file = parseAbide(content)
+        let file: AbideFile
+        try {
+            file = parseAbide(content)
+            projectShadow(file)
+        } catch (thrown) {
+            return thrown as Error
+        }
         const answer = await checker.session.reads(path, file)
-        const own = { text: content, file, answer }
+        const { kind, route } = await placedIn(checker, path)
+        const own = { text: content, file, answer, kind, route }
         ;(await answers).set(path, own)
         return own
     }
@@ -96,29 +123,26 @@ export class MappedApp {
 
 /** Every `.abide` the app's builds hold, answered; one that is refused is left for its own ask. */
 async function readApp(checker: AppChecker): Promise<Map<string, Answered>> {
-    const sources = new Map<string, ParsedSource>()
+    const sources = new Map<string, PlacedSource>()
     for (const build of buildsOf(checker.root))
         for (const source of (await checker.layout(build)).sources)
             sources.set(source.path, source)
     const answers = new Map<string, Answered>()
-    for (const { path, text, file, answer } of await readSources(
+    for (const source of await readSources(
         checker.session,
         [...sources.values()],
         new Diagnostics(checker.root, true),
     ))
-        answers.set(path, { text, file, answer })
+        answers.set(source.path, source)
     return answers
 }
 
-/** 23.9 — the route a page or a layout at `path` answers at, which types its `route.params`. */
-function routedOf(path: string): Routed | undefined {
-    const root = appRootOf(path)
-    if (root === undefined || !path.startsWith(`${root}/`)) return undefined
-    const placed = placement(path.slice(root.length + 1))
-    return placed.route !== undefined &&
-        (placed.kind === 'page' || placed.kind === 'layout')
-        ? { route: placed.route, kind: placed.kind }
-        : undefined
+/** 23.19 — where the app places the file at `path`: a mounted one where its mount does. */
+async function placedIn(checker: AppChecker, path: string): Promise<Placement> {
+    for (const build of buildsOf(checker.root))
+        for (const source of (await checker.layout(build)).sources)
+            if (source.path === path) return source
+    return placement(relative(checker.root, path))
 }
 
 /**

@@ -4,7 +4,7 @@
 // last run ended. Work that must happen whether or not anything follows a value is a job writing a
 // `memo` — a `memo`'s `ttl` refreshes only what something follows (6.1).
 
-import { isFailed } from '#shared/Failed.ts'
+import { orThrow } from '#shared/Failed.ts'
 import { JoinedWork } from '#shared/JoinedWork.ts'
 import { live } from '#shared/live.ts'
 import { log, namedLogger } from '#shared/log.ts'
@@ -251,9 +251,10 @@ export function job<Input = undefined>(
                 JOB_LOG.enabled(),
                 async (): Promise<Ended> => {
                     try {
-                        const answered = await work(input, { signal, progress })
                         // 54.16 — a run answering a refusal failed, as one throwing did.
-                        if (isFailed(answered)) throw answered
+                        const answered = orThrow(
+                            await work(input, { signal, progress }),
+                        )
                         return { answered, failed: false, failure: undefined }
                     } catch (error) {
                         // 54.17 — a run told to stop has not failed.
@@ -319,12 +320,7 @@ export function job<Input = undefined>(
             }
             inFlight.ran.then(cleared, cleared)
         }
-        const joined = running
-        if (told === undefined) {
-            joined.waiting.held = true
-            return joined.ran
-        }
-        return joined.waiting.wait(joined.ran, told)
+        return running.waiting.wait(running.ran, told)
     }
     // 54.36 — `Job.run` rejects with what the run threw or refused, as a handler's call does (16.3);
     // the status still records it, and a look's run, which nobody awaits, is logged alone (54.16).

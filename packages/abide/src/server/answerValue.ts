@@ -6,6 +6,7 @@
 import { isFailed, problemOf } from '#shared/Failed.ts'
 import { heldPosition, positionIn } from '#shared/heldPosition.ts'
 import { isAsyncIterable } from '#shared/isAsyncIterable.ts'
+import type { Logged } from '#shared/ledger.ts'
 import { LOG_HEADER } from '#shared/LOG_HEADER.ts'
 import type { Positions } from '#shared/rpc.ts'
 
@@ -178,7 +179,7 @@ export async function answerPositioned(
     const held = positionIn(log, request.headers.get('last-event-id'))
     // A number past the log's last is another log's under this one's name.
     const resumed = held !== undefined && held <= last
-    const chunks = resumed ? past(value, held, positions) : chunksOf(value)
+    const chunks = resumed ? past(value, held) : chunksOf(value)
     return framed(
         chunks,
         prefers(request, 'text/event-stream', 'application/jsonl')
@@ -190,16 +191,16 @@ export async function answerPositioned(
         // dropped before then would have had no answer.
         resumed ? undefined : await chunks.next(),
         linesType(request),
-        (chunk) => heldPosition(log, positions.of(chunk)),
+        (chunk) => heldPosition(log, (chunk as Logged<unknown>).seq),
     )
 }
 
 async function* past(
     value: AsyncIterable<unknown>,
     held: number,
-    positions: Positions,
 ): AsyncGenerator<unknown> {
-    for await (const chunk of value) if (positions.of(chunk) > held) yield chunk
+    for await (const chunk of value)
+        if ((chunk as Logged<unknown>).seq > held) yield chunk
 }
 
 /**

@@ -25,7 +25,7 @@ import {
 } from './docsPages.ts'
 
 // EVERY PAGE, LOADED ONCE AHEAD OF THE TESTS: under the parallel gate the first test to ask would pay
-// for the whole load against the other suites, inside its own five seconds.
+// for the whole load against the other suites, inside its own deadline.
 beforeAll(() => renderedMarkdown())
 
 // Every page with the markdown a reader gets.

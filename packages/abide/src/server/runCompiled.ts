@@ -4,7 +4,7 @@
 
 import { basename } from 'node:path' // bun has no path utilities of its own
 
-import { appOf } from './appOf.ts'
+import { nativeAppOf, openedApp } from './appOf.ts'
 import { type Host, runCommands } from './commands.ts'
 import { launcherDataDirectory, publicUrl } from './config.ts'
 import {
@@ -22,7 +22,6 @@ import {
     rememberedSeal,
     servedNow,
 } from './NativeSession.ts'
-import { opened } from './opened.ts'
 import { type BuildParts, builtSources } from './servedApp.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
 
@@ -110,26 +109,14 @@ export async function reachedNatively(
 ): Promise<string | undefined> {
     const connected = await rememberedConnect(directory)
     if (connected !== undefined) return connected
-    const bundle = appOf(process.execPath)
-    // The Mac's executable outside a `.app` is a headless one, with no app to open; on Linux and
-    // Windows the executable is the native app itself, opened as its own process with no command.
-    const opening =
-        bundle !== undefined
-            ? // `-g`: opened in the background, its window not brought to the front.
-              () => opened(bundle, ['-g'])
-            : process.platform === 'darwin'
-              ? undefined
-              : () =>
-                    Bun.spawn([process.execPath], {
-                        stdio: ['ignore', 'ignore', 'ignore'],
-                        detached: true,
-                    }).unref()
+    // The Mac's executable outside a `.app` is a headless one, with no app to open.
+    const app = nativeAppOf(process.execPath)
     const served =
-        opening === undefined
+        app === undefined
             ? await servedNow(directory)
             : await launchedServer(
                   directory,
-                  opening,
+                  () => openedApp(app, '-g'),
                   LAUNCH_TIMEOUT_MILLISECONDS,
               )
     if (served !== undefined)

@@ -428,7 +428,6 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                 log: (await log.origin?.()) ?? 'log',
                 last: await log.last(),
             }),
-            of: (chunk) => (chunk as Logged<unknown>).seq,
         },
     })
     return Object.defineProperties(read, {

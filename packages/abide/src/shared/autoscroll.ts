@@ -108,15 +108,11 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
             if (following.peek()) element.scrollTop = element.scrollHeight
             else if (element.scrollHeight > element.clientHeight)
                 unseen.set(true)
-            else {
-                unseen.set(false)
-                following.set(true)
-            }
+            else fitted()
         }
         // 53.58 — AND WITH NOTHING CHANGED INSIDE IT: following turned off by the app, or the host
         // grown past what it holds, leaves a host with nowhere to scroll from all the same.
         const fitted = (): void => {
-            checking = 0
             if (following.peek() || element.scrollHeight > element.clientHeight)
                 return
             unseen.set(false)
@@ -126,7 +122,10 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
         let checking = 0
         const stopWatching = watch(() => {
             if (!following.get() && checking === 0)
-                checking = requestAnimationFrame(fitted)
+                checking = requestAnimationFrame(() => {
+                    checking = 0
+                    fitted()
+                })
         })
         const stopResized = resized(element, fitted)
         // ONE READ A FRAME, however many changes it held: `grew` reads the layout every change since

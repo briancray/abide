@@ -1,3 +1,5 @@
+import { lastAtOrBefore } from '#shared/lastAtOrBefore.ts'
+
 import type { Origin } from './projectShadow.ts'
 import { mapBack } from './ShadowMap.ts'
 
@@ -38,7 +40,12 @@ export function shadowMappings(
                     ),
                 )
         }
-        for (let index = firstEndingAfter(projected, from); ; index += 1) {
+        // Runs ascend and never overlap, so from the first one ending past `from`.
+        for (
+            let index = lastAtOrBefore(projected, endOf, from) + 1;
+            ;
+            index += 1
+        ) {
             const origin = projected[index]
             if (origin === undefined || origin.at >= runEnd) break
             const start = Math.max(from, origin.at)
@@ -73,18 +80,4 @@ function scaffolding(
     return [start, length, source, 0, 1, FINDINGS_ALONE]
 }
 
-/** The first run ending after `position`; runs ascend and never overlap. */
-function firstEndingAfter(
-    origins: readonly Origin[],
-    position: number,
-): number {
-    let low = 0
-    let high = origins.length
-    while (low < high) {
-        const middle = (low + high) >> 1
-        const origin = origins[middle] as Origin
-        if (origin.at + origin.length > position) high = middle
-        else low = middle + 1
-    }
-    return low
-}
+const endOf = (origin: Origin): number => origin.at + origin.length

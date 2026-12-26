@@ -35,22 +35,13 @@ import { powershellQuoted } from './powershellQuoted.ts'
 import { allowedBy } from './principal.ts'
 import { request } from './requestScope.ts'
 import { shellQuoted } from './shellQuoted.ts'
-import { FEED_FILE, verifiedFeed } from './updateFeed.ts'
+import { archiveExtension, FEED_FILE, verifiedFeed } from './updateFeed.ts'
 import { writeWhole } from './writeWhole.ts'
 
-/** A file name the feed may give its zip: one segment, no leading dot. */
-const ZIP_FILE = /^[\w][\w.-]*\.zip$/
-/** 38.364 — the file name an executable's update has, and the target it is kept under. */
-const EXECUTABLE_FILE = /^[\w][\w.-]*\.zst$/
-/** 38.372 — the file name a Linux or Windows native app's update has, kept below its target's `app`. */
-const APP_FILE = /^[\w][\w.-]*\.tar\.gz$/
+/** A file name the feed may give its archive, before its extension: one segment, no leading dot. */
+const ARCHIVE_FILE = /^[\w][\w.-]*$/
+/** 38.364, 38.372 — a target an update is kept under: an executable's, or an app's below its `app`. */
 const TARGET = /^[a-z0-9]+(?:-[a-z0-9]+)+(?:\/app)?$/
-
-/** The file name a feed for `target` may give what it names. */
-function fileOf(target: string | undefined): RegExp {
-    if (target === undefined) return ZIP_FILE
-    return target.endsWith('/app') ? APP_FILE : EXECUTABLE_FILE
-}
 
 /**
  * Where the releases are kept: the Mac app's in `releases` under `ABIDE_DATA_DIR`, and an executable's
@@ -175,9 +166,11 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
     if (typeof verified === 'string')
         return refuse(403, `${verified}. RULEBOOK 38.322.`)
     const { version, file, sha256 } = verified
+    const extension = archiveExtension(target)
     if (
         (target !== undefined && !TARGET.test(target)) ||
-        !fileOf(target).test(file)
+        !ARCHIVE_FILE.test(file) ||
+        !file.endsWith(extension)
     )
         return refuse(400, 'feed is not the feed abide build wrote')
     const kept = await keptFeed(target)
@@ -198,7 +191,7 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
     KEPT.set(directory, Promise.resolve({ version, file }))
     if (target !== undefined) (await keptTargets()).add(target)
     for (const entry of await readdir(directory))
-        if (/\.(?:zip|zst|tar\.gz)$/.test(entry) && entry !== file)
+        if (entry.endsWith(extension) && entry !== file)
             await rm(`${directory}/${entry}`, { force: true })
     return { version, file }
 }

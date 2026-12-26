@@ -11,9 +11,12 @@
 // "build, start on port 0, read the origin back" has one spelling, not a second to disagree with.
 import { spawned } from '@abide/harness/gate'
 
-import { buildApp, startApp } from '../tests/builtApp.ts'
+import { startApp } from '../tests/builtApp.ts'
 
 const DOGFOOD = Bun.fileURLToPath(new URL('../../dogfood/', import.meta.url))
+
+/** Two starters' executables, the member docs and the docs' build, one after another. */
+const BUILD_DEADLINE = 300_000
 
 export type DocsApp = {
     /** The origin a served build bound, with no trailing slash. */
@@ -28,22 +31,20 @@ export type DocsApp = {
  * bound, and a fixed port is the one way a script that works alone fails on a busy machine.
  */
 export async function serveDocsApp(): Promise<DocsApp> {
-    // The steps of the docs' own `build` that `abide build` is not: the home page reads the starters,
-    // and a page's option tables the member docs. Neither reads what the other writes.
-    await Promise.all(
-        ['starter', 'memberDocs'].map(async (step) => {
-            const ran = await spawned(['bun', `${DOGFOOD}scripts/${step}.ts`])
-            if (ran.exitCode !== 0)
-                throw new Error(`${step} failed: ${ran.stderr}`)
-        }),
-    )
-    const built = await buildApp(`${DOGFOOD}src`, `${DOGFOOD}.abide`)
+    // The docs' own `build` script, so a step it gains is a step here: the starters the home page
+    // reads and the member docs are written ahead of the build.
+    const built = await spawned(['bun', 'run', 'build'], {
+        cwd: DOGFOOD,
+        deadline: BUILD_DEADLINE,
+    })
     if (built.exitCode !== 0)
-        throw new Error(`abide build failed: ${built.stderr}`)
+        throw new Error(`the docs' build failed: ${built.stderr}`)
     const { base, stop } = await startApp(
         `${DOGFOOD}src`,
         process.env,
         `${DOGFOOD}.abide`,
+        // What that script builds, where the docs have a Mac build a command given no flag would serve.
+        ['--web'],
     )
     return { origin: base, stop }
 }

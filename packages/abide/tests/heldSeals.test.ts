@@ -6,18 +6,17 @@ import { afterEach, expect, test } from 'bun:test'
 import {
     type DeviceStarted,
     healthOf,
-    keepRefreshed,
     logIn,
     loginLabel,
     OFFERED_UNREAD,
     offeredBy,
     POLL_WAIT,
     sealedFetch,
-    sealedHeaders,
 } from '#server/heldSeals.ts'
 import { installServer } from '#server/installServer.ts'
 
 import { answering } from './answering.ts'
+import { bearerSentTo } from './bearerSentTo.ts'
 import { keptSeals } from './keptSeals.ts'
 
 const { kept } = keptSeals()
@@ -45,29 +44,16 @@ test('a kept seal is the bearer of a call to its app over https or on this machi
     kept.set('https://app.test/health', 'sealed')
     kept.set('http://app.test/health', 'sealed')
     kept.set('http://127.0.0.1:3000', 'local')
-    expect(await sealedHeaders('https://app.test/health/')).toEqual({
-        authorization: 'Bearer sealed',
-    })
-    expect(await sealedHeaders('http://app.test/health')).toEqual({})
-    expect(await sealedHeaders('https://other.test')).toEqual({})
-    expect(await sealedHeaders('http://127.0.0.1:3000/')).toEqual({
-        authorization: 'Bearer local',
-    })
-    await keepRefreshed(
-        'https://app.test/health',
-        new Response(null, { headers: { 'abide-seal': 'refreshed' } }),
+    expect(await bearerSentTo('https://app.test/health/', 'refreshed')).toBe(
+        'Bearer sealed',
     )
     expect(kept.get('https://app.test/health')).toBe('refreshed')
-    await keepRefreshed(
-        'http://localhost:3000',
-        new Response(null, { headers: { 'abide-seal': 'refreshed' } }),
-    )
-    expect(kept.get('http://localhost:3000')).toBe('refreshed')
-    await keepRefreshed(
-        'http://app.test/health',
-        new Response(null, { headers: { 'abide-seal': 'refreshed' } }),
-    )
+    expect(await bearerSentTo('http://app.test/health', 'refreshed')).toBeNull()
     expect(kept.get('http://app.test/health')).toBe('sealed')
+    expect(await bearerSentTo('https://other.test')).toBeNull()
+    expect(await bearerSentTo('http://127.0.0.1:3000/')).toBe('Bearer local')
+    await bearerSentTo('http://localhost:3000', 'refreshed')
+    expect(kept.get('http://localhost:3000')).toBe('refreshed')
 })
 
 // 38.288 — `login` STARTS A DEVICE LOGIN, hands its codes to the browser, and asks for the seal at

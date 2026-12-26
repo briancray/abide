@@ -128,11 +128,11 @@ import Section from '#src/lib/Section.abide'
             address, while each platform can have its own. <code>src/ios/</code> and <code>src/visionos/</code>
             hold the iOS and visionOS apps' <code>Info.plist</code> and entitlements under their
             <code>lib</code>, since those apps serve nothing. A file outside a platform directory cannot import one inside it,
-            and no two can import each other, save the website's rpc files, which the Mac app and the
-            Linux build call at <code>ABIDE_URL</code>.</p>
-        <p>The Linux build opens no window. It is the app on a machine its owner runs, such as a
-            NAS, beside the website it calls. Code it shares with the Mac app goes outside both
-            directories.</p>
+            and no two can import each other. The website's rpc files are the exception: any file may
+            import one, and the Mac app and the Linux build call it at <code>ABIDE_URL</code>.</p>
+        <p>Built with <code>--headless</code>, the Linux build opens no window, for a machine its
+            owner runs without a screen, such as a NAS. Code it shares with the Mac app goes outside
+            both directories.</p>
         <Code code={`
             src/
               about.abide                /about, in every build

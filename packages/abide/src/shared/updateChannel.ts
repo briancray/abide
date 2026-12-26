@@ -4,7 +4,9 @@
 
 import { UPDATE_ADDRESS, UPDATE_INSTALL_ADDRESS } from './ADDRESSES.ts'
 import { build } from './build.ts'
+import { hydratedValue } from './hydrating.ts'
 import { mounted } from './mount.ts'
+import type { Reactive } from './reactive/Reactive.ts'
 import { windowHandler } from './windowHandler.ts'
 
 /** What a headless host answers a page of its update. */
@@ -23,6 +25,33 @@ const READ_INTERVAL = 5 * 60 * 1000
 const RETURN_INTERVAL = 1000
 
 let asking = false
+
+/**
+ * What `event` last told the page, as `read` makes it of the event's detail and what it told before;
+ * `undefined` until one does, on a server and while a page hydrates. 41.32, 38.148, 38.352.
+ */
+export function heardUpdate<Value, Detail>(
+    label: string,
+    event: 'abide:update' | 'abide:update-refused',
+    read: (detail: Detail, told: Value | undefined) => Value | undefined,
+): Reactive<Value | undefined> {
+    let told: Value | undefined
+    const hydrated = hydratedValue<Value | undefined>(
+        label,
+        undefined,
+        () => told,
+    )
+    const { write } = hydrated
+    // A body's type unwraps promises and streams, which a `Value` left open might be.
+    const value = hydrated.value as unknown as Reactive<Value | undefined>
+    if (typeof window === 'undefined') return value
+    window.addEventListener(event, (heard) => {
+        told = read((heard as CustomEvent<Detail>).detail, told)
+        write(told)
+    })
+    askUpdate()
+    return value
+}
 
 /** Asks what is staged, now and as the page goes on; each answer arrives as the window's events do. */
 export function askUpdate(): void {

@@ -12,8 +12,8 @@ import { assistantMessage } from '#shared/assistantMessage.ts'
 
 import { serveTurns, type TurnReport } from '../../bridge/src/serveTurns.ts'
 import { rpcFiles, serveApp } from './builtApp.ts'
-import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
+import { until } from './until.ts'
 
 const FAKE = Bun.fileURLToPath(
     new URL('./fixtures/assistant/fakeOpenClaude.ts', import.meta.url),
@@ -166,15 +166,6 @@ function gone(pid: number): boolean {
     }
 }
 
-async function becomes(holds: () => boolean | Promise<boolean>) {
-    const deadline = Date.now() + HANG_MILLISECONDS
-    while (Date.now() < deadline) {
-        if (await holds()) return true
-        await Bun.sleep(50)
-    }
-    return false
-}
-
 async function dispose(caller: string, on = caller): Promise<void> {
     const answer = await Bun.fetch(`${base}/invoices/dispose`, {
         method: 'POST',
@@ -231,7 +222,7 @@ test('a transcript that is not what it holds starts another — 44.118', async (
                 expect(second.heard).toContain(content)
         // And the one it started is kept in its place.
         expect((await chat.ask('three')).pid).toBe(second.pid)
-        expect(await becomes(() => gone(first.pid))).toBe(true)
+        await until(() => gone(first.pid), 'ended')
     }
 })
 
@@ -303,7 +294,7 @@ test('one that left something running is not handed another — 44.121', async (
         await Bun.sleep(100)
         const second = await chat.ask('next')
         expect([told, second.pid === first.pid]).toEqual([told, false])
-        expect(await becomes(() => gone(first.pid))).toBe(true)
+        await until(() => gone(first.pid), 'ended')
     }
     for (const told of [
         'call Read',
@@ -336,7 +327,7 @@ test('one with a budget is run for each turn — 44.122', async () => {
     const chat = conversation('budget')
     const config = { claudeCode: { maxBudgetUsd: 1 } }
     const first = await chat.ask('one', { config })
-    expect(await becomes(() => gone(first.pid))).toBe(true)
+    await until(() => gone(first.pid), 'ended')
     expect((await chat.ask('two', { config })).pid).not.toBe(first.pid)
 })
 
@@ -352,13 +343,13 @@ test('a turn stopped or failed ends its process — 44.18, 44.121', async () => 
     expect(gone(first.pid)).toBe(false)
     ending.abort()
     await hung
-    expect(await becomes(() => gone(first.pid))).toBe(true)
+    await until(() => gone(first.pid), 'ended')
     chat.messages.pop()
     const next = await chat.ask('two')
     expect(next.heard).toContain('one')
     const failed = await chat.ask('fail').catch((thrown) => String(thrown))
     expect(failed).toContain('it failed')
-    expect(await becomes(() => gone(next.pid))).toBe(true)
+    await until(() => gone(next.pid), 'ended')
 })
 
 // Seen gone before the message is written, or only once it has been. THE REVERT: rethrow an
@@ -381,13 +372,13 @@ test('disposing one ends its process, once a turn it runs ends — 44.117', asyn
     const idle = conversation('disposed', 'disposed-idle')
     const { pid } = await idle.ask('one')
     await dispose('disposed', 'disposed-idle')
-    expect(await becomes(() => gone(pid))).toBe(true)
+    await until(() => gone(pid), 'ended')
     const busy = conversation('disposed', 'disposed-busy')
     const answering = busy.ask('slow')
     await Bun.sleep(200)
     await dispose('disposed', 'disposed-busy')
     const answered = await answering
-    expect(await becomes(() => gone(answered.pid))).toBe(true)
+    await until(() => gone(answered.pid), 'ended')
     await expect(busy.ask('two')).rejects.toThrow()
 })
 
@@ -402,7 +393,7 @@ test('a bridge stopped by a signal ends every one it keeps — 44.30', async () 
         .find((one) => one.pid === pid)
     running.kill('SIGTERM')
     await running.exited
-    expect(await becomes(() => gone(pid))).toBe(true)
+    await until(() => gone(pid), 'ended')
     expect(await Bun.file(`${line?.cwd}/mcp.json`).exists()).toBe(false)
 })
 
@@ -436,7 +427,7 @@ function bridgeCore(idleMilliseconds: number) {
         async answered(id: string): Promise<number> {
             const ended = (): boolean =>
                 reports.some(({ type, turn }) => type === 'end' && turn === id)
-            expect(await becomes(ended)).toBe(true)
+            await until(ended, 'ended')
             const said = JSON.stringify(
                 reports.filter(({ turn }) => turn === id),
             )
@@ -452,7 +443,7 @@ test('one asked nothing for a while is ended — 44.123', async () => {
         ask('t', 'one')
         const pid = await answered('t')
         expect(gone(pid)).toBe(false)
-        expect(await becomes(() => gone(pid))).toBe(true)
+        await until(() => gone(pid), 'ended')
     } finally {
         core.stop()
     }
@@ -482,7 +473,7 @@ test('a chat closed ahead of its turn is closed again after it — 44.117', asyn
         core.take({ type: 'close', chat: 'c' })
         const pid = await answered('t')
         core.take({ type: 'close', chat: 'c' })
-        expect(await becomes(() => gone(pid))).toBe(true)
+        await until(() => gone(pid), 'ended')
     } finally {
         core.stop()
     }

@@ -15,10 +15,13 @@ import {
     sendTyped,
 } from './appKit.ts'
 import { menuShortcut } from './menuShortcut.ts'
+import type { MenuChoice } from './windowDriver.ts'
 
 // 38.89 — A ROLE AppKit ALREADY ANSWERS is sent down the responder chain, so `copy` copies whatever
 // holds the selection and is grayed where nothing does. The rest are the launcher's own.
-const RESPONDER_ROLES: Partial<Record<NonNullable<Choice['role']>, string>> = {
+const RESPONDER_ROLES: Partial<
+    Record<NonNullable<MenuChoice['role']>, string>
+> = {
     about: 'orderFrontStandardAboutPanel:',
     hide: 'hide:',
     hideOthers: 'hideOtherApplications:',
@@ -37,11 +40,9 @@ const RESPONDER_ROLES: Partial<Record<NonNullable<Choice['role']>, string>> = {
     front: 'arrangeInFront:',
 }
 
-type Choice = Exclude<NativeMenuItem, 'separator'>
-
 // What each launcher-handled item fires, by the tag its `NSMenuItem` carries.
-let chosen: Choice[] = []
-let onChoice: (item: Choice) => void = () => {}
+let chosen: MenuChoice[] = []
+let onChoice: (item: MenuChoice) => void = () => {}
 let target: Id = null
 
 /**
@@ -51,7 +52,7 @@ let target: Id = null
  */
 export function installMenu(
     menu: NativeMenuItem[],
-    choose: (item: Choice) => void,
+    choose: (item: MenuChoice) => void,
     extra: NativeMenuItem[] | undefined,
 ): Id {
     target ??= send(

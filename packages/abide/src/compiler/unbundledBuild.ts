@@ -1,4 +1,4 @@
-// THE UNBUNDLED BUILD AS A PROCESS: `bun unbundledBuild.ts --root <app> --out <dir> [--web|--macos|--linux]` writes
+// THE UNBUNDLED BUILD AS A PROCESS: `bun unbundledBuild.ts --root <app> --out <dir> [--<build>]` writes
 // one build of the app into its directory below `out` (38.269), and nothing else. It is what a
 // process that may not import the compiler spawns — the server seam's test build (42.16) and the
 // tests that serve an app — where `abide build` would compile an executable nobody runs.
@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util' // bun exposes no argv parser of its own y
 
 import { defaultBuild } from '#server/buildsOf.ts'
 import { appRoot } from '#server/createApp.ts'
-import { buildFlagged } from '#shared/BUILDS.ts'
+import { BUILD_FLAGS, buildFlagged } from '#shared/BUILDS.ts'
 
 import { BuildRefusal } from './BuildRefusal.ts'
 import { writeBuild } from './writeBuild.ts'
@@ -18,9 +18,7 @@ const { values } = parseArgs({
     options: {
         root: { type: 'string' },
         out: { type: 'string' },
-        web: { type: 'boolean' },
-        macos: { type: 'boolean' },
-        linux: { type: 'boolean' },
+        ...BUILD_FLAGS,
     },
 })
 if (values.root === undefined || values.out === undefined) {

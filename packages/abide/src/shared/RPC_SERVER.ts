@@ -1,4 +1,5 @@
 import type { HandlerRoute } from './HandlerRoute.ts'
+import type { remoteCopy } from './remoteCopy.ts'
 
 /** How a call is sent to an app: the address below the app, and the init. */
 export type Send = (address: string, init: RequestInit) => Promise<Response>
@@ -74,6 +75,11 @@ export const RPC_SERVER: {
      * 16.134, 38.287 — `null` in a browser, where `handler.at` is refused (16.135).
      */
     sendTo: ((app: string) => Send) | null
+    /**
+     * What builds `handler.at`'s copy, beside the transport it sends through: a slot, so a browser,
+     * where `at` is refused, carries none of it.
+     */
+    remoteCopy: typeof remoteCopy | null
 } = {
     request: () => {
         throw new Error(
@@ -86,4 +92,5 @@ export const RPC_SERVER: {
     following: new Set(),
     handled: null,
     sendTo: null,
+    remoteCopy: null,
 }

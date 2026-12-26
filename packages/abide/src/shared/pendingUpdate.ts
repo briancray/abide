@@ -9,9 +9,8 @@
 //
 // PURE, SO AN APP THAT NEVER NAMES `pendingUpdate` DOES NOT SHIP IT, for `online`'s reason.
 
-import { hydratedValue } from './hydrating.ts'
 import type { Reactive } from './reactive/Reactive.ts'
-import { askUpdate, installUpdate } from './updateChannel.ts'
+import { heardUpdate, installUpdate } from './updateChannel.ts'
 
 /** An update the window has read, checked and unpacked, waiting for the app to restart. */
 export class StagedUpdate {
@@ -39,20 +38,14 @@ export class StagedUpdate {
 
 /** The update the native app's window has staged, as a `Reactive`; `undefined` where none is. */
 export const pendingUpdate: Reactive<StagedUpdate | undefined> =
-    /* @__PURE__ */ (() => {
-        let told: StagedUpdate | undefined
-        // 41.32, 38.148 — `undefined` on a server and while a page hydrates.
-        const { value, write } = hydratedValue<StagedUpdate | undefined>(
-            'pendingUpdate',
-            undefined,
-            () => told,
-        )
-        if (typeof window === 'undefined') return value
-        window.addEventListener('abide:update', (event) => {
-            const detail = (event as CustomEvent).detail
-            told = detail === null ? undefined : new StagedUpdate(detail)
-            write(told)
-        })
-        askUpdate()
-        return value
-    })()
+    /* @__PURE__ */ heardUpdate<
+        StagedUpdate,
+        ConstructorParameters<typeof StagedUpdate>[0] | null
+    >('pendingUpdate', 'abide:update', (staged, told) => {
+        if (staged === null) return undefined
+        // THE ONE ALREADY TOLD, where it is that version again: a headless host answers the same one
+        // at every read, and another object would wake every reader.
+        return told?.version === staged.version
+            ? told
+            : new StagedUpdate(staged)
+    })

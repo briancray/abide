@@ -3,7 +3,7 @@
 //
 // IN A PROCESS OF ITS OWN because the miss shows on the first check a process makes (`checkLinked`).
 //
-// THE REVERTS: suffix a package specifier in `pointAtCheckedModules` and the import names an entry
+// THE REVERTS: suffix a package specifier in `checkedImports` and the import names an entry
 // the map does not list — TS2307 in place of TS2322. Leave a dependency out of the sources
 // `compiledSources` diagnoses, or key `ShadowHost`'s stand-ins by the name asked rather than the
 // real one, and `title` takes anything: the check passes.

@@ -1,4 +1,4 @@
-// 38.88-38.92, 38.145, 38.148, 38.153, 38.156, 38.176, 38.178, 38.184, 38.188-38.190 — WHAT EVERY NATIVE WINDOW
+// 38.88-38.92, 38.145, 38.148, 38.153, 38.156, 38.174, 38.176, 38.178, 38.184, 38.188-38.190, 38.194 — WHAT EVERY NATIVE WINDOW
 // DOES, over a surface that writes down what it is asked: AppKit's, GTK's and Win32's each draw the
 // same calls, so what is asked of one is asked of them all.
 
@@ -6,13 +6,13 @@ import { afterEach, expect, test } from 'bun:test'
 
 import type { Launcher } from '#server/launcherOptions.ts'
 import type { Checked, Staged } from '#server/NativeUpdater.ts'
-import type { LauncherThread } from '#server/openNativeWindow.ts'
 import {
     driveWindow,
     type MenuChoice,
     type WindowSurface,
     withoutMacRoles,
 } from '#server/windowDriver.ts'
+import type { LauncherThread } from '#server/windowThread.ts'
 import type { NativeMenuItem } from '#shared/menuItem.ts'
 
 const BASE = 'http://127.0.0.1:4100/launch'
@@ -47,6 +47,7 @@ function driven(given: { dock?: boolean; kept?: NotificationPermission } = {}) {
     const surface: WindowSurface<string> = {
         load: (address) => asked.push(`load ${address}`),
         reload: () => asked.push('reload'),
+        openOutside: (address) => asked.push(`outside ${address}`),
         evaluate: (script) => asked.push(`window: ${script}`),
         evaluateEvery: (script) => asked.push(`every: ${script}`),
         installScripts: (window, every) => scripts.push({ window, every }),
@@ -207,11 +208,37 @@ test('a navigation drops the page’s menus and the launcher’s page the badge 
     expect(asked).toEqual([`load ${APP}`, 'badge ', `load ${BASE}`])
 })
 
-test('a new window onto the app shown is the window, and one elsewhere is not — 38.176', () => {
+test('a new window onto the app shown is the window, and one elsewhere is the system’s — 38.176', () => {
     const { asked, window } = driven()
-    expect(window.showInWindow(`${APP}notes`)).toBe(true)
-    expect(asked).toEqual([`load ${APP}notes`, 'front'])
-    expect(window.showInWindow('https://example.com/')).toBe(false)
+    window.newWindow(`${APP}notes`)
+    window.newWindow('https://example.com/')
+    expect(asked).toEqual([
+        `load ${APP}notes`,
+        'front',
+        'outside https://example.com/',
+    ])
+})
+
+test('a scheme the window cannot load is handed to the system, and no other is — 38.174', () => {
+    const { asked, window } = driven()
+    for (const address of [APP, 'about:blank', 'data:text/html,a'])
+        expect(window.loads(address)).toBe(true)
+    expect(window.loads('mailto:a@example.com')).toBe(false)
+    expect(asked).toEqual(['outside mailto:a@example.com'])
+})
+
+test('a page reaches the camera or the location once the person allows it — 38.194', () => {
+    const { asked, window, accept } = driven()
+    const allowed: boolean[] = []
+    window.allow('location', (answer) => allowed.push(answer))
+    accept(false)
+    window.allow('capture', (answer) => allowed.push(answer))
+    accept(true)
+    expect(asked).toEqual([
+        'ask Allow Crm to use your location? [Cancel]',
+        'ask Allow Crm to use your camera or microphone? [Cancel]',
+    ])
+    expect(allowed).toEqual([false, true])
 })
 
 test('a menu item is the page’s that numbered it, a role the platform does its own, and Quit the window’s where the Dock follows it — 38.90, 38.184', () => {
@@ -264,12 +291,14 @@ test('what a page posts its window reaches it, a print naming the page that aske
     window.hear('abideWindow', 'background 1 2 3', 'window')
     window.hear('abidePage', 'print', 'panel')
     window.hear('abidePage', 'badge 3', 'panel')
+    window.hear('abidePage', 'badge flag', 'panel')
     expect(asked).toEqual([
         'drag',
         'background 1,2,3',
         'remember 1,2,3',
         'print panel',
         'badge 3',
+        'badge •',
     ])
 })
 

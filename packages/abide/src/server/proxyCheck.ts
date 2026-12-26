@@ -15,7 +15,7 @@ const LOOKUP_MILLISECONDS = 60_000
 // Letters, digits, `-`, `_` and dots, its last label not all digits, which is a mistyped address.
 const HOST_NAME = /^(?:[\w-]+\.)*[\w-]*[a-z_-][\w-]*\.?$/i
 
-/** 54.29 — whether a peer is one of `proxies`: a promise of it only while a name is looked up. */
+/** 54.29 — whether a peer is one of `proxies`: a promise of it only for a peer whose address is not listed, where a name is. */
 export function proxyCheck(
     proxies: readonly string[] | ((peer: Peer, request: Request) => boolean),
 ): (peer: Peer, request: Request) => boolean | Promise<boolean> {
@@ -63,7 +63,7 @@ class NamedProxy {
     }
 
     /** The name's addresses, looked up again once a minute old; requests arriving meanwhile share the lookup. */
-    current(): BlockList | Promise<BlockList> {
+    async current(): Promise<BlockList> {
         if (this.addresses !== undefined && Date.now() < this.askAfter)
             return this.addresses
         this.asking ??= this.lookUp().finally(() => {

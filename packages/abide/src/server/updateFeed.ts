@@ -40,6 +40,14 @@ type Release = Omit<UpdateFeed, 'file' | 'sha256' | 'signature'>
 /** The feed's address below what `onLauncher`'s `update` names. */
 export const FEED_FILE = 'latest.json'
 
+/** What an update for `target` is archived as: the Mac's `.app`, an executable, or a Linux or Windows app. */
+export function archiveExtension(
+    target: string | undefined,
+): '.zip' | '.tar.gz' | '.zst' {
+    if (target === undefined) return '.zip'
+    return target.endsWith('/app') ? '.tar.gz' : '.zst'
+}
+
 /** The text a feed's signature is over: every field but the signature, in one order. */
 function signedText(
     feed: Omit<UpdateFeed, 'signature'>,
@@ -95,24 +103,40 @@ export async function publicKeyOf(privateKey: string): Promise<string> {
 
 /**
  * 38.147 — the key an app's updates are signed with: `ABIDE_UPDATE_KEY`, or the file the first
- * `abide build` made for the app under `keys`, which `made` names where this call made it.
+ * `abide build` made for the app under `keys`, which `made` names where this call made it — and the
+ * public half the build carries.
  */
 export async function updateKey(
     appName: string,
     keys: string = `${dataDirectory('abide')}/update-keys`,
-): Promise<{ privateKey: string; made: string | undefined }> {
+): Promise<{
+    privateKey: string
+    publicKey: string
+    made: string | undefined
+}> {
     const given = envNamed('ABIDE_UPDATE_KEY')
-    if (given) return { privateKey: given, made: undefined }
+    if (given)
+        return {
+            privateKey: given,
+            publicKey: await publicKeyOf(given),
+            made: undefined,
+        }
     const path = `${keys}/${appName}.key`
     const file = Bun.file(path)
-    if (await file.exists())
-        return { privateKey: (await file.text()).trim(), made: undefined }
+    if (await file.exists()) {
+        const privateKey = (await file.text()).trim()
+        return {
+            privateKey,
+            publicKey: await publicKeyOf(privateKey),
+            made: undefined,
+        }
+    }
     const privateKey = await newUpdateKey()
     await mkdir(dirname(path), { recursive: true })
     await Bun.write(path, `${privateKey}\n`)
     // Readable by its owner alone: it is what every installed copy trusts.
     await chmod(path, 0o600)
-    return { privateKey, made: path }
+    return { privateKey, publicKey: await publicKeyOf(privateKey), made: path }
 }
 
 /** 38.147 — `unsigned`, signed with `privateKey` over every field the native app acts on. */
@@ -141,26 +165,22 @@ export async function publishUpdate(
     privateKey: string,
 ): Promise<UpdateFeed> {
     const name = basename(app, '.app')
-    const extension = release.target === undefined ? '.zip' : '.tar.gz'
+    const extension = archiveExtension(release.target)
     const file = `${name}-${release.version}${extension}`
     await mkdir(directory, { recursive: true })
     for (const entry of await readdir(directory))
         if (entry.startsWith(`${name}-`) && entry.endsWith(extension))
             await rm(`${directory}/${entry}`)
     const path = `${directory}/${file}`
-    if (release.target !== undefined) {
-        const archive = await archived(app)
+    let archive: Uint8Array
+    if (release.target === undefined) {
+        await ran(['ditto', '-c', '-k', '--keepParent', app, path])
+        archive = await Bun.file(path).bytes()
+    } else {
+        archive = await archived(app)
         await Bun.write(path, archive)
-        return writtenFeed(directory, file, archive, release, privateKey)
     }
-    await ran(['ditto', '-c', '-k', '--keepParent', app, path])
-    return writtenFeed(
-        directory,
-        file,
-        await Bun.file(path).bytes(),
-        release,
-        privateKey,
-    )
+    return writtenFeed(directory, file, archive, release, privateKey)
 }
 
 /** Writes into `directory` the feed naming `archive`, written there as `file`, and answers it. */
@@ -237,7 +257,7 @@ export async function publishExecutable(
     privateKey: string,
 ): Promise<UpdateFeed> {
     await rm(directory, { recursive: true, force: true })
-    const file = `${basename(executable)}-${release.version}.zst`
+    const file = `${basename(executable)}-${release.version}${archiveExtension(release.target)}`
     const packed = await Bun.zstdCompress(await Bun.file(executable).bytes(), {
         level: 10,
     })

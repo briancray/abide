@@ -20,6 +20,7 @@ import { type Checker, SymbolFlags, type Type } from 'typescript/async'
 import { calleeNameOf, namesAbide } from './aliasedSymbol.ts'
 import type { Finding } from './Diagnostics.ts'
 import { optionNamed, reactiveOptions } from './reactiveOptions.ts'
+import { memberTypeOf } from './reactiveTypes.ts'
 
 // 11.30 — AN `args` SCHEMA DEFAULTING A MEMBER THE BODY'S PARAMETER DOES NOT. The key is taken before
 // `args` runs (11.26), so a default only the schema writes is applied after it: `{}` and `{ page: 1 }`
@@ -156,11 +157,12 @@ async function standardDefaults(
     checker: Checker,
     type: Type,
 ): Promise<string[]> {
-    const standard = await memberType(checker, type, '~standard')
-    const declared = standard && (await memberType(checker, standard, 'types'))
+    const standard = await memberTypeOf(checker, type, '~standard')
+    const declared =
+        standard && (await memberTypeOf(checker, standard, 'types'))
     const types = declared && (await checker.getNonNullableType(declared))
-    const input = types && (await memberType(checker, types, 'input'))
-    const output = types && (await memberType(checker, types, 'output'))
+    const input = types && (await memberTypeOf(checker, types, 'input'))
+    const output = types && (await memberTypeOf(checker, types, 'output'))
     if (!input || !output) return []
     const defaulted: string[] = []
     for (const member of await checker.getPropertiesOfType(output)) {
@@ -170,13 +172,4 @@ async function standardDefaults(
             defaulted.push(member.name)
     }
     return defaulted
-}
-
-async function memberType(
-    checker: Checker,
-    type: Type,
-    name: string,
-): Promise<Type | undefined> {
-    const member = await checker.getPropertyOfType(type, name)
-    return member === undefined ? undefined : checker.getTypeOfSymbol(member)
 }

@@ -16,8 +16,8 @@ import {
 } from '#server/updateFeed.ts'
 
 import { BIN, serveApp } from './builtApp.ts'
-import { HANG_MILLISECONDS } from './HANG_MILLISECONDS.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
+import { until } from './until.ts'
 
 const MADE = process.platform === 'darwin' ? 'macos' : 'linux'
 const BUILD_FLAGS = [`--${MADE}`, '--headless']
@@ -106,29 +106,26 @@ type Account = {
 
 /** The host's account once `ready` says so of it. */
 async function account(ready: (told: Account) => boolean): Promise<Account> {
-    const until = Date.now() + HANG_MILLISECONDS
-    for (;;) {
-        const told = await fetch(`${base}/__abide/update`)
+    let told: Account | undefined
+    await until(async () => {
+        told = await fetch(`${base}/__abide/update`)
             .then((answer) => (answer.ok ? answer.json() : undefined))
             .catch(() => undefined)
-        if (told !== undefined && ready(told as Account)) return told as Account
-        if (Date.now() > until)
-            throw new Error(`the host last answered ${JSON.stringify(told)}`)
-        await Bun.sleep(50)
-    }
+        return told !== undefined && ready(told)
+    }, 'told what was waited for')
+    return told as Account
 }
 
 async function page(): Promise<string | undefined> {
-    const until = Date.now() + HANG_MILLISECONDS
-    while (Date.now() < until) {
+    let shown: string | undefined
+    await until(async () => {
         const text = await fetch(base)
             .then((answer) => answer.text())
             .catch(() => '')
-        const shown = /ledger ([\d.]+)/.exec(text)?.[1]
-        if (shown !== undefined) return shown
-        await Bun.sleep(50)
-    }
-    return undefined
+        shown = /ledger ([\d.]+)/.exec(text)?.[1]
+        return shown !== undefined
+    }, 'served a page')
+    return shown
 }
 
 const install = (name = 'mira') =>

@@ -6,11 +6,12 @@ import {
     bridgedFileOf,
     bridgedManifestPath,
 } from '#server/bridgedFileOf.ts'
+import { filesBelow } from '#server/placement.ts'
 import { messageOf } from '#shared/messageOf.ts'
 
 import { appRootOf } from './appRootOf.ts'
 import { framed, framedMessages } from './framedMessages.ts'
-import { MappedApp } from './MappedApp.ts'
+import { MappedApp, TYPED_FILE } from './MappedApp.ts'
 
 type Message = {
     id?: number | string | undefined
@@ -160,8 +161,8 @@ async function typedTexts(
     const paths: string[] = []
     for (const { built } of Object.values(BRIDGED_LANGUAGES))
         paths.push(bridgedManifestPath(root, built))
-    for (const path of TYPED_FILES.scanSync({ cwd: root, absolute: true }))
-        if (!path.includes('/node_modules/')) paths.push(path)
+    for (const path of filesBelow(root))
+        if (TYPED_FILE.test(path)) paths.push(`${root}/${path}`)
     paths.sort()
     const hashes = await Promise.all(
         paths.map(async (path) => {
@@ -186,9 +187,6 @@ function identityOf(texts: Map<string, string>): string {
     for (const [path, text] of texts) written += `${path}:${text};`
     return String(Bun.hash(written))
 }
-
-/** What a `.abide`'s types can come from, below the app's root. */
-const TYPED_FILES = new Bun.Glob('**/*.{ts,abide}')
 
 /**
  * 38.350 — the module an import of the `.swift` or `.rs` file at `path` is typed as.

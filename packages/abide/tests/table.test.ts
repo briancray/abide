@@ -328,6 +328,31 @@ test('a change refreshes what the table’s refreshes names for it — 47.60', a
     }
 })
 
+// 47.60, 47.62 — AN ASYNC `refreshes` IS ONE REFRESH TOO, for the rows whose answers settle together, and
+// one that never settles holds none of them. THE REVERT: `refreshEach` each promise as it settles; a
+// thousand rows are `runs: 1001`.
+test('a batch whose refreshes answer promises refreshes a tag once — 47.60, 47.62', async () => {
+    const db = deals()
+    const rows = table<Deal>(db, 'deals', {
+        refreshes: async (change) => {
+            if (change.row?.id === 'd0') await new Promise<never>(() => {})
+            return ['late-deals']
+        },
+    })
+    const all = bigDeals(() => rows(), ['late-deals'])
+    watch(all.names, () => {})
+    all.names.get()
+    const batch: Deal[] = []
+    for (let at = 0; at <= 1_000; at += 1)
+        batch.push({ id: `d${at}`, name: `n${at}`, amount: at })
+    rows.upsert(batch)
+    await until(() => all.names.get() !== '')
+    await Bun.sleep(0)
+    flushSync()
+    all.names.get()
+    expect(`runs: ${all.counted.runs}`).toBe('runs: 2')
+})
+
 // 47.60, 47.41 — A LIST REFRESHES WHATEVER CHANGED, and nothing where the write rolled back. THE REVERT:
 // have `wrote` tell the change inside the transaction, and `runs: 2` before the commit.
 test('a refreshes list is refreshed once the write commits, and not where it rolls back — 47.60, 47.41', async () => {

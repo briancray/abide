@@ -21,6 +21,7 @@ import { MOUNT } from '#shared/mount.ts'
 import { PRINCIPAL } from '#shared/principal.ts'
 import { PRINCIPAL_AT } from '#shared/principalAt.ts'
 import { PRINCIPAL_DEVICE } from '#shared/principalDevice.ts'
+import { remoteCopy } from '#shared/remoteCopy.ts'
 import { RPC_SERVER } from '#shared/RPC_SERVER.ts'
 import { STORE_PACKAGE } from '#shared/storedValue.ts'
 import { UNEXPECTED } from '#shared/UNEXPECTED.ts'
@@ -81,4 +82,5 @@ export function installServer(): void {
     RPC_SERVER.handled = handlerTook
     // 16.134 — `handler.at`'s calls, sent carrying the seal 38.287 keeps.
     RPC_SERVER.sendTo = sendTo
+    RPC_SERVER.remoteCopy = remoteCopy
 }

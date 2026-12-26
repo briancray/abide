@@ -14,8 +14,54 @@ import { answerCall } from './answerCall.ts'
 import { reportUnexpected } from './hooks.ts'
 import type { Launcher } from './launcherOptions.ts'
 import type { MenuBarIcon } from './menuBarExtra.ts'
-import type { Staged } from './NativeUpdater.ts'
-import type { LauncherThread } from './openNativeWindow.ts'
+import type { Checked, Staged } from './NativeUpdater.ts'
+
+/** What the window reaches of the launcher's thread, which holds the session and the updater. */
+export type LauncherThread = {
+    /** The address of the app the window shows, `undefined` while it shows the launcher. */
+    shown: string | undefined
+    /** 38.142 — `undefined` where nothing is checked for; `onStaged` and `onRefused` are the window's to set. */
+    updates:
+        | {
+              staged: Staged | undefined
+              /** 38.352 — why the last update read was refused. */
+              refused: string | undefined
+              /** 38.292, 38.330 — whether the feed is offered, so the `update` item stands. */
+              offered: boolean
+              check(): Promise<Checked>
+              /** The Mac woke, or the app came to the front: a check where one is due. */
+              nudge(): void
+              onStaged: () => void
+              onRefused: () => void
+          }
+        | undefined
+    /** 38.74. */
+    forget(): Promise<void>
+    /** Whether the app at `address` answers it. */
+    hasPage(address: string): Promise<boolean>
+    /** 38.190 — asks the person to allow notifications, answering whether they are. */
+    requestNotifications(): Promise<boolean>
+    /** 38.294 — the login item's label, `undefined` where there is none. */
+    login: string | undefined
+    /** 38.330 — told that what `ABIDE_URL` offers changed; the window's to set. */
+    onOffered: () => void
+    /** 38.301 — `abide dev`'s Develop menu, `undefined` in a built app. */
+    develop: { production: boolean } | undefined
+    /** 38.282, 38.283, 38.294, 38.301 — performs the role, answering what to tell the person. */
+    perform(
+        role: 'installCommandLine' | 'registerMcp' | 'login' | DevelopRole,
+    ): Promise<string>
+    /** 38.156. */
+    rememberBackground(color: [number, number, number]): void
+    /** 38.355 — the native app was opened with `url`: the page it names is navigated to, or held for. */
+    opened(url: string): void
+    /**
+     * 38.76 — stops the app, installs what was staged (38.144), opens it where `reopen` (38.145),
+     * and then ends the process.
+     */
+    quit(reopen: boolean): void
+    report(error: unknown): void
+}
 
 /** What a platform's window is: the wake the launcher's thread reaches it by, and the window. */
 export type WindowHost = {
@@ -30,29 +76,48 @@ export type WindowHost = {
         launcher: LauncherThread,
         menuBarIcon: MenuBarIcon | undefined,
     ): (address: string) => void
-    /** 38.190 — asks the person to allow notifications, answering whether they are. */
-    requestNotificationPermission(): Promise<boolean>
 }
+
+/** What a platform brings, each loaded where it is asked for. */
+type PlatformWindow = {
+    /** The window, on the main thread. */
+    host(): Promise<WindowHost>
+    /** The wake the launcher's thread reaches the window by, given its port. */
+    waker(): Promise<(port: number) => void>
+    /** 38.190 — asks the person to allow notifications, answering whether they are; on the launcher's thread. */
+    requestNotifications(): Promise<boolean>
+}
+
+// 38.190 — notifications on Linux are the desktop's and on Windows the system's, and neither asks
+// anybody before one is shown.
+const allowedUnasked = async (): Promise<boolean> => true
 
 /** The window of the platform this process runs on. */
-export function windowHost(): Promise<WindowHost> {
-    return process.platform === 'darwin'
-        ? import('./macWindowHost.ts').then((host) => host.macWindowHost())
+const PLATFORM_WINDOW: PlatformWindow =
+    process.platform === 'darwin'
+        ? {
+              host: async () =>
+                  (await import('./macWindowHost.ts')).macWindowHost(),
+              waker: async () => (await import('./wakeWindow.ts')).wakeWindow,
+              requestNotifications: async () =>
+                  (
+                      await import('./nativeNotifications.ts')
+                  ).requestNotificationPermission(),
+          }
         : process.platform === 'win32'
-          ? import('./win32Window.ts').then((host) => host.win32Window())
-          : import('./gtkWindow.ts').then((host) => host.gtkWindow())
-}
-
-/** The wake the launcher's thread reaches the window of this platform by, given its port. */
-function windowWaker(): Promise<(port: number) => void> {
-    return process.platform === 'darwin'
-        ? import('./wakeWindow.ts').then((waker) => waker.wakeWindow)
-        : process.platform === 'win32'
-          ? import('./wakeWin32Window.ts').then(
-                (waker) => waker.wakeWin32Window,
-            )
-          : import('./wakeGtkWindow.ts').then((waker) => waker.wakeGtkWindow)
-}
+          ? {
+                host: async () =>
+                    (await import('./win32Window.ts')).win32Window(),
+                waker: async () =>
+                    (await import('./wakeWin32Window.ts')).wakeWin32Window,
+                requestNotifications: allowedUnasked,
+            }
+          : {
+                host: async () => (await import('./gtkWindow.ts')).gtkWindow(),
+                waker: async () =>
+                    (await import('./wakeGtkWindow.ts')).wakeGtkWindow,
+                requestNotifications: allowedUnasked,
+            }
 
 /** What the launcher's thread tells the window. */
 export type ToWindow =
@@ -119,8 +184,7 @@ export const SHARED_WINDOW_CALLS = {
             () => false,
         ),
     // 38.190.
-    notifications: () =>
-        windowHost().then((host) => host.requestNotificationPermission()),
+    notifications: () => PLATFORM_WINDOW.requestNotifications(),
 } satisfies Partial<WindowCalls>
 
 /**
@@ -133,7 +197,7 @@ export async function openWindow(
     version: string,
     icon: MenuBarIcon | undefined,
 ): Promise<void> {
-    const host = await windowHost()
+    const host = await PLATFORM_WINDOW.host()
     const thread = new Worker(Bun.main)
     const tell = (message: ToLauncher): void => thread.postMessage(message)
     tell({ kind: 'wake', port: host.openWakePort() })
@@ -228,7 +292,7 @@ export async function openWindow(
 /**
  * The launcher's thread's end of the window: `tell` posts and wakes it, and `listen` answers each
  * call from `calls` (`answerCall`) and hands `hear` the rest — what the window asked before anything
- * listened, first. `abide dev --macos`'s window (`devWindow`) speaks the same.
+ * listened, first. `abide dev`'s window (`devWindow`) speaks the same.
  */
 export function windowChannel(): {
     tell: (message: ToWindow) => void
@@ -254,7 +318,7 @@ export function windowChannel(): {
     parent.onmessage = ({ data }) => {
         if (data.kind === 'wake') {
             const port = data.port
-            void windowWaker().then((waker) => {
+            void PLATFORM_WINDOW.waker().then((waker) => {
                 wake = () => waker(port)
                 wake()
             }, reportUnexpected)

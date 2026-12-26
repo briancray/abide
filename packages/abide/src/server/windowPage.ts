@@ -1,6 +1,6 @@
-// WHAT A NATIVE WINDOW AND ITS PAGE SAY TO EACH OTHER, one spelling for the Mac's window
-// (`openNativeWindow`) and the Linux and Windows ones' (`windowDriver`): each runs these scripts in its
-// own web view, and nothing here reaches a platform's library.
+// WHAT A NATIVE WINDOW AND ITS PAGE SAY TO EACH OTHER, one spelling for every platform's window,
+// through the driver they share (`windowDriver`): each runs these scripts in its own web view, and
+// nothing here reaches a platform's library.
 
 /** A bridge message's kind — its first word — and the rest of it, `''` where there is none. */
 export function kindAndRest(body: string): [kind: string, rest: string] {

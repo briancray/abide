@@ -39,6 +39,7 @@ import { rpc } from '#shared/rpc.ts'
 import { UNLISTED } from '#shared/UNLISTED.ts'
 
 import { deviceUrl, loginUrl, pageSetting } from './config.ts'
+import { DOCUMENT_HEADERS } from './DOCUMENT_HEADERS.ts'
 import { ExpiringCodes } from './ExpiringCodes.ts'
 import { mountedOwn } from './mountHandlers.ts'
 import { handedSeal, signedInPerson } from './principal.ts'
@@ -280,11 +281,7 @@ const pageHandler = rpc(
         return new Response(
             approvalPage(code, code === '' ? undefined : namedBy(code)),
             {
-                headers: {
-                    'content-type': 'text/html; charset=utf-8',
-                    'cache-control': 'no-store',
-                    'content-security-policy': "frame-ancestors 'none'",
-                },
+                headers: DOCUMENT_HEADERS,
             },
         )
     },

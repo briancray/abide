@@ -823,6 +823,36 @@ test('a scroller turned off by the app follows again where nothing overflows —
     expect(read).toEqual([true, true, false, false])
 })
 
+// 53.58 — A FRAME OWED IS ENDED WITH THE BINDING, a resize having come between. THE REVERT: clear
+// `checking` in `fitted` itself; the frame outlives the binding and `following` reads true.
+test('a scroller let go after a resize leaves no frame behind — 53.58', async () => {
+    const standing = globalThis.ResizeObserver
+    let resize = (): void => {}
+    globalThis.ResizeObserver = class {
+        constructor(told: (entries: { target: Element }[]) => void) {
+            resize = () => told([{ target: log }])
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    } as unknown as typeof ResizeObserver
+    const log = element()
+    let height = 300
+    Object.defineProperty(log, 'clientHeight', { get: () => 100 })
+    Object.defineProperty(log, 'scrollHeight', { get: () => height })
+    try {
+        const following = reactive(false)
+        const stop = bindPart(autoscroll({ following }).host, log)
+        resize()
+        stop()
+        height = 80
+        await frame()
+        expect(following.get()).toBe(false)
+    } finally {
+        globalThis.ResizeObserver = standing
+    }
+})
+
 // 53.50 — CONTENT GROWS WITHOUT A NODE ARRIVING: a `<details>` opening writes an attribute and an
 // image loading fires a `load` that does not bubble, and the scroller follows both; its own
 // `data-following` is not content. THE REVERT: observe as `autoscroll` once did, with no `attributes`
