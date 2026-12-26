@@ -4,8 +4,8 @@
 //
 // WHAT FAILED IS RETRIED. What threw is kept watching what it read, and the first run that does not
 // throw is the body coming back: a rate typed wrong and then right shows the message and then the
-// figure, without anything else arranging that. A binding is retried by running it again; a body
-// that failed as it was built or mounted is retried by MOUNTING it again (`remount`), because only a
+// figure, without anything else arranging that. A binding is retried by running it again; a block, or a
+// body that failed as it was built or mounted, is retried by MOUNTING the body again (`remount`), because only a
 // mount runs the components in it, and one that mounts is the body kept.
 //
 // What anything outside sees is `follow` (the region's watch), `guard` (a scope's binding under
@@ -126,17 +126,19 @@ export class TryRegion extends ArmRegion {
      * not a failure either: it aborts the run as it would anywhere (2.12) — and where it is the body's
      * first load and the `{:pending}` arm is written, it is recorded as one as well (32.96).
      *
-     * `again` IS WHAT A RETRY RERUNS: the binding that threw, or the body mounted again.
+     * `again` IS WHAT A RETRY RERUNS: the binding that threw, or the body mounted again. A `block`
+     * is retried by the body mounted again too, since rerun alone it would mount what it holds into
+     * the body that left (`Scope.watchBlock`).
      */
-    guard<T>(run: () => T, again: () => unknown): T | undefined {
+    guard<T>(run: () => T, again: () => unknown, block = false): T | undefined {
         try {
             return underBoundary(this, run)
         } catch (thrown) {
             if (thrown instanceof NotLanded && this.waits())
-                this.fail(PENDING, again)
+                this.fail(PENDING, again, block)
             if (thrown instanceof Mismatch || thrown instanceof NotLanded)
                 throw thrown
-            this.fail(thrown, again)
+            this.fail(thrown, again, block)
             return undefined
         }
     }
@@ -216,7 +218,7 @@ export class TryRegion extends ArmRegion {
         )
     }
 
-    private fail(error: unknown, again: () => unknown): void {
+    private fail(error: unknown, again: () => unknown, block: boolean): void {
         if (this.trying) {
             if (this.triedFailed) return
             this.triedFailed = true
@@ -225,7 +227,7 @@ export class TryRegion extends ArmRegion {
             return
         }
         this.stop()
-        this.pending = again
+        this.pending = block ? this.remount : again
         this.failure.set(error)
     }
 

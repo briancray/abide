@@ -92,6 +92,74 @@ const rate = reactive(new Promise<number>((resolve) => {
     scope.stop()
 })
 
+// A `{#try}` the browser builds over a first load of `title`, whose producer counts its runs and
+// reads `at`; `body` is what the `{#try}` holds.
+const blockPage = (body: string): string => `<script>
+import { reactive } from '@abide/abide'
+
+type Title = { name: string; items: string[] }
+const probe = globalThis as unknown as { titleRuns: number; landTitle?: (title: Title) => void }
+let open = reactive(false)
+let at = reactive(1)
+const title = reactive((): Promise<Title> => {
+    probe.titleRuns += 1
+    void at
+    return new Promise<Title>((resolve) => {
+        probe.landTitle = resolve
+    })
+})
+</script>
+
+<input id="open" type="checkbox" bind:checked={open}>
+<button id="move" type="button" onclick={() => { at += 1 }}>move</button>
+{#if open}
+    {#try}${body}{:pending}<p id="pending">loading</p>{:catch error}<p id="body">{(error as Error).message}</p>{/try}
+{/if}`
+const titled = globalThis as unknown as {
+    titleRuns: number
+    landTitle?: (title: { name: string; items: string[] }) => void
+}
+
+// 32.96, 12.13 — A BLOCK IN THE BODY THAT WAITED IS THE BODY'S TO MOUNT AGAIN: the block rerun alone
+// mounted its arm into the body that had left. With an element around it that arm mounted, under a
+// scope already stopped, and went on reading `title` for the life of the page; with none, its region
+// had no parent and the refusal took the catch. THE REVERT: have `Scope.watchBlock` call
+// `boundary.guard(effect, effect)`; the element cases run the producer once more after leaving, and
+// the bare `{#if}` shows `this region is not in a document` where `Heat` is due.
+for (const [what, body] of [
+    [
+        'an {#if} in an element',
+        '<div id="body">{#if title.items.length}<p>{title.name}</p>{/if}</div>',
+    ],
+    [
+        'a {#for} in an element',
+        '<div id="body">{#for item of title.items key item}<p>{title.name}</p>{/for}</div>',
+    ],
+    [
+        'a bare {#if}',
+        '{#if title.items.length}<p id="body">{title.name}</p>{/if}',
+    ],
+] as const)
+    test(`${what} that waited on a first load shows the body and leaves nothing running — 32.96, 12.13`, async () => {
+        titled.titleRuns = 0
+        const { scope } = await mountPage(blockPage(body))
+        const press = (id: string): void => {
+            document.getElementById(id)?.click()
+            flushSync()
+        }
+        press('open')
+        expect(shown()).toBe('loading')
+        titled.landTitle?.({ name: 'Heat', items: ['one'] })
+        await Promise.resolve()
+        flushSync()
+        expect(shown()).toBe('Heat')
+        press('open')
+        const ran = titled.titleRuns
+        press('move')
+        expect(titled.titleRuns - ran).toBe(0)
+        scope.stop()
+    })
+
 // 32.16 — A FIRST LOAD THAT FAILED BEFORE HYDRATION TAKES THE CATCH over the `{:pending}` arm the
 // server painted, rather than adopting the pending markup as the catch. THE REVERT: have
 // `TryRegion.paintedOther` answer false again; `loading` stands where `refused` is due.

@@ -138,5 +138,5 @@ let rows = reactive([{ id: 1, title: 'one' }, { id: 2, title: 'two' }])
     expect(mounting.wakes).toBe(2)
     // 32.67 — a row's slots reading its item alone are written by its `update`, never watched.
     expect(client).not.toContain('watch(() => __setAttribute')
-    expect(client.match(/\.watch\(/g) ?? []).toHaveLength(2)
+    expect(client.match(/\.watch(Block)?\(/g) ?? []).toHaveLength(2)
 })
