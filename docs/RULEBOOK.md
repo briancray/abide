@@ -6401,8 +6401,8 @@ them added to the input the event named as its `answers`, and MUST refuse 400 fo
 other tool; a bridge MUST NOT add them to any other tool's input.
 
 44.130 Where several agents are installed, a bridge opening an `abide-bridge` link MUST ask the visitor
-which to run before it asks what 44.42 does, save where they picked one before for that site and holder,
-and `abide-bridge` run in a terminal MUST ask it save where `--agent` names one; where one is installed
+which to run before it asks what 44.42 does, save where they picked one before for that site and holder
+or the link names one (44.140), and `abide-bridge` run in a terminal MUST ask it save where `--agent` names one; where one is installed
 neither MUST ask it, and a site 44.88 keeps allowed for one agent MUST NOT be read as allowed for another.
 
 44.131 `pairing`'s `change` MUST do as its `start` does (44.70, 44.71) with a link asking for the agent
@@ -6419,8 +6419,9 @@ and MUST count each built-in tool the site's `tools` names as one it cannot make
 44.134 A bridge MUST name its agent as it pairs with `/__abide/bridge`, and a `BridgeStatus` MUST carry
 as `agent` the agent of the bridge paired, and `undefined` while none is.
 
-44.135 The native app's own bridge MUST run the agent `ABIDE_BRIDGE_AGENT` names where it is installed,
-and otherwise the first installed of Claude Code, Codex and Antigravity, on the `PATH` the app runs with.
+44.135 The native app's own bridge MUST run the agent `ABIDE_BRIDGE_AGENT` names, and none where it is
+not installed, and where it names none the first installed of Claude Code, Codex and Antigravity, on the
+`PATH` the app runs with.
 
 44.136 A link 44.40 mints MUST say that its bridge release runs each agent 44.130 names, and a bridge
 opening an `abide-bridge` link that does not say so MUST offer and run Claude Code alone, save where 44.89 runs a
@@ -6431,6 +6432,15 @@ checkout.
 
 44.138 A `BridgeStatus` MUST carry as `canChange` whether the bridge paired was started from a link by a
 bridge that asks 44.130's question, and `false` while none is paired.
+
+44.139 A pairing `agent.bridge.pairing` mints with `agent`, or `/__abide/pairing` mints where
+`ABIDE_BRIDGE_AGENT` names one, MUST name that agent in its command and its link, and `/__abide/bridge`
+MUST refuse a bridge pairing by its code that runs another, saying the `--agent` that pairs, and leave
+the code unspent.
+
+44.140 A bridge opening an `abide-bridge` link that names an agent MUST offer and run that agent alone,
+whichever others are installed, and MUST say, pairing none, that the site pairs with it alone where it is
+not installed or `abide-bridge install`'s `--agent` named another.
 
 # 45. Offline
 

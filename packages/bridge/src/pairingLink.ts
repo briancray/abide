@@ -1,8 +1,10 @@
 // A PAIRING AS A LINK: what a site shows beside its command (44.40), opened by the handler
 // `abide-bridge install` registers. It carries what the command does — the site, the code, the bridge
 // release that speaks the site's relay, the tools of this machine it asks for and whether it asks for
-// all of them (44.85) — and nothing more, and the handler asks the visitor before it runs one (44.42).
+// all of them (44.85), and the one agent it pairs where the site names one (44.140) — and nothing more,
+// and the handler asks the visitor before it runs one (44.42).
 
+import { type AgentName, AGENTS } from './AGENTS.ts'
 import { PAIRING_SCHEME } from './PAIRING_SCHEME.ts'
 
 /** One pairing a link asks for. */
@@ -17,6 +19,8 @@ export type Pairing = {
     choose: boolean
     /** The bridge release it names runs Codex and Antigravity too. 44.136. */
     agents: boolean
+    /** The one agent the site pairs, whichever others are installed. 44.140. */
+    agent: AgentName | undefined
 }
 
 // A release on npm, never a range, a tag or a path: the version is laid into `bun x`'s package spec.
@@ -45,6 +49,13 @@ export function pairingOf(link: string): Pairing | undefined {
     const code = url.searchParams.get('code') ?? ''
     const version = url.searchParams.get('version') ?? ''
     const full = url.searchParams.get('full')
+    const flag = url.searchParams.get('agent')
+    let agent: AgentName | undefined
+    if (flag !== null) {
+        for (const name of Object.keys(AGENTS) as AgentName[])
+            if (AGENTS[name].flag === flag) agent = name
+        if (agent === undefined) return undefined
+    }
     const tools = (url.searchParams.get('tools') ?? '')
         .split(',')
         .filter((tool) => tool !== '')
@@ -78,6 +89,7 @@ export function pairingOf(link: string): Pairing | undefined {
         // Only ever one more question, so nothing it could be is refused.
         choose: url.searchParams.has('choose'),
         agents: url.searchParams.has('agents'),
+        agent,
     }
 }
 

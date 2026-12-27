@@ -4,8 +4,12 @@
 // timers, so a blur and the wait are the test's to decide.
 
 import { afterEach, beforeEach, expect, jest, spyOn, test } from 'bun:test'
+import { tmpdir } from 'node:os' // bun has no temporary directory of its own
+
+import { spawned } from '@abide/harness/gate'
 
 import { onAgentArguments, rpc } from '#server'
+import { localAgent } from '#server/bridgeRelay.ts'
 import { config } from '#server/config.ts'
 import { flushSync, isFailed } from '#shared'
 import { BRIDGE_ADDRESS, PAIRING_ADDRESS } from '#shared/ADDRESSES.ts'
@@ -556,6 +560,63 @@ test('/__abide/pairing mints its code with ABIDE_BRIDGE_NOTE — 44.67, 44.91', 
         if (declared === undefined) delete process.env.ABIDE_BRIDGE_NOTE
         else process.env.ABIDE_BRIDGE_NOTE = declared
         config.invalidate()
+    }
+})
+
+/** Runs `body` with `ABIDE_BRIDGE_AGENT` set to `named`, or unset for `undefined`. */
+async function withAgentSetting<T>(
+    named: string | undefined,
+    body: () => Promise<T> | T,
+): Promise<T> {
+    const declared = process.env.ABIDE_BRIDGE_AGENT
+    if (named === undefined) delete process.env.ABIDE_BRIDGE_AGENT
+    else process.env.ABIDE_BRIDGE_AGENT = named
+    config.invalidate()
+    try {
+        return await body()
+    } finally {
+        if (declared === undefined) delete process.env.ABIDE_BRIDGE_AGENT
+        else process.env.ABIDE_BRIDGE_AGENT = declared
+        config.invalidate()
+    }
+}
+
+// 44.139 — THE AGENT THE APP NAMES IS THE ONE ITS PAIRING ASKS FOR, in its command and its link. THE
+// REVERT: drop `agent` from the handler's `commandFor`, and neither names one.
+test('/__abide/pairing names the agent ABIDE_BRIDGE_AGENT names — 44.67, 44.139', async () => {
+    const named = await withAgentSetting('codex', async () => {
+        await using app = await inMemoryApp({})
+        const answered = await app.fetch(
+            new Request(`http://site${PAIRING_ADDRESS}`),
+            { caller: 'pinned-browser' },
+        )
+        return (await answered.json()) as BridgeStatus
+    })
+    expect(
+        `command: ${named.command.split(' ').slice(4).join(' ')}, link: ${new URL(named.link).searchParams.get('agent')}`,
+    ).toBe('command: --agent codex, link: codex')
+    const plain = await firstStatus('unpinned-browser', '', undefined)
+    expect(new URL(plain.link).searchParams.has('agent')).toBe(false)
+})
+
+// 44.135 — THE NATIVE APP RUNS THE AGENT IT NAMES OR NONE: one named and not installed is never stood in
+// for by another. THE REVERT: fall back to `agents[0]`, and Claude Code runs for an app naming Codex.
+test('the native app runs the agent ABIDE_BRIDGE_AGENT names, and none where it is not here — 44.135', async () => {
+    const directory = `${tmpdir()}/abide-local-agent-${crypto.randomUUID()}`
+    await Bun.write(`${directory}/claude`, '#!/bin/sh\n')
+    await spawned(['chmod', '+x', `${directory}/claude`])
+    const searched = process.env.PATH
+    process.env.PATH = directory
+    try {
+        const picked = async (named: string | undefined) =>
+            (await withAgentSetting(named, localAgent))?.name
+        expect([
+            await picked(undefined),
+            await picked('claude'),
+            await picked('codex'),
+        ]).toEqual(['claudeCode', 'claudeCode', undefined])
+    } finally {
+        process.env.PATH = searched
     }
 })
 

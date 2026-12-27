@@ -56,6 +56,7 @@ const PAIRING: Pairing = {
     full: false,
     choose: false,
     agents: true,
+    agent: undefined,
 }
 
 /** What the visitor reads of a question: its headline, then its body. */
@@ -68,7 +69,13 @@ function linkOf(fields: Record<string, string>): string {
 }
 
 // A link asks for full access only by naming it, so the plain one names nothing of it.
-const { full: _full, choose: _choose, agents: _agents, ...LINKED } = PAIRING
+const {
+    full: _full,
+    choose: _choose,
+    agents: _agents,
+    agent: _agent,
+    ...LINKED
+} = PAIRING
 const GOOD = { ...LINKED, tools: PAIRING.tools.join(','), agents: '1' }
 
 const CLAUDE: InstalledAgent = {
@@ -729,6 +736,55 @@ test('a link whose release knows one agent offers and runs that one — 44.136',
         expect((await consent([CLAUDE, CODEX]))?.agent).toEqual(CLAUDE)
         expect(await consent([CODEX])).toBeUndefined()
         expect(said.join()).toContain('works with Claude Code alone')
+    } finally {
+        await site.stop(true)
+    }
+})
+
+// 44.140 — A SITE NAMING ONE AGENT IS PAIRED THAT ONE ALONE, whichever others are here, with nobody asked
+// which. THE REVERT: drop `only`'s `pairing.agent`, and the visitor is offered all three.
+test('a link naming one agent runs that one alone — 44.140', async () => {
+    expect(pairingOf(linkOf({ ...GOOD, agent: 'codex' }))?.agent).toBe('codex')
+    expect(pairingOf(linkOf({ ...GOOD, agent: 'gpt' }))).toBeUndefined()
+    const site = Bun.serve({
+        port: 0,
+        fetch: () => Response.json({ holder: 'me', name: 'CRM' }),
+    })
+    const offered: string[][] = []
+    const said: string[] = []
+    const consent = (
+        agents: InstalledAgent[],
+        settings: HandlerSettings = SETTINGS,
+    ) =>
+        consented(
+            {
+                ...PAIRING,
+                site: `http://localhost:${site.port}`,
+                agent: 'codex',
+            },
+            settings,
+            agents,
+            `${scratch()}/allowed.json`,
+            async () => 'allow',
+            async (_site, among) => {
+                offered.push(among.map(({ name }) => name))
+                return among[0]
+            },
+            (line) => said.push(line),
+        )
+    try {
+        expect((await consent([CLAUDE, CODEX, ANTIGRAVITY]))?.agent).toEqual(
+            CODEX,
+        )
+        expect(offered).toEqual([])
+        expect(await consent([CLAUDE, ANTIGRAVITY])).toBeUndefined()
+        expect(said.at(-1)).toBe(
+            'CRM pairs with Codex alone. It is not installed here.',
+        )
+        expect(
+            await consent([CLAUDE], { ...SETTINGS, agent: CLAUDE }),
+        ).toBeUndefined()
+        expect(said.at(-1)).toContain('abide-bridge install named Claude Code')
     } finally {
         await site.stop(true)
     }

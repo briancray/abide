@@ -95,6 +95,7 @@ for (const name of names) {
         full: shown.full ?? false,
         choose: false,
         agents: true,
+        agent: undefined,
     }
     const asked = question(pairing, settings, shown.unserved ?? [], {
         name: flags.get('--name') ?? 'abide-docs',

@@ -369,14 +369,22 @@ export async function consented(
     ])
     const owner = asker.name ?? withoutScheme(pairing.site)
     const every = runsEveryAgent(pairing, settings)
-    const agents = every
-        ? installed
-        : installed.filter(({ name }) => name === 'claudeCode')
+    // 44.140 — the one the site names, whichever others are here.
+    const only = every ? pairing.agent : 'claudeCode'
+    const agents =
+        only === undefined
+            ? installed
+            : installed.filter(({ name }) => name === only)
     if (agents.length === 0) {
         say(
-            every
-                ? 'No agent is installed here. Install Claude Code, Codex or Antigravity, sign in, and open the link again.'
-                : `${owner} runs an older release, which works with Claude Code alone. It is not installed here.`,
+            pairing.agent !== undefined
+                ? settings.agent !== undefined &&
+                  settings.agent.name !== pairing.agent
+                    ? `${owner} pairs with ${AGENTS[pairing.agent].label} alone, and abide-bridge install named ${AGENTS[settings.agent.name].label}. Run install again without --agent, or with --agent ${AGENTS[pairing.agent].flag}.`
+                    : `${owner} pairs with ${AGENTS[pairing.agent].label} alone. It is not installed here.`
+                : every
+                  ? 'No agent is installed here. Install Claude Code, Codex or Antigravity, sign in, and open the link again.'
+                  : `${owner} runs an older release, which works with Claude Code alone. It is not installed here.`,
         )
         return undefined
     }

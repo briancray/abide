@@ -122,6 +122,7 @@ export const command = rpc(() => (async (o) => { for await (const status of agen
 
 export const granting = rpc(() => (async (o) => { for await (const status of agent.bridge.pairing(o)) return status })({ tools: ['WebSearch', 'WebFetch'] }), HIDDEN)
 export const noting = rpc(() => (async (o) => { for await (const status of agent.bridge.pairing(o)) return status })({ note: 'one\\ntwo ' + 'a'.repeat(300) }), HIDDEN)
+export const pinned = rpc(() => (async (o) => { for await (const status of agent.bridge.pairing(o)) return status })({ agent: 'codex' }), HIDDEN)
 export const askingFull = rpc(() => (async (o) => { for await (const status of agent.bridge.pairing(o)) return status })({ full: true, note: 'So it can build what you ask for.' }), HIDDEN)
 
 export const asking = rpc(() => agent.bridge.pairing({ tools: ['WebSearch', 'mcp__calendar__meetings'] }), { ...HIDDEN, timeout: Infinity })
@@ -806,6 +807,7 @@ test('a pairing link carries what its command does, and its code pairs — 44.40
         full: false,
         choose: false,
         agents: true,
+        agent: undefined,
     })
     await pairBridge('nine', read?.code)
     const lines = await statusOf('nine')
@@ -829,6 +831,32 @@ test('a status names the agent paired, and whether a link can change it — 44.1
         })
         await lines.return(undefined)
     }
+})
+
+// 44.139 — A SITE NAMING ONE AGENT PAIRS THAT ONE ALONE: its command and its link name it, and a bridge
+// running another is refused with the flag that pairs, its code left unspent. THE REVERT: drop the check
+// in `pair`, and Claude Code pairs with a site that named Codex.
+test('a pairing naming one agent refuses a bridge running another — 44.139', async () => {
+    const answer = await Bun.fetch(`${base}/pinned`, {
+        headers: asPage('pinned'),
+    })
+    const { command, link } = (await answer.json()) as {
+        command: string
+        link: string
+    }
+    expect(command.split(' ').slice(4)).toEqual(['--agent', 'codex'])
+    const code = pairingOf(link)?.code
+    expect(pairingOf(link)?.agent).toBe('codex')
+    const refused = await pairBridge('pinned', code).then(
+        () => '',
+        (thrown: Error) => thrown.message,
+    )
+    expect(refused).toContain(
+        'This site pairs with Codex alone, and this bridge runs Claude Code. Run it with --agent codex.',
+    )
+    expect(
+        (await askerOf({ site: base, code: code ?? '' })).holder,
+    ).toBeDefined()
 })
 
 // 44.85, 44.40 — A SITE ASKS FOR FULL ACCESS in its command, as the visitor's own `--full` ahead of any
@@ -1336,6 +1364,7 @@ test('an allowed site pairs unasked only for the holder it was allowed for — 4
         full,
         choose: false,
         agents: true,
+        agent: undefined,
     })
     const consent = async (pairing: Pairing): Promise<Pairing | undefined> =>
         (
@@ -1383,6 +1412,7 @@ test('an allowed site pairs unasked only for the holder it was allowed for — 4
         full: false,
         choose: false,
         agents: true,
+        agent: undefined,
     }
     answers.push('allow', 'allow')
     expect(await consent(unminted)).toBeDefined()

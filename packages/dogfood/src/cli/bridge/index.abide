@@ -43,7 +43,8 @@ import Terminal from '#src/lib/Terminal.abide'
               --agent claude=~/.local/bin/claude
         `} />
         <p>A pairing link asks the same question the first time a site opens one, and keeps your
-            answer for that site.</p>
+            answer for that site. A site that pairs one agent alone names it in its command and
+            its link, and neither asks.</p>
     </Section>
 
     <Section level={3} title="Run Claude Code with your own options and variables">

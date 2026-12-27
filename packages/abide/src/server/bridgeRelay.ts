@@ -116,13 +116,14 @@ const CODE_LIFETIME = 10 * 60_000
 // How long a bridge outlives the last page watching it, so a reload does not end it.
 const IDLE_GRACE = 30_000
 
-// Each code minted and unspent: the pairing it is for, who it was minted for, what it asks, and the
-// app's note on why (44.91).
+// Each code minted and unspent: the pairing it is for, who it was minted for, what it asks, the
+// app's note on why (44.91), and the one agent it pairs where the site names one (44.139).
 const CODES = new ExpiringCodes<{
     key: string
     holder: string
     tools: string[]
     note: string | undefined
+    agent: AgentName | undefined
 }>(CODE_LIFETIME)
 const BY_KEY = new Map<string, Bridge>()
 const BY_TOKEN = new Map<string, Bridge>()
@@ -160,17 +161,26 @@ export function serveLocally(secret: string): Promise<void> {
     return refreshLocalServers()
 }
 
-/**
- * The agent the native app's own bridge runs: the one `ABIDE_BRIDGE_AGENT` names where it is on this
- * machine, or the first that is — looked for again each time, so one installed since is found. 44.135.
- */
-function localAgent(): InstalledAgent | undefined {
-    const agents = installedAgents()
+/** The agent `ABIDE_BRIDGE_AGENT` names, by its `--agent` flag, or `undefined` where it names none this bridge runs. */
+export function settingAgent(): AgentName | undefined {
     const named = config.peek()?.ABIDE_BRIDGE_AGENT
-    if (typeof named === 'string' && named !== '')
-        for (const agent of agents)
-            if (AGENTS[agent.name].flag === named) return agent
-    return agents[0]
+    if (typeof named !== 'string' || named === '') return undefined
+    for (const name of Object.keys(AGENTS) as AgentName[])
+        if (AGENTS[name].flag === named) return name
+    return undefined
+}
+
+/**
+ * The agent the native app's own bridge runs: the one `ABIDE_BRIDGE_AGENT` names, and none where it is
+ * not on this machine, else the first that is — looked for again each time, so one installed since is
+ * found. 44.135.
+ */
+export function localAgent(): InstalledAgent | undefined {
+    const agents = installedAgents()
+    const named = settingAgent()
+    if (named === undefined) return agents[0]
+    for (const agent of agents) if (agent.name === named) return agent
+    return undefined
 }
 
 /**
@@ -343,19 +353,21 @@ let minted = false
 
 /**
  * A single-use pairing code for `caller` signed in as `signedIn`, asking for `tools` of the visitor's
- * machine, and when it stops standing. 44.14.
+ * machine and pairing `agent` alone where it names one, and when it stops standing. 44.14, 44.139.
  */
 export function mintCode(
     caller: string,
     signedIn: string,
     tools: readonly string[] = [],
     note?: string,
+    agent?: AgentName,
 ): { code: string; expires: number } {
     const held = CODES.hold({
         key: pairingKey(caller, signedIn),
         holder: holderOf(caller, signedIn),
         tools: [...tools],
         note,
+        agent,
     })
     minted = true
     return held
@@ -674,6 +686,7 @@ export async function* pairingStatus(
     signedIn: string,
     tools: readonly string[],
     note: string | undefined,
+    agent: AgentName | undefined,
     signal: AbortSignal,
     local: boolean,
 ): AsyncGenerator<PairingState> {
@@ -706,7 +719,7 @@ export async function* pairingStatus(
                 pairing = undefined
             }
             if (pairing === undefined || CODES.get(pairing.code) === undefined)
-                pairing = mintCode(caller, signedIn, tools, note)
+                pairing = mintCode(caller, signedIn, tools, note, agent)
             // 44.60 — of what this stream's code asks for: two on one page may ask for different tools.
             const state = pairingState(key, local, tools, pairing.code)
             const missing = await state.missing
@@ -745,14 +758,15 @@ export function pairingNow(
     signedIn: string,
     tools: readonly string[],
     note: string | undefined,
+    agent: AgentName | undefined,
     local: boolean,
 ): PairingState<string[] | Promise<string[]>> {
     const key = pairingKey(caller, signedIn)
-    const at = `${key}\n${tools.join(',')}\n${note ?? ''}`
+    const at = `${key}\n${tools.join(',')}\n${note ?? ''}\n${agent ?? ''}`
     let standing = STANDING.get(at)
     if (standing === undefined || CODES.get(standing.code) === undefined) {
         if (standing !== undefined) clearTimeout(standing.expiry)
-        const { code, expires } = mintCode(caller, signedIn, tools, note)
+        const { code, expires } = mintCode(caller, signedIn, tools, note, agent)
         const expiry = setTimeout(() => {
             if (STANDING.get(at)?.code === code) STANDING.delete(at)
             wakeWatchers(key)
@@ -869,6 +883,16 @@ function pair(request: Request): Response {
     if (holder !== null) return holderAnswer(holder)
     const code = query.get('code')
     if (code === null) return resume(request)
+    const agent = agentNamed(query.get('agent'))
+    // 44.139 — refused before it is spent, so the same code pairs the agent the site names.
+    const wanted = CODES.get(code)?.agent
+    if (wanted !== undefined && wanted !== agent)
+        return answered(
+            refuse(
+                403,
+                `This site pairs with ${AGENTS[wanted].label} alone, and this bridge runs ${AGENTS[agent].label}. Run it with --agent ${AGENTS[wanted].flag}.`,
+            ),
+        )
     // 44.14 — a code pairs once.
     const pairing = CODES.take(code)
     if (pairing === undefined) return unknownCode()
@@ -880,7 +904,7 @@ function pair(request: Request): Response {
     const bridge = newBridge(pairing.key, randomToken(24, 'base64url'), {
         watched: WATCHERS.has(pairing.key),
         asked: pairing.tools,
-        agent: agentNamed(query.get('agent')),
+        agent,
         canChange: query.has('changes'),
         calls: query.get('calls') === '1',
         connects: query.get('connects') === '1',

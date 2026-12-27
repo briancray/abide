@@ -18,6 +18,7 @@
 
 // The bridge a pairing command names is the one installed beside this abide: the release whose
 // relay this server speaks, and the one a native app runs in process.
+import { type AgentName, AGENTS } from '@abide/bridge/AGENTS'
 import bridgePackage from '@abide/bridge/package.json' with { type: 'json' }
 
 import { PAIRING_ADDRESS } from '#shared/ADDRESSES.ts'
@@ -56,6 +57,7 @@ import {
     permit as permitPrompt,
     runCall,
     runTurn,
+    settingAgent,
     watchFollowedPairing,
 } from './bridgeRelay.ts'
 import { callerOf } from './callerOf.ts'
@@ -119,14 +121,16 @@ export type BridgeConfig = {
 
 /**
  * The tools a pairing command grants, as the visitor would after its `--` (44.32), whether it asks for
- * everything the visitor's agent has, as their `--full` (44.85), and the app's note on why, which
- * the question a link asks shows as its own words (44.91).
+ * everything the visitor's agent has, as their `--full` (44.85), the app's note on why, which
+ * the question a link asks shows as its own words (44.91), and the one agent it pairs (44.139).
  */
 type PairingOptions = Pick<BridgeConfig, 'tools'> & {
     /** 44.85 — asks for everything the visitor's agent has, as their `--full` grants it. */
     full?: boolean | undefined
     /** 44.91 — the app's note on why, shown in the question the pairing link asks. */
     note?: string | undefined
+    /** 44.139 — the one agent a bridge it pairs may run, whichever others the visitor has. */
+    agent?: AgentName | undefined
 }
 
 /** The visitor's own agent, reached through the bridge paired to their browser. */
@@ -382,12 +386,12 @@ function askingCaller(): string {
 }
 
 /**
- * The command and the link that pair a bridge by `code`, granting `tools` and asking for `full`, and
- * the command that installs the app the link opens — of the release the command runs, 44.56.
+ * The command and the link that pair a bridge by `code`, granting `tools`, asking for `full` and naming
+ * `agent`, and the command that installs the app the link opens — of the release the command runs, 44.56.
  */
 function commandFor(
     code: string,
-    { tools, full }: PairingOptions,
+    { tools, full, agent }: PairingOptions,
 ): { command: string; link: string; install: string } {
     const site = `${ownOrigin(request().url)}${mounted('')}`
     const granted = tools?.length ? tools.join(',') : undefined
@@ -400,13 +404,15 @@ function commandFor(
     })
     if (granted !== undefined) query.set('tools', granted)
     if (full === true) query.set('full', '1')
+    const flag = agent === undefined ? undefined : AGENTS[agent].flag
+    if (flag !== undefined) query.set('agent', flag)
     // 44.76 — the site's own arguments after the tools, in the command and the install alike; the
     // link carries none (44.44), so an install is how a link opened later runs with them.
     const added = pairingArgs()
     const options =
         granted === undefined ? added : ['--tools', granted, ...added]
     return {
-        command: `bunx @abide/bridge@${bridgePackage.version} ${site} ${code}${full === true ? ' --full' : ''}${afterDashes(options)}`,
+        command: `bunx @abide/bridge@${bridgePackage.version} ${site} ${code}${flag === undefined ? '' : ` --agent ${flag}`}${full === true ? ' --full' : ''}${afterDashes(options)}`,
         link: `${BRIDGE_SCHEME}://pair?${query}`,
         install: `bunx @abide/bridge@${bridgePackage.version} install${afterDashes(added)}`,
     }
@@ -436,6 +442,7 @@ async function* pairing(
         signedInAs(),
         options.tools ?? [],
         options.note,
+        options.agent,
         request().signal,
         fromNativeWindow(),
     ))
@@ -655,7 +662,8 @@ export const bridge: typeof bridgeAgent & {
 
 // 44.67 — THE PAIRING A BROWSER'S `pairing` READS, as a handler abide mounts rather than one each app
 // writes: the asking browser's pairing as it stands, granting the tools `ABIDE_BRIDGE_TOOLS` names,
-// asking for full access where `ABIDE_BRIDGE_FULL` is on (44.85), and with `ABIDE_BRIDGE_NOTE` (44.91).
+// asking for full access where `ABIDE_BRIDGE_FULL` is on (44.85), with `ABIDE_BRIDGE_NOTE` (44.91), and
+// pairing the agent `ABIDE_BRIDGE_AGENT` names alone (44.139).
 // 44.74 — THE SERVER DECIDES THEM: the parameter is declared only so the value is keyed and the call
 // runs it (1.7, as `health`'s is), and whatever a request names in it is never read. 44.68 — on no
 // generated surface.
@@ -665,16 +673,19 @@ export const bridge: typeof bridgeAgent & {
 const pairingHandler = rpc((): BridgeStatus | Promise<BridgeStatus> => {
     const tools = listSetting('ABIDE_BRIDGE_TOOLS')
     const noted = config.peek()?.ABIDE_BRIDGE_NOTE
+    const agent = settingAgent()
     const { code, missing, ...state } = pairingNow(
         askingCaller(),
         signedInAs(),
         tools,
         typeof noted === 'string' && noted !== '' ? noted : undefined,
+        agent,
         fromNativeWindow(),
     )
     const command = commandFor(code, {
         ...(tools.length === 0 ? {} : { tools }),
         full: settingOn('ABIDE_BRIDGE_FULL'),
+        agent,
     })
     const status = (found: string[]): BridgeStatus => ({
         ...state,
