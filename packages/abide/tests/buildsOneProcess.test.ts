@@ -100,3 +100,80 @@ for (const [first, second] of [
             ),
         ).toEqual({ ...ANSWERS, stopped: [first, second] })
     })
+
+const STOPPED = {
+    ...SPLIT,
+    '.env': 'SHARED=base',
+    '.env.web': 'SHARED=web\nWEB_ONLY=yes',
+    '.env.macos': 'SHARED=macos',
+    'src/web/layout.abide': `<script server>
+import { onConfig, onStart } from '@abide/abide/server'
+onConfig(() => ({ MARK: 'web' }))
+onStart(async (start) => {
+    if (globalThis.refuseBoot) throw new Error('refused')
+    await start()
+})
+</script>
+<slot />`,
+    'host.ts': `import { build, config, createApp } from '@abide/abide/server'
+
+const read = () => [build(), config.get().MARK, process.env.SHARED, process.env.WEB_ONLY].map(String).join(' ')
+const seen = {}
+const first = await createApp({ build: 'web' })
+seen.webUp = read()
+await first.stop()
+seen.webStopped = read()
+
+const web = await createApp({ build: 'web' })
+const macos = await createApp({ build: 'macos' })
+await web.stop()
+seen.earlierStopped = read()
+await macos.stop()
+seen.bothStopped = read()
+
+const below = await createApp({ build: 'macos' })
+const above = await createApp({ build: 'web' })
+await above.stop()
+seen.laterStopped = read()
+await below.stop()
+
+const together = [await createApp({ build: 'macos' }), await createApp({ build: 'web' })]
+await Promise.all(together.map((app) => app.stop()))
+seen.stoppedTogether = read()
+
+globalThis.refuseBoot = true
+seen.refused = await createApp({ build: 'web' }).then(() => 'booted', (thrown) => thrown.message)
+seen.bootThrew = read()
+console.log(JSON.stringify(seen))
+`,
+}
+
+// 42.28 — A STOPPED APP LEAVES NO BUILD BEHIND IT: `build()`, `config` and `.env.<build>`'s values,
+// read outside every app, are the last booted of the apps still up, whichever stopped first, and
+// with none up what stood before — here Linux, a build the fixture has no files for, so nothing
+// a boot left could pass for it.
+// THE REVERT: drop `left?.()` from `stopOnce`; `webStopped` reads `web web web yes`. Take `SET`'s loop
+// out of `standBuild`; `webStopped` is `linux undefined web yes`. Drop `left()` from `bootApp`'s catch;
+// `bootThrew` is `web web web yes`.
+test('a stopped app, or a boot that threw, puts back the build and config that stood before it — 42.28', async () => {
+    const split = temporaryModule(STOPPED)
+    expect(
+        await lastLinePrinted<unknown>(['bun', `${split}/host.ts`], {
+            cwd: split,
+            env: {
+                ...process.env,
+                NODE_ENV: 'production',
+                ABIDE_BUILD: 'linux',
+            },
+        }),
+    ).toEqual({
+        webUp: 'web web web yes',
+        webStopped: 'linux undefined base undefined',
+        earlierStopped: 'macos macos macos undefined',
+        bothStopped: 'linux undefined base undefined',
+        laterStopped: 'macos macos macos undefined',
+        stoppedTogether: 'linux undefined base undefined',
+        refused: 'refused',
+        bootThrew: 'linux undefined base undefined',
+    })
+})

@@ -14,14 +14,69 @@ export async function buildEnvironment(build: Build): Promise<void> {
         await envFile(`.env.${process.env.NODE_ENV ?? 'development'}`),
         await envFile('.env.local'),
     ]
-    for (const [name, value] of own) {
+    FILES.set(build, { own, read })
+    setOver(build)
+}
+
+// Each build's files as last read, so `standBuild` sets them again without waiting on a read: two
+// apps stopping at once would otherwise each set the environment the other had just taken back.
+const FILES = new Map<
+    Build,
+    { own: Map<string, string>; read: Map<string, string>[] }
+>()
+
+// Every name set here: what it was set to, and what it held before any build set it.
+const SET = new Map<string, { value: string; before: string | undefined }>()
+
+function setOver(build: Build): void {
+    const files = FILES.get(build)
+    if (files === undefined) return
+    for (const [name, value] of files.own) {
         const standing = process.env[name]
         if (
             standing === undefined ||
-            read.some((file) => file.get(name) === standing)
-        )
+            files.read.some((file) => file.get(name) === standing)
+        ) {
+            const earlier = SET.get(name)
+            SET.set(name, {
+                value,
+                before: earlier === undefined ? standing : earlier.before,
+            })
             process.env[name] = value
+        }
     }
+}
+
+// 42.28 — the apps up, in the order each was booted, and the build that stood before the first.
+const UP: { build: Build }[] = []
+let stoodBefore: string | undefined
+
+/**
+ * Counts an app of `build` as up, and returns what counts it down: the environment then names the
+ * build, and holds the `.env.<build>` values, of the apps still up, or what stood before the first
+ * where none is. 42.28.
+ */
+export function standBuild(build: Build): () => void {
+    if (UP.length === 0) stoodBefore = process.env.ABIDE_BUILD
+    const app = { build }
+    UP.push(app)
+    return () => {
+        const at = UP.indexOf(app)
+        if (at === -1) return
+        UP.splice(at, 1)
+        for (const [name, { value, before }] of SET)
+            // A name something else has set since is no longer this file's to take back.
+            if (process.env[name] === value) setVariable(name, before)
+        SET.clear()
+        if (stoodBefore !== undefined) setOver(stoodBefore as Build)
+        for (const each of UP) setOver(each.build)
+        setVariable('ABIDE_BUILD', UP.at(-1)?.build ?? stoodBefore)
+    }
+}
+
+function setVariable(name: string, value: string | undefined): void {
+    if (value === undefined) delete process.env[name]
+    else process.env[name] = value
 }
 
 // Bun parses the files it reads at start and exposes no parser, so this reads the same lines:

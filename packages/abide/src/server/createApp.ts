@@ -36,7 +36,7 @@ import {
 } from './appBuild.ts'
 import { holdsApp } from './appTree.ts'
 import { bearerOf } from './bearerOf.ts'
-import { buildEnvironment } from './buildEnvironment.ts'
+import { buildEnvironment, standBuild } from './buildEnvironment.ts'
 import { defaultBuild, isSplit } from './buildsOf.ts'
 import { presumeCaller } from './callerOf.ts'
 import {
@@ -325,16 +325,29 @@ export async function bootApp(
     origin: AppOrigin,
     load: () => Promise<AppSources>,
 ): Promise<BootedApp> {
-    await enterApp(origin)
-    return bootEntered(load)
+    // 42.28 — counted up ahead of the entry, which is what sets the build a stop puts back.
+    const standDown = standBuild(origin.build)
+    const left = (): void => {
+        standDown()
+        invalidateConfig()
+    }
+    try {
+        await enterApp(origin)
+        return await bootEntered(load, left)
+    } catch (thrown) {
+        left()
+        throw thrown
+    }
 }
 
 /**
  * `bootApp` in a process `enterApp` already entered the app in: the native launcher's, which enters
- * once for the hooks its own page reads and boots again on every start.
+ * once for the hooks its own page reads and boots again on every start, so its stop leaves the
+ * build entered. `left` is run once the app has stopped.
  */
 export async function bootEntered(
     load: () => Promise<AppSources>,
+    left?: () => void,
 ): Promise<BootedApp> {
     // 37.4 — THE BOOT, INSIDE `onStart`. 37.6 — a throw out of a hook or out of the boot rejects
     // `createApp`, and nothing is served.
@@ -568,7 +581,11 @@ export async function bootEntered(
         } finally {
             renewStopSignal()
             // 36.18 — what the stop itself wrote is sent before the app is gone.
-            await stopExporting()
+            try {
+                await stopExporting()
+            } finally {
+                left?.()
+            }
         }
     }
 

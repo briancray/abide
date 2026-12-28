@@ -4770,7 +4770,7 @@ near miss the `abide build` spelling that does each one's work.
 
 38.274 `build()` MUST answer the build the work running was made for, `'macos'`, `'linux'`,
 `'windows'` or `'web'`: on a server, the build of the `App` answering the scope current (42.24), else the build it
-entered last, and never one a request names; in a thread a server starts, that server's; and in a
+entered last, save one 42.28 puts back, and never one a request names; in a thread a server starts, that server's; and in a
 browser, the build its bundle was made of, written into the bundle when it is made.
 
 38.275 `abide dev` serving several builds MUST serve each from a worker of its own: the web build on
@@ -5732,6 +5732,10 @@ what the files hold does not.
 42.27 Each `App.listen` MUST bind a listener of its own beside those bound before it, `App.stop`
 MUST stop every one, and `server` MUST answer the listener that received the request being
 served, or the one `App.listen` bound last where no listener received it.
+
+42.28 Once an `App` `createApp` booted has stopped, or a boot of one has thrown, `build()`, `config`
+and what 27.17 sets in the environment MUST answer, outside every app's scope, as the app booted last
+of those still up, or, where none is up, as they did before the first of them was booted.
 
 # 43. The measurement harness
 
