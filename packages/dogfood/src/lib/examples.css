@@ -1118,6 +1118,35 @@
     @apply min-h-6 text-chrome text-muted;
 }
 
+/* Placed in the frame until it is moved, then over the page: `floating` writes the rest. */
+@utility floating {
+    @apply relative w-64 border border-rule bg-paper;
+
+    &[data-placed] {
+        @apply fixed z-50;
+    }
+
+    & [data-floating-mover] {
+        @apply w-full cursor-move touch-none;
+    }
+
+    & [data-floating-description] {
+        @apply p-2;
+    }
+
+    & [data-floating-grip] {
+        @apply absolute touch-none bg-signal;
+    }
+
+    & [data-side='left'] {
+        @apply inset-y-0 -left-1 w-2 cursor-ew-resize;
+    }
+
+    & [data-side='bottom-right'] {
+        @apply right-0 bottom-0 size-4 cursor-nwse-resize;
+    }
+}
+
 @utility tabs {
     @apply flex flex-wrap gap-hair;
 

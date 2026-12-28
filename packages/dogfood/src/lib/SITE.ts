@@ -1620,6 +1620,15 @@ const WRITTEN: readonly {
                 subgroup: 'Layout',
             },
             {
+                route: '/behaviors/floating',
+                title: '`floating`',
+                description:
+                    'Float a panel over the page that the reader drags anywhere in the window and sizes from any side or corner.',
+                tagline: 'A panel moved and sized over the page.',
+                where: 'component',
+                subgroup: 'Layout',
+            },
+            {
                 route: '/behaviors/pan-zoom',
                 title: '`panZoom`',
                 description:

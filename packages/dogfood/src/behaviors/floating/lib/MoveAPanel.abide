@@ -1,0 +1,10 @@
+<script>
+import { floating } from '@abide/abide'
+
+const panel = floating({ label: 'Panel' })
+</script>
+
+<div class="floating" {...panel.panel}>
+    <button {...panel.mover}>Move</button>
+    <p {...panel.description}>Arrow keys move, Shift+arrows size.</p>
+</div>

@@ -1,0 +1,13 @@
+<script>
+import { floating, type FloatingBox, reactive } from '@abide/abide'
+
+let box = reactive<FloatingBox | undefined>(undefined)
+const panel = floating({ box, label: 'Panel' })
+</script>
+
+<button onclick={() => (box = undefined)}><code>box = undefined</code></button>
+<p>Left: {box === undefined ? 'its own' : `${box.left}px`}</p>
+<div class="floating" {...panel.panel}>
+    <button {...panel.mover}>Move</button>
+    <p {...panel.description}>Arrow keys move, Shift+arrows size.</p>
+</div>

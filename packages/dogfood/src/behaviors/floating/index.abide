@@ -1,0 +1,51 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import HoldTheBox from './lib/HoldTheBox.abide'
+import holdTheBox from './lib/HoldTheBox.abide' with { type: 'text' }
+import KeepALeastSize from './lib/KeepALeastSize.abide'
+import keepALeastSize from './lib/KeepALeastSize.abide' with { type: 'text' }
+import MoveAPanel from './lib/MoveAPanel.abide'
+import moveAPanel from './lib/MoveAPanel.abide' with { type: 'text' }
+import SizeFromACorner from './lib/SizeFromACorner.abide'
+import sizeFromACorner from './lib/SizeFromACorner.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/behaviors/dialog', '/behaviors/resizable', '/behaviors/drawer']}
+    tests={[
+        {
+            path: 'packages/dogfood/src/behaviors/floating/lib/HoldTheBox.test.ts',
+            from: ["test('the panel moves from its keys, and goes back from code"],
+        },
+        {
+            path: 'packages/abide/tests/floating.test.ts',
+            from: [
+                "test('a drag past a bound and back",
+                "test('a smaller window draws the panel inside it",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Move a panel over the page">
+        <p>Drag Move: the panel leaves the frame and stays where you let go.</p>
+        <Example code={moveAPanel}><MoveAPanel /></Example>
+    </Section>
+
+    <Section level={3} title="Size a panel from a side or a corner with `grip`">
+        <p>Drag the left bar, then the corner: the panel grows from each.</p>
+        <Example code={sizeFromACorner}><SizeFromACorner /></Example>
+    </Section>
+
+    <Section level={3} title="Keep a panel from shrinking past `minWidth` and `minHeight`">
+        <p>Drag the corner far up and left: the panel stops at 200px by 100px.</p>
+        <Example code={keepALeastSize}><KeepALeastSize /></Example>
+    </Section>
+
+    <Section level={3} title="Put a panel back with `box`">
+        <p>Drag Move, then press <code>box = undefined</code>: the panel goes back to the frame.</p>
+        <Example code={holdTheBox}><HoldTheBox /></Example>
+    </Section>
+</Doc>

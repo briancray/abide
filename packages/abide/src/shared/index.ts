@@ -284,6 +284,13 @@ export {
     type PanZoomView,
     panZoom,
 } from './panZoom.ts'
+export {
+    type Floating,
+    type FloatingBox,
+    type FloatingOptions,
+    type FloatingSide,
+    floating,
+} from './floating.ts'
 export { type Playback, type PlaybackOptions, playback } from './playback.ts'
 export { type Drawer, type DrawerOptions, drawer } from './drawer.ts'
 export { type Lightbox, type LightboxOptions, lightbox } from './lightbox.ts'

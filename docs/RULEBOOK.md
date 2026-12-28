@@ -8811,6 +8811,37 @@ check.
 53.116 `chat` MUST allow a permission prompt `reply` answers, through `permit` with the prompt's id and
 the `answers` given, and MUST do nothing where 53.38 disables the prompt's buttons.
 
+53.117 `floating`'s `panel` part MUST stand the panel's border box at `box`, in pixels from the window's
+left and top and with no margin, where `box` is given, and MUST write no style where it is `undefined`.
+
+53.118 A pointer pressed on `floating`'s `mover` and moved MUST move the panel by as far as the pointer
+moved, its size kept, and one pressed on a `grip` MUST move the edges its side names and no other, each
+computed from where the panel and the pointer stood at the press.
+
+53.119 A press on `floating`'s `mover` or a `grip` that moves nowhere MUST NOT write `box`.
+
+53.120 `floating` MUST stop a panel a drag or a key moves `inset` pixels short of the window's edges, and
+one a drag or a key sizes there and at `minWidth` and `minHeight`.
+
+53.121 `floating` MUST draw a `box` that the window does not hold `inset` clear of its edges moved, and
+then made smaller, until it does, again whenever the window's size changes, and MUST NOT write `box` for
+it.
+
+53.122 On `floating`'s `mover`, an arrow key MUST move the panel by `step`, and with Shift MUST move its
+right or bottom edge by `step`, and no key held with Alt, Control or Meta MUST do either.
+
+53.123 A double click on `floating`'s `mover` or a `grip` MUST write `undefined` to `box`.
+
+53.124 Escape pressed while a pointer drags `floating`'s panel MUST end the drag, MUST put back the `box`
+that stood at the press, and MUST NOT reach another listener.
+
+53.125 `floating`'s `panel` part MUST carry `role="dialog"`, its label as `aria-label`, `data-placed`
+while `box` is given and `data-dragging` while a pointer drags it.
+
+53.126 `floating`'s `mover` part MUST carry `aria-describedby` naming the id of its `description` part,
+and a `grip` MUST carry `data-side` naming its side and `aria-hidden="true"`, the `mover`'s keys being
+the way to size the panel without a pointer.
+
 # 54. Guards, fetches and jobs
 
 ## Rungs

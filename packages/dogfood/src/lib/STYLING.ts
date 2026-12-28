@@ -2370,6 +2370,52 @@ export const STYLING: Readonly<
             },
         ],
     },
+    '/behaviors/floating': {
+        sources: ['shared/floating.ts'],
+        absent: [],
+        rows: [
+            {
+                selector: '`[data-floating-panel]`',
+                marks: 'The panel; where it stands is written to its `style` once moved.',
+                styled: 'Where it stands before anyone moves it, on a raised ground with a shadow.',
+            },
+            {
+                selector: '`[data-floating-panel][data-placed]`',
+                marks: 'The panel once moved or sized.',
+                styled: '`position: fixed`, which its `style` counts from, and a `z-index` over the page.',
+            },
+            {
+                selector: '`[data-floating-panel][data-dragging]`',
+                marks: 'The panel while a pointer moves or sizes it.',
+                styled: 'A deeper shadow, and `user-select: none`.',
+            },
+            {
+                selector: '`[data-floating-mover]`',
+                marks: 'The button that moves it.',
+                styled: 'A `move` cursor, and `touch-action: none` so a finger drags it rather than the page.',
+            },
+            {
+                selector: '`[data-floating-mover]:focus-visible`',
+                marks: 'The button while the keyboard is on it, when the arrow keys move the panel.',
+                styled: 'An outline ring.',
+            },
+            {
+                selector: '`[data-floating-description]`',
+                marks: 'The words saying which keys move and size it.',
+                styled: 'Small and muted, or visually hidden.',
+            },
+            {
+                selector: '`[data-floating-grip]`',
+                marks: 'A grip that sizes it.',
+                styled: 'Absolutely placed on its side, with `touch-action: none`.',
+            },
+            {
+                selector: '`[data-floating-grip][data-side="bottom-right"]`',
+                marks: 'The grip on one side or corner, named as `grip` was handed it.',
+                styled: 'That corner, with its `nwse-resize` cursor.',
+            },
+        ],
+    },
     '/behaviors/pan-zoom': {
         sources: ['shared/panZoom.ts'],
         absent: [],

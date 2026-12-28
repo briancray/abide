@@ -508,6 +508,13 @@ const DRAWN: Readonly<Record<string, string>> = {
         box(82, 10, 68, 76) +
         rows(90, 20, 3, 12, 50) +
         stroke('M62 48h-6m28 0h6', 'stroke-signal/60'),
+    '/behaviors/floating':
+        box(8, 8, 110, 72) +
+        rows(16, 18, 5, 12, 60) +
+        rect(64, 30, 84, 56, 'fill-paper stroke-signal', 4) +
+        on(64, 30, 84, 11, 4) +
+        rows(72, 50, 2, 12, 56) +
+        stroke('M136 82l8 -8m-3 8l3 -3', 'stroke-signal'),
     '/behaviors/pan-zoom': (() => {
         let drawn = box(10, 6, 140, 84)
         for (let line = 1; line < 7; line++)
