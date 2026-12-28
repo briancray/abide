@@ -4,7 +4,7 @@
 // 38.78, 38.87 — the one real `.app` below, and the names `abide build` gives it.
 
 import { afterAll, expect, test } from 'bun:test'
-import { chmod, rm } from 'node:fs/promises' // bun exposes no mode change or removal of its own
+import { chmod, rm, stat, utimes } from 'node:fs/promises' // bun exposes no mode change, removal, directory stat or date change of its own
 import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
 import { spawned } from '@abide/harness/gate'
@@ -941,10 +941,17 @@ test.skipIf(process.platform !== 'darwin')(
 // 38.243 — UNSIGNED, FOR A SIGNER OF THE AUTHOR'S OWN: the bundle carries no signature of its own,
 // the entitlements it would be signed with stand beside it, and no update is written. THE REVERT:
 // drop the `--unsigned` return; `_CodeSignature` stands and the entitlements file is removed.
+//
+// 38.78 — OVER AN EARLIER BUILD, nothing of which is left, its date included. THE REVERT: drop the
+// `rm` from `macBundle`; the resource stands, and the `.app` is dated 2001.
 test.skipIf(process.platform !== 'darwin')(
-    'abide build --unsigned writes the .app unsigned, its entitlements beside it and no update — 38.243',
+    'abide build --unsigned writes the .app unsigned, its entitlements beside it and no update, over an earlier build — 38.78, 38.243',
     async () => {
         const out = `${await workspace()}/macos/plist-app.app`
+        const left = `${out}/Contents/Resources/left.txt`
+        await Bun.write(left, 'an earlier build')
+        const earlier = new Date('2001-01-01T00:00:00Z')
+        await utimes(out, earlier, earlier)
         const built = await nativeBuildOf({}, {}, out, ['--unsigned'])
         expect(built.stderr).toBe('')
         expect(built.exitCode).toBe(0)
@@ -953,6 +960,10 @@ test.skipIf(process.platform !== 'darwin')(
             'com.apple.security.cs.allow-jit',
         )
         expect(await isDirectory(`${dirname(out)}/updates`)).toBe(false)
+        expect({
+            left: await Bun.file(left).exists(),
+            year: (await stat(out)).mtime.getFullYear(),
+        }).toEqual({ left: false, year: new Date().getFullYear() })
     },
 )
 

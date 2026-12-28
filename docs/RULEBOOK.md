@@ -4036,7 +4036,7 @@ and MUST pass it over, saying so, where no flag names a platform.
 
 38.78 `abide build` MUST write the Mac build's native app as a `.app` into its output's `macos`
 directory, the Linux build's into `linux` and the Windows build's into `windows` (38.271), each named as
-38.87 names the app.
+38.87 names the app and holding nothing an earlier build wrote there.
 
 38.79 `abide build` MUST give the `.app` the icon the public file answered at `/icon.icns` holds,
 or one drawn at every size from the one at `/icon.png` where there is no `.icns`.

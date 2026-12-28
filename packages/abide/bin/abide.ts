@@ -647,6 +647,9 @@ async function macBundle({
 }: PackagedApp): Promise<string | number> {
     // 38.78 — named as the app shows itself, with the one character a file name cannot hold.
     const out = appBundlePath(directory, name)
+    // Written from nothing: rewriting below `Contents` leaves the `.app` its first build's date, which
+    // `ditto` carries to every installed copy, and leaves in it what the app no longer has.
+    await rm(out, { recursive: true, force: true })
     // 38.225-38.231 — what the author supplies is checked before the executable is compiled.
     const icon = await writeIcon(root, `${out}/Contents/Resources`)
     const plistPath = `${out}/Contents/Info.plist`
