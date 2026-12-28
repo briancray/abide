@@ -5,7 +5,7 @@
 
 import { handFocus, nearest } from './handFocus.ts'
 import { isUnmodifiedClick } from './isPlainClick.ts'
-import { keptFor } from './itemKey.ts'
+import { KeptParts } from './KeptParts.ts'
 import { type Live, live } from './live.ts'
 import { marker } from './marker.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
@@ -152,7 +152,6 @@ export function pagination(options: PaginationOptions): Pagination {
         )
     }
     // Each page's link built once and kept, as long as the run listed holds it.
-    const links = new Map<number, ReturnType<Pagination['link']>>()
     const makeLink = (at: number): ReturnType<Pagination['link']> =>
         withPart(
             go(() => at, 'page'),
@@ -169,10 +168,12 @@ export function pagination(options: PaginationOptions): Pagination {
         )
     // Read untracked, as a link's spread is where `link` is asked and the run it lists is no part of
     // it; a gap names no link, so it keeps none.
-    const listedNow = () =>
-        untracked(items, undefined, undefined) as readonly number[]
-    const link = (at: number): ReturnType<Pagination['link']> =>
-        keptFor(links, at, () => listedNow().length, listedNow, makeLink)
+    const links = new KeptParts(
+        (at: number) => at,
+        makeLink,
+        () => untracked(items, undefined, undefined) as readonly number[],
+    )
+    const link = (at: number): ReturnType<Pagination['link']> => links.of(at)
 
     return {
         // 51.129

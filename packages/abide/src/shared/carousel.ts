@@ -21,6 +21,7 @@ import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
 import { marker } from './marker.ts'
 import { media } from './media.ts'
+import { oncePerFrame } from './oncePerFrame.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
 import type { Disposer } from './reactive/watch.ts'
@@ -243,9 +244,7 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
     // changes rather than as a button reads it: items the scroller cannot tell apart, since it ends
     // before it aligns them, share one. None while there is no scroller with a box to measure.
     const stops = reactive<ReadonlyMap<ItemKey, string> | undefined>(undefined)
-    let measuring = 0
     const measure = (): void => {
-        measuring = 0
         const host = scroller
         const box = host?.getBoundingClientRect()
         if (
@@ -275,9 +274,9 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
         }
         stops.set(measured)
     }
+    const measuring = oncePerFrame(measure)
     const remeasure = (): void => {
-        if (scroller !== undefined && measuring === 0)
-            measuring = requestAnimationFrame(measure)
+        if (scroller !== undefined) measuring.ask()
     }
     watch(() => {
         align()
@@ -382,19 +381,13 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
         // A browser reporting snaps is read from them alone once one arrives; until then, and in one
         // that reports none, a scroll is measured once a frame.
         let snapping = false
-        let frame = 0
-        const measure = (): void => {
-            frame = 0
-            arrive(nearest(element))
-        }
+        const arriving = oncePerFrame(() => arrive(nearest(element)))
         const scrolled = (): void => {
-            if (snapping || frame !== 0) return
-            frame = requestAnimationFrame(measure)
+            if (!snapping) arriving.ask()
         }
         const snap = (event: Event): void => {
             snapping = true
-            if (frame !== 0) cancelAnimationFrame(frame)
-            frame = 0
+            arriving.cancel()
             const { snapTargetInline, snapTargetBlock } = event as SnapEvent
             const target = snapTargetInline ?? snapTargetBlock
             arrive(target ? snapped(target) : undefined)
@@ -449,9 +442,8 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
         return () => {
             stop()
             unresize()
-            if (frame !== 0) cancelAnimationFrame(frame)
-            if (measuring !== 0) cancelAnimationFrame(measuring)
-            measuring = 0
+            arriving.cancel()
+            measuring.cancel()
             element.removeEventListener('scroll', scrolled)
             element.removeEventListener('scrollsnapchanging', snap)
             element.removeEventListener('scrollsnapchange', snap)

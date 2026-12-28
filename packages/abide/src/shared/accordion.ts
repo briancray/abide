@@ -6,19 +6,19 @@
 import { type Disclosure, disclosure } from './disclosure.ts'
 import {
     type ItemKey,
-    keptFor,
     keyerOf,
     type KeyOf,
     type KeyOption,
     listedKeys,
 } from './itemKey.ts'
+import { KeptParts } from './KeptParts.ts'
 import type { Live } from './live.ts'
 import { madeId } from './madeId.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
-import { type Reactive, reactive } from './reactive/index.ts'
+import type { Reactive } from './reactive/index.ts'
 import { reactiveOver } from './reactiveOver.ts'
 import { rovedTo } from './roving.ts'
-import type { Picked } from './Selection.ts'
+import { type Picked, Selection } from './Selection.ts'
 import { withPart } from './withPart.ts'
 
 /** The sections, how each is told apart, which are open, and whether many may be at once. */
@@ -72,13 +72,12 @@ export function accordion<
 ): Accordion<Item, Multiple, Key> {
     const keyOf = keyerOf(options)
     const keysOf = listedKeys(options.items, keyOf)
-    const many = options.multiple === true
-    const open = (bindable(options.open) ??
-        (many
-            ? reactive<readonly Key[]>([])
-            : reactive<Key | undefined>(undefined))) as Reactive<
-        Picked<Key, boolean>
-    >
+    // 51.121 — picking one, opening a key is the only key open, and closing it leaves none.
+    const open = new Selection(
+        bindable(options.open) as
+            Reactive<Picked<ItemKey, boolean>> | undefined,
+        options.multiple === true,
+    )
     const base = options.id ?? madeId('accordion')
     const buttonId = (key: Key) => `${base}-${encodeURIComponent(key)}-button`
     // 51.219 — the focus moves along the headers in the order the items list them, wrapping.
@@ -88,28 +87,14 @@ export function accordion<
         event.preventDefault()
         globalThis.document?.getElementById(buttonId(to))?.focus()
     }
-    const isOpen = (key: Key): boolean => {
-        const now = open.get()
-        return many
-            ? ((now as readonly Key[]) ?? []).includes(key)
-            : now === key
-    }
-    // 51.121 — picking one, opening a key is the only key open, and closing it leaves none.
-    const write = (key: Key, on: boolean): unknown => {
-        if (!many) return open.set(on ? key : undefined)
-        const now = (open.peek() as readonly Key[] | undefined) ?? []
-        const kept = now.filter((each) => each !== key)
-        return open.set(on ? [...kept, key] : kept)
-    }
     // 51.120 — each item's parts built once and kept, so a render asking again builds nothing.
     type Parts = ReturnType<Accordion<Item, Multiple, Key>['item']>
-    const built = new Map<Key, Parts>()
     const make = (key: Key): Parts => {
         const shown = disclosure({
             id: `${base}-${encodeURIComponent(key)}`,
             open: reactiveOver(
-                () => isOpen(key),
-                (on: boolean) => write(key, on),
+                () => open.has(key),
+                (on: boolean) => open.put(key, on),
             ),
         })
         // 49.3 — a disclosure's parts, named for the accordion beside the disclosure: the same
@@ -126,12 +111,10 @@ export function accordion<
             }),
         }
     }
-    const listedNow = () => keysOf.peek() ?? []
-    const item = (listed: Item): Parts =>
-        keptFor(built, keyOf(listed), () => listedNow().length, listedNow, make)
+    const built = new KeptParts(keyOf, make, () => keysOf.peek())
     return {
         id: base,
-        item,
-        open: open as Reactive<Picked<Key, Multiple>>,
+        item: (item) => built.of(item),
+        open: open.selected as Reactive<Picked<Key, Multiple>>,
     }
 }

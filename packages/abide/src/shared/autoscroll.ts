@@ -5,6 +5,7 @@
 import { CONTENT_CHANGES, CONTENT_LOADS } from './CONTENT_CHANGES.ts'
 import { resized } from './element/resized.ts'
 import { type Live, live } from './live.ts'
+import { oncePerFrame } from './oncePerFrame.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
 import { type Disposer, watch } from './reactive/watch.ts'
@@ -104,7 +105,6 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
         // 53.58 — a host its content no longer overflows has nowhere to scroll from, so no scroll
         // will ever come to say it is back at the bottom.
         const grew = (): void => {
-            frame = 0
             if (following.peek()) element.scrollTop = element.scrollHeight
             else if (element.scrollHeight > element.clientHeight)
                 unseen.set(true)
@@ -119,22 +119,15 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
             following.set(true)
         }
         // In a frame, as `grew` is: the content the app turned it off for may still be landing.
-        let checking = 0
+        const checking = oncePerFrame(fitted)
         const stopWatching = watch(() => {
-            if (!following.get() && checking === 0)
-                checking = requestAnimationFrame(() => {
-                    checking = 0
-                    fitted()
-                })
+            if (!following.get()) checking.ask()
         })
         const stopResized = resized(element, fitted)
         // ONE READ A FRAME, however many changes it held: `grew` reads the layout every change since
         // has invalidated, so in the change's own callback it forces one per write — a hover's
         // attribute, a stream's chunk — where the frame lays out once anyway.
-        let frame = 0
-        const changed = (): void => {
-            if (frame === 0) frame = requestAnimationFrame(grew)
-        }
+        const changes = oncePerFrame(grew)
         // The parts' own attributes — `data-following`, and the jump's where it stands inside — are
         // the one change that is not content.
         const observer = new MutationObserver((records) => {
@@ -150,21 +143,21 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
                         )
                     )
                 )
-                    return changed()
+                    return changes.ask()
         })
         observer.observe(element, CONTENT_CHANGES)
         element.addEventListener('scroll', scrolled, { passive: true })
         element.addEventListener('scrollend', ended, { passive: true })
-        element.addEventListener('load', changed, CONTENT_LOADS)
+        element.addEventListener('load', changes.ask, CONTENT_LOADS)
         return () => {
             observer.disconnect()
-            cancelAnimationFrame(frame)
-            cancelAnimationFrame(checking)
+            changes.cancel()
+            checking.cancel()
             stopWatching()
             stopResized()
             element.removeEventListener('scroll', scrolled)
             element.removeEventListener('scrollend', ended)
-            element.removeEventListener('load', changed, CONTENT_LOADS)
+            element.removeEventListener('load', changes.ask, CONTENT_LOADS)
             if (scroller === element) scroller = undefined
         }
     }

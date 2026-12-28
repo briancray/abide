@@ -102,6 +102,22 @@ export class Selection {
         return true
     }
 
+    /** Puts `key` in the selection or takes it out, answering the write's refusal; already so, it writes nothing. */
+    put(key: ItemKey, on: boolean): unknown {
+        const now = this.selected.peek()
+        const held = this.many
+            ? ((now as readonly ItemKey[] | undefined) ?? []).includes(key)
+            : now === key
+        if (held === on) return undefined
+        return this.selected.set(
+            this.many
+                ? toggled((now as readonly ItemKey[]) ?? [], key, ITSELF)
+                : on
+                  ? key
+                  : undefined,
+        )
+    }
+
     /** 51.100 — selects the run of `order` from the anchor to `to`, the anchor being `from` where there is none listed. */
     extend(
         from: ItemKey | undefined,

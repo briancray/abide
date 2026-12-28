@@ -16,7 +16,7 @@ import {
     tree,
     watch,
 } from '#shared'
-import { type ItemKey, pickedCells } from '#shared/itemKey.ts'
+import { KeptParts } from '#shared/KeptParts.ts'
 import { cellOf } from '#shared/reactive/cellShape.ts'
 import type { Reactive } from '#shared/reactive/index.ts'
 import { collectWatches } from '#shared/reactive/watch.ts'
@@ -106,16 +106,17 @@ test('an accordion lets go of the parts of keys no longer listed', () => {
 // are still bound — a part let go of while read is released when its last reader leaves — and a
 // cell read again after it is let go answers what is picked now.
 //
-// THE REVERT: build `pickedCells`' cells with `unowned` in place of `ownedPart`; `picked` holds
-// [210, 210] readers where [210, 10] are due.
+// THE REVERT: drop `#letGo` from `KeptParts`' prune; `picked` holds [210, 210] readers where
+// [210, 10] are due.
 test('a picked cell pruned from the list stops reading the picked keys — 51.192', () => {
-    const picked = reactive<ReadonlySet<ItemKey>>(new Set<ItemKey>())
+    const picked = reactive<ReadonlySet<number>>(new Set<number>())
     let listed: number[] = Array.from({ length: 200 }, (_, at) => at)
-    const cellFor = pickedCells(
-        picked,
-        () => listed.length,
+    const cells = new KeptParts(
+        (key: number) => key,
+        (key) => reactive((): boolean => picked.get().has(key)),
         () => listed,
     )
+    const cellFor = (key: number) => cells.of(key)
     const pruned = cellFor(0)
     const first = listed.map((key) => watch(() => void cellFor(key).get()))
     flushSync()
@@ -176,11 +177,11 @@ const PART_BUILDERS = [
     },
 ]
 
-// 51.192 — THE SAME FOR A LISTBOX'S ROW AND A TREE'S NODE: each is an `ownedPart`, and its values
+// 51.192 — THE SAME FOR A LISTBOX'S ROW AND A TREE'S NODE: each is kept by `KeptParts`, and its values
 // read the selection held by the app. 200 read and their watches stopped, then 10 others listed.
 //
-// THE REVERT: build their parts with `unowned` in place of `ownedPart`; [210, 210] readers of
-// `selected` where [10, 10] are due.
+// THE REVERT: drop `#letGo` from `KeptParts`' prune; [210, 210] readers of `selected` where
+// [10, 10] are due.
 test('a listbox row and a tree node pruned from the list stop reading the selection — 51.192', () => {
     const first = Array.from({ length: 200 }, (_, at) => at)
     const next = Array.from({ length: 10 }, (_, at) => 1000 + at)
@@ -202,7 +203,7 @@ test('a listbox row and a tree node pruned from the list stop reading the select
 // 51.192 — AND EVERY PART LETS GO WHEN WHAT BUILT THE WIDGET ENDS. Too few keys to prune — 20 —
 // so only the owner's end reaches them: a component's setup, collected here as `mount` collects one.
 //
-// THE REVERT: drop `partsOwned` from `listbox` and `tree`; [21, 21] readers of `selected` stay
+// THE REVERT: drop the `owned` stop from `KeptParts`; [21, 21] readers of `selected` stay
 // where [0, 0] are due.
 test('a listbox row and a tree node stop reading the selection once their owner ends — 51.192', () => {
     const keys = Array.from({ length: 20 }, (_, at) => at)

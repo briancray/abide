@@ -4,15 +4,8 @@
 // that is mixed while some rows are picked. The app writes every cell.
 
 import type { Column } from './Column.ts'
-import {
-    type ItemKey,
-    keepListed,
-    keyerOf,
-    type KeyOf,
-    type KeyOption,
-    ownedPart,
-    partsOwned,
-} from './itemKey.ts'
+import { type ItemKey, keyerOf, type KeyOf, type KeyOption } from './itemKey.ts'
+import { KeptParts } from './KeptParts.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
@@ -192,25 +185,14 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
         anchor = key(row)
     }
 
-    // ONE ROW PER KEY, KEPT ACROSS CALLS, as `listbox`'s option is (51.192): its checkbox's click is
-    // the same function at every call, so a spread rerun binds no listener again, and whether it is
-    // picked is its own boolean, so a pick wakes the rows whose box it changes rather than every row
-    // reading the one set. Each an `ownedPart`, let go when pruned or when the table's owner ends.
-    const kept = new Map<ItemKey, KeptRow<Row>>()
-    partsOwned(kept)
-    function rowOf(row: Row): KeptRow<Row> {
-        const each = key(row)
-        let held = kept.get(each)
-        if (held === undefined) {
-            // A long-lived table whose rows have changed many times keeps only those still listed.
-            const listed = sorted.peek() ?? []
-            keepListed(kept, listed.length, () => listed.map(key))
-            held = ownedPart(() => newRow(row, each))
-            kept.set(each, held)
-        } else held.row = row
-        return held
-    }
-    function newRow(row: Row, each: ItemKey): KeptRow<Row> {
+    // 51.192 — whether a row is picked is its own boolean, so a pick wakes the rows whose box it changes.
+    const kept = new KeptParts(
+        key,
+        newRow,
+        () => sorted.peek()?.map(key),
+        () => sorted.peek()?.length,
+    )
+    function newRow(each: ItemKey, row: Row): KeptRow<Row> {
         const isPicked = reactive(() => picked.get().has(each))
         const held: KeptRow<Row> = {
             row,
@@ -267,7 +249,11 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
                 'data-align': column.align,
             },
         }),
-        row: (row) => rowOf(row).parts,
+        row: (row) => {
+            const held = kept.of(row)
+            held.row = row
+            return held.parts
+        },
         text: cellText,
         selectAll: {
             select: { scope: 'col', 'data-sortable-table-select': '' },

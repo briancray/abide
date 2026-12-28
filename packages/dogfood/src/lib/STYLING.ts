@@ -858,6 +858,8 @@ export const STYLING: Readonly<
     '/behaviors/combobox': {
         sources: [
             'shared/combobox.ts',
+            'shared/PickedItems.ts',
+            'shared/listPopup.ts',
             'shared/listbox.ts',
             'shared/anchored.ts',
             'shared/popover.ts',
@@ -981,6 +983,8 @@ export const STYLING: Readonly<
     '/behaviors/select': {
         sources: [
             'shared/select.ts',
+            'shared/PickedItems.ts',
+            'shared/listPopup.ts',
             'shared/listbox.ts',
             'shared/anchored.ts',
             'shared/popover.ts',

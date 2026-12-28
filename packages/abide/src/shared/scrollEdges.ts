@@ -3,6 +3,7 @@
 
 import { CONTENT_CHANGES, CONTENT_LOADS } from './CONTENT_CHANGES.ts'
 import { resized } from './element/resized.ts'
+import { oncePerFrame } from './oncePerFrame.ts'
 import type { Disposer } from './reactive/watch.ts'
 
 // How near an edge, in pixels, still counts as at it: a fractional scroll position rounds short.
@@ -30,7 +31,7 @@ const bound = new WeakMap<Element, Edged>()
 const observedBy = new WeakMap<MutationObserver, Edged>()
 // 32.106 — the elements the next frame reads, and the frame.
 const owed = new Set<Edged>()
-let frame = 0
+const frame = /* @__PURE__ */ oncePerFrame(measure)
 const SCROLLING: AddEventListenerOptions = { passive: true }
 // The frame's readings, kept between frames so a frame allocates no array.
 const read: Edged[] = []
@@ -83,7 +84,7 @@ function edgesOf(element: Element): Disposer {
 
 function owe(edged: Edged): void {
     owed.add(edged)
-    if (frame === 0) frame = requestAnimationFrame(measure)
+    frame.ask()
 }
 
 function listened(event: Event): void {
@@ -118,7 +119,6 @@ function contentChanged(
 // 32.102 — the horizontal scroll position is read as its distance from the start: a right-to-left
 // scroller's runs from zero down to the negative of its overflow.
 function measure(): void {
-    frame = 0
     let count = 0
     for (const edged of owed) {
         const element = edged.element

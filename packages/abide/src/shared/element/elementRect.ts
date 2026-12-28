@@ -1,3 +1,4 @@
+import { oncePerFrame } from '../oncePerFrame.ts'
 import { reactive } from '../reactive/index.ts'
 import type { Disposer } from '../reactive/watch.ts'
 import { Measured } from './Measured.ts'
@@ -48,7 +49,9 @@ type RectObserved = {
 // observer every resize in the document shares.
 // A Map rather than a WeakMap: the frame walks every bound element, and teardown deletes each one.
 const bound = new Map<Element, Placed>()
-let frame = 0
+// 32.87 — EVERY TRIGGER BEFORE THE NEXT FRAME IS THAT ONE FRAME: a burst of scroll events reads each
+// element once.
+const frame = /* @__PURE__ */ oncePerFrame(measure)
 // Whether a scroll event arrived since the last frame: such a frame reads and writes but arms
 // nothing (32.88), and asks for the frame after it, where the scroll is over unless another came.
 let scrolled = false
@@ -165,35 +168,28 @@ function rectBinding(
         if (bound.has(element)) observedTwice('elementRect', element)
         if (bound.size === 0) {
             addEventListener('scroll', scroll, SCROLLING)
-            addEventListener('resize', schedule, RESIZING)
+            addEventListener('resize', frame.ask, RESIZING)
         }
         const placed = new Placed(target)
         bound.set(element, placed)
-        placed.unresize = resized(element, schedule)
-        schedule()
+        placed.unresize = resized(element, frame.ask)
+        frame.ask()
         return () => {
             bound.delete(element)
             placed.unresize?.()
             placed.position?.disconnect()
             if (bound.size > 0) return
             removeEventListener('scroll', scroll, SCROLLING)
-            removeEventListener('resize', schedule, RESIZING)
-            if (frame !== 0) cancelAnimationFrame(frame)
-            frame = 0
+            removeEventListener('resize', frame.ask, RESIZING)
+            frame.cancel()
             scrolled = false
         }
     }
 }
 
-// 32.87 — EVERY TRIGGER BEFORE THE NEXT FRAME IS THAT ONE FRAME: a burst of scroll events reads each
-// element once.
-function schedule(): void {
-    if (frame === 0) frame = requestAnimationFrame(measure)
-}
-
 function scroll(): void {
     scrolled = true
-    schedule()
+    frame.ask()
 }
 
 // 32.87 — EVERY READ BEFORE ANY WRITE: a write wakes readers that may write the DOM, and a read
@@ -201,12 +197,11 @@ function scroll(): void {
 // 32.84 — a fresh record per write defeats the identity gate, so a rectangle already handed over is
 // not handed again: the four it is made of decide the other four.
 function measure(): void {
-    frame = 0
     // 32.88 — A SCROLL MOVES EVERY ELEMENT AND ITS OWN LISTENER ALREADY SEES THE NEXT STEP, so the
     // observers are left standing until the first frame no scroll event preceded, and made there.
     const scrolling = scrolled
     scrolled = false
-    if (scrolling) schedule()
+    if (scrolling) frame.ask()
     let count = 0
     for (const element of bound.keys()) {
         elements[count] = element
@@ -308,7 +303,7 @@ function deliverPositions(
         const first = placed.first
         placed.first = false
         if (ratio === placed.threshold) continue
-        if (!first) schedule()
+        if (!first) frame.ask()
         else if (ratio > 0 && placed.threshold === 1)
             observePosition(element, placed, ratio)
     }

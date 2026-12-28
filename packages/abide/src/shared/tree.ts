@@ -7,15 +7,13 @@ import { checkParts } from './checkParts.ts'
 import { hotkeyListener } from './hotkeyListener.ts'
 import {
     type ItemKey,
-    keepListed,
     keyerOf,
     type KeyOf,
     type KeyOption,
     type LabelOption,
-    ownedPart,
-    partsOwned,
     writtenBy,
 } from './itemKey.ts'
+import { KeptParts } from './KeptParts.ts'
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
@@ -134,8 +132,11 @@ export function tree<
     const key: (node: Node) => ItemKey = keyerOf(options)
     const label = (node: Node) => writtenBy(options.label, node)
     const rootsOf = () => live(options.items)
-    const expanded = (bindable(options.expanded) ??
-        reactive<readonly Key[]>([])) as Reactive<readonly ItemKey[]>
+    const expanded = new Selection(
+        bindable(options.expanded) as
+            Reactive<Picked<ItemKey, boolean>> | undefined,
+        true,
+    )
     const many = options.multiple === true
     const selection = new Selection(
         bindable(options.selected) as
@@ -149,8 +150,9 @@ export function tree<
     // placement wakes nothing when another node opens.
     let placedBefore = new Map<ItemKey, Placed>()
     const walked = reactive(() => {
-        const open = new Set(expanded.get())
+        const open = expanded.keys.get()
         const placed = new Map<ItemKey, Placed>()
+        const every: ItemKey[] = []
         const shown: ItemKey[] = []
         const shownNodes: Node[] = []
         const labels: string[] = []
@@ -165,6 +167,7 @@ export function tree<
                 const each = key(node)
                 const below = children(node) ?? []
                 const before = placedBefore.get(each)
+                every.push(each)
                 placed.set(
                     each,
                     before !== undefined &&
@@ -192,7 +195,7 @@ export function tree<
         }
         walk(rootsOf(), 1, undefined, true)
         placedBefore = placed
-        return { placed, shown, shownNodes, labels, open }
+        return { placed, every, shown, shownNodes, labels, open }
     })
 
     // 51.79 — the item in the page's tab order: the one focused last, else the first one picked, else
@@ -210,8 +213,7 @@ export function tree<
     // 51.101 — every node, where it selects many.
     const selectAll = many
         ? hotkeyListener({
-              'mod+a': () =>
-                  selection.all(() => [...walked.get().placed.keys()]),
+              'mod+a': () => selection.all(() => walked.get().every),
           })
         : undefined
 
@@ -221,11 +223,6 @@ export function tree<
     const focus = (each: ItemKey): void => {
         focused.set(each)
         globalThis.document?.getElementById(itemId(each))?.focus()
-    }
-    const setOpen = (each: ItemKey, open: boolean): void => {
-        const now = expanded.peek() ?? []
-        if (now.includes(each) === open) return
-        expanded.set(open ? [...now, each] : now.filter((one) => one !== each))
     }
 
     const root: Tree<Node, Multiple, Key>['tree'] = {
@@ -256,10 +253,11 @@ export function tree<
                 // 51.81 — Right opens a closed branch, then enters it; Left closes an open one, then
                 // climbs to its parent.
                 if (event.key === 'ArrowRight' && place.branch) {
-                    if (!open.has(each)) setOpen(each, true)
+                    if (!open.has(each)) expanded.put(each, true)
                     else to = at + 1
                 } else if (event.key === 'ArrowLeft') {
-                    if (place.branch && open.has(each)) setOpen(each, false)
+                    if (place.branch && open.has(each))
+                        expanded.put(each, false)
                     else if (place.parent !== undefined)
                         to = shown.indexOf(place.parent)
                 } else if (event.key === 'Enter') selection.pick(each)
@@ -291,29 +289,13 @@ export function tree<
         },
     }
 
-    const toggle = (each: ItemKey): void =>
-        setOpen(each, !(expanded.peek() ?? []).includes(each))
-
-    // ONE NODE'S PARTS PER KEY, KEPT ACROSS CALLS, as `listbox`'s option is (51.192): its handlers are
-    // the same functions at every call, so a spread rerun binds no listener again, and its placement,
-    // whether it is open, picked and in the tab order are its own values, so a pick, a step or an
-    // expand wakes the nodes whose answer it changes rather than every node reading the one walk.
-    // Each an `ownedPart`, let go when pruned or when the widget's owner ends (51.192).
-    const nodes = new Map<ItemKey, TreeNode>()
-    partsOwned(nodes)
-    function nodeOf(node: Node): TreeNode {
-        const each = key(node)
-        let parts = nodes.get(each)
-        if (parts === undefined) {
-            // A long-lived tree whose nodes have changed many times keeps only those still placed.
-            const placed = walked.peek()?.placed
-            if (placed !== undefined)
-                keepListed(nodes, placed.size, () => placed.keys())
-            parts = ownedPart(() => newNode(each))
-            nodes.set(each, parts)
-        }
-        return parts
+    const toggle = (each: ItemKey): void => {
+        expanded.toggle(each)
     }
+
+    // 51.192 — a node's placement, and whether it is open, picked and in the tab order, are its own
+    // values, so a pick, a step or an expand wakes the nodes whose answer it changes.
+    const nodes = new KeptParts(key, newNode, () => walked.peek()?.every)
     function newNode(each: ItemKey): TreeNode {
         const place = reactive(() => walked.get().placed.get(each))
         const open = reactive(() => walked.get().open.has(each))
@@ -396,11 +378,11 @@ export function tree<
     return {
         id: base,
         tree: root,
-        node: nodeOf,
+        node: (node) => nodes.of(node),
         get shown() {
             return walked.get().shownNodes
         },
-        expanded: expanded as Reactive<readonly Key[]>,
+        expanded: expanded.selected as Reactive<readonly Key[]>,
         selected: selection.selected as Reactive<Picked<Key, Multiple>>,
     }
 }

@@ -5,13 +5,13 @@
 import { checkParts } from './checkParts.ts'
 import {
     type ItemKey,
-    keptFor,
     keyerOf,
     type KeyOf,
     type KeyOption,
     listedKeys,
     listedOrFirst,
 } from './itemKey.ts'
+import { KeptParts } from './KeptParts.ts'
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
@@ -171,10 +171,8 @@ export function tabs<Item, Key extends ItemKey = KeyOf<Item>>(
         }
     }
 
-    const built = new Map<Key, TabParts>()
-    const listedNow = () => keysOf.peek() ?? []
-    const tab = (item: Item): TabParts =>
-        keptFor(built, keyOf(item), () => listedNow().length, listedNow, make)
+    const built = new KeptParts(keyOf, make, () => keysOf.peek())
+    const tab = (item: Item): TabParts => built.of(item)
 
     // 51.40 — the shared panel takes the selected tab's id, so that tab's `aria-controls` names it.
     const panel: Tabs<Item, Key>['panel'] = {

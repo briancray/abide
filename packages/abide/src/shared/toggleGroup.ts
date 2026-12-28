@@ -5,13 +5,13 @@
 
 import {
     type ItemKey,
-    keptFor,
     keyerOf,
     type KeyOf,
     type KeyOption,
     listedKeys,
     listedOrFirst,
 } from './itemKey.ts'
+import { KeptParts } from './KeptParts.ts'
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
@@ -115,9 +115,7 @@ export function toggleGroup<
             toggle({
                 pressed: reactiveOver(
                     () => picks.has(key),
-                    (on: boolean) => {
-                        if (on !== picks.has(key)) picks.toggle(key)
-                    },
+                    (on: boolean) => picks.put(key, on),
                 ),
             }).button,
             { id: itemId(key), 'data-toggle-group-item': '' },
@@ -146,19 +144,11 @@ export function toggleGroup<
     })
 
     // Each key's part is built once and kept, so a render asking for it again builds nothing.
-    const parts = new Map<Key, ToggledItem | RadioItem>()
     const make: (key: Key) => ToggledItem | RadioItem = many ? toggled : radio
-    const listedNow = () => keysOf.peek() ?? []
+    const parts = new KeptParts(keyOf, make, () => keysOf.peek())
     // `many` is `Multiple` read at run time, which a conditional type cannot follow.
     type ItemPart = ReturnType<ToggleGroup<Item, Multiple, Key>['item']>
-    const item = (entry: Item): ItemPart =>
-        keptFor(
-            parts,
-            keyOf(entry),
-            () => listedNow().length,
-            listedNow,
-            make,
-        ) as ItemPart
+    const item = (entry: Item): ItemPart => parts.of(entry) as ItemPart
 
     // 51.115
     const group: ToggleGroup<Item, Multiple, Key>['group'] = {

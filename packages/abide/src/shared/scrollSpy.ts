@@ -20,6 +20,7 @@ import { resized } from './element/resized.ts'
 import { isPlainClick } from './isPlainClick.ts'
 import { keyerOf, type KeyOption } from './itemKey.ts'
 import { type Live, live } from './live.ts'
+import { oncePerFrame } from './oncePerFrame.ts'
 import { reactive } from './reactive/index.ts'
 import { type Disposer, watch } from './reactive/watch.ts'
 import {
@@ -88,7 +89,6 @@ export function scrollSpy<Item>(options: ScrollSpyOptions<Item>): Sections<
     // landings.
     let end = 0
     let lead = 0
-    let frame = 0
     let stale = false
     let listening: AbortController | undefined
     // The elements followed for a resize: each holding a section, and the scroller's root.
@@ -186,14 +186,14 @@ export function scrollSpy<Item>(options: ScrollSpyOptions<Item>): Sections<
     }
 
     const run = (): void => {
-        frame = 0
         if (!stale) return update()
         stale = false
         measure()
     }
+    const frame = oncePerFrame(run)
     const schedule = (measuring: boolean): void => {
         if (measuring) stale = true
-        if (frame === 0) frame = requestAnimationFrame(run)
+        frame.ask()
     }
 
     const bind = (_host: Element): Disposer => {
@@ -207,8 +207,7 @@ export function scrollSpy<Item>(options: ScrollSpyOptions<Item>): Sections<
             stopItems()
             listening?.abort()
             listening = undefined
-            if (frame !== 0) cancelAnimationFrame(frame)
-            frame = 0
+            frame.cancel()
             for (const stop of observed.values()) stop()
             observed.clear()
             scroller = undefined

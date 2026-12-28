@@ -3,6 +3,7 @@
 // readout and `popover` are built on; an app reaches it through `popover`.
 
 import { resized } from './element/resized.ts'
+import { oncePerFrame } from './oncePerFrame.ts'
 import { place, type Placement, type PlaceOptions } from './place.ts'
 
 /** Where an anchored popover sits, and whether it takes the pointer. */
@@ -25,14 +26,12 @@ export function anchored(
     options: AnchoredOptions,
     placed?: (placement: Placement) => void,
 ): () => void {
-    let frame = 0
     const box = options.box
     const boxed =
         box === undefined
             ? anchor
             : { getBoundingClientRect: () => box(anchor) }
     const update = (): void => {
-        frame = 0
         const placement = place(boxed, floating, options)
         // Read with `place`'s reads, before any write, so it forces no layout of its own.
         const width = boxed.getBoundingClientRect().width
@@ -47,17 +46,15 @@ export function anchored(
         else placed(placement)
     }
     // A scroll fires many times a frame; one placement per frame reads the layout once.
-    const scheduled = (): void => {
-        if (frame === 0) frame = requestAnimationFrame(update)
-    }
+    const frame = oncePerFrame(update)
     // 50.47 — a layer open over its anchor that took the pointer would take it from the anchor, and an
     // anchor whose leave closes the layer then closes it and opens it again as the pointer moves.
     const passesThrough = options.interactive === false
     if (passesThrough) floating.style.pointerEvents = 'none'
     floating.showPopover()
     update()
-    addEventListener('scroll', scheduled, { capture: true, passive: true })
-    addEventListener('resize', scheduled, { passive: true })
+    addEventListener('scroll', frame.ask, { capture: true, passive: true })
+    addEventListener('resize', frame.ask, { passive: true })
     // 50.26 — a hint whose text lands after it opens, or an anchor that reflows, moves nothing a
     // scroll or a resize would report: both are watched by the observer every resize shares (32.81).
     // PLACED IN THE DELIVERY, not a frame later: a `ResizeObserver` reports after layout and before
@@ -65,7 +62,7 @@ export function anchored(
     // belongs. Scheduled instead, a hint whose text an effect wrote after it opened painted one frame
     // sized to its padding, then jumped.
     const resizedNow = (): void => {
-        cancelAnimationFrame(frame)
+        frame.cancel()
         update()
     }
     const unresizeAnchor = resized(anchor, resizedNow)
@@ -73,10 +70,9 @@ export function anchored(
     return () => {
         unresizeAnchor()
         unresizeFloating()
-        cancelAnimationFrame(frame)
-        frame = 0
-        removeEventListener('scroll', scheduled, { capture: true })
-        removeEventListener('resize', scheduled)
+        frame.cancel()
+        removeEventListener('scroll', frame.ask, { capture: true })
+        removeEventListener('resize', frame.ask)
         if (floating.matches(':popover-open')) floating.hidePopover()
         if (passesThrough) floating.style.removeProperty('pointer-events')
     }

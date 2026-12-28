@@ -8,13 +8,13 @@
 import { announce } from './announce.ts'
 import {
     type ItemKey,
-    keepListed,
     keyerOf,
     type KeyOf,
     type KeyOption,
     type LabelOption,
     writtenBy,
 } from './itemKey.ts'
+import { KeptParts } from './KeptParts.ts'
 import { type Listbox, listbox, type ListboxOptions } from './listbox.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
@@ -300,17 +300,12 @@ export function sortableList<
             : inGroup(members, named)
     }
 
-    const parts = new Map<ItemKey, SortableItem>()
-    const item = (entry: Item): SortableItem => {
-        const key = keyOf(entry)
-        let made = parts.get(key)
-        if (made !== undefined) return made
-        // A long-lived list that has moved through many keys keeps only those still listed, as
-        // `listbox`'s rows do: the keys SHOWN, since an `order` names only those the app put. The part
-        // kept here spreads `choices`' row for the key, so the two maps must prune the same keys on
-        // the same miss, or this one would spread a row `listbox` has let go (51.192).
-        keepListed(parts, (sorted.peek() ?? []).length, keys)
-        made = {
+    // Only the keys SHOWN are kept, since an `order` names only those the app put. A part spreads
+    // `choices`' row for its key, so this and `listbox`'s rows must prune the same keys on the same
+    // miss, or it would spread a row `listbox` has let go (51.192).
+    const parts = new KeptParts(
+        keyOf,
+        (key, entry: Item): SortableItem => ({
             item: withPart({}, choices.option(entry), {
                 'data-sortable-list-item': '',
                 get 'data-grabbed'(): '' | undefined {
@@ -409,10 +404,10 @@ export function sortableList<
                     addEventListener('pointercancel', dropped)
                 },
             },
-        }
-        parts.set(key, made)
-        return made
-    }
+        }),
+        keys,
+        () => sorted.peek()?.length,
+    )
 
     // 51.180 — Alt with ArrowLeft or ArrowRight carries the items into the list before or after this
     // one, after as many of its items as stood ahead of them here; past either end it moves nothing.
@@ -468,7 +463,7 @@ export function sortableList<
                 if (place(block, before)) say(block, 'moved')
             },
         }),
-        item,
+        item: (entry) => parts.of(entry),
         get items() {
             return sorted.get()
         },

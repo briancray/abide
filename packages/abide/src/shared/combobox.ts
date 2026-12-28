@@ -8,24 +8,23 @@
 
 import {
     type ItemKey,
-    keepListed,
     keyerOf,
     type KeyOption,
     type LabelOption,
-    pickedCells,
     writtenBy,
 } from './itemKey.ts'
+import { KeptParts } from './KeptParts.ts'
 import { type LabelRun, labelRuns, needlesOf } from './labelRuns.ts'
 import { type Listbox, listbox } from './listbox.ts'
+import { listPopup } from './listPopup.ts'
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
+import { PickedItems } from './PickedItems.ts'
 import type { PlaceOptions } from './place.ts'
-import { popoverOn } from './popover.ts'
-import { type Bindable, bindable } from './reactive/bindable.ts'
+import type { Bindable } from './reactive/bindable.ts'
 import { busy, type Reactive, reactive, watch } from './reactive/index.ts'
-import { reactiveOver } from './reactiveOver.ts'
 import { openingEnd } from './roving.ts'
-import { type Picked, toggled } from './Selection.ts'
+import type { Picked } from './Selection.ts'
 import { withPart } from './withPart.ts'
 
 /** What a combobox lists, how an item is told apart and written, the pick it holds, and where its popup opens. */
@@ -178,32 +177,25 @@ export function combobox<Item, Multiple extends boolean = false>(
     const key = keyerOf(options)
     const label = (item: Item) => writtenBy(options.label, item)
     const many = options.multiple === true
-    const value = (bindable(options.value) ??
-        (many
-            ? reactive<readonly Item[]>([])
-            : reactive<Item | undefined>(undefined))) as Reactive<
-        Item | undefined | readonly Item[]
-    >
+    // 51.55
+    const picks = new PickedItems<Item>(
+        options.value as Bindable<Picked<Item, boolean>> | undefined,
+        many,
+        key,
+        () => listed.peek() as readonly Item[] | undefined,
+    )
 
     // What was typed since the last pick or shut (51.26); the input shows the pick's label while nothing has been.
     const typed = reactive<string | undefined>(undefined)
-    // 51.55 — the items picked, where it picks many; `undefined` where it picks one.
-    const picks = reactive((): readonly Item[] | undefined =>
-        many ? ((value.get() ?? []) as readonly Item[]) : undefined,
-    )
     const query = reactive(() => {
         const text = typed.get()
-        const one = value.get()
+        const picked = picks.items.get()
         if (text !== undefined) return text
-        return picks.get() !== undefined || one === undefined
-            ? ''
-            : label(one as Item)
+        return many || picked.length === 0 ? '' : label(picked[0] as Item)
     })
     // 51.16, 51.106 — what the labels are narrowed by and marked with.
     const needles = reactive(() => needlesOf(query.get(), false))
     const open = reactive(false)
-    // 51.57 — what the open list is placed against.
-    const input = reactive<HTMLInputElement | undefined>(undefined)
 
     // 51.18 — the text the list is found for: the query, or under `debounce` the query once it has
     // stopped changing that long. A value the timer writes, rather than a window on the list, so the
@@ -245,9 +237,7 @@ export function combobox<Item, Multiple extends boolean = false>(
         const wanted = text.toLowerCase()
         for (const item of found.get() as readonly Item[])
             if (label(item).toLowerCase() === wanted) return undefined
-        const one = value.get()
-        for (const item of picks.get() ??
-            (one === undefined ? NOTHING : [one as Item]))
+        for (const item of picks.items.get())
             if (label(item).toLowerCase() === wanted) return undefined
         return create(text)
     })
@@ -262,9 +252,10 @@ export function combobox<Item, Multiple extends boolean = false>(
             if (held === undefined) byName.set(name, [item])
             else held.push(item)
         }
+        namesFound = [...byName.keys()]
         const made: ComboboxGroup<Item>[] = []
         for (const [name, items] of byName) {
-            const parts = groupParts(name)
+            const parts = partsByName.of(name)
             made.push({
                 name,
                 items,
@@ -272,8 +263,6 @@ export function combobox<Item, Multiple extends boolean = false>(
                 heading: parts.heading,
             })
         }
-        // A long-lived list that has narrowed through many groups keeps the parts of those found.
-        keepListed(partsByName, byName.size, () => byName.keys())
         return made
     })
     // The group each listed item is in, by its key.
@@ -312,16 +301,18 @@ export function combobox<Item, Multiple extends boolean = false>(
 
     // A group's two parts, made once per name so a list narrowed and widened again spreads the same
     // records; its heading's id counts the names seen, a name being any text.
-    const partsByName = new Map<
-        string,
-        Pick<ComboboxGroup<Item>, 'group' | 'heading'>
-    >()
     let namesSeen = 0
-    function groupParts(name: string) {
-        let parts = partsByName.get(name)
-        if (parts !== undefined) return parts
+    let namesFound: readonly string[] = NOTHING
+    const partsByName = new KeptParts(
+        (name: string) => name,
+        groupParts,
+        () => namesFound,
+    )
+    function groupParts(
+        name: string,
+    ): Pick<ComboboxGroup<Item>, 'group' | 'heading'> {
         const headingId = `${id}-group-${namesSeen++}`
-        parts = {
+        return {
             group: {
                 role: 'group',
                 'aria-labelledby': headingId,
@@ -346,8 +337,6 @@ export function combobox<Item, Multiple extends boolean = false>(
                 },
             },
         }
-        partsByName.set(name, parts)
-        return parts
     }
 
     // 51.217, 51.218 — PageDown and PageUp step to the first option of the next group or of the one
@@ -388,20 +377,9 @@ export function combobox<Item, Multiple extends boolean = false>(
 
     // 49.19 — a refused write leaves the typed text and the list as they stood.
     function pick(item: Item) {
-        const held = picks.peek()
-        if (held === undefined) {
-            if (value.set(item) !== undefined) return
-            typed.set(undefined)
-            open.set(false)
-            return
-        }
-        if (value.set(toggled(held, item, key)) !== undefined) return
+        if (!picks.pick(item)) return
         typed.set(undefined)
-    }
-
-    function unpick(item: Item) {
-        const removed = key(item)
-        value.set((picks.peek() ?? []).filter((each) => key(each) !== removed))
+        if (!many) open.set(false)
     }
 
     // 51.27, 51.29 — typed text is only ever a query, so shutting the list drops it and the input
@@ -415,11 +393,7 @@ export function combobox<Item, Multiple extends boolean = false>(
         if (open.peek()) shut()
         else {
             // 51.55 — what is picked into an array is taken out one at a time, never by Escape.
-            if (
-                picks.peek() === undefined &&
-                value.set(undefined) !== undefined
-            )
-                return
+            if (!many && picks.value.set(undefined) !== undefined) return
             typed.set(undefined)
         }
     }
@@ -455,14 +429,9 @@ export function combobox<Item, Multiple extends boolean = false>(
         if (event.key === 'Escape' && !open.peek() && query.peek() === '')
             return
         // 51.56 — Backspace in an empty input takes out the last item picked.
-        const held = picks.peek()
-        if (
-            event.key === 'Backspace' &&
-            query.peek() === '' &&
-            held !== undefined
-        ) {
-            const last = held.at(-1)
-            if (last !== undefined) unpick(last)
+        if (event.key === 'Backspace' && query.peek() === '' && many) {
+            const last = picks.now().at(-1)
+            if (last !== undefined) picks.unpick(last)
             return
         }
         if (!open.peek() && openingEnd(event.key, 'vertical') !== undefined) {
@@ -474,23 +443,15 @@ export function combobox<Item, Multiple extends boolean = false>(
         list.onkeydown(event)
     }
 
-    const pickedKeys = reactive(() => {
-        const held = picks.get()
-        const one = value.get()
-        const keys = new Set<ItemKey>()
-        if (held !== undefined) for (const each of held) keys.add(key(each))
-        else if (one !== undefined) keys.add(key(one as Item))
-        return keys
-    })
-    // 51.192 — an option's own answer to whether it is picked, pruned to the keys listed.
-    const isPicked = pickedCells(
-        pickedKeys,
-        () => (listed.peek() ?? NOTHING).length,
-        () => {
-            const keys: ItemKey[] = []
-            for (const item of listed.peek() ?? NOTHING) keys.push(key(item))
-            return keys
+    // 51.57
+    const shown = listPopup<HTMLInputElement>(
+        open,
+        (next) => {
+            open.set(next)
         },
+        `${id}-listbox`,
+        () => list.activeId,
+        options,
     )
 
     return {
@@ -504,26 +465,13 @@ export function combobox<Item, Multiple extends boolean = false>(
                 return open.get() && searching() ? '' : undefined
             },
         },
-        input: {
+        input: withPart({}, shown.field, {
             id,
             type: 'text',
             role: 'combobox',
             'data-combobox-input': '',
             autocomplete: 'off',
             'aria-autocomplete': 'list',
-            get 'aria-expanded'() {
-                return open.get() ? 'true' : 'false'
-            },
-            // 49.17
-            get 'data-open'() {
-                return open.get() ? '' : undefined
-            },
-            get 'aria-controls'() {
-                return open.get() ? `${id}-listbox` : undefined
-            },
-            get 'aria-activedescendant'() {
-                return open.get() ? list.activeId : undefined
-            },
             // 32.113 — the field's text, kept written into its property once it is typed in too.
             get value() {
                 return query.get()
@@ -533,23 +481,9 @@ export function combobox<Item, Multiple extends boolean = false>(
             onkeydown: keydown,
             onclick: press,
             onblur: shut,
-            'bind:element': (element: HTMLInputElement) => {
-                input.set(element)
-                return () => input.set(undefined)
-            },
-        },
-        // The list is open for the popup once there is an input to open it against.
-        open: reactiveOver(
-            () => open.get() && input.get() !== undefined,
-            (next: boolean) => open.set(next),
-        ),
-        popup: {
-            popover: 'manual',
-            'data-combobox-popup': '',
-            onmousedown: (event: MouseEvent) => event.preventDefault(),
-            'bind:element': (element: Element) =>
-                popoverOn(input.peek() as HTMLInputElement, options)(element),
-        },
+        }),
+        open: shown.open,
+        popup: withPart({ 'data-combobox-popup': '' }, shown.popup),
         // 49.18 — the listbox's own part, with the id the input's `aria-controls` names.
         listbox: withPart({}, list.listbox, {
             id: `${id}-listbox`,
@@ -568,32 +502,16 @@ export function combobox<Item, Multiple extends boolean = false>(
         get creating() {
             return creating.get() as Item | undefined
         },
-        option: (item) => {
-            const picked = isPicked(key(item))
-            return withPart(
-                list.option(item),
-                {
-                    'data-combobox-option': '',
-                    get 'data-selected'() {
-                        return picked.get() ? '' : undefined
-                    },
-                },
-                // 51.55 — where it picks many, what is selected is what is picked, as `select` says it.
-                many
-                    ? {
-                          get 'aria-selected'() {
-                              return picked.get() ? 'true' : 'false'
-                          },
-                      }
-                    : {},
-            )
-        },
+        option: (item) =>
+            picks.option(list.option(item), item, {
+                'data-combobox-option': '',
+            }),
         runs: (item) => labelRuns(label(item), needles.get(), MATCH),
         get nothingFound() {
             return !searching() && listed.get().length === 0
         },
         empty: { role: 'status', 'data-combobox-empty': '' },
-        value: value as Reactive<Picked<Item, Multiple>>,
+        value: picks.value as Reactive<Picked<Item, Multiple>>,
         chips: { 'data-combobox-chips': '' },
         chip: (item) => ({
             chip: { 'data-combobox-chip': '' },
@@ -601,7 +519,7 @@ export function combobox<Item, Multiple extends boolean = false>(
                 type: 'button',
                 'data-combobox-remove': '',
                 'aria-label': `Remove ${label(item)}`,
-                onclick: () => unpick(item),
+                onclick: () => picks.unpick(item),
             },
         }),
     }

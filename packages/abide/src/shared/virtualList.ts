@@ -26,6 +26,7 @@ import { resized } from './element/resized.ts'
 import { keyerOf, type KeyOption } from './itemKey.ts'
 import { lastAtOrBefore } from './lastAtOrBefore.ts'
 import { type Live, live } from './live.ts'
+import { oncePerFrame } from './oncePerFrame.ts'
 import { reactive } from './reactive/index.ts'
 import { type Disposer, watch } from './reactive/watch.ts'
 import {
@@ -232,7 +233,6 @@ export function virtualList<Item>(
     let hostHeight = 0
     let columnGap = 0
     let rowGap = 0
-    let frame = 0
     // A size was delivered that nothing has been derived from yet.
     let stale = false
     // What was derived changed, and `hold` has not yet taken it in.
@@ -293,7 +293,6 @@ export function virtualList<Item>(
     // 51.58, 51.61 — once a frame: where the view stands over the host, read after the browser's
     // layout rather than in the scroll event that moved it.
     const read = (): void => {
-        frame = 0
         if (turned) follow()
         derive()
         if (host === undefined || scroller === undefined) return
@@ -373,9 +372,9 @@ export function virtualList<Item>(
         ended = true
         schedule()
     }
+    const frame = oncePerFrame(read)
     const schedule = (): void => {
-        if (frame === 0 && typeof requestAnimationFrame === 'function')
-            frame = requestAnimationFrame(read)
+        if (typeof requestAnimationFrame === 'function') frame.ask()
     }
     // 51.206
     const resizedSince = (): void => {
@@ -479,8 +478,7 @@ export function virtualList<Item>(
             stopHost()
             stopScroller?.()
             stopScroller = undefined
-            if (frame !== 0) cancelAnimationFrame(frame)
-            frame = 0
+            frame.cancel()
             if (host === element) {
                 host = undefined
                 scroller = undefined
