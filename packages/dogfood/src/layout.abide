@@ -44,6 +44,7 @@ const hints = tooltip.host()
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
         <link
             rel="preload"
             href={url('/fonts/ibm-plex-sans.woff2')}

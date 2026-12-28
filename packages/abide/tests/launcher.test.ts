@@ -62,7 +62,8 @@ test('the accent is the icon mark’s hue, not its ground’s — 38.101', async
     // Teal: green and blue well above red.
     expect(green - red).toBeGreaterThan(80)
     expect(blue - red).toBeGreaterThan(60)
-    expect(inkOn(accent as string)).toBe('#ffffff')
+    // The docs icon's teal is the dark ground's light one, so the ink on it is dark.
+    expect(inkOn(accent as string)).toBe('#1d1d1f')
 })
 
 test('an image that is not a PNG gives no accent', () => {

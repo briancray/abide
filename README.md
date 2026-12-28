@@ -1,3 +1,5 @@
+<img src="docs/brand/mark.svg" width="72" height="72" alt="">
+
 # abide
 
 An isomorphic, type-safe framework for reactive async interfaces — for humans and for machines —

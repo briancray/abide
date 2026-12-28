@@ -367,7 +367,9 @@ three pages later.
 
 # Visual identity
 
-The full token set is `packages/dogfood/src/ui/app.css`; it is the source, not a copy.
+The full token set is `packages/dogfood/src/lib/examples.css`, and the site's own beside it in
+`packages/dogfood/src/lib/app.css`; they are the source, not a copy. The mark and the wordmark are
+`docs/brand/`, and the same rule holds: the SVG is the source, and every PNG is rendered from it.
 
 | | |
 | --- | --- |
@@ -377,6 +379,8 @@ The full token set is `packages/dogfood/src/ui/app.css`; it is the source, not a
 | Amber | The SERVER side — its mark, and the response arrow beside it — `--color-warm` |
 | Blue | The BROWSER side, the same way — `--color-cool` |
 | Type | Space Grotesk for headings, IBM Plex Sans for body, IBM Plex Mono for code, captions and status |
+| Wordmark | `abide` drawn, not typeset: one ring, one stem and one stroke weight, square terminals. The `b` and the `d` mirror each other about the `i` — the same thing on both sides — and the `i`'s dot is the one mark in Signal. Ink on either ground; never recolored per side — `docs/brand/wordmark.svg` |
+| Mark | The wordmark's `a`, in Signal on the dark ground, in a rounded tile. The favicon and the app icon are this one drawing at two sizes, and the menu bar's is its glyph alone as a template. `abide dev`'s menu bar icon is the same glyph cut out of a filled tile: macOS tints both, so the two differ in shape — `docs/brand/mark.svg`, `docs/brand/icon.svg`, `docs/brand/menubar.svg`, `docs/brand/menubar-dev.svg` |
 
 A snippet renders in a 44rem column at 12px mono — about 81 characters before it scrolls. Past
 that a sample is a thing to scroll rather than a thing to read, so the width is a property of the
