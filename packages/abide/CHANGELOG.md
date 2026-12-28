@@ -1,5 +1,17 @@
 # @abide/abide
 
+## 0.185.0
+
+### Minor Changes
+
+- 1bce451: `floating` is a panel over the page that the reader drags anywhere in the window and sizes from any side or corner, the page behind it staying in use: parts for the panel, the button that moves it (arrow keys too, and Shift with them to size it), its grips, and the words saying which keys do so. Where it stands is `box`, a value the app can bind and store (RULEBOOK 53.117-53.126).
+
+### Patch Changes
+
+- 803394c: `abide build --macos` writes the `.app` from nothing, as the Linux and Windows builds already do (RULEBOOK 38.78). A rebuilt app used to keep the modification date of its first build, which its update and every installed copy carried too, which is the likely reason the Dock could go on showing an older version's icon. A library, resource or provisioning profile the app no longer has is no longer left in the bundle either.
+- fc98e0f: Behaviors share four mechanisms each had written out: `KeptParts` keeps a part per key, `PickedItems` and `listPopup` are what `select` and `combobox` have in common, `Selection.put` turns a key on or off for `accordion`, `toggleGroup` and `tree`, and `oncePerFrame` runs a read once a frame.
+- fb6553f: Once an app `createApp` booted has stopped, or its boot has thrown, `build()`, `config` and the values its `.env.<build>` set go back to those of the app booted last of the ones still up, or, with none up, to what stood before the first boot (RULEBOOK 42.28). A test file that reads `config` without booting an app no longer depends on which file ran before it.
+
 ## 0.184.0
 
 ### Minor Changes
