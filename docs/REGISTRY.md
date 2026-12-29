@@ -1666,6 +1666,9 @@ site's `agent.bridge`.
 | `ToolConnection` | `{ callTool(tool: string, input: unknown, options?: { signal?: AbortSignal }): Promise<ToolAnswer>; [Symbol.asyncDispose](): Promise<void> }` | One MCP server of the visitor's machine, kept open for the calls made on it. | 44.108, 44.109, 44.110, 44.111, 44.112, 44.113, 44.114, 44.115, 44.116 |
 | `agent.bridge.permit` | `(id: string, allow: boolean, options?: { answers?: Record<string, string> }) => void` | The asking browser's answer to a `permission` event its bridge's turn is waiting on, with what the person answered where it is a question. | 44.83, 44.129 |
 | `BridgeStatus` | `{ paired: boolean; agent: 'claudeCode' \| 'codex' \| 'antigravity' \| undefined; canChange: boolean; missing: string[]; command: string; link: string; install: string }` | Whether a bridge is paired, the agent it runs, whether its link can ask for another, the tools it cannot make available, and the command and the link that pair one, with the command that installs what opens the link. | 44.20, 44.40, 44.56, 44.59, 44.60, 44.78, 44.134, 44.138 |
+| `agent.onDevice` | `(config?: OnDeviceConfig) => Agent` | Apple's on-device model as an agent, in the Mac app. | 44.141, 44.142, 44.143, 44.144, 44.145, 44.147, 44.148, 44.149 |
+| `OnDeviceConfig` | `{ systemPrompt?: string; tools?: readonly { readonly tool: string \| undefined }[] }` | What the model is told it is, and the handlers it may call. | 44.143 |
+| `agent.onDevice.permit` | `(id: string, allow: boolean) => void` | The window's answer to a `permission` event a turn on the on-device model is waiting on. | 44.146 |
 | `/__abide/bridge` | `'GET'`, `'POST'` | Where a bridge pairs, and is relayed its turns and calls. | 36.6, 44.14, 44.15, 44.19, 44.23, 44.26, 44.61, 44.63, 44.96, 44.97, 44.112, 44.139, 16.57, 16.78 |
 | `/__abide/pairing` | `'GET'` | This browser's pairing, as it changes, for `pairing` to read. | 44.67, 44.68, 44.74, 44.75, 44.76, 18.36 |
 

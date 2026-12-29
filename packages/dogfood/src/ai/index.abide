@@ -117,8 +117,9 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
 
     <Section title="Swap the model by swapping the agent">
         <p><a href={url('/ai/agent')}><code>agent</code></a> picks where a turn runs:
-            <code>agent.claudeApi</code> on your key, or <code>agent.bridge</code> on
-            the visitor's own Claude Code, Codex or Antigravity and their plan. A recorded
+            <code>agent.claudeApi</code> on your key, <code>agent.bridge</code> on
+            the visitor's own Claude Code, Codex or Antigravity and their plan, or
+            <code>agent.onDevice</code> on the model built into their Mac. A recorded
             <a href={url('/ai/assistant')}><code>Agent</code></a> with fixed lines is what this page
             and its tests run. Every one yields the same events, so the page asking
             does not change. A handler on the visitor's agent:</p>

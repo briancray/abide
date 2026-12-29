@@ -45,6 +45,18 @@ import Section from '#src/lib/Section.abide'
             from: ["test('a turn runs with the site’s tools alone — 44.15'"],
         },
         {
+            path: 'packages/abide/tests/onDevice.test.ts',
+            from: [
+                "test('the model is handed the tools the app picked and no other — 44.143'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/onDevice.test.ts',
+            from: [
+                "test('a call that may change something runs only once the page allows it — 44.145, 44.146'",
+            ],
+        },
+        {
             path: 'packages/abide/tests/bridgeConnect.test.ts',
             from: [
                 "test('every call is made on the server the first started — 44.108'",
@@ -180,5 +192,55 @@ import Section from '#src/lib/Section.abide'
         <p>The next message has to follow the transcript as <code>assistantMessage</code> made it. A
             turn that does not follow, or that sets <code>maxBudgetUsd</code>, starts the agent
             afresh from the whole transcript.</p>
+    </Section>
+
+    <Section level={3} title="Answer on the Mac itself with `agent.onDevice`">
+        <p>In your Mac app, <code>agent.onDevice</code> runs the conversation on Apple's on-device
+            model, with nothing to install or pair. Name the few handlers it may call: the
+            prompt, the tools and the conversation share 8,192 tokens.</p>
+        <Code language="ts" caption="server" code={`
+            // ask.rpc.ts
+            import {
+                agent,
+                assistant,
+                type AssistantMessage,
+                rpc,
+            } from '@abide/abide/server'
+
+            import search from '../search.rpc.ts'
+
+            const onDevice = agent.onDevice({
+                systemPrompt: 'Find items with the tools. Be brief.',
+                tools: [search],
+            })
+
+            export default rpc.POST(
+                async function* ({ messages }: { messages: AssistantMessage[] }) {
+                    yield* assistant(messages, onDevice, { tools: true })
+                },
+                { publish: { mcp: false } },
+            )
+        `} />
+        <p>It is a small model. It finds things and makes single changes well, given handlers with
+            few arguments, choices spelled as a union, and short answers in words: <code>unwatched</code>, where a bare <code>no</code> reads as
+            the item missing. Give long questions to
+            another agent. It needs macOS 27 with Apple Intelligence turned on, and a turn anywhere
+            else is refused 409.</p>
+    </Section>
+
+    <Section level={3} title="Allow each change the on-device model makes">
+        <p>A call to a <code>GET</code> handler runs at once. Every other call waits as a
+            <code>permission</code> event, even one the person asked for. Send their answer
+            back through a handler calling <code>agent.onDevice.permit</code>.</p>
+        <Code language="ts" caption="server" code={`
+            // permit.rpc.ts
+            import { agent, rpc } from '@abide/abide/server'
+
+            export default rpc.POST(
+                ({ id, allow }: { id: string; allow: boolean }) =>
+                    agent.onDevice.permit(id, allow),
+                { publish: { mcp: false } },
+            )
+        `} />
     </Section>
 </Doc>

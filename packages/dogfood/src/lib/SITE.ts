@@ -367,9 +367,9 @@ const WRITTEN: readonly {
                 route: '/ai/agent',
                 title: '`agent`',
                 description:
-                    "Run the conversation on the Claude API, or on the visitor's own Claude Code, Codex or Antigravity through the bridge.",
+                    "Run the conversation on the Claude API, on the visitor's own Claude Code, Codex or Antigravity through the bridge, or on the Mac's own model.",
                 where: 'server',
-                tagline: "The Claude API, or the visitor's agent.",
+                tagline: 'Which model answers, and where it runs.',
             },
             {
                 route: '/ai/pairing',

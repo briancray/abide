@@ -62,6 +62,11 @@ import { launcherIcon } from '#server/launcherIcon.ts'
 import { LOOPBACK } from '#server/LOOPBACK.ts'
 import { mergedPlist, plistValue } from '#server/mergedPlist.ts'
 import { notarizedApp } from '#server/notarizedApp.ts'
+import {
+    buildOnDeviceHelper,
+    ON_DEVICE_HELPER,
+    usesOnDevice,
+} from '#server/onDeviceHelper.ts'
 import { packageDirectory } from '#server/packageDirectory.ts'
 import { filesBelow } from '#server/placement.ts'
 import { ran } from '#server/ran.ts'
@@ -502,7 +507,7 @@ async function nativeApp(
     try {
         // Two toolchains, neither waiting on the other.
         ;[libraries, rust] = await Promise.all([
-            made === 'macos' ? swiftLibraries(root, staged) : [],
+            made === 'macos' ? macLibraries(root, staged) : [],
             rustLibrary(root),
         ])
     } catch (thrown) {
@@ -604,6 +609,19 @@ async function nativeApp(
         )
     sayKeyMade(made, key.made)
     return 0
+}
+
+/**
+ * The files a Mac app carries in its `Contents/Frameworks` beside the author's own, written to `into`:
+ * the Swift package's libraries (38.234), and the program `agent.onDevice` runs, where the app asks
+ * for one (44.149).
+ */
+async function macLibraries(root: string, into: string): Promise<string[]> {
+    const libraries = await swiftLibraries(root, into)
+    if (process.arch !== 'arm64' || !(await usesOnDevice(root)))
+        return libraries
+    await buildOnDeviceHelper(`${into}/${ON_DEVICE_HELPER}`)
+    return [...libraries, ON_DEVICE_HELPER]
 }
 
 /** What a native app is written from, once its executable's entry is. */

@@ -6446,6 +6446,41 @@ the code unspent.
 whichever others are installed, and MUST say, pairing none, that the site pairs with it alone where it is
 not installed or `abide-bridge install`'s `--agent` named another.
 
+44.141 `agent.onDevice` MUST run each turn on Apple's on-device model, in a process of the Mac the
+native app runs on, and MUST NOT have any other agent or model answer in its place.
+
+44.142 `agent.onDevice` MUST refuse 409 a turn asked by any request but one from the native app's
+window (44.79, 44.100).
+
+44.143 `agent.onDevice` MUST hand the model each handler its `tools` names and no other tool, or every
+tool of the `Toolbox` where it is given none, and MUST throw where one it names is not in the
+`Toolbox`.
+
+44.144 `agent.onDevice` MUST hand the model the turns before the last with their words, each call and
+what the call answered, MUST leave out any other block of the model's turns, and MUST refuse 400 a
+transcript holding any other block in a user's turn, or no words in its last.
+
+44.145 `agent.onDevice` MUST yield a `permission` `AssistantEvent` for each call of a tool whose
+`readOnlyHint` is not `true`, and MUST NOT make that call until it is allowed (44.146), whatever the
+person asked; a call of any other tool MUST be made without asking.
+
+44.146 `agent.onDevice.permit` MUST answer a `permission` event of `agent.onDevice` only for a request
+from the native app's window, only while it waits, and once, and MUST refuse 404 otherwise; a call it
+does not allow, or that nothing answered within 120 seconds, MUST NOT be made, and MUST be a failed
+`tool_result` saying so.
+
+44.147 `agent.onDevice` MUST refuse 409, saying which, a turn on a Mac without Apple silicon or macOS
+27, one that does not run Apple Intelligence, one it is turned off on, and one whose model is not ready.
+
+44.148 `agent.onDevice` MUST refuse 413 a turn whose system prompt, tools and transcript are more than
+the model holds, saying whether it is the first two or the conversation that fills it, and MUST refuse
+422 one Apple's safety filter stops.
+
+44.149 `abide build --macos` on a Mac with Apple silicon MUST put the program `agent.onDevice` runs
+in the `.app`'s `Contents/Frameworks` where a `.ts` file or a `<script server>` that is not a test's
+names `agent.onDevice`, and MUST NOT compile it otherwise; `abide dev` MUST compile it at the first turn
+asked.
+
 # 45. Offline
 
 45.1 Where `ABIDE_OFFLINE` is on, a page `abide build` built MUST register the worker

@@ -41,6 +41,7 @@ export type { ClaudeApiConfig } from './claudeApi.ts'
 export type { BridgeStatus } from '#shared/BridgeStatus.ts'
 export type { BridgeConfig, ToolConnection } from './bridge.ts'
 export { agent } from './agent.ts'
+export type { OnDeviceConfig } from './onDevice.ts'
 // 27 — the resolved configuration.
 export { type Config, config } from './config.ts'
 // 38.82 — the props `src/macos/launcher.abide` is rendered with.
