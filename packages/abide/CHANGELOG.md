@@ -1,5 +1,16 @@
 # @abide/abide
 
+## 0.186.0
+
+### Minor Changes
+
+- 2e7c3a7: `agent.onDevice`: a native Mac app answers with Apple's on-device model, working the app through the tools it picks, and every call that is not a `GET` waits for a click
+
+### Patch Changes
+
+- Updated dependencies [2e7c3a7]
+  - @abide/bridge@0.13.0
+
 ## 0.185.0
 
 ### Minor Changes
