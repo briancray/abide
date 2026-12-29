@@ -1863,6 +1863,9 @@ the last entry it holds once the connection is open again, in place of the run 1
 made again per 16.95 where the log its answer names is another, where an entry past the one it holds
 was let go (58.15), or where the connection is opened again per 18.25.
 
+18.52 A connection to the socket mux MUST be signed in as the `middleware` that admitted its upgrade left
+that request, a sign-in presumed for it (26.27, 54.28) included, until the connection closes.
+
 # 19. Mount paths and schemas
 
 19.1 A route MUST be answered for each method by one file at most, a page answering `GET` and `HEAD`

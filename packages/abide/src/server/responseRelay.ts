@@ -8,7 +8,7 @@
 import { essenceOf } from '#shared/framing.ts'
 
 import { plainAnswer } from './plainAnswer.ts'
-import type { ReceivedFrom } from './requestScope.ts'
+import type { ReceivedFrom, RequestScope } from './requestScope.ts'
 
 /** One direction of the line between the halves: bun's IPC in `abide dev`, a pair of queues in a test. */
 export type Channel<Message> = { postMessage(message: Message): void }
@@ -30,6 +30,9 @@ export type ToRelay =
     | { kind: 'pull'; id: number }
     | { kind: 'cancel'; id: number }
 
+/** 18.52 — an upgrade admitted to the mux: who its connection is signed in as. */
+export type Admission = { signedIn: RequestScope['opened'] }
+
 /** What the worker's half sends: a request's idle timeout set, and its head, each chunk, and its end. */
 export type FromRelay =
     | { kind: 'timeout'; id: number; seconds: number }
@@ -40,8 +43,8 @@ export type FromRelay =
           statusText: string
           headers: [string, string][]
           empty: boolean
-          /** 37.3 — whether the listener upgrades this request to the mux (`admitsMux`). */
-          admitted: boolean
+          /** 37.3 — whether the listener upgrades this request to the mux (`admitsMux`), and who as (18.52). */
+          admitted: Admission | undefined
           /** A body whose length the answer declared, sent with its head rather than pulled. */
           whole: ArrayBuffer | undefined
       }
@@ -68,8 +71,8 @@ export function serveOver(
     channel: Channel<FromRelay>,
     answering: {
         fetch(request: Request, from: ReceivedFrom): Promise<Response>
-        /** 37.3 — whether the answer admits the request to the mux. */
-        admits(request: Request, response: Response): boolean
+        /** 37.3 — the request's admission to the mux, where the answer admits it. */
+        admits(request: Request, response: Response): Admission | undefined
         /** The answer to a throw out of `fetch`, which is an answer and not a dropped message. */
         failed(why: string): Response
         /** What a failure in the middle of an html body is shown as, appended to it. */
@@ -247,7 +250,7 @@ export function askOver(
     // exist until its compile finishes, so a request arriving in that window waits here.
     const queued: InFlight[] = []
     // 37.3 — the answers the worker said `admitsMux`, which the listener upgrades on.
-    const admitted = new WeakSet<Response>()
+    const admitted = new WeakMap<Response, Admission>()
     let nextId = 0
 
     // NOT TRANSFERRED. Handing the buffer over detaches it here, and a request re-asked of the
@@ -302,7 +305,8 @@ export function askOver(
             inFlight.delete(id)
             const answered = new Response(head.whole ?? null, init)
             // The admission has no body, so an admitted answer is always settled here.
-            if (head.admitted) admitted.add(answered)
+            if (head.admitted !== undefined)
+                admitted.set(answered, head.admitted)
             waiting.settle(answered)
             return
         }
@@ -370,9 +374,9 @@ export function askOver(
                 })
             })
         },
-        /** Whether the worker admitted this answer's request to the mux. 37.3. */
-        admitted(response: Response): boolean {
-            return admitted.has(response)
+        /** This answer's admission of its request to the mux, where the worker gave one. 37.3. */
+        admitted(response: Response): Admission | undefined {
+            return admitted.get(response)
         },
         take(message: FromRelay): void {
             const waiting = inFlight.get(message.id)

@@ -28,7 +28,7 @@ function worker(
         },
         {
             fetch,
-            admits: () => false,
+            admits: () => undefined,
             failed: (why) => new Response(why, { status: 500 }),
             failureMarkup: (why) => `<p>broke: ${why.split('\n')[0]}</p>`,
         },
@@ -302,7 +302,7 @@ for (const past of [false, true])
                     await answer.promise
                     return new Response(body)
                 },
-                admits: () => false,
+                admits: () => undefined,
                 failed: (why) => new Response(why, { status: 500 }),
                 failureMarkup: (why) => why,
             },

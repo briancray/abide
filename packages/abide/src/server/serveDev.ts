@@ -62,7 +62,7 @@ import { opened } from './opened.ts'
 import { placeOf, TOOLCHAIN_OUTPUTS } from './placement.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import type { ReceivedFrom } from './requestScope.ts'
-import { askOver } from './responseRelay.ts'
+import { type Admission, askOver } from './responseRelay.ts'
 import { rustLibrary } from './rustLibrary.ts'
 import { SETTLE_MILLISECONDS } from './SETTLE_MILLISECONDS.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
@@ -133,6 +133,7 @@ type Carried =
           url: string
           headers: [string, string][]
           from: ReceivedFrom
+          signedIn: Admission['signedIn']
       }
     | undefined
 
@@ -561,9 +562,11 @@ export async function serveDev(
                 return plainAnswer(died, 500)
             if (!mux && asked !== DEV_ADDRESS) return relay.ask(request, from)
             // 37.3 — THE MUX'S UPGRADE IS ASKED OF THE APP FIRST, whose lane runs in the worker.
+            let admission: Admission | undefined
             if (mux && ready) {
                 const answered = await relay.ask(request, from)
-                if (!relay.admitted(answered)) return answered
+                admission = relay.admitted(answered)
+                if (admission === undefined) return answered
             }
             // NOT WHILE THE APP IS COMPILING. The reload client and the browser's mux both read a
             // refusal as "still rebuilding" and retry, which is what keeps a reload from racing
@@ -577,6 +580,7 @@ export async function serveDev(
                     url: request.url,
                     headers: [...request.headers.entries()],
                     from,
+                    signedIn: admission?.signedIn,
                 }
             }
             return upgraded(listening, request, data)

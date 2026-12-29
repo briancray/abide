@@ -51,6 +51,7 @@ import { ownAddressOf, RELEASE_MOUNTS } from './releases.ts'
 import { boundPage, type Component, renderDocument } from './render.ts'
 import { REPORT_MOUNTS } from './reporting.ts'
 import {
+    admittedAsSignedIn,
     adoptRequest,
     type AnsweringApp,
     currentRequestScope,
@@ -198,6 +199,7 @@ export async function answerRequest(
         }
         // 37.3 — THE MUX'S UPGRADE PASSES THE APP LANE as every request does (`muxUpgrade`).
         case 'mux':
+            admittedAsSignedIn()
             return muxAdmitted()
         case 'framework': {
             const answer = app.framework(asked, request)

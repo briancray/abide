@@ -668,6 +668,22 @@ export function receivedAsUpgrade(request: Request, upgrade: Request): void {
 }
 
 /**
+ * Who each upgrade to the socket mux was signed in as once its middleware had run, keyed by the request
+ * a listener received.
+ *
+ * 18.52 — A SIGN-IN PRESUMED FOR A REQUEST IS SEALED NOWHERE, so a connection reading the upgrade's
+ * cookies again would find nobody. Filed by the lane that admits the upgrade, and by `abide dev`'s
+ * worker as its listener opens the socket, since the worker that admitted it may be gone (38.14).
+ */
+export const ADMITTED_AS = new WeakMap<Request, RequestScope['opened']>()
+
+/** Files who the request being served is signed in as, for the mux connection it opens. 18.52. */
+export function admittedAsSignedIn(): void {
+    const { received, opened } = within('the socket mux')
+    if (received !== undefined) ADMITTED_AS.set(received, opened)
+}
+
+/**
  * The address the request being served came from, or `'in-process'` for one no listener received.
  *
  * 22.12, 22.13 — the same under a served build, `abide dev` and `App.listen`; `null` where the

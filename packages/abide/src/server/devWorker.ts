@@ -55,8 +55,14 @@ import {
 import { type Launcher, launcherOf } from './launcherOptions.ts'
 import { type Manifest, NO_MANIFEST } from './manifestOf.ts'
 import { admitsMux, muxSocketOptions } from './muxUpgrade.ts'
-import { LISTENING, RECEIVED_FROM, type ReceivedFrom } from './requestScope.ts'
 import {
+    ADMITTED_AS,
+    LISTENING,
+    RECEIVED_FROM,
+    type ReceivedFrom,
+} from './requestScope.ts'
+import {
+    type Admission,
     describe,
     type FromRelay,
     serveOver,
@@ -96,6 +102,7 @@ export type ToWorker =
           url: string
           headers: [string, string][]
           from: ReceivedFrom
+          signedIn: Admission['signedIn']
       }
     | { kind: 'socket-message'; connection: number; text: string }
     | { kind: 'socket-close'; connection: number }
@@ -162,7 +169,9 @@ const relay = serveOver(
                 : await app.fetch(request)
         },
         admits: (request, response) =>
-            carried !== undefined && admitsMux(request, response, carried),
+            carried !== undefined && admitsMux(request, response, carried)
+                ? { signedIn: ADMITTED_AS.get(request) }
+                : undefined,
         failed: failedDocument,
         failureMarkup,
     },
@@ -216,6 +225,7 @@ async function receive(message: ToWorker): Promise<void> {
         const numbered = message.connection
         const upgrade = new Request(message.url, { headers: message.headers })
         RECEIVED_FROM.set(upgrade, message.from)
+        ADMITTED_AS.set(upgrade, message.signedIn)
         const connection = mux?.connect(upgrade, {
             send(text: string) {
                 toListener({

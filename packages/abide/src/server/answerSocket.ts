@@ -27,6 +27,7 @@ import { admitsFollower, followedArgs } from './invokeHandler.ts'
 import type { FollowedHandler } from './mountHandlers.ts'
 import { sendOrClose, type Socket } from './muxUpgrade.ts'
 import {
+    ADMITTED_AS,
     inOpenScope,
     receivedAsUpgrade,
     releaseScope,
@@ -141,6 +142,8 @@ export class MuxConnection {
         this.scope = scopeFor(request, undefined, mux.app)
         // 22.10 — the headers went out with the upgrade, so nothing a frame writes is carried.
         this.scope.applied = true
+        // 18.52 — signed in as the middleware that admitted the upgrade left it.
+        this.scope.opened = ADMITTED_AS.get(upgrade)
     }
 
     // 18.30 — what each stream waiting on the socket's buffer resumes on.

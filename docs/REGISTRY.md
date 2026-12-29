@@ -1670,7 +1670,7 @@ site's `agent.bridge`.
 | `OnDeviceConfig` | `{ systemPrompt?: string; tools?: readonly { readonly tool: string \| undefined }[] }` | What the model is told it is, and the handlers it may call. | 44.143 |
 | `agent.onDevice.permit` | `(id: string, allow: boolean) => void` | The window's answer to a `permission` event a turn on the on-device model is waiting on. | 44.146 |
 | `/__abide/bridge` | `'GET'`, `'POST'` | Where a bridge pairs, and is relayed its turns and calls. | 36.6, 44.14, 44.15, 44.19, 44.23, 44.26, 44.61, 44.63, 44.96, 44.97, 44.112, 44.139, 16.57, 16.78 |
-| `/__abide/pairing` | `'GET'` | This browser's pairing, as it changes, for `pairing` to read. | 44.67, 44.68, 44.74, 44.75, 44.76, 18.36 |
+| `/__abide/pairing` | `'GET'` | This browser's pairing, as it changes, for `pairing` to read. | 44.67, 44.68, 44.74, 44.75, 44.76, 18.36, 18.52 |
 
 ## `pairing`
 
