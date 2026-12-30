@@ -8,6 +8,7 @@ import Section from '#src/lib/Section.abide'
 <Doc
     seeAlso={[
         '/middleware/signed-in',
+        '/middleware/sharing',
         '/middleware/read-only',
         '/ambients/principal',
         '/app/on-principal',
@@ -35,6 +36,12 @@ import Section from '#src/lib/Section.abide'
             path: 'packages/abide/tests/guards.test.ts',
             from: [
                 "test('authorize at 404 answers a member it does not admit as an address nothing serves",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/guards.test.ts',
+            from: [
+                "test('authorize given a function hands it the args of the call",
             ],
         },
     ]}
@@ -84,6 +91,24 @@ import Section from '#src/lib/Section.abide'
             )
 
             export default rpc(() => 'loaded', { middleware: [ownerOrMember] })
+        `} />
+    </Section>
+
+    <Section level={3} title="Admit a caller by what the call asks for">
+        <p>The function's second argument is the call. Type the <code>args</code> it reads, and only a
+            handler taking them can list the rung.</p>
+        <Code language="ts" caption="server" code={`
+            // load.rpc.ts
+            import { authorize, rpc } from '@abide/abide/server'
+
+            const themselves = authorize(
+                (caller, { args }: { args: () => { name: string } }) =>
+                    caller.name === args().name,
+            )
+
+            export default rpc(({ name }: { name: string }) => name, {
+                middleware: [themselves],
+            })
         `} />
     </Section>
 

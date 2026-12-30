@@ -4,6 +4,7 @@
 import { expect, test } from 'bun:test'
 
 import { authorize, readOnly, rpc, signedIn } from '#server'
+import type { AppRung } from '#server/hooks.ts'
 import { MOUNT } from '#shared/mount.ts'
 
 import { inMemoryApp } from './inMemoryApp.ts'
@@ -25,6 +26,16 @@ const getAudit = rpc(() => 'audit', {
         }),
     ],
 })
+// Who may read which album: what an app keeps in its own database.
+const ALBUM_MEMBERS: Record<string, string[]> = { trips: ['maya'] }
+const albumMember = authorize(
+    (member, { args }: { args: () => { album: string } }) =>
+        ALBUM_MEMBERS[args().album]?.includes(String(member.name)) ?? false,
+    { status: 404 },
+)
+const getAlbum = rpc(({ album }: { album: string }) => album, {
+    middleware: [albumMember],
+})
 const getPayroll = rpc(() => 'payroll', {
     middleware: [authorize({ role: 'admin' }, { status: 404 })],
 })
@@ -43,6 +54,7 @@ const app = await inMemoryApp({
     'team/getOwn.rpc.ts': { default: getOwn },
     'team/getAudit.rpc.ts': { default: getAudit },
     'team/getPayroll.rpc.ts': { default: getPayroll },
+    'team/getAlbum.rpc.ts': { default: getAlbum },
     'team/getPipeline.rpc.ts': { default: getPipeline },
     'team/signIn.rpc.ts': { default: signIn },
     'team/archive.rpc.ts': { default: archive },
@@ -138,6 +150,28 @@ test('authorize given a function admits whom it passes, refusing with the messag
         '403 Forbidden: Maya audits.',
     )
     expect(await answered('getAudit', { name: 'maya' })).toBe('200 "audit"')
+})
+
+// THE REVERT: hand the function the principal alone, and reading `args` throws — `500` where Maya's
+// `200 "trips"` is due.
+test('authorize given a function hands it the args of the call, so one thing is opened to those it is shared with — 54.50', async () => {
+    const maya = { name: 'maya' }
+    expect(await answered('getAlbum?album=trips', maya)).toBe('200 "trips"')
+    // One not shared with her and one that is not there are the same answer.
+    expect(await answered('getAlbum?album=work', maya)).toStartWith('404')
+    expect(await answered('getAlbum?album=trips', { name: 'theo' })).toBe(
+        await answered('getAlbum?album=none', { name: 'theo' }),
+    )
+    expect(await answered('getAlbum?album=trips')).toBe(
+        '401 SignedOut: Sign in first.',
+    )
+})
+
+test('a rung reading a call’s args is a handler’s alone — 54.50', () => {
+    // @ts-expect-error — the app lane's context has no args to read.
+    const _lane: AppRung = albumMember
+    const _handler: AppRung = authorize((member) => member.name === 'maya')
+    expect([_lane, _handler]).toHaveLength(2)
 })
 
 // THE REVERT: ignore `status`, and Theo is told the address exists — `403 Forbidden`.

@@ -1,0 +1,149 @@
+<script>
+import { url } from '@abide/abide'
+
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+</script>
+
+<Doc
+    seeAlso={[
+        '/middleware/authorize',
+        '/middleware/signed-in',
+        '/middleware/trusted-identity',
+        '/ambients/login',
+        '/ambients/principal',
+        '/data/database',
+    ]}
+>
+    <Section title="Keep who may see each thing in a table of its own">
+        <p>One row for each person and list. The login says who someone is, and this table says what
+            they may open, so sharing a list changes no login.</p>
+        <Code language="ts" caption="server" code={`
+            // lib/db.server.ts
+            import { database } from '@abide/abide/server'
+
+            export const db = database('sharing', {
+                migrations: [
+                    \`CREATE TABLE lists (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+                    CREATE TABLE members (
+                        list INTEGER NOT NULL REFERENCES lists (id) ON DELETE CASCADE,
+                        person TEXT NOT NULL,
+                        role TEXT NOT NULL CHECK (role IN ('owner', 'viewer')),
+                        PRIMARY KEY (list, person)
+                    )\`,
+                ],
+            })
+        `} />
+    </Section>
+
+    <Section title="Give each person a list of their own">
+        <p>Write the list and its owner's row in one transaction, so no list is left with nobody who
+            can open it.</p>
+        <Code language="ts" caption="server" code={`
+            // addList.rpc.ts
+            import { principal } from '@abide/abide'
+            import { rpc, signedIn } from '@abide/abide/server'
+            import { db } from './lib/db.server.ts'
+
+            export default rpc.POST(
+                async ({ name }: { name: string }) => {
+                    const owner = (await principal.resolved).name ?? ''
+                    return db().transaction(() => {
+                        const [list] = db.sql<{ id: number }>\`
+                            INSERT INTO lists (name) VALUES (\${name}) RETURNING id\`
+                        db.sql\`INSERT INTO members (list, person, role)
+                            VALUES (\${list!.id}, \${owner}, 'owner')\`
+                        return list!.id
+                    })()
+                },
+                { middleware: [signedIn], refreshes: ['lists'] },
+            )
+        `} />
+    </Section>
+
+    <Section title="Guard a handler by the list its call names">
+        <p>Hand <a href={url('/middleware/authorize')}><code>authorize</code></a> a function of the
+            caller and the call. <code>status: 404</code> answers a list not shared with the caller
+            as one that is not there.</p>
+        <Code language="ts" caption="server" code={`
+            // lib/listRungs.server.ts
+            import { authorize } from '@abide/abide/server'
+            import { db } from './db.server.ts'
+
+            type NamesList = { args: () => { list: number } }
+
+            const roleOf = (list: number, person?: string) =>
+                db.sql<{ role: string }>\`
+                    SELECT role FROM members
+                    WHERE list = \${list} AND person = \${person ?? ''}\`[0]?.role
+
+            export const listMember = authorize(
+                ({ name }, { args }: NamesList) =>
+                    roleOf(args().list, name) !== undefined,
+                { status: 404 },
+            )
+
+            export const listOwner = authorize(
+                ({ name }, { args }: NamesList) =>
+                    roleOf(args().list, name) === 'owner',
+                { message: 'Only its owner can do that.' },
+            )
+        `} />
+        <p>Every handler taking a list names one of the two, pictures and downloads included.</p>
+        <Code language="ts" caption="server" code={`
+            // getList.rpc.ts
+            import { rpc } from '@abide/abide/server'
+            import { db } from './lib/db.server.ts'
+            import { listMember } from './lib/listRungs.server.ts'
+
+            export default rpc(
+                ({ list }: { list: number }) =>
+                    db.sql\`SELECT id, name FROM lists WHERE id = \${list}\`[0],
+                { middleware: [listMember], tags: ['lists'] },
+            )
+        `} />
+    </Section>
+
+    <Section title="Join the members where a handler answers every list">
+        <p>A call naming no list has none to check, so its query reads only the caller's.</p>
+        <Code language="ts" caption="server" code={`
+            // getLists.rpc.ts
+            import { principal } from '@abide/abide'
+            import { rpc, signedIn } from '@abide/abide/server'
+            import { db } from './lib/db.server.ts'
+
+            export default rpc(
+                async () => {
+                    const { name } = await principal.resolved
+                    return db.sql\`
+                        SELECT lists.id, lists.name, role FROM lists
+                        JOIN members ON members.list = lists.id
+                        WHERE person = \${name ?? ''}\`
+                },
+                { middleware: [signedIn], tags: ['lists'] },
+            )
+        `} />
+    </Section>
+
+    <Section title="Share a list with one row, and delete the row to stop">
+        <p>Add the row before the person has ever signed in, and the list is there when they do. A
+            handler deleting the row takes the same rung. The role is read on every call, never kept
+            in the login, so the next call after the delete is refused.</p>
+        <Code language="ts" caption="server" code={`
+            // share.rpc.ts
+            import { rpc } from '@abide/abide/server'
+            import { db } from './lib/db.server.ts'
+            import { listOwner } from './lib/listRungs.server.ts'
+
+            export default rpc.POST(
+                ({ list, person }: { list: number; person: string }) => {
+                    db.sql\`INSERT INTO members (list, person, role)
+                        VALUES (\${list}, \${person}, 'viewer')
+                        ON CONFLICT DO NOTHING\`
+                },
+                { middleware: [listOwner], refreshes: ['lists'] },
+            )
+        `} />
+    </Section>
+</Doc>

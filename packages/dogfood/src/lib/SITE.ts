@@ -1110,6 +1110,16 @@ const WRITTEN: readonly {
                 tagline: 'Rungs that guard every page below them.',
                 guide: true,
             },
+            {
+                route: '/middleware/sharing',
+                title: "Sharing one person's things with another",
+                nav: 'Sharing',
+                description:
+                    'Give each signed-in person things of their own, guard every handler by the one its call names, and share or stop sharing it with one row.',
+                where: 'server',
+                tagline: 'Things of their own, and who else may open them.',
+                guide: true,
+            },
         ],
     },
     {

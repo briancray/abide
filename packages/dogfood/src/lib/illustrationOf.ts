@@ -1156,6 +1156,15 @@ const DRAWN: Readonly<Record<string, string>> = {
         rect(26, 20, 108, 56, 'fill-none stroke-ink/50', 8) +
         rect(42, 32, 76, 32, 'fill-signal/20 stroke-signal', 6) +
         text(52, 46, 56),
+    '/middleware/sharing':
+        rect(56, 18, 48, 60, 'fill-signal/20 stroke-signal', 6) +
+        text(66, 34, 28) +
+        text(66, 48, 20) +
+        dot(24, 40, 8, 'fill-ink/30') +
+        fill('M10 72a14 14 0 0 1 28 0z', 'fill-ink/30') +
+        dot(136, 40, 8, 'fill-ink/30') +
+        fill('M122 72a14 14 0 0 1 28 0z', 'fill-ink/30') +
+        arrow(106, 48, 124, 'stroke-ink/40'),
     '/middleware/middleware':
         arrow(8, 38, 40) +
         on(44, 18, 8, 60, 3) +

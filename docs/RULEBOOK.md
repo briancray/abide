@@ -9068,6 +9068,9 @@ subnet or host name.
 is, an entry 54.48 refuses failing the request that asked, and what its names resolved to MUST be
 kept while the list answered is the same.
 
+54.50 A function given to `authorize` MUST be handed, beside `principal.resolved`, the context its rung
+was, a handler's `ctx.args()` (16.18) among it.
+
 # 55. Worker files
 
 55.1 An import of a worker file MUST answer each export with a function running that export in the
