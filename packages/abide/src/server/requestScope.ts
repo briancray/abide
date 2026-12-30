@@ -283,6 +283,7 @@ export function scopeFor(
     return {
         instances: new Map(),
         stops: [],
+        reread: undefined,
         holds: 1,
         page: undefined,
         trace: undefined,

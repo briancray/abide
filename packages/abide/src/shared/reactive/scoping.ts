@@ -23,6 +23,11 @@ export type Scope = {
      * every write to anything they read, one dead request at a time.
      */
     stops: (() => void)[]
+    /**
+     * 41.37 — told of the record of every value read through a forwarder while a page renders, or
+     * `undefined` in every scope no page has begun in.
+     */
+    reread: ((cell: Cell) => void) | undefined
 }
 
 type Scoping = {

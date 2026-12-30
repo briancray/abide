@@ -285,6 +285,8 @@ function presumed(
     const resolved = documentOf(claims, expires)
     scope.principal = resolved
     scope.opened = { claims: asSealed(claims), expires, issued: false }
+    // 26.17 — the handler's answer, where a read before this made it, is what a page would seed.
+    principalDocument.refresh()
     return resolved
 }
 
@@ -440,6 +442,7 @@ function clear(): void {
     const minted = mintCaller(scope)
     scope.principal = Promise.resolve(ANONYMOUS)
     scope.opened = null
+    principalDocument.refresh()
     // 44.34 — and one opened before this sign-out follows it to the caller it rotated to.
     if (signedOut !== undefined)
         signInChanged(signedOut, minted, identityOf(null))

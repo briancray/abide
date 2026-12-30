@@ -12,6 +12,7 @@ import {
     takeSeeded,
 } from '#server/PageRender.ts'
 import { inScope } from '#server/requestScope.ts'
+import { memo, reactive } from '#shared/reactive/index.ts'
 import { type Rpc, rpc } from '#shared/rpc.ts'
 
 installServer()
@@ -116,4 +117,24 @@ test('a page the worker keeps records its calls for the early-call script and se
     expect(
         inScope(pageRequest('page-c'), () => takeSeeded(rpc, { id: 3 })),
     ).toBeUndefined()
+})
+
+// 41.37 — A VALUE HANDING ON ANOTHER'S ANSWER WAS BUILT FROM IT TOO: `shown` adopts the memo's entry
+// (11.12), which is no source of it, and the entry's run is what made the call.
+//
+// THE REVERT: drop the `adoption` arm of `rereading` in `#server/PageRender.ts`; `calls` holds 0.
+test('a value adopting one read before the page began reports its call, once — 41.37', async () => {
+    const { rpc, runs } = counted('/page-render/earlier')
+    const loaded = memo(async () => await rpc({ id: 5 }))
+    const shown = reactive(() => loaded())
+    const ran = runs()
+    await inScope(pageRequest('page-e'), async () => {
+        await shown
+        const page = beginPageRender(pageRequest('page-e'))
+        expect(page.calls).toHaveLength(0)
+        shown.get()
+        shown.get()
+        expect(page.calls).toHaveLength(1)
+    })
+    expect(runs() - ran).toBe(1)
 })

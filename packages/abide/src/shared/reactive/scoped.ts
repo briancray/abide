@@ -14,10 +14,11 @@
 // for all of them by the first.
 
 import { contractOf, type Gated } from './argsContract.ts'
-import type { HoldsCell } from './cellShape.ts'
+import { cellOf, type HoldsCell } from './cellShape.ts'
+import { isReactive } from './isReactive.ts'
 import { KEYED_BRAND } from './KEYED_BRAND.ts'
 import { forwardingPrototype } from './Reactive.ts'
-import { currentScope, runInScope, SCOPING } from './scoping.ts'
+import { currentScope, runInScope, type Scope, SCOPING } from './scoping.ts'
 import { SELECTION_MEMBERS } from './SELECTION_MEMBERS.ts'
 import { owning, unowned } from './watch.ts'
 
@@ -85,8 +86,13 @@ function instanceOf(filed: Filed): Record<PropertyKey, unknown> {
     if (instance === undefined) {
         instance = built(filed, scope, filed.make)
         scope.instances.set(filed, instance)
-    }
+    } else if (scope.reread !== undefined) rereadIn(scope, instance)
     return instance as Record<PropertyKey, unknown>
+}
+
+/** 41.37 — tells a rendering `scope` of the value it reached again; a keyed face holds none itself. */
+function rereadIn(scope: Scope, reached: unknown): void {
+    if (isReactive(reached)) scope.reread?.(cellOf(reached))
 }
 
 /**
@@ -139,10 +145,14 @@ export function scoped(make: () => unknown, lazy = false): unknown {
         // THE KEYED FACE: a reach, the four statics and the entries, each the current instance's —
         // and the `args` gate and the parameter's defaults, which every instance was declared with.
         const keyed = Object.assign(
-            (args: unknown): unknown =>
-                (instanceOf(filed) as unknown as (args: unknown) => unknown)(
-                    args,
-                ),
+            (args: unknown): unknown => {
+                const reached = (
+                    instanceOf(filed) as unknown as (args: unknown) => unknown
+                )(args)
+                const scope = currentScope()
+                if (scope?.reread !== undefined) rereadIn(scope, reached)
+                return reached
+            },
             contractOf(home),
             { [KEYED_BRAND]: true, [FILED]: filed },
         ) satisfies Gated<unknown>

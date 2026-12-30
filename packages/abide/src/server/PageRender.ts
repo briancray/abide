@@ -10,7 +10,9 @@
 
 import { EARLY_CALLS } from '#shared/EARLY_CALLS.ts'
 import type { HandlerRoute } from '#shared/HandlerRoute.ts'
+import type { Cell } from '#shared/reactive/cellShape.ts'
 import { isStreaming } from '#shared/reactive/producer.ts'
+import { SCOPING } from '#shared/reactive/scoping.ts'
 import type { Rpc } from '#shared/rpc.ts'
 import { type RpcRequest, rpcRequest } from '#shared/rpcRequest.ts'
 import { SCROLL_KEY } from '#shared/SCROLL_KEY.ts'
@@ -167,23 +169,71 @@ export function beginPageRender(request: Request): PageRender {
               ? callsOnly()
               : SEEDS_NOTHING,
     )
-    ;(currentRequestScope() as RequestScope).page = page
+    const scope = currentRequestScope() as RequestScope
+    scope.page = page
+    scope.reread = rereading(page)
     return page
 }
 
 /** Renders on in this scope as no page's: an error page's render records nothing. 41.13. */
 export function leavePageRender(): void {
-    ;(currentRequestScope() as RequestScope).page = undefined
+    const scope = currentRequestScope() as RequestScope
+    scope.page = undefined
+    scope.reread = undefined
 }
 
-/** Records a call made in the page this scope is rendering, where it renders one. */
+/** What `PageRender.record` takes, for a call made before there was a page to record it. */
+type EarlierCall = Parameters<PageRender['record']>
+
+// 41.37 — THE CALLS EACH VALUE'S LAST RUN MADE BEFORE A PAGE BEGAN, by the value's record. A body runs
+// once a request (11.32), so a value a middleware read, as `authorize` reads `principal.resolved`,
+// makes no call in the render after it, where the browser's own copy makes one. Held weakly: a
+// request's values go with it, and a mux connection's scope outlives every call made in it.
+const EARLIER = new WeakMap<Cell, { epoch: number; calls: EarlierCall[] }>()
+
+/** Keeps `call` for the value whose run is making it; a call made in no run is no value's to make again. */
+function keepEarlier(call: EarlierCall): void {
+    const run = SCOPING.provider?.currentRun()
+    if (run === undefined) return
+    const held = EARLIER.get(run.cell)
+    if (held?.epoch === run.epoch) held.calls.push(call)
+    else EARLIER.set(run.cell, { epoch: run.epoch, calls: [call] })
+}
+
+/**
+ * Records into `page` the earlier calls of each value it is told of, and of every value that one was
+ * built from, each value looked at once.
+ *
+ * 41.37 — WHERE THE PAGE READS IT, and not as the page begins: a value only a middleware read is one
+ * the browser never builds, and its call would be a request nothing takes.
+ */
+function rereading(page: PageRender): (cell: Cell) => void {
+    const seen = new Set<Cell>()
+    return function reread(cell) {
+        if (seen.has(cell)) return
+        seen.add(cell)
+        const held = EARLIER.get(cell)
+        if (held !== undefined)
+            for (const call of held.calls) page.record(...call)
+        for (const source of cell.sources) reread(source)
+        if (cell.adoption !== null) reread(cell.adoption.source)
+    }
+}
+
+/**
+ * Records a call made in the page this scope is rendering, or keeps it for a page this request has
+ * yet to begin.
+ */
 export function recordInRender(
     rpc: object,
     args: unknown,
     reached: unknown,
     route: HandlerRoute | undefined,
 ): void {
-    currentRequestScope()?.page?.record(rpc, args, reached, route)
+    const scope = currentRequestScope()
+    if (scope === undefined) return
+    if (scope.page !== undefined) scope.page.record(rpc, args, reached, route)
+    else keepEarlier([rpc, args, reached, route])
 }
 
 /**

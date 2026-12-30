@@ -5654,6 +5654,10 @@ components making them are set up, from the start of each render on a server and
 hydration in a browser, so the setup hydration runs again (41.6) makes the id the server wrote; one
 made outside both MUST be counted apart from them.
 
+41.37 An `Rpc` call a value's run made in a request before that request's `render` began MUST be
+recorded by the `render`, as one made in it is, where the page reads that value or one built from it,
+and MUST NOT be where the page reads neither.
+
 # 42. The app object
 
 42.1 `createApp` MUST build the route table and compose every `Middleware` rung, per 16.14.
