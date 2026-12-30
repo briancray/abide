@@ -1,5 +1,21 @@
 # @abide/abide
 
+## 0.187.0
+
+### Minor Changes
+
+- 9285b0f: a function given to `authorize` is handed the call beside the caller, so a rung admits by the thing the args name (RULEBOOK 54.50)
+- 6700ede: `trustedIdentity`'s `proxies` may be a function answering the list, so one kept in the app's config is read as a request asks (RULEBOOK 54.49)
+- 7d1c0e8: `principal.seal` takes an `allow`: the handlers a seal opens, and `'install'` for the native app's installer and updates, refused at 403 everywhere else before any of the app's code runs (RULEBOOK 26.70, 26.71, 26.72)
+
+### Patch Changes
+
+- c28e638: a page behind `authorize`, or any middleware that reads `principal`, carries the principal it was rendered with: a value a middleware read first was left out of the page, so the browser fetched it after load and a read before it landed threw `NotLanded`. An app's own `reactive` and `memo` are carried the same way, and a `principal.presume` or `principal.clear` after a read is what the page carries (RULEBOOK 41.37)
+- 64fe259: a `{#for}` hydrating over a different number of rows than it computes rebuilds every row, where it kept the ones the document held by their place and a `raw()` run showed another row's markup (RULEBOOK 41.10)
+- 6700ede: a `table` first used, or a `ledger` kept in SQLite appended to, while another connection is writing waits for it, where it failed at once with SQLITE_BUSY and the table's watch stopped (RULEBOOK 47.63)
+- Updated dependencies [ee9fec0]
+  - @abide/bridge@0.14.0
+
 ## 0.186.1
 
 ### Patch Changes
