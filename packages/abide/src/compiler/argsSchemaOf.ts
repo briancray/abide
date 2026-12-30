@@ -74,6 +74,15 @@ export async function argsSchemaOf(
     return schema
 }
 
+/** 52.131 — the JSON Schema of what a fence drawn from `input` holds, `{}` where its type says nothing. */
+export function fenceSchemaOf(checker: Checker, input: Type): Promise<Schema> {
+    return schemaOf(checker, input, {
+        seen: new Map(),
+        depth: 0,
+        result: false,
+    })
+}
+
 /**
  * 11.86 — whether a handler's `Args` are a record and never `undefined`: every member of the union
  * an object. Read off the type rather than the schema, which leaves `undefined` out of a union, and

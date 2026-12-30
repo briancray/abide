@@ -5,12 +5,14 @@ import Section from '#src/lib/Section.abide'
 
 import AllowScheme from './lib/AllowScheme.abide'
 import allowScheme from './lib/AllowScheme.abide' with { type: 'text' }
-import BlockAsComponent from './lib/BlockAsComponent.abide'
-import blockAsComponent from './lib/BlockAsComponent.abide' with { type: 'text' }
-import DrawBlock from './lib/DrawBlock.abide'
-import drawBlock from './lib/DrawBlock.abide' with { type: 'text' }
+import CheckFences from './lib/CheckFences.abide'
+import checkFences from './lib/CheckFences.abide' with { type: 'text' }
+import DrawFence from './lib/DrawFence.abide'
+import drawFence from './lib/DrawFence.abide' with { type: 'text' }
 import EscapeText from './lib/EscapeText.abide'
 import escapeText from './lib/EscapeText.abide' with { type: 'text' }
+import FenceAsComponent from './lib/FenceAsComponent.abide'
+import fenceAsComponent from './lib/FenceAsComponent.abide' with { type: 'text' }
 import HeadingLevel from './lib/HeadingLevel.abide'
 import headingLevel from './lib/HeadingLevel.abide' with { type: 'text' }
 import InertHtml from './lib/InertHtml.abide'
@@ -23,6 +25,10 @@ import RenderMarkdown from './lib/RenderMarkdown.abide'
 import renderMarkdown from './lib/RenderMarkdown.abide' with { type: 'text' }
 import StreamSections from './lib/StreamSections.abide'
 import streamSections from './lib/StreamSections.abide' with { type: 'text' }
+import TellAgent from './lib/TellAgent.abide'
+import tellAgent from './lib/TellAgent.abide' with { type: 'text' }
+import WriteFence from './lib/WriteFence.abide'
+import writeFence from './lib/WriteFence.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -45,7 +51,7 @@ import streamSections from './lib/StreamSections.abide' with { type: 'text' }
         {
             path: 'packages/abide/tests/markdown.test.ts',
             from: [
-                "test('a fenced block the caller names is its markup, handed the source and the rest of the info",
+                "test('a fence a function draws is what it answers, handed the source and the rest of the info",
             ],
         },
         {
@@ -80,6 +86,12 @@ import streamSections from './lib/StreamSections.abide' with { type: 'text' }
         },
         {
             path: 'packages/dogfood/src/helpers/markdown/lib/Markdown.test.ts',
+            from: [
+                "test('a fence is written, drawn, told of and checked off one declaration'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/src/helpers/markdown/lib/Markdown.test.ts',
             from: ["test('markdown renders its marks, and its HTML as text'"],
         },
         {
@@ -92,9 +104,7 @@ import streamSections from './lib/StreamSections.abide' with { type: 'text' }
         },
         {
             path: 'packages/dogfood/src/helpers/markdown/lib/Markdown.test.ts',
-            from: [
-                "test('a fenced sh block renders as the code with a Copy beside it'",
-            ],
+            from: ["test('an sh fence renders as the code with a Copy beside it'"],
         },
     ]}
 >
@@ -133,9 +143,24 @@ import streamSections from './lib/StreamSections.abide' with { type: 'text' }
         <Example code={openInTab}><OpenInTab /></Example>
     </Section>
 
-    <Section level={3} title="Draw a fenced block with `blocks`">
+    <Section level={3} title="Draw a fence with `markdown.fence`">
         <p>The <code>bars</code> fence is drawn as three meters.</p>
-        <Example code={drawBlock}><DrawBlock /></Example>
+        <Example code={drawFence}><DrawFence /></Example>
+    </Section>
+
+    <Section level={3} title="Write a fence from code">
+        <p>Press <code>meter(&#123; value &#125;)</code>: the fence holds the new value, and the meter fills.</p>
+        <Example code={writeFence}><WriteFence /></Example>
+    </Section>
+
+    <Section level={3} title="Tell an agent about your fences with `markdown.prompt`">
+        <p>The text names the <code>meter</code> fence, its fields and an example of it.</p>
+        <Example code={tellAgent}><TellAgent /></Example>
+    </Section>
+
+    <Section level={3} title="Check fences with `markdown.problems`">
+        <p>Change <code>40</code> to a word: Problems says what is wrong.</p>
+        <Example code={checkFences}><CheckFences /></Example>
     </Section>
 
     <Section level={3} title="Render markdown as it streams with `markdown.incremental`">
@@ -143,8 +168,8 @@ import streamSections from './lib/StreamSections.abide' with { type: 'text' }
         <Example code={streamSections}><StreamSections /></Example>
     </Section>
 
-    <Section level={3} title="Draw a fenced block as a component">
+    <Section level={3} title="Draw a fence as a component">
         <p>The <code>sh</code> fence is drawn by <code>CodeWithCopy</code>, with a Copy beside it.</p>
-        <Example code={blockAsComponent}><BlockAsComponent /></Example>
+        <Example code={fenceAsComponent}><FenceAsComponent /></Example>
     </Section>
 </Doc>

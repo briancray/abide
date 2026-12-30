@@ -14,6 +14,14 @@
 
 import { escapeAttribute as escape } from '../escapeText.ts'
 import { numericReferenceCharacter } from '../numericReferenceCharacter.ts'
+import { isRaw } from '../Raw.ts'
+import {
+    type FenceEntry,
+    fenceName,
+    fenceNamed,
+    fenceRecord,
+    readFence,
+} from './fence.ts'
 
 /** 52.40 — where a link goes: its address, and the `target` and `rel` it opens with. */
 export type LinkTarget = {
@@ -29,8 +37,12 @@ export type Settings = {
     href: ((address: string) => string | LinkTarget | undefined) | undefined
     /** 52.41 — the addresses each reference label names, read from the whole source. */
     references: ReadonlyMap<string, string>
-    /** 52.42 — the fenced blocks the caller renders itself, by the first word of the fence's info. */
-    blocks: Readonly<Record<string, (source: string, info: string) => string>>
+    /** 52.42 — the fences drawn, by the first word of a fence's info. */
+    fences: readonly FenceEntry[]
+    /** 52.136 — the names being drawn above this text, which draws none of them again. */
+    drawing: readonly string[]
+    /** 52.138 — where each fence that cannot be read is said, in words. */
+    problems: string[] | undefined
 }
 
 export const SCHEMES: readonly string[] = ['http', 'https', 'mailto']
@@ -216,29 +228,119 @@ export function render(
     return html
 }
 
-/**
- * 52.43 — the block a section is where it is one closed fence and nothing else, its name one of
- * `names`: the name, its source and the rest of its info.
- */
-export function blockOf(
+/** 52.43 — the fence a section is where it is one closed code fence and nothing else: its name, its source and the rest of its info. */
+export function fenceIn(
     section: string,
-    names: readonly string[],
 ): { name: string; source: string; info: string } | undefined {
     const lines = section.replace(/\s+$/, '').split('\n')
     for (let index = 0; index < lines.length; index += 1)
         lines[index] = (lines[index] as string).replace(/\r$/, '')
     const fence = fenceOf(lines[0] ?? '')
-    if (fence === undefined || lines.length < 2) return undefined
-    const name = fence.info.split(/\s/)[0] ?? ''
-    if (!names.includes(name)) return undefined
-    if (!closes(lines.at(-1) as string, fence)) return undefined
+    if (
+        fence === undefined ||
+        MATH_CLOSE[fence.marker] !== undefined ||
+        lines.length < 2 ||
+        !closes(lines.at(-1) as string, fence)
+    )
+        return undefined
     for (let index = 1; index < lines.length - 1; index += 1)
         if (closes(lines[index] as string, fence)) return undefined
+    const name = fence.info.split(/\s/)[0] ?? ''
     return {
         name,
         source: lines.slice(1, -1).join('\n'),
         info: fence.info.slice(name.length).trim(),
     }
+}
+
+/** What a fence draws as. */
+export type DrawnFence = {
+    /** Its markup: the fence as code where it is a component, a name the app draws, or unreadable. */
+    html: string
+    /** 52.43 — the component drawing it, and what to hand it. */
+    component: unknown
+    props: Record<string, unknown> | undefined
+    /** 52.133 — why it cannot be read. */
+    problem: string | undefined
+}
+
+/** 52.42 — the fence `name` holding `source`, drawn by the first of the settings' fences named so. */
+export function drawnFence(
+    name: string,
+    source: string,
+    info: string,
+    settings: Settings,
+): DrawnFence {
+    const asCode = (
+        problem?: string,
+        component?: unknown,
+        props?: Record<string, unknown>,
+    ): DrawnFence => {
+        if (problem !== undefined)
+            settings.problems?.push(`${name}: ${problem}`)
+        return {
+            html: `<pre><code${name === '' ? '' : ` data-language="${escape(name)}"`}>${escape(source)}</code></pre>`,
+            component,
+            props,
+            problem,
+        }
+    }
+    const entry = fenceNamed(settings.fences, name)
+    const record = entry === undefined ? undefined : fenceRecord(entry)
+    if (record === undefined) return asCode()
+    if (settings.drawing.includes(name))
+        return asCode(
+            `it draws itself (${[...settings.drawing, name].join(' → ')})`,
+        )
+    const read = readFence(record, source)
+    if ('problem' in read) return asCode(read.problem)
+    if (record.facts.component)
+        return asCode(
+            undefined,
+            record.draw,
+            read.input as Record<string, unknown>,
+        )
+    const drawn = record.draw(read.input as never, info)
+    if (isRaw(drawn))
+        return {
+            html: drawn.html,
+            component: undefined,
+            props: undefined,
+            problem: undefined,
+        }
+    const text = String(drawn)
+    const inner: Settings = {
+        ...settings,
+        drawing: [...settings.drawing, name],
+        references: withLater(settings.references, referencesOf(text)),
+    }
+    // 52.136 — one fence and nothing else is that fence's to draw, so a component is still one.
+    const only = fenceIn(text)
+    if (
+        only !== undefined &&
+        settings.fences.some((each) => fenceName(each) === only.name)
+    )
+        return drawnFence(only.name, only.source, only.info, inner)
+    return {
+        html: render(text, inner, false),
+        component: undefined,
+        props: undefined,
+        problem: undefined,
+    }
+}
+
+/**
+ * 52.41 — the definitions `earlier` holds, and those of `later` it does not: the first definition of a
+ * label is the one it names.
+ */
+export function withLater(
+    earlier: ReadonlyMap<string, string>,
+    later: ReadonlyMap<string, string>,
+): ReadonlyMap<string, string> {
+    if (later.size === 0) return earlier
+    const joined = new Map(earlier)
+    for (const [key, url] of later) if (!joined.has(key)) joined.set(key, url)
+    return joined
 }
 
 /** One section's HTML. */
@@ -309,19 +411,13 @@ function blocks(
                 html += `<div data-math="display">${escape(code.join('\n'))}</div>`
                 continue
             }
-            const language = fence.info.split(/\s/)[0] ?? ''
-            // 52.42 — a block the caller renders, handed its source and the info after its name.
-            const block = Object.hasOwn(settings.blocks, language)
-                ? settings.blocks[language]
-                : undefined
-            if (block !== undefined) {
-                html += block(
-                    code.join('\n'),
-                    fence.info.slice(language.length).trim(),
-                )
-                continue
-            }
-            html += `<pre><code${language === '' ? '' : ` data-language="${escape(language)}"`}>${escape(code.join('\n'))}</code></pre>`
+            const name = fence.info.split(/\s/)[0] ?? ''
+            html += drawnFence(
+                name,
+                code.join('\n'),
+                fence.info.slice(name.length).trim(),
+                settings,
+            ).html
             continue
         }
         const heading = HEADING.exec(line)

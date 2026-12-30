@@ -22,6 +22,10 @@ export const FRAMEWORK_SOURCES = {
     url: besideCompiler('../shared/url.ts'),
     /** `jsonSchema`, whose literal document a handler's `args` the build reads (19.28). */
     jsonSchema: besideCompiler('../shared/jsonSchema.ts'),
+    /** `markdown`, whose `fence` a module's fences are declared by (52.130). */
+    markdown: besideCompiler('../shared/markdown/markdown.ts'),
+    /** `Raw`, what `raw` answers. */
+    raw: besideCompiler('../shared/Raw.ts'),
     /** `rpc`, and the `declare` it is built on. */
     methods: besideCompiler('../shared/rpc.ts'),
     /** `Failed`, the alias a refusal is typed by (15.10). */

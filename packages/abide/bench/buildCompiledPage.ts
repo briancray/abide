@@ -165,6 +165,7 @@ export async function servedFiles(
     const compilation: Compilation = {
         files: {},
         rpcFiles: {},
+        modules: {},
         tables: {},
         workers: {},
         classes: [],

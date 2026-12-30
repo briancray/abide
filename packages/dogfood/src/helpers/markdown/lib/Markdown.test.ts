@@ -4,11 +4,14 @@ import { flushSync } from '@abide/abide'
 import { measure, mount, settled } from '@abide/harness/abide'
 import { atMost } from '@abide/harness/gate'
 
-import BlockAsComponent from './BlockAsComponent.abide'
+import CheckFences from './CheckFences.abide'
+import FenceAsComponent from './FenceAsComponent.abide'
 import HeadingLevel from './HeadingLevel.abide'
 import InertHtml from './InertHtml.abide'
 import RenderMarkdown from './RenderMarkdown.abide'
 import StreamSections from './StreamSections.abide'
+import TellAgent from './TellAgent.abide'
+import WriteFence from './WriteFence.abide'
 
 // 52.8, 52.9 — MARKDOWN RENDERS, AND HTML AND AN UNSAFE LINK STAY INERT: the marks are elements, the
 // tag is text, and the `javascript:` link is its text alone. THE REVERT: hand the source to `raw`
@@ -65,10 +68,10 @@ test('a chunk renders only the section still growing', async () => {
     expect(paragraphs()).toHaveLength(3)
 })
 
-// 52.43 — A CLOSED `sh` FENCE IS A BLOCK, drawn as the component the caller names: the code with a
-// Copy beside it. THE REVERT: drop `blocks: ['sh']` — the fence is plain code with no Copy.
-test('a fenced sh block renders as the code with a Copy beside it', async () => {
-    using _block = await mount(BlockAsComponent({}))
+// 52.137 — A CLOSED `sh` FENCE IS THE COMPONENT ITS FENCE NAMES: the code with a Copy beside it. THE
+// REVERT: drop `fences: [shell]` — the fence is plain code with no Copy.
+test('an sh fence renders as the code with a Copy beside it', async () => {
+    using _fence = await mount(FenceAsComponent({}))
     expect(document.querySelector('pre code')?.textContent).toBe(
         'bun add @abide/abide',
     )
@@ -76,4 +79,36 @@ test('a fenced sh block renders as the code with a Copy beside it', async () => 
         'Copy',
     )
     expect(document.querySelector('p')?.textContent).toBe('Run:')
+})
+
+// 52.131, 52.132, 52.135, 52.138 — ONE DECLARATION WRITES THE FENCE, DRAWS IT, TELLS OF IT AND CHECKS IT.
+// THE REVERT: declare `value` a string in `meter.ts` — the example and the call no longer compile.
+test('a fence is written, drawn, told of and checked off one declaration', async () => {
+    {
+        using _written = await mount(WriteFence({}))
+        document.querySelector('button')?.click()
+        await settled()
+        expect(document.querySelector('pre')?.textContent).toBe(
+            '```meter\n{"value":40}\n```',
+        )
+        expect(document.querySelector('meter')?.getAttribute('value')).toBe(
+            '40',
+        )
+    }
+    {
+        using _told = await mount(TellAgent({}))
+        expect(document.querySelector('pre')?.textContent).toContain(
+            'Fields: value (number), max (number, optional)',
+        )
+    }
+    using _checked = await mount(CheckFences({}))
+    const shown = document.querySelector('p')
+    expect(shown?.textContent).toBe('Problems: none')
+    const input = document.querySelector('input') as HTMLInputElement
+    input.value = '{ "value": "forty" }'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await settled()
+    expect(shown?.textContent).toBe(
+        'Problems: meter: "value" must be number, was string',
+    )
 })

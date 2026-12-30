@@ -105,7 +105,7 @@ export function memberDocsOf(
     return answer
 }
 
-/** A description without the clause numbers the source opens it with: `52.42 — the blocks` reads `The blocks`. */
+/** A description without the clause numbers the source opens it with: `52.42 — the fences` reads `The fences`. */
 function withoutCitation(doc: string): string {
     const said = doc.replace(/^\d+\.\d+(?:(?:,| and)\s*\d+\.\d+)*\s*—\s*/, '')
     return said.charAt(0).toUpperCase() + said.slice(1)

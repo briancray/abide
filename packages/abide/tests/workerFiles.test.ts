@@ -188,6 +188,7 @@ const dir = temporaryModule({
 serveCompilation(dir, {
     files: {},
     rpcFiles: {},
+    modules: {},
     tables: {},
     classes: [],
     build: 'web',

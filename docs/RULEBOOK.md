@@ -1901,7 +1901,8 @@ optional.
 
 19.12 A `Schema` that answers asynchronously MUST be refused.
 
-19.13 A page that calls neither `jsonSchema` nor `form` MUST NOT carry `validateJson`.
+19.13 A page that calls neither `jsonSchema` nor `form`, and reaches no `markdown.fence` drawn from
+JSON under 52.132, MUST NOT carry `validateJson`.
 
 19.14 A `JsonSchema` given as a `Schema` without `jsonSchema` MUST be refused, naming
 `jsonSchema`.
@@ -3487,7 +3488,8 @@ is written in.
 compiles to, as a static import of it does.
 
 34.16 A `.abide` file a server module imports MUST resolve to a function that binds its props and
-answers a `Component`, under `abide dev`, a served build and the executable `abide build` writes alike.
+answers a `Component`, under `abide dev`, a served build and the executable `abide build` writes alike,
+and a tag whose name holds that function under 32.34 MUST invoke the file's component.
 
 34.17 An `export` in a `<script>`, however the language spells it, and one in a `<script server>`
 other than of one name a `const`, `let`, `var` or `function` declares, MUST be a compile error.
@@ -8096,7 +8098,7 @@ element around them.
 52.16 `markdown` MUST render a heading of one `#` at the level `headingLevel` names, and each further
 `#` one level deeper, no deeper than 6.
 
-52.17 Each section `markdown.incremental` answers that is not a block MUST carry as `html` the
+52.17 Each section `markdown.incremental` answers MUST carry as `html` the
 markup `markdown` renders for that section of `source`, given the options it is passed.
 
 52.18 `markdown.incremental` MUST answer the same object for every section of its `source` that text
@@ -8169,13 +8171,15 @@ a definition in its source names, compared without case and with runs of whitesp
 as a link to that definition's address, MUST write one naming no definition as it is written, and
 MUST render a definition as nothing.
 
-52.42 `markdown` MUST render a fenced block whose info starts with a name `blocks` holds as what that
-function answers for the block's source and the rest of its info, written as it is.
+52.42 `markdown` MUST render a fenced block whose info starts with the name of a `markdown.fence` its
+`fences` holds, the first of them of that name, as what that fence's `draw` answers for its input and
+the rest of the info: a string as the markdown it is, under the options `markdown` was passed, and what
+`raw` answered as the markup it is.
 
 52.43 `markdown.incremental` MUST answer a section that is one closed fenced block, and nothing else,
-whose info starts with a name `blocks` holds no renderer for — a name its list holds, or one its
-record holds `undefined` for — as a `block` carrying that name, the block's `source`
-and the rest of its `info`, and MUST answer the block as code while its fence is open. A code fence
+whose info starts with a name `fences` holds — a fence's, or one given as a string — with a `fence`
+carrying that name, the block's `source` and the rest of its `info`, and MUST answer it with none
+while it is open. A code fence
 opening unindented MUST be a section of its own, with or without a blank line above or below it.
 
 52.44 `format.timeZone` MUST hold the zone the app pins, `undefined` until it pins one, one value per
@@ -8478,6 +8482,45 @@ of a heading, a list item, a quote, a table cell, an emphasis or a link.
 
 52.129 Where its zone's clocks keep one offset from a day before a wall clock to a day after it,
 `instantAt` MUST read the zone's clocks no more than twice.
+
+52.130 The build MUST refuse a `markdown.fence` whose `draw` is neither a component of a `.abide` file
+nor a function answering a string or what `raw` answers.
+
+52.131 A fence `markdown.fence` answers MUST answer, called with its input, a fenced block of its name
+holding that input — a string as it is, and any other as JSON — between marks longer than any run of
+backticks it holds.
+
+52.132 A fence's input MUST be read off the type `draw` takes: the text of the block where that is a
+string, a record holding the text as `source` where it is a record of a `source` string and nothing
+else, and otherwise the block's JSON held to that type. A member the type does not declare MUST be left
+out of the input, and so MUST one declared as an optional function. The build MUST refuse a type that
+says nothing of its values, a required member that is a function, and a `Date` or a `Blob`.
+
+52.133 A fenced block that is no JSON its fence's type takes, or whose input `check` answers words for,
+MUST be rendered as code, and `markdown.incremental` MUST carry on its section's `fence` a `problem`
+saying what is wrong.
+
+52.134 The build MUST read the inputs of the fences each module under a `lib` directory declares, under
+`abide dev`, `abide build` and `bun test` alike, and MUST refuse a fence whose input is not the text of
+its block, or that a component draws, in a `.abide` file and in an rpc file. `markdown.fence` MUST throw
+where its `example` is a record and no build read its input.
+
+52.135 `markdown.prompt` MUST answer what tells an agent how to write each fence of its list carrying a
+`description` — its name, the description, the fields of its JSON with the type of each, and its
+`example` as a fenced block — in the list's order, MUST leave out every other entry, and MUST answer
+`''` where none is left.
+
+52.136 Where `draw` answers one fenced block and nothing else, of a name `fences` holds, the block MUST
+be drawn as that fence draws it. A fence met again inside what it is drawn as MUST be rendered as code,
+and is a problem under 52.133.
+
+52.137 `markdown.incremental` MUST carry on the `fence` of a section a component draws that component as
+`component` and its input as `props`, and on every other neither.
+
+52.138 `markdown.problems` MUST answer each problem of 52.133 in its text, in order, each after its
+fence's name, and `[]` where there is none.
+
+52.139 `markdown` MUST render as code a fenced block a component draws.
 
 # 53. Keys, element behaviors and chat
 

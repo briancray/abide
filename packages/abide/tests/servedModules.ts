@@ -23,6 +23,7 @@ export function servedModules(
     const compilation: Parameters<typeof serveCompilation>[1] = {
         files: {},
         rpcFiles: {},
+        modules: {},
         tables: {},
         workers: {},
         classes: [],

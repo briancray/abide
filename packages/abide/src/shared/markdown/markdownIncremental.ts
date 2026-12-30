@@ -4,8 +4,10 @@
 
 import { type Live, live } from '../live.ts'
 import { reactive } from '../reactive/index.ts'
+import { type FenceEntry, fenceNamed } from './fence.ts'
 import {
-    blockOf,
+    drawnFence,
+    fenceIn,
     type LinkTarget,
     referencesOf,
     renderSection,
@@ -13,14 +15,30 @@ import {
     sectionEnd,
     type Settings,
     settled,
+    withLater,
 } from './sections.ts'
 
-/** One section of a document: its markup, or the fenced block an app renders in its place. */
+/** One section of a document: its markup, and the fence it is where it is one `fences` names. */
 export type MarkdownSection = {
-    /** The section as markup safe to hand `raw`. `''` where it is a block. */
+    /** The section as markup safe to hand `raw`: a fence as its code, where the app draws it. */
     readonly html: string
-    /** 52.43 — the block the section is, by the first word of its fence's info, its source and the rest of its info. */
-    readonly block: { name: string; source: string; info: string } | undefined
+    /** 52.43 — the fence the section is, where it is one closed fence `fences` names. */
+    readonly fence:
+        | {
+              /** The first word of its info. */
+              readonly name: string
+              readonly source: string
+              /** The rest of its info. */
+              readonly info: string
+              /** The component that draws it, for a tag: `undefined` where `html` is the drawing. */
+              readonly component:
+                  ((props: Record<string, unknown>) => object) | undefined
+              /** What to spread on `component`. */
+              readonly props: Readonly<Record<string, unknown>> | undefined
+              /** 52.133 — why it cannot be read, in words. */
+              readonly problem: string | undefined
+          }
+        | undefined
 }
 
 type Section = MarkdownSection & { readonly source: string }
@@ -36,22 +54,10 @@ export function markdownIncremental(options: {
     /** As `markdown` takes it (52.40). A new function renders every section again. */
     href?: ((address: string) => string | LinkTarget | undefined) | undefined
     /**
-     * 52.42, 52.43 — as `markdown` takes it, a renderer per first word of a fence's info; a name
-     * with no renderer — one of a list, or one a record holds `undefined` for — is a block the app
-     * renders, as a section's `block`. A changed renderer renders every section again.
+     * 52.42, 52.43 — as `markdown` takes it, and the name of a fence the app draws itself. A changed
+     * one renders every section again.
      */
-    blocks?:
-        | Live<
-              | readonly string[]
-              | Readonly<
-                    Record<
-                        string,
-                        ((source: string, info: string) => string) | undefined
-                    >
-                >
-              | undefined
-          >
-        | undefined
+    fences?: Live<readonly FenceEntry[] | undefined> | undefined
     /** 52.50 — as `markdown` takes it. */
     streaming?: Live<boolean | undefined> | undefined
 }): {
@@ -64,31 +70,29 @@ export function markdownIncremental(options: {
     let closedSource = ''
     // The link definitions `closedSource` holds, so a chunk scans only the text past it for more: a
     // section ends outside any fence, so the scan starts there as it would at the top.
-    let closedReferences = new Map<string, string>()
+    let closedReferences: ReadonlyMap<string, string> = new Map()
     let closedSettings: Settings | undefined
-    let closedNames = ''
     let open: Section | undefined
 
     // The section `text` renders as — the growing one itself where it closed as the last text left
-    // it. 52.43 — `blockOf` answers nothing for a fence still open, so a block still being written
-    // renders as code.
-    function sectionOf(
-        text: string,
-        settings: Settings,
-        names: readonly string[],
-    ): Section {
+    // it. 52.43 — `fenceIn` answers nothing for a fence still open, so one still being written
+    // renders as `markdown` renders it.
+    function sectionOf(text: string, settings: Settings): Section {
         // 52.18 — a section closing as it stood keeps the nodes it rendered while open.
         if (open?.source === text) return open
-        const found = names.length === 0 ? undefined : blockOf(text, names)
-        if (found === undefined)
+        const found = settings.fences.length === 0 ? undefined : fenceIn(text)
+        if (
+            found === undefined ||
+            fenceNamed(settings.fences, found.name) === undefined
+        )
             return {
                 source: text,
                 html: renderSection(text, settings),
-                block: undefined,
+                fence: undefined,
             }
-        // And a block the text ended on is the same block once text goes on past it, the blank line
-        // after its fence joining the section.
-        const held = open?.block
+        // And a fence the text ended on is the same one once text goes on past it, the blank line
+        // after it joining the section.
+        const held = open?.fence
         if (
             held !== undefined &&
             held.name === found.name &&
@@ -96,32 +100,25 @@ export function markdownIncremental(options: {
             held.info === found.info
         )
             return open as Section
+        const drawn = drawnFence(found.name, found.source, found.info, settings)
         return {
             source: text,
-            html: '',
-            block: { name: found.name, source: found.source, info: found.info },
+            html: drawn.html,
+            fence: {
+                name: found.name,
+                source: found.source,
+                info: found.info,
+                component: drawn.component as NonNullable<
+                    MarkdownSection['fence']
+                >['component'],
+                props: drawn.props,
+                problem: drawn.problem,
+            },
         }
     }
 
     const sections = reactive((): readonly MarkdownSection[] => {
         const text = live(options.source) ?? ''
-        const asked = live(options.blocks)
-        const names: string[] = []
-        const renderers: Record<
-            string,
-            (source: string, info: string) => string
-        > = {}
-        if (Array.isArray(asked)) for (const name of asked) names.push(name)
-        else if (asked !== undefined)
-            for (const name in asked) {
-                const renderer = (asked as Record<string, unknown>)[name]
-                if (typeof renderer === 'function')
-                    renderers[name] = renderer as (
-                        source: string,
-                        info: string,
-                    ) => string
-                else names.push(name)
-            }
         const grows =
             closedSettings !== undefined && text.startsWith(closedSource)
         const settings: Settings = {
@@ -134,15 +131,16 @@ export function markdownIncremental(options: {
                       referencesOf(text.slice(closedSource.length)),
                   )
                 : referencesOf(text),
-            blocks: renderers,
+            fences: live(options.fences) ?? [],
+            drawing: [],
+            problems: undefined,
         }
         if (
             closedSettings === undefined ||
             closedSettings.schemes.join() !== settings.schemes.join() ||
             closedSettings.headingLevel !== settings.headingLevel ||
             closedSettings.href !== settings.href ||
-            !sameRenderers(closedSettings.blocks, renderers) ||
-            closedNames !== names.join() ||
+            !sameFences(closedSettings.fences, settings.fences) ||
             // 52.41 — a definition landing later names links in sections already rendered.
             !sameReferences(closedSettings.references, settings.references) ||
             !grows
@@ -153,11 +151,10 @@ export function markdownIncremental(options: {
             open = undefined
         }
         closedSettings = settings
-        closedNames = names.join()
         let at = closedSource.length
         let end = sectionEnd(text, at)
         while (end < text.length) {
-            closed.push(sectionOf(text.slice(at, end), settings, names))
+            closed.push(sectionOf(text.slice(at, end), settings))
             at = end
             end = sectionEnd(text, at)
         }
@@ -173,7 +170,6 @@ export function markdownIncremental(options: {
             open = sectionOf(
                 live(options.streaming) === true ? settled(growing) : growing,
                 settings,
-                names,
             )
             shown.push(open)
         }
@@ -187,29 +183,14 @@ export function markdownIncremental(options: {
     }
 }
 
-// The definitions `earlier` holds, and those of `later` it does not: the first definition of a label
-// is the one it names (52.41).
-function withLater(
-    earlier: Map<string, string>,
-    later: Map<string, string>,
-): Map<string, string> {
-    if (later.size === 0) return earlier
-    const joined = new Map(earlier)
-    for (const [key, url] of later) if (!joined.has(key)) joined.set(key, url)
-    return joined
-}
-
-function sameRenderers(
-    held: Settings['blocks'],
-    now: Settings['blocks'],
+function sameFences(
+    held: readonly FenceEntry[],
+    now: readonly FenceEntry[],
 ): boolean {
-    let count = 0
-    for (const name in now) {
-        if (held[name] !== now[name]) return false
-        count += 1
-    }
-    for (const _ in held) count -= 1
-    return count === 0
+    if (held.length !== now.length) return false
+    for (let at = 0; at < held.length; at += 1)
+        if (held[at] !== now[at]) return false
+    return true
 }
 
 function sameReferences(

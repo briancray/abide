@@ -1,0 +1,13 @@
+<script>
+import { markdown, reactive } from '@abide/abide'
+
+import { meter } from './meter.ts'
+
+let json = reactive('{ "value": 40 }')
+const problems = reactive(() =>
+    markdown.problems(`\`\`\`meter\n${json}\n\`\`\``, { fences: [meter] }),
+)
+</script>
+
+<label>Fence <input bind:value={json} /></label>
+<p>Problems: {problems.join() || 'none'}</p>

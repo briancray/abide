@@ -11,7 +11,7 @@
 import { realpathSync, statSync } from 'node:fs' // bun exposes no sync stat or realpath of its own
 import { dirname, relative, resolve } from 'node:path' // bun exposes no path helpers of its own
 
-import { isWorkerFile, placeOf } from '#server/placement.ts'
+import { placeOf } from '#server/placement.ts'
 
 import { appFiles } from './appFiles.ts'
 import { Diagnostics } from './Diagnostics.ts'
@@ -35,8 +35,8 @@ export type DirectoryMount = {
     rpcFiles: Placed[]
     /** 23.26 — the param files under it, by path: what its own segments' matchers resolve in. */
     params: string[]
-    /** 55.1 — the worker files under it, by path. */
-    workers: string[]
+    /** Every module under a `lib` directory of it, by path. */
+    modules: string[]
 }
 
 /**
@@ -92,9 +92,7 @@ export function mountsOf(
                 files: found.abide.map(placed),
                 rpcFiles: found.rpcFiles.map(placed),
                 params: found.params.map((below) => `${directory}/${below}`),
-                workers: found.modules
-                    .filter(isWorkerFile)
-                    .map((below) => `${directory}/${below}`),
+                modules: found.modules.map((below) => `${directory}/${below}`),
             })
         }
     return mounts

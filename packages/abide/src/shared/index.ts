@@ -134,7 +134,8 @@ export type { Bindable } from './reactive/bindable.ts'
 export { isServer } from './isServer.ts'
 export { jsonSchema } from './jsonSchema.ts'
 export { type Logger, type LogRecord, log, type Span } from './log.ts'
-// 52.8-52.16, 52.40-52.42 — markdown as markup safe to hand `raw`.
+// 52.8-52.16, 52.40-52.42, 52.130-52.139 — markdown as markup safe to hand `raw`, and the fences it holds.
+export type { Fence, FenceInput } from './markdown/fence.ts'
 export { markdown } from './markdown/markdown.ts'
 export type { MarkdownSection } from './markdown/markdownIncremental.ts'
 export type { LinkTarget } from './markdown/sections.ts'

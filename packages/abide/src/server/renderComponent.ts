@@ -2,6 +2,7 @@ import { regionMarkup } from '#shared/anchorMarkup.ts'
 
 import { callsMadeSoFar, deferBuild, refuseDocument } from './deferredBuilds.ts'
 import { type Component, type Rendered, setUpComponent } from './render.ts'
+import { TAGGED } from './TAGGED.ts'
 
 /**
  * One component invocation's body markup, wrapped in region anchors; its head goes onto `heads`.
@@ -36,7 +37,8 @@ export function renderComponent(
     // inner one on the first change.
     const slot = heads.push('') - 1
     const rendered = setUpComponent(
-        component as (props: Record<string, () => unknown>) => Rendered,
+        ((component as { [TAGGED]?: Component | undefined })[TAGGED] ??
+            component) as (props: Record<string, () => unknown>) => Rendered,
         props,
     )
     // 41.28 — A CHILD WHOSE SETUP MADE A CALL, OR WHOSE MARKUP READS A BARE PROBE, ANSWERS AS A PAGE

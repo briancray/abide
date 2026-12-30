@@ -21,8 +21,11 @@ import {
 import { render } from '@abide/abide/server'
 
 import { appFiles } from '../../abide/src/compiler/appFiles.ts'
+import { UNCHECKED } from '../../abide/src/compiler/CheckerAnswer.ts'
+import { abideImportsIn } from '../../abide/src/compiler/componentGraph.ts'
 import { Diagnostics } from '../../abide/src/compiler/Diagnostics.ts'
 import { privateAddress } from '../../abide/src/compiler/handlersUnder.ts'
+import { modulesWithFences } from '../../abide/src/compiler/modulesWithFences.ts'
 import { resolverIn } from '../../abide/src/compiler/resolverIn.ts'
 import { placement, routeOf } from '../../abide/src/server/placement.ts'
 import { PRIVATE_EXPORT } from '../../abide/src/server/PRIVATE_EXPORT.ts'
@@ -117,11 +120,39 @@ async function appTree(session: TypeSession): Promise<{
     // markup for a row built in the browser. THE APP'S RESOLVER, not `Bun.resolveSync`: that asks
     // every plugin again, and a compilation an earlier file in this process served answers it from
     // the directory read as a file — `InvoiceDocument.abide` is then looked for one level up.
-    const invoked = componentGraph(files, resolverIn())
+    const resolve = resolverIn()
+    const invoked = componentGraph(files, resolve)
+    // A component a module holds is one a tag may choose by its value (34.16).
+    const modules: Parameters<typeof modulesWithFences>[1][number][] = []
+    for (const relative in tree) {
+        if (
+            !relative.includes('/lib/') ||
+            !/(?<!\.test|\.d)\.ts$/.test(relative)
+        )
+            continue
+        const path = `${APP}${relative}`
+        const text = tree[relative] as string
+        modules.push({ path, relative, text })
+        for (const target of abideImportsIn(path, [text], resolve).values())
+            invoked.add(target)
+    }
     const { answers } = await session.readsFor(files)
+    const read = files.map((source, at) => ({
+        ...source,
+        text: tree[`${SRC}/${source.belowRoot}`] as string,
+        quiet: false,
+        answer: answers[at] ?? UNCHECKED,
+    }))
     const compilation: Compilation = {
         files: {},
         rpcFiles: {},
+        modules: await modulesWithFences(
+            session.host,
+            modules,
+            [],
+            read,
+            new Diagnostics(APP, false),
+        ),
         tables: {},
         workers: {},
         classes: [],

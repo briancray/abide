@@ -19,7 +19,7 @@ const answer = markdown.incremental({
     href: answerHref,
     // `show`, and the languages the system prompt has the model fence code in, and the ones it
     // reaches for besides.
-    blocks: [
+    fences: [
         'show',
         'abide',
         'ts',
@@ -37,4 +37,4 @@ const answer = markdown.incremental({
 })
 </script>
 
-<div class="flow">{#for section of answer.sections key section}{#if section.block?.name === 'show'}<ShowBlock info={section.block.info} />{:else if section.block}<Code code={section.block.source} />{:else}{raw(section.html)}{/if}{/for}</div>
+<div class="flow">{#for section of answer.sections key section}{#if section.fence?.name === 'show'}<ShowBlock info={section.fence.info} />{:else if section.fence}<Code code={section.fence.source} />{:else}{raw(section.html)}{/if}{/for}</div>

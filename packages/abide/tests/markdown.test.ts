@@ -3,10 +3,10 @@
 
 import { expect, test } from 'bun:test'
 
-import { blockOf } from '#shared/markdown/sections.ts'
+import { raw } from '#shared/Raw.ts'
 
 import { markdown } from '../src/shared/markdown/markdown.ts'
-import { sectionEnd } from '../src/shared/markdown/sections.ts'
+import { fenceIn, sectionEnd } from '../src/shared/markdown/sections.ts'
 import { reactive } from '../src/shared/reactive/index.ts'
 import { MODEL_ANSWERS } from './fixtures/MODEL_ANSWERS.ts'
 
@@ -218,56 +218,151 @@ test('a reference link takes the address its definition names, in any case — 5
     expect(markdown('[run][x]\n\n[x]: javascript:alert(1)')).toBe('<p>run</p>')
 })
 
-// THE REVERT: drop the blocks, and the chart is a code block with its source in it.
-test('a fenced block the caller names is its markup, handed the source and the rest of the info — 52.42', () => {
-    expect(
-        markdown('```chart bar\n3, 5, 4\n```', {
-            blocks: {
-                chart: (source, info) =>
-                    `<figure data-kind="${info}">${source.split(', ').length}</figure>`,
-            },
-        }),
-    ).toBe('<figure data-kind="bar">3</figure>')
-    // A name the caller gave no block for is code.
-    expect(markdown('```toString\nx\n```', { blocks: {} })).toBe(
+// THE REVERT: answer `asCode()` ahead of the draw in `drawnFence`, and the chart is code.
+test('a fence a function draws is what it answers, handed the source and the rest of the info — 52.42', () => {
+    const chart = markdown.fence('chart', {
+        draw: (source: string, info) =>
+            raw(
+                `<figure data-kind="${info}">${source.split(', ').length}</figure>`,
+            ),
+    })
+    expect(markdown('```chart bar\n3, 5, 4\n```', { fences: [chart] })).toBe(
+        '<figure data-kind="bar">3</figure>',
+    )
+    // Text is markdown, whose markup is escaped as any is, and its links are the caller's to allow.
+    const note = markdown.fence('note', {
+        draw: (source: string) => `> **Note** ${source} <script>`,
+    })
+    expect(markdown('```note\nhi\n```', { fences: [note] })).toBe(
+        '<blockquote><p><strong>Note</strong> hi &lt;script&gt;</p></blockquote>',
+    )
+    // A name no fence answers to is code.
+    expect(markdown('```toString\nx\n```', { fences: [chart] })).toBe(
         '<pre><code data-language="toString">x</code></pre>',
     )
 })
 
-// THE REVERT: hand `renderSection` no renderers (`blocks: {}`), and the chart is a code section.
-test('markdown.incremental renders a block its renderer names, and hands back one with none — 52.17, 52.43', () => {
-    const chart = (source: string, info: string): string =>
-        `<figure data-kind="${info}">${source}</figure>`
-    const text = 'Q3:\n\n```chart bar\n3\n```\n\n```sh\nls\n```\n\nend'
-    const doc = markdown.incremental({
-        source: text,
-        blocks: { chart, sh: undefined },
+// THE REVERT: drop the `drawing` check in `drawnFence`, and this never ends.
+test('a fence drawn as another is drawn by that one, and by itself never again — 52.136, 52.138', () => {
+    const loud = markdown.fence('loud', {
+        draw: (source: string) => raw(`<b>${source}</b>`),
     })
-    let html = ''
-    for (const section of doc.sections)
-        html +=
-            section.block === undefined
-                ? section.html
-                : `[${section.block.name}]`
-    expect(html).toBe(
-        '<p>Q3:</p><figure data-kind="bar">3</figure>[sh]<p>end</p>',
+    const twice = markdown.fence('twice', {
+        draw: (source: string) => `${loud(source)}\n\n${loud(source)}`,
+    })
+    const ping = markdown.fence('ping', {
+        draw: (source: string) => `\`\`\`pong\n${source}\n\`\`\``,
+    })
+    const pong = markdown.fence('pong', {
+        draw: (source: string) => ping(source),
+    })
+    const fences = [loud, twice, ping, pong]
+    expect(markdown(twice('x'), { fences })).toBe('<b>x</b><b>x</b>')
+    expect(markdown(ping('x'), { fences })).toBe(
+        '<pre><code data-language="ping">x</code></pre>',
     )
-    // A list of names is blocks with no renderer, as it was.
-    expect(
-        markdown.incremental({ source: text, blocks: ['chart'] }).sections[1]
-            ?.block?.name,
-    ).toBe('chart')
+    expect(markdown.problems(`fine\n\n${ping('x')}`, { fences })).toEqual([
+        'ping: it draws itself (ping → pong → ping)',
+    ])
 })
 
-// THE REVERT: drop `sameRenderers` from the check that empties `closed`, and the closed chart keeps
-// the first renderer's markup — `<b>3</b>` rather than `<i>3</i>`.
-test('a changed renderer renders the sections already closed again — 52.17', () => {
-    const bold = (source: string): string => `<b>${source}</b>`
-    const italic = (source: string): string => `<i>${source}</i>`
+// THE REVERT: write three marks whatever the text holds, and the fence ends at the one inside it.
+test('a fence called writes itself around any text — 52.131', () => {
+    const shown = markdown.fence('shown', {
+        draw: (source: string) => raw(source),
+    })
+    const text = 'a\n````js\nx\n````\nb'
+    expect(shown(text)).toStartWith('`````shown\n')
+    expect(markdown(shown(text), { fences: [shown] })).toBe(text)
+})
+
+// THE REVERT: drop the `description` check in `promptOf`, and `js` is told of too.
+test('markdown.prompt tells of the fences that describe themselves — 52.135', () => {
+    const caution = markdown.fence('caution', {
+        draw: (source: string) => source,
+        description: 'A limit on the evidence.',
+        example: 'Both studies are small.',
+    })
+    const js = markdown.fence('js', { draw: (source: string) => raw(source) })
+    const prompt = markdown.prompt([js, caution, 'sh'])
+    expect(prompt).toEndWith(
+        '\n\ncaution: A limit on the evidence.\n```caution\nBoth studies are small.\n```',
+    )
+    expect(prompt).not.toContain('js')
+    expect(markdown.prompt([js, 'sh'])).toBe('')
+})
+
+// THE REVERT: drop the throw in `fence`, and the example's JSON is drawn as the text it is.
+test('a fence of a record nothing built is refused as it is declared — 52.134', () => {
+    expect(() =>
+        markdown.fence('metric', {
+            draw: ({ metric }: { metric: string }) => metric,
+            description: 'x',
+            example: { metric: 'steps' },
+        }),
+    ).toThrow('52.134')
+})
+
+// THE REVERT: answer `undefined` for a name in `fenceNamed`, and the shell is a section of markup alone.
+test('markdown.incremental hands back each fence named, its markup beside it — 52.17, 52.43', () => {
+    const chart = markdown.fence('chart', {
+        draw: (source: string, info) =>
+            raw(`<figure data-kind="${info}">${source}</figure>`),
+    })
+    const { sections } = markdown.incremental({
+        source: 'Q3:\n\n```chart bar\n3\n```\n\n```sh -x\nls\n```\n\n```js\n1\n```\n\nend',
+        fences: [chart, 'sh'],
+    })
+    let html = ''
+    for (const section of sections) html += section.html
+    expect(html).toBe(
+        '<p>Q3:</p><figure data-kind="bar">3</figure><pre><code data-language="sh">ls</code></pre><pre><code data-language="js">1</code></pre><p>end</p>',
+    )
+    expect(sections.map((section) => section.fence?.name)).toEqual([
+        undefined,
+        'chart',
+        'sh',
+        undefined,
+        undefined,
+    ])
+    expect(sections[2]?.fence).toMatchObject({ source: 'ls', info: '-x' })
+})
+
+// 52.18 — A FENCE CLOSED IS DRAWN ONCE, whatever is written after it. THE REVERT: drop the `held`
+// comparison in `sectionOf`, and the text going on past it draws it a second time.
+test('a stream draws a closed fence once — 52.18', () => {
+    let draws = 0
+    const chart = markdown.fence('chart', {
+        draw: (source: string) => {
+            draws += 1
+            return raw(source)
+        },
+    })
+    const source = reactive('')
+    const doc = markdown.incremental({ source, fences: () => [chart] })
+    source.set('```chart\n3\n```')
+    const [first] = doc.sections
+    expect(draws).toBe(1)
+    for (const more of ['\n', '\n\n', '\n\nand', '\n\nand so\n\non']) {
+        source.set(`\`\`\`chart\n3\n\`\`\`${more}`)
+        expect(doc.sections[0]).toBe(first)
+    }
+    expect(draws).toBe(1)
+})
+
+// THE REVERT: drop `sameFences` from the check that empties `closed`, and the closed chart keeps the
+// first drawing — `<b>3</b>` rather than `<i>3</i>`.
+test('a changed fence renders the sections already closed again — 52.17', () => {
+    const bold = markdown.fence('chart', {
+        draw: (source: string) => raw(`<b>${source}</b>`),
+    })
+    const italic = markdown.fence('chart', {
+        draw: (source: string) => raw(`<i>${source}</i>`),
+    })
     const emphasis = reactive('bold')
     const doc = markdown.incremental({
         source: '```chart\n3\n```\n\nmore',
-        blocks: () => ({ chart: emphasis.get() === 'bold' ? bold : italic }),
+        fences: () => [emphasis.get() === 'bold' ? bold : italic],
     })
     expect(doc.sections[0]?.html).toBe('<b>3</b>')
     emphasis.set('italic')
@@ -538,22 +633,24 @@ test('a tag after a letter that lowers to two closes where it is written — 52.
 })
 
 // 52.42, 52.43 — A FENCE'S SOURCE IS AS IT IS WRITTEN, its line endings aside. THE REVERTS: expand every
-// line's indent in `renderSection`; the tab is four spaces. Keep each line's `\r` in `blockOf`; the block's
+// line's indent in `renderSection`; the tab is four spaces. Keep each line's `\r` in `fenceIn`; the fence's
 // source ends in one.
 test('a fenced block keeps its tabs and takes no carriage return — 52.42, 52.43', () => {
     let seen = ''
     markdown('```make\r\nall:\r\n\tbuild\r\n```\r\n', {
-        blocks: {
-            make: (source) => {
-                seen = source
-                return ''
-            },
-        },
+        fences: [
+            markdown.fence('make', {
+                draw: (source: string) => {
+                    seen = source
+                    return ''
+                },
+            }),
+        ],
     })
     expect(seen).toBe('all:\n\tbuild')
-    expect(
-        blockOf('```make\r\nall:\r\n\tbuild\r\n```\r\n', ['make'])?.source,
-    ).toBe('all:\n\tbuild')
+    expect(fenceIn('```make\r\nall:\r\n\tbuild\r\n```\r\n')?.source).toBe(
+        'all:\n\tbuild',
+    )
 })
 
 // 52.41 — STREAMED, A DEFINITION NAMES ITS LINK WHEREVER EITHER STANDS: one in a section already

@@ -45,9 +45,18 @@ export function abideImportsOf(
     file: AbideFile,
     resolve: Resolve,
 ): Map<string, string> {
+    return abideImportsIn(path, scriptBodies(file), resolve)
+}
+
+/** `abideImportsOf` of `scripts`, the texts of the file at `path`: a module's one, or a `.abide`'s blocks. */
+export function abideImportsIn(
+    path: string,
+    scripts: readonly string[],
+    resolve: Resolve,
+): Map<string, string> {
     const from = dirname(path)
     const resolved = new Map<string, string>()
-    for (const script of scriptBodies(file))
+    for (const script of scripts)
         for (const { specifier } of abideImports(script)) {
             if (resolved.has(specifier)) continue
             const target = resolve(specifier, from)

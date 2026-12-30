@@ -281,6 +281,7 @@ export async function serveDev(
                 compilation: {
                     files: {},
                     rpcFiles: {},
+                    modules: {},
                     tables: {},
                     workers: {},
                     classes: [],

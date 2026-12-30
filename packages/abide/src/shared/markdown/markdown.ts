@@ -1,3 +1,4 @@
+import { fence, type FenceEntry, promptOf } from './fence.ts'
 import { markdownIncremental } from './markdownIncremental.ts'
 import {
     inline,
@@ -34,13 +35,10 @@ export function markdown(
         href?:
             ((address: string) => string | LinkTarget | undefined) | undefined
         /**
-         * 52.42 — the fenced blocks rendered by the caller, by the first word of the fence's info:
-         * each is handed the block's source and the rest of the info, and answers its markup, which is
-         * written as it is.
+         * 52.42 — the fences drawn, each by the `markdown.fence` of its name. A fence that cannot be
+         * read, and one a component draws, is written as code.
          */
-        blocks?:
-            | Readonly<Record<string, (source: string, info: string) => string>>
-            | undefined
+        fences?: readonly FenceEntry[] | undefined
         /** Whether `text` is one line of inline marks — a title, a table cell — with no paragraph around it. */
         inline?: boolean | undefined
         /**
@@ -56,7 +54,9 @@ export function markdown(
         headingLevel: options.headingLevel ?? 1,
         href: options.href,
         references: referencesOf(text),
-        blocks: options.blocks ?? {},
+        fences: options.fences ?? [],
+        drawing: [],
+        problems: undefined,
     }
     const streaming = options.streaming === true
     return options.inline === true
@@ -67,6 +67,34 @@ export function markdown(
 // 52.18 — the same document rendered incrementally: sections an app renders itself, each kept while
 // the text only grows.
 markdown.incremental = markdownIncremental
+
+// 52.130 — one fence declared: its name, what draws it and what an agent is told of it.
+markdown.fence = fence
+
+/** 52.135 — what to tell an agent of each of `fences` that carries a `description`: put it in its `system`. */
+markdown.prompt = promptOf
+
+/** 52.138 — what is wrong with each fence `text` holds, in words, `[]` where nothing is: what a save answers an agent. */
+markdown.problems = function problems(
+    text: string,
+    options: { fences: readonly FenceEntry[] },
+): string[] {
+    const found: string[] = []
+    render(
+        text,
+        {
+            schemes: SCHEMES,
+            headingLevel: 1,
+            href: undefined,
+            references: referencesOf(text),
+            fences: options.fences,
+            drawing: [],
+            problems: found,
+        },
+        false,
+    )
+    return found
+}
 
 /**
  * 52.124 — `text` cut into the sections `markdown.incremental` renders it as: each one's source, in

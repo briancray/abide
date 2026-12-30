@@ -1,0 +1,13 @@
+<script>
+import { markdown, raw, reactive } from '@abide/abide'
+
+import { meter } from './meter.ts'
+
+let value = reactive(20)
+const text = reactive(() => meter({ value }))
+const fill = () => (value += 20)
+</script>
+
+<button onclick={fill}><code>{'meter({ value })'}</code></button>
+<pre>{text}</pre>
+<div>{raw(markdown(text, { fences: [meter] }))}</div>

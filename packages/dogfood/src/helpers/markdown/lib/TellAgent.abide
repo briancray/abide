@@ -1,0 +1,7 @@
+<script>
+import { markdown } from '@abide/abide'
+
+import { meter } from './meter.ts'
+</script>
+
+<pre>{markdown.prompt([meter])}</pre>

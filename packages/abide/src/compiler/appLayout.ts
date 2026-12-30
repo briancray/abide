@@ -29,7 +29,7 @@ import {
 } from '#shared/routePattern.ts'
 
 import { appFiles } from './appFiles.ts'
-import { abideImportsOf } from './componentGraph.ts'
+import { abideImportsIn, abideImportsOf } from './componentGraph.ts'
 import { type Diagnosis, Diagnostics } from './Diagnostics.ts'
 import type { RpcFile } from './handlersUnder.ts'
 import { hookCalls, hooksIn } from './hookCalls.ts'
@@ -126,6 +126,8 @@ export type AppLayout = {
     addresses: string[]
     /** 55.1 — every worker file of the app's own, by its path below the root, to its exports. */
     workers: Compilation['workers']
+    /** Every module of the app's own and of a directory it mounts, read. */
+    modules: ModuleText[]
     /** What the tree refuses, each at its file; a build stops naming every one. */
     refused: Diagnosis[]
     /**
@@ -165,7 +167,11 @@ export async function appLayout(
     const crossing = (importer: string, texts: readonly string[]): void => {
         if (!importer.startsWith('..')) crossings.push({ importer, texts })
     }
-    const workers = await readModules(root, modules, refusals, crossing)
+    const moduleTexts = await modulesAt(
+        root,
+        modules.map((path) => `${root}/${path}`),
+    )
+    const workers = readModules(moduleTexts, refusals, crossing)
     const paramTexts = await textsAt(params.map((path) => `${root}/${path}`))
     for (let at = 0; at < params.length; at += 1)
         crossing(params[at] as string, [
@@ -181,6 +187,7 @@ export async function appLayout(
         root,
         own,
         rpcFiles,
+        moduleTexts,
         resolve,
         refusals,
         unparsed,
@@ -189,9 +196,8 @@ export async function appLayout(
     // 55.1 — a mounted directory's worker files are the app's threads too, by their path from the root.
     Object.assign(
         workers,
-        await readModules(
-            root,
-            found.workers.map((path) => relativeTo(root, path)),
+        readModules(
+            found.mounted.filter((module) => isWorkerFile(module.path)),
             refusals,
             crossing,
         ),
@@ -304,6 +310,7 @@ export async function appLayout(
         published,
         addresses: [...addresses].sort(),
         workers,
+        modules: [...moduleTexts, ...found.mounted],
         refused: refusals.refused,
         unparsed: unparsed.refused,
         resolve,
@@ -318,6 +325,20 @@ const FETCHED_ADDRESSES = [
     MENU_BAR_ADDRESS,
     PRINCIPAL_ADDRESS,
 ]
+
+/** A module read: its path, the same below the root, and its text. */
+export type ModuleText = { path: string; relative: string; text: string }
+
+/** Each module at `paths`, read. */
+async function modulesAt(
+    root: string,
+    paths: readonly string[],
+): Promise<ModuleText[]> {
+    const modules: ModuleText[] = []
+    for (const { path, text } of await textsAt(paths))
+        modules.push({ path, relative: relativeTo(root, path), text })
+    return modules
+}
 
 /** The file at each of `paths`, read. The reads overlap. */
 function textsAt(
@@ -345,6 +366,8 @@ async function withDependencies(
     root: string,
     parsed: readonly ParsedSource[],
     own: readonly string[],
+    /** The app's own modules, whose components a tag may draw by name of the value (32.34). */
+    modules: readonly ModuleText[],
     resolve: Resolve,
     refusals: Diagnostics,
     /** Where what the parser refuses of a file reached here goes, where apart from `refusals`. */
@@ -357,10 +380,10 @@ async function withDependencies(
     positions: Map<string, string>
     /** 23.26 — each mounted directory, where it mounts, and the param files under it. */
     trees: MountedTree[]
-    /** 32.17 — every source another one imports, off the one reading of imports done here. */
+    /** 32.17, 32.36 — every source another one or a module imports, off the one reading of imports done here. */
     invoked: Set<string>
-    /** 55.1 — every worker file under a mounted directory, by path. */
-    workers: string[]
+    /** Every module under a mounted directory. */
+    mounted: ModuleText[]
 }> {
     const all = [...parsed]
     const invoked = new Set<string>()
@@ -379,7 +402,7 @@ async function withDependencies(
     // 23.20 — a directory mounts once, and by whom.
     const mountedBy = new Map<string, string>()
     const trees: MountedTree[] = []
-    const workers: string[] = []
+    const mounted: ModuleText[] = []
     const add = async (path: string): Promise<void> => {
         let text: string
         try {
@@ -395,6 +418,19 @@ async function withDependencies(
             all.push(one)
         }
     }
+    const invoke = async (targets: Map<string, string>): Promise<void> => {
+        for (const target of targets.values()) {
+            if (!byPath.has(target)) await add(target)
+            if (byPath.has(target)) invoked.add(target)
+        }
+    }
+    // A component a module holds is one a tag may choose by its value, so it fills itself as one
+    // named by a tag does.
+    const invokeFrom = async (held: readonly ModuleText[]): Promise<void> => {
+        for (const { path, text } of held)
+            await invoke(abideImportsIn(path, [text], resolve))
+    }
+    await invokeFrom(modules)
     for (let at = 0; at < all.length; at += 1) {
         const source = all[at] as ParsedSource
         const position =
@@ -419,8 +455,9 @@ async function withDependencies(
             }
             mountedBy.set(mount.directory, position)
             trees.push(mount)
-            for (const worker of mount.workers)
-                if (!workers.includes(worker)) workers.push(worker)
+            const found = await modulesAt(root, mount.modules)
+            mounted.push(...found)
+            await invokeFrom(found)
             for (const placed of mount.rpcFiles) {
                 // Two mounts can overlap, one directory inside the other; a file is placed once.
                 if (placedOnce.has(placed.path)) continue
@@ -437,16 +474,9 @@ async function withDependencies(
                 if (!byPath.has(path)) await add(path)
             }
         }
-        for (const target of abideImportsOf(
-            source.path,
-            source.file,
-            resolve,
-        ).values()) {
-            if (!byPath.has(target)) await add(target)
-            if (byPath.has(target)) invoked.add(target)
-        }
+        await invoke(abideImportsOf(source.path, source.file, resolve))
     }
-    return { sources: all, rpcFiles, positions, trees, invoked, workers }
+    return { sources: all, rpcFiles, positions, trees, invoked, mounted }
 }
 
 /** `source` at `placed`, with what its own text says it paints and calls. */
@@ -547,17 +577,13 @@ export function strayHook(module: string, hook: string): Error {
  * is imported, before any file's route is set, and not at all where nothing imports it. 55.3 — a
  * worker file's every export is an async function or an async generator function.
  */
-async function readModules(
-    root: string,
-    modules: readonly string[],
+function readModules(
+    modules: readonly ModuleText[],
     refusals: Diagnostics,
     crossing: (importer: string, texts: readonly string[]) => void,
-): Promise<Compilation['workers']> {
-    const texts = await textsAt(modules.map((module) => `${root}/${module}`))
+): Compilation['workers'] {
     const workers: Compilation['workers'] = {}
-    for (let at = 0; at < modules.length; at += 1) {
-        const module = modules[at] as string
-        const { text } = texts[at] as { text: string }
+    for (const { relative: module, text } of modules) {
         crossing(module, [text])
         const hook = hookCalls(text)[0]?.hook
         if (hook !== undefined) refusals.at(module, strayHook(module, hook))

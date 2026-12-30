@@ -1,0 +1,19 @@
+<script>
+import { markdown, raw } from '@abide/abide'
+
+import { shell } from './shell.ts'
+
+const text = 'Run:\n\n```sh\nbun add @abide/abide\n```'
+const doc = markdown.incremental({ source: text, fences: [shell] })
+</script>
+
+{#for section of doc.sections key section}
+    {#if section.fence?.component}
+        <script>
+        const Drawn = section.fence.component
+        </script>
+        <Drawn {...section.fence.props} />
+    {:else}
+        {raw(section.html)}
+    {/if}
+{/for}

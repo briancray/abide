@@ -64,6 +64,7 @@ import { placement } from './placement.ts'
 import { PRIVATE_EXPORT } from './PRIVATE_EXPORT.ts'
 import { realOrAsGiven } from './realOrAsGiven.ts'
 import { SERVER_TABLE } from './TABLES.ts'
+import { TAGGED } from './TAGGED.ts'
 import { VIRTUAL_DIRECTORY } from './VIRTUAL_DIRECTORY.ts'
 
 /** One `.abide`, compiled: its server module, its browser module, its stylesheet and their maps. */
@@ -91,6 +92,8 @@ export type Compilation = {
      * the module a browser is handed in its place (16.74), `''` where the browser is handed none.
      */
     rpcFiles: Record<string, RpcFileFace>
+    /** 52.134 — every module declaring a fence the build read fields for, by its path below the root, as the text served in its place. */
+    modules: Record<string, string>
     /** The build's own modules, by name below `__abide`. */
     tables: Record<string, string>
     /** 55.1 — every worker file, by its path below the root, to how each export answers. */
@@ -110,7 +113,17 @@ export function abideModules(
 ): Bun.BunPlugin {
     const held = emptyHeld()
     addCompilation(realOrAsGiven(root), compilation, held)
-    return modulesPlugin(held)
+    return {
+        name: 'abide-app',
+        setup(build) {
+            modulesPlugin(held).setup(build)
+            if (held.modules.size > 0)
+                rewrittenModulesPlugin(
+                    [...held.modules.keys()],
+                    held.modules,
+                ).setup(build)
+        },
+    }
 }
 
 /**
@@ -120,6 +133,8 @@ export function abideModules(
 type Held = {
     files: Map<string, CompiledFile>
     rpcFiles: Map<string, RpcFileFace>
+    /** 52.134 — each module served as other text than its file's. */
+    modules: Map<string, string>
     /** 23.39 — the web build's rpc files this build imports, each answered by its stand-in. */
     elsewhere: Map<string, ElsewhereFile>
     tables: Map<string, string>
@@ -132,6 +147,7 @@ function emptyHeld(): Held {
     return {
         files: new Map(),
         rpcFiles: new Map(),
+        modules: new Map(),
         elsewhere: new Map(),
         tables: new Map(),
         pages: new Map(),
@@ -143,6 +159,8 @@ let registered = false
 // The rpc files a registered `rpcFilesPlugin` already answers, by path: its filter is fixed,
 // but it reads each face from `RUNTIME`, so a later compilation of the same file needs no second one.
 const RPC_FILES_SERVED = new Set<string>()
+// The modules a registered `rewrittenModulesPlugin` already answers, by path.
+const MODULES_SERVED = new Set<string>()
 // The worker files a registered `workerFilesPlugin` already answers, by path.
 const WORKER_FILES_SERVED = new Set<string>()
 
@@ -162,6 +180,15 @@ export function serveCompilation(root: string, compilation: Compilation): void {
         }
     if (unserved.length !== 0)
         Bun.plugin(rpcFilesPlugin(unserved, RUNTIME.rpcFiles))
+    const rewritten: string[] = []
+    for (const relative in compilation.modules) {
+        const path = resolve(real, relative)
+        if (MODULES_SERVED.has(path)) continue
+        MODULES_SERVED.add(path)
+        rewritten.push(path)
+    }
+    if (rewritten.length !== 0)
+        Bun.plugin(rewrittenModulesPlugin(rewritten, RUNTIME.modules))
     const workers = new Map<string, Record<string, WorkerExport>>()
     for (const [path, kinds] of workerFilesOf(root, compilation))
         if (!WORKER_FILES_SERVED.has(path)) {
@@ -173,6 +200,32 @@ export function serveCompilation(root: string, compilation: Compilation): void {
     if (registered) return
     registered = true
     Bun.plugin(modulesPlugin(RUNTIME))
+}
+
+// 52.134 — A MODULE THE BUILD ADDED A FENCE'S FIELDS TO, answered at its own path with that text. A module
+// an earlier compilation named and a later one does not declares no such fence any more, and is its file.
+function rewrittenModulesPlugin(
+    paths: string[],
+    texts: ReadonlyMap<string, string>,
+): Bun.BunPlugin {
+    return {
+        name: 'abide-rewritten-modules',
+        setup(build) {
+            build.onLoad(
+                {
+                    filter: new RegExp(
+                        `^(?:${paths.map(RegExp.escape).join('|')})$`,
+                    ),
+                },
+                async (args) => ({
+                    contents:
+                        texts.get(args.path) ??
+                        (await Bun.file(args.path).text()),
+                    loader: 'ts',
+                }),
+            )
+        },
+    }
 }
 
 // 16.2 — AN RPC FILE LOADED AT ITS OWN PATH RE-EXPORTS ITS FACE, so every spelling of its import
@@ -384,6 +437,11 @@ function addCompilation(
             rpcFiles.push(path)
         }
     }
+    // One of an earlier compilation of the same root left out of this one is its file again.
+    for (const path of held.modules.keys())
+        if (path.startsWith(`${root}/`)) held.modules.delete(path)
+    for (const [relative, text] of Object.entries(compilation.modules))
+        held.modules.set(resolve(root, relative), text)
     for (const [name, text] of Object.entries(compilation.tables))
         held.tables.set(tablePath(root, compilation.build, name), text)
     return rpcFiles
@@ -742,7 +800,8 @@ function boundModule(path: string, route: string | undefined): string {
     return `import component from ${JSON.stringify(path)}
 export * from ${JSON.stringify(path)}
 import { passedProp } from '${SERVER_RUNTIME_SPECIFIER}'
-export default (props = {}) => {
+const face = (props = {}, record) => {
+    if (record !== undefined) return require(${JSON.stringify(`${path}${CLIENT_QUERY}`)}).default(props, record)
     const accessors = {}
     for (const key in props) {
         const live = Object.getOwnPropertyDescriptor(props, key)?.get
@@ -760,5 +819,7 @@ export default (props = {}) => {
     }
     return bound
 }
+face[Symbol.for(${JSON.stringify(TAGGED.description)})] = component
+export default face
 `
 }

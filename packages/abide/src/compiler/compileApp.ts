@@ -33,6 +33,7 @@ import { type Diagnosis, Diagnostics } from './Diagnostics.ts'
 import { emitSource } from './emitSource.ts'
 import { handlersUnder } from './handlersUnder.ts'
 import { isAbideSpecifier } from './hookCalls.ts'
+import { modulesWithFences } from './modulesWithFences.ts'
 import { nearest } from './nearest.ts'
 import { projectShadow } from './projectShadow.ts'
 import {
@@ -208,6 +209,7 @@ export function compilationOf(app: CompiledApp): Compilation {
     return {
         files: app.files,
         rpcFiles: app.rpcFiles,
+        modules: app.modules,
         tables: app.tables,
         workers: app.workers,
         classes: app.classes,
@@ -254,6 +256,7 @@ export async function compiled(
         files: {},
         tables: {},
         rpcFiles: {},
+        modules: {},
         workers: layout.workers,
         classes: [],
         build: made,
@@ -382,7 +385,9 @@ export async function compiledSources(
     // is refused at it.
     try {
         return await emitApp(
-            scripts ? layout : { ...layout, rpcFiles: [], elsewhere: [] },
+            scripts
+                ? layout
+                : { ...layout, rpcFiles: [], elsewhere: [], modules: [] },
             session,
             placed,
             diagnostics,
@@ -401,6 +406,7 @@ async function emitApp(
         | 'build'
         | 'rpcFiles'
         | 'elsewhere'
+        | 'modules'
         | 'routes'
         | 'errors'
         | 'published'
@@ -412,7 +418,13 @@ async function emitApp(
 ): Promise<
     Pick<
         CompiledApp,
-        'files' | 'tables' | 'rpcFiles' | 'routes' | 'mounts' | 'classes'
+        | 'files'
+        | 'tables'
+        | 'rpcFiles'
+        | 'modules'
+        | 'routes'
+        | 'mounts'
+        | 'classes'
     >
 > {
     const { root, routes, errors } = layout
@@ -546,6 +558,13 @@ async function emitApp(
         files,
         tables,
         rpcFiles,
+        modules: await modulesWithFences(
+            session.host,
+            layout.modules,
+            layout.rpcFiles,
+            sources,
+            refusals,
+        ),
         routes,
         mounts,
         classes: classDirectiveNames(sources),
