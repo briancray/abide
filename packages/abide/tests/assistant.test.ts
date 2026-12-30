@@ -283,7 +283,7 @@ async function pairBridge(
         return new TextDecoder().decode(value)
     }
     const said = await saysNext()
-    if (!said.startsWith('Connected'))
+    if (!said.includes(' connected.'))
         throw new Error(`the bridge did not connect: ${said}`)
     return { running, said, saysNext }
 }
@@ -1375,6 +1375,7 @@ test('an allowed site pairs unasked only for the holder it was allowed for — 4
                 allowed,
                 visitor,
                 async () => undefined,
+                () => {},
                 () => {},
             )
         )?.pairing

@@ -19,21 +19,22 @@ import {
     answerAt,
     buttonsOf,
     linuxAnswer,
+    linuxNotice,
     linuxQuestion,
 } from '../src/desktop.ts'
 import { grantOf, visitorServers } from '../src/grant.ts'
 import {
-    appIn,
     checkoutHandler,
     checkoutOf,
     desktopEntry,
     handlerIn,
-    IDENTIFIER,
     install,
     registryCommands,
     uninstall,
     withoutDefault,
 } from '../src/install.ts'
+import { appIn, iconIn, IDENTIFIER } from '../src/installed.ts'
+import { type Notice, noticeOf, notifier } from '../src/notifier.ts'
 import {
     agentsOf,
     bridgeArguments,
@@ -642,6 +643,7 @@ test('the visitor picks an agent once, and is asked anew for another — 44.130,
                 return picks.shift()
             },
             () => {},
+            () => {},
         )
         return answered?.agent.name
     }
@@ -731,6 +733,7 @@ test('a link whose release knows one agent offers and runs that one — 44.136',
             async () => 'allow',
             async () => CODEX,
             (line) => said.push(line),
+            () => {},
         )
     try {
         expect((await consent([CLAUDE, CODEX]))?.agent).toEqual(CLAUDE)
@@ -752,6 +755,8 @@ test('a link naming one agent runs that one alone — 44.140', async () => {
     })
     const offered: string[][] = []
     const said: string[] = []
+    // 44.150 — told before anything is said, so a refusal is titled by the app too.
+    const named: (string | undefined)[] = []
     const consent = (
         agents: InstalledAgent[],
         settings: HandlerSettings = SETTINGS,
@@ -771,6 +776,7 @@ test('a link naming one agent runs that one alone — 44.140', async () => {
                 return among[0]
             },
             (line) => said.push(line),
+            (name) => named.push(name),
         )
     try {
         expect((await consent([CLAUDE, CODEX, ANTIGRAVITY]))?.agent).toEqual(
@@ -785,6 +791,7 @@ test('a link naming one agent runs that one alone — 44.140', async () => {
             await consent([CLAUDE], { ...SETTINGS, agent: CLAUDE }),
         ).toBeUndefined()
         expect(said.at(-1)).toContain('abide-bridge install named Claude Code')
+        expect(named).toEqual(['CRM', 'CRM', 'CRM'])
     } finally {
         await site.stop(true)
     }
@@ -851,7 +858,7 @@ test('Linux and Windows register the scheme to start the handler with the link �
         'C:\\bun\\bun.exe',
         'C:\\Users\\me\\abide-bridge',
     )
-    expect(commands.at(-1)).toEqual([
+    expect(commands[2]).toEqual([
         'reg',
         'add',
         `HKCU\\Software\\Classes\\${PAIRING_SCHEME}\\shell\\open\\command`,
@@ -861,6 +868,95 @@ test('Linux and Windows register the scheme to start the handler with the link �
         '/f',
     ])
     expect(commands[1]).toContain('URL Protocol')
+    // 44.150 — what each desktop shows a notification by.
+    expect(entry).toContain('Icon=/home/me/a "b"%/x/icon.png')
+    expect(commands.slice(3).map((command) => command.slice(2, 7))).toEqual([
+        [
+            `HKCU\\Software\\Classes\\AppUserModelId\\${IDENTIFIER}`,
+            '/v',
+            'DisplayName',
+            '/d',
+            'abide bridge',
+        ],
+        [
+            `HKCU\\Software\\Classes\\AppUserModelId\\${IDENTIFIER}`,
+            '/v',
+            'IconUri',
+            '/d',
+            'C:\\Users\\me\\abide-bridge\\icon.png',
+        ],
+    ])
+})
+
+// 44.150 — A NOTIFICATION IS TITLED WITH ITS SITE, which its body does not name again; a line of an earlier
+// release, which writes no host ahead, is shown whole. On Linux the body is markup, so it is escaped.
+test('a notification is titled with the site it is about — 44.150', () => {
+    expect(
+        noticeOf('crm.example: Codex connected.', 'crm.example', undefined),
+    ).toEqual({
+        title: 'crm.example',
+        address: undefined,
+        body: 'Codex connected.',
+    })
+    // Named, it still says its address: a site names itself.
+    const named = noticeOf(
+        'Disconnected from crm.example.',
+        'crm.example',
+        'CRM',
+    )
+    expect(named).toEqual({
+        title: 'CRM',
+        address: 'crm.example',
+        body: 'Disconnected from crm.example.',
+    })
+    expect(linuxNotice(named, '/icon.png').at(-1)).toBe(
+        'crm.example\nDisconnected from crm.example.',
+    )
+    expect(
+        linuxNotice(
+            { title: '-u', address: undefined, body: '<b>hi</b>' },
+            '/icon.png',
+        ).slice(-4),
+    ).toEqual(['/icon.png', '--', '-u', '&lt;b&gt;hi&lt;/b&gt;'])
+})
+
+// 44.151 — A CONNECTION LOST FOR A MOMENT IS NOT SHOWN, nor its return, in this release's words or an
+// earlier one's; one that stays lost is, and then its return is. THE REVERT: display a lost line as it
+// comes; the first two cases show it.
+test('a lost connection is shown only once it stays lost — 44.151', async () => {
+    const shownOf = async (lines: (string | number)[]): Promise<string[]> => {
+        const shown: string[] = []
+        const { show, settled } = notifier(async ({ body }: Notice) => {
+            shown.push(body)
+        }, 20)
+        for (const line of lines)
+            if (typeof line === 'number') await Bun.sleep(line)
+            else {
+                show(noticeOf(line, 'crm.example', undefined))
+                // Each post lands before the next line, so none is replaced while it waits.
+                await Promise.resolve()
+            }
+        await settled()
+        return shown
+    }
+    const lost = 'Lost the connection. Reconnecting…'
+    expect(await shownOf([lost, 'Reconnected.', 40])).toEqual([])
+    expect(
+        await shownOf([
+            'Lost crm.example. Reconnecting…',
+            'Reconnected to crm.example.',
+            40,
+        ]),
+    ).toEqual([])
+    expect(await shownOf([lost, 'Codex disconnected.', 40])).toEqual([
+        'Codex disconnected.',
+    ])
+    expect(await shownOf([lost, 60, 'Reconnected.'])).toEqual([
+        lost,
+        'Reconnected.',
+    ])
+    // The process ends with the loss unsaid.
+    expect(await shownOf([lost])).toEqual([])
 })
 
 // 44.64 — A QUESTION THAT CANNOT BE SHOWN IS A NO: a Linux desktop asks with `zenity`, else `kdialog`,
@@ -954,12 +1050,18 @@ test.skipIf(process.platform !== 'darwin')(
         ])
         const info = JSON.parse(plist.stdout) as {
             CFBundleIdentifier: string
+            CFBundleIconName?: string
             LSUIElement: boolean
             NSLocalNetworkUsageDescription: string
             CFBundleURLTypes: { CFBundleURLSchemes: string[] }[]
         }
         expect(info.CFBundleIdentifier).toBe(IDENTIFIER)
         expect(info.LSUIElement).toBe(true)
+        // 44.150 — the bridge's own icon, with the script icon that would be read ahead of it gone.
+        expect(info.CFBundleIconName).toBeUndefined()
+        const icon = Bun.file(`${app}/Contents/Resources/applet.icns`)
+        expect(await icon.slice(0, 4).text()).toBe('icns')
+        expect(await Bun.file(iconIn(directory)).exists()).toBe(true)
         expect(info.NSLocalNetworkUsageDescription).not.toBe('')
         expect(info.CFBundleURLTypes[0]?.CFBundleURLSchemes).toEqual([
             PAIRING_SCHEME,

@@ -64,7 +64,8 @@ import Terminal from '#src/lib/Terminal.abide'
 
     <Section level={3} title="Open pairing links from the browser with one click">
         <p><code>install</code> registers what opens a site's <code>abide-bridge:</code> links,
-            under your home alone, and keeps the options it is given for every link.</p>
+            under your home alone, and keeps the options it is given for every link. A
+            notification titled with the site says when your agent connects and disconnects.</p>
         <Code code={`
             bunx @abide/bridge install -- --model sonnet
             bunx @abide/bridge uninstall

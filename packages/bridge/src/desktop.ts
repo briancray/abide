@@ -10,7 +10,9 @@
 import type { InstalledAgent } from './agent.ts'
 import { AGENTS } from './AGENTS.ts'
 import { APP_NAME } from './APP_NAME.ts'
+import { appIn, iconIn, IDENTIFIER, NOTICE_VARIABLES } from './installed.ts'
 import { macAlert } from './macAlert.ts'
+import type { Notice } from './notifier.ts'
 import { scratchDirectory } from './scratchDirectory.ts'
 
 /**
@@ -101,6 +103,29 @@ $form.CancelButton = $row.Controls[$row.Controls.Count - 1]
 $form.Add_Shown({ $form.Activate() })
 [void]$form.ShowDialog()
 $script:pressed
+`
+
+// A toast by the name and icon `install` registered under the identifier (`registryCommands`), its words
+// set as text nodes, so none is read as the toast's XML.
+const WINDOWS_NOTICE = `
+[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+[void][Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom, ContentType = WindowsRuntime]
+$toast = New-Object Windows.Data.Xml.Dom.XmlDocument
+$toast.LoadXml('<toast><visual><binding template="ToastGeneric"/></visual></toast>')
+$binding = $toast.GetElementsByTagName('binding').Item(0)
+foreach ($line in $env:${NOTICE_VARIABLES.title}, $env:${NOTICE_VARIABLES.address}, $env:${NOTICE_VARIABLES.body}) {
+    if (-not $line) { continue }
+    $text = $toast.CreateElement('text')
+    [void]$text.AppendChild($toast.CreateTextNode($line))
+    [void]$binding.AppendChild($text)
+}
+if ($env:${NOTICE_VARIABLES.icon}) {
+    $image = $toast.CreateElement('image')
+    $image.SetAttribute('placement', 'appLogoOverride')
+    $image.SetAttribute('src', ([Uri]$env:${NOTICE_VARIABLES.icon}).AbsoluteUri)
+    [void]$binding.AppendChild($image)
+}
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('${IDENTIFIER}').Show([Windows.UI.Notifications.ToastNotification]::new($toast))
 `
 
 /** Runs `command`, answering its exit code and what it printed, or `undefined` where it could not start. */
@@ -306,19 +331,60 @@ export async function choose(
     ]
 }
 
-/** Shows `line` as a notification, where this desktop has a way to. */
-export async function notify(line: string): Promise<void> {
-    if (process.platform === 'darwin')
-        await ran([
-            'osascript',
-            '-e',
-            'on run argv',
-            '-e',
-            `display notification (item 1 of argv) with title "${APP_NAME}"`,
-            '-e',
-            'end run',
-            line,
-        ])
-    else if (process.platform === 'linux' && Bun.which('notify-send') !== null)
-        await ran(['notify-send', APP_NAME, line])
+/** The command that shows `notice` on a Linux desktop, with the icon in the file `icon`. */
+export function linuxNotice(
+    { title, address, body }: Notice,
+    icon: string,
+): string[] {
+    // The body is Pango markup on most desktops, so all a site names is escaped; the title is plain
+    // text, and `--` keeps either from being read as an option.
+    return [
+        'notify-send',
+        '--app-name',
+        APP_NAME,
+        '--icon',
+        icon,
+        '--',
+        title,
+        Bun.escapeHTML(address === undefined ? body : `${address}\n${body}`),
+    ]
+}
+
+/**
+ * Shows `notice` as a notification of what `install` wrote into `directory`, where this desktop has a way
+ * to, with the site's icon from the file `siteIcon` where it has one — save on macOS, which shows a
+ * notification with the icon of the app posting it and no other. 44.150.
+ */
+export async function notify(
+    notice: Notice,
+    directory: string,
+    siteIcon: string | undefined,
+): Promise<void> {
+    const platform = process.platform
+    if (platform === 'linux') {
+        if (Bun.which('notify-send') !== null)
+            await ran(linuxNotice(notice, siteIcon ?? iconIn(directory)))
+        return
+    }
+    const said = {
+        [NOTICE_VARIABLES.title]: notice.title,
+        [NOTICE_VARIABLES.address]: notice.address ?? '',
+        [NOTICE_VARIABLES.body]: notice.body,
+        [NOTICE_VARIABLES.icon]: siteIcon ?? '',
+    }
+    // macOS shows a notification as the app that posts it, so the app is run once more to post this
+    // one: by its executable, since Launch Services would hand it to the one already running.
+    if (platform === 'darwin')
+        await ran([`${appIn(directory)}/Contents/MacOS/applet`], said)
+    else if (platform === 'win32')
+        await ran(
+            [
+                'powershell.exe',
+                '-NoProfile',
+                '-NonInteractive',
+                '-Command',
+                WINDOWS_NOTICE,
+            ],
+            said,
+        )
 }

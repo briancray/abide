@@ -95,7 +95,7 @@ async function pair(caller: string): Promise<Bun.Subprocess> {
     const reader = running.stderr.getReader()
     const said = new TextDecoder().decode((await reader.read()).value)
     reader.releaseLock()
-    if (!said.startsWith('Connected')) throw new Error(said)
+    if (!said.includes(' connected.')) throw new Error(said)
     return running
 }
 

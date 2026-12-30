@@ -16,14 +16,16 @@
 import { rm } from 'node:fs/promises' // bun has no recursive remove of its own
 
 import { APP_NAME } from './APP_NAME.ts'
+import { appIn, iconIn, IDENTIFIER, NOTICE_VARIABLES } from './installed.ts'
 import type { HandlerSettings } from './opened.ts'
 import { PAIRING_SCHEME } from './PAIRING_SCHEME.ts'
 
-export const IDENTIFIER = 'abide.bridge'
 const DESKTOP_ENTRY = 'abide-bridge.desktop'
 const LAUNCH_SERVICES =
     '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
 const REGISTRY_KEY = `HKCU\\Software\\Classes\\${PAIRING_SCHEME}`
+// What Windows shows the bridge's notifications by. 44.150.
+const NOTICE_KEY = `HKCU\\Software\\Classes\\AppUserModelId\\${IDENTIFIER}`
 
 /** The handler install bundles into `directory`, which the desktop starts. */
 export function handlerIn(directory: string): string {
@@ -108,27 +110,38 @@ export function installDirectory(): string {
     return `${Bun.env.HOME ?? ''}/Library/Application Support/abide-bridge`
 }
 
-/** The app install writes into `directory`, on macOS. */
-export function appIn(directory: string): string {
-    return `${directory}/${APP_NAME}.app`
-}
-
 /** `text` as an AppleScript string literal. */
 function appleScriptString(text: string): string {
     return `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`
 }
 
-/** The applet's source: a link opened starts the handler with it, in the background of an applet that stays open. */
+/**
+ * The applet's source: a link opened starts the handler with it, in the background of an applet that
+ * stays open; and run by the handler with a notification's words, it shows them and quits. 44.150.
+ */
 function appletSource(bun: string, directory: string): string {
     const handler = appleScriptString(handlerIn(directory))
+    // `spoken` reads through the shell, whose output is UTF-8: `system attribute` garbles an apostrophe. A
+    // notification posted by an app that quits at once is never shown, hence the second it waits.
     // Backgrounded, so the next link is taken while a bridge runs; the applet is built stay-open, since macOS answers a LAN connection by the responsible app's Local Network grant and refuses it once the applet has quit.
     return `on open location theURL
 \tdo shell script quoted form of ${appleScriptString(bun)} & " " & quoted form of ${handler} & " " & quoted form of theURL & " > /dev/null 2>&1 &"
 end open location
 
 on run
+\tset noticeTitle to spoken("${NOTICE_VARIABLES.title}")
+\tif noticeTitle is not "" then
+\t\tdisplay notification spoken("${NOTICE_VARIABLES.body}") with title noticeTitle subtitle spoken("${NOTICE_VARIABLES.address}")
+\t\tdelay 1
+\t\tquit
+\t\treturn
+\tend if
 \tdisplay dialog "${APP_NAME} opens the pairing links abide sites show, so an agent on this Mac can be their assistant. There is nothing to do here." buttons {"OK"} default button "OK" with title "${APP_NAME}"
 end run
+
+on spoken(variable)
+\treturn do shell script "printf %s \\"$" & variable & "\\""
+end spoken
 `
 }
 
@@ -146,6 +159,7 @@ export function desktopEntry(bun: string, directory: string): string {
     return `[Desktop Entry]
 Type=Application
 Name=${APP_NAME}
+Icon=${iconIn(directory)}
 Exec=${execArgument(bun)} ${execArgument(handlerIn(directory))} %u
 NoDisplay=true
 Terminal=false
@@ -166,6 +180,17 @@ export function registryCommands(bun: string, directory: string): string[][] {
             '/ve',
             '/d',
             `"${bun}" "${handler}" "%1"`,
+            '/f',
+        ],
+        ['reg', 'add', NOTICE_KEY, '/v', 'DisplayName', '/d', APP_NAME, '/f'],
+        [
+            'reg',
+            'add',
+            NOTICE_KEY,
+            '/v',
+            'IconUri',
+            '/d',
+            iconIn(directory).replaceAll('/', '\\'),
             '/f',
         ],
     ]
@@ -207,7 +232,20 @@ async function installMac(
     await Bun.write(source, appletSource(settings.bun, directory))
     await rm(app, { recursive: true, force: true })
     await tool(['osacompile', '-s', '-o', app, source])
+    const resources = `${app}/Contents/Resources`
+    await tool([
+        'sips',
+        '-s',
+        'format',
+        'icns',
+        iconIn(directory),
+        '--out',
+        `${resources}/applet.icns`,
+    ])
     const plist = `${app}/Contents/Info.plist`
+    // The script icon `osacompile` gives it, which macOS reads ahead of the `.icns`.
+    await rm(`${resources}/Assets.car`, { force: true })
+    await tool(['plutil', '-remove', 'CFBundleIconName', plist])
     for (const [key, type, value] of [
         ['CFBundleIdentifier', '-string', IDENTIFIER],
         ['LSUIElement', '-bool', 'YES'],
@@ -290,6 +328,7 @@ export async function install(
         `${handlerDirectory(directory)}/settings.json`,
         JSON.stringify(settings, null, 4),
     )
+    await Bun.write(iconIn(directory), Bun.file(`${import.meta.dir}/icon.png`))
     if (process.platform === 'darwin')
         return installMac(settings, directory, register)
     if (process.platform === 'linux')
@@ -319,7 +358,9 @@ export async function uninstall(options: Placement = {}): Promise<void> {
         } else if (process.platform === 'linux') {
             // Unregistered, the entry is in `directory`, which goes below.
             if (register) await uninstallLinux(directory)
-        } else if (register) await tool(['reg', 'delete', REGISTRY_KEY, '/f'])
+        } else if (register)
+            for (const key of [REGISTRY_KEY, NOTICE_KEY])
+                await tool(['reg', 'delete', key, '/f'])
     } finally {
         await rm(directory, { recursive: true, force: true })
     }

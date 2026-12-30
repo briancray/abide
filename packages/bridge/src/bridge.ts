@@ -48,10 +48,10 @@ export async function bridge(options: {
 }): Promise<void> {
     const site = siteOf(new URL(options.site))
     const tls = siteTls()
-    // WHAT IS SAID IS READ AS A NOTIFICATION, where a link opened the bridge (`opened.ts`): one short
-    // sentence naming the site by its host. The detail goes to the agent, in the failure it is answered.
+    // WHAT IS SAID IS READ AS A NOTIFICATION, where a link opened the bridge (`notifier.ts`): the site's
+    // host, which is its title there, then one short sentence that does not name it again. The detail goes to the agent, in the failure it is answered.
     const host = new URL(site).host
-    const say = (line: string): void => console.error(line)
+    const say = (line: string): void => console.error(`${host}: ${line}`)
     const full = options.full ?? false
     const { label } = AGENTS[options.agent.name]
     const silenceMilliseconds =
@@ -107,11 +107,11 @@ export async function bridge(options: {
             })
             if (!posted.ok) {
                 failure = `${site} refused a report (${posted.status}): ${await posted.text()}`
-                notice = `${host} didn’t take ${label}’s reply (${posted.status}), so it stopped.`
+                notice = `The site didn’t take ${label}’s reply (${posted.status}), so it stopped.`
             } else await posted.body?.cancel()
         } catch (thrown) {
             failure = `${site} could not be reached: ${messageOf(thrown)}`
-            notice = `Can’t reach ${host}, so ${label} stopped its reply.`
+            notice = `Can’t reach the site, so ${label} stopped its reply.`
         }
         if (failure === undefined) {
             if (link === 'failing') link = 'up'
@@ -199,7 +199,7 @@ export async function bridge(options: {
     // stops holding the pairing.
     const redial = async (): Promise<Response | undefined> => {
         if (token === '') return undefined
-        say(`Lost ${host}. Reconnecting…`)
+        say('Lost the connection. Reconnecting…')
         link = 'redialing'
         const until = Date.now() + RESUME_MILLISECONDS
         let delay = FIRST_REDIAL_MILLISECONDS
@@ -222,7 +222,7 @@ export async function bridge(options: {
                 })
                 clearTimeout(hung)
                 if (resumed.ok && resumed.body !== null) {
-                    say(`Reconnected to ${host}.`)
+                    say('Reconnected.')
                     link = 'up'
                     return resumed
                 }
@@ -262,8 +262,8 @@ export async function bridge(options: {
                         pairingAsked = frame.tools ?? []
                         say(
                             full
-                                ? `Connected ${label} to ${host}, which can use everything your ${label} can. Close the page to disconnect.`
-                                : `Connected ${label} to ${host}. Close the page to disconnect.`,
+                                ? `${label} connected. The site can use everything your ${label} can. Close the page to disconnect.`
+                                : `${label} connected. Close the page to disconnect.`,
                         )
                         void reportMissing()
                     } else if (frame.type === 'bye') {
@@ -288,6 +288,6 @@ export async function bridge(options: {
         await flushing
         await flush()
         core.stop()
-        say(`Disconnected from ${host}.`)
+        say(`${label} disconnected.`)
     }
 }

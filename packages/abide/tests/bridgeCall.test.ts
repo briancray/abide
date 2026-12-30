@@ -94,7 +94,7 @@ async function pairBridge(
     const reader = (running.stderr as ReadableStream<Uint8Array>).getReader()
     const said = new TextDecoder().decode((await reader.read()).value)
     reader.releaseLock()
-    if (!said.startsWith('Connected'))
+    if (!said.includes(' connected.'))
         throw new Error(`the bridge did not connect: ${said}`)
     return running
 }

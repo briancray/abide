@@ -8,7 +8,7 @@
 // RUN BY THE DESKTOP, NOT A SHELL: nothing of the visitor's login is here, so `bun` and the `PATH`
 // each agent is looked for on are what install found (`settings.json`) — an npm-installed `claude` is a `node` script, and
 // finds `node` only on the PATH it was installed from. Every line the bridge says is written to the
-// log in the install directory and shown as a notification.
+// log in the install directory, and shown as a notification as `notifier.ts` says.
 
 import { appendFile } from 'node:fs/promises' // bun has no append of its own
 
@@ -20,11 +20,14 @@ import {
     allowedIn,
     allowedSites,
 } from './allowedSites.ts'
+import { APP_NAME } from './APP_NAME.ts'
 import { BRIDGE_PATH } from './BRIDGE_PATH.ts'
 import { namesPermissionMode } from './claudeTurn.ts'
 import { type Answer, ask, choose, notify, type Question } from './desktop.ts'
 import { grantFor, serversNamed } from './grant.ts'
+import { siteIconIn } from './installed.ts'
 import { messageOf } from './messageOf.ts'
+import { noticeOf, notifier } from './notifier.ts'
 import { type Pairing, pairingOf, withoutScheme } from './pairingLink.ts'
 import { readLines } from './readLines.ts'
 import { requestedLines } from './requestedLines.ts'
@@ -247,6 +250,9 @@ function oneLine(written: unknown, longest: number): string | undefined {
     return line.length > longest ? `${line.slice(0, longest - 1)}…` : line
 }
 
+/** Told the name and the icon of the app a link is from. */
+type Met = (name: string | undefined, icon: Uint8Array | undefined) => void
+
 const NO_ASKER = { holder: undefined, name: undefined, note: undefined }
 
 /**
@@ -345,6 +351,7 @@ function siteToolsOnly(pairing: Pairing): Pairing {
  * site before for the holder its code was minted for, as they allowed it then (44.62), else as
  * `askVisitor` answers — offering the site's own tools alone where it asks for anything of this
  * machine's (44.86) — keeping what they allowed in `allowedFile` where the site named a holder (44.88).
+ * `met` is told the app's name and icon before anything is said of it.
  */
 export async function consented(
     pairing: Pairing,
@@ -360,6 +367,7 @@ export async function consented(
         agents: readonly InstalledAgent[],
     ) => Promise<InstalledAgent | undefined>,
     say: (line: string) => void,
+    met: Met,
 ): Promise<{ pairing: Pairing; agent: InstalledAgent } | undefined> {
     // None waits on another, and the asker and the icon are each a round trip to the site.
     const [asker, icon, allowed] = await Promise.all([
@@ -367,6 +375,7 @@ export async function consented(
         iconOf(pairing.site),
         allowedSites(allowedFile),
     ])
+    met(asker.name, icon)
     const owner = asker.name ?? withoutScheme(pairing.site)
     const every = runsEveryAgent(pairing, settings)
     // 44.140 — the one the site names, whichever others are here.
@@ -467,38 +476,20 @@ export async function consented(
 }
 
 /**
- * Shows `line` as a notification, coalesced: one at a time, and a line arriving while one shows
- * replaces any still waiting, so a burst on the bridge's stderr is never read at its pace.
- */
-function notifier(): { show(line: string): void; settled(): Promise<void> } {
-    let waiting: string | undefined
-    let showing: Promise<void> | undefined
-    async function drain(): Promise<void> {
-        while (waiting !== undefined) {
-            const line = waiting
-            waiting = undefined
-            await notify(line)
-        }
-        showing = undefined
-    }
-    return {
-        show(line) {
-            waiting = line
-            showing ??= drain()
-        },
-        async settled() {
-            await showing
-        },
-    }
-}
-
-/**
  * Opens `link` with the settings and the allowed sites kept in `directory`: asks the visitor, then runs
  * the bridge until it ends. Answers the exit code.
  */
 export async function open(link: string, directory: string): Promise<number> {
-    const notifications = notifier()
-    const log = `${directory}/../bridge.log`
+    const pairing = pairingOf(link)
+    // A link that names no site is the bridge's own to speak of.
+    const about = pairing === undefined ? APP_NAME : new URL(pairing.site).host
+    const installed = `${directory}/..`
+    let name: string | undefined
+    let siteIcon: Promise<string | undefined> = Promise.resolve(undefined)
+    const notifications = notifier(async (notice) =>
+        notify(notice, installed, await siteIcon),
+    )
+    const log = `${installed}/bridge.log`
     let logged = Promise.resolve()
     /** Writes `line` to the log alone. */
     function record(line: string): void {
@@ -511,7 +502,25 @@ export async function open(link: string, directory: string): Promise<number> {
     }
     function say(line: string): void {
         record(line)
-        notifications.show(line)
+        notifications.show(noticeOf(line, about, name))
+    }
+    /** Titles what is said from here by the app, and keeps its icon where a notification can show one. */
+    function met(
+        named: string | undefined,
+        icon: Uint8Array | undefined,
+    ): void {
+        name = named
+        if (
+            pairing === undefined ||
+            icon === undefined ||
+            process.platform === 'darwin'
+        )
+            return
+        const file = siteIconIn(installed, pairing.site)
+        siteIcon = Bun.write(file, icon).then(
+            () => file,
+            () => undefined,
+        )
     }
     async function settled(code: number): Promise<number> {
         await notifications.settled()
@@ -519,7 +528,7 @@ export async function open(link: string, directory: string): Promise<number> {
         return code
     }
     try {
-        return settled(await pairWith(link, directory, say, record))
+        return settled(await pairWith(pairing, directory, say, record, met))
     } catch (thrown) {
         // The applet discards this process's output, so a throw is only seen if it is said.
         say(`The bridge could not open: ${messageOf(thrown)}`)
@@ -528,12 +537,12 @@ export async function open(link: string, directory: string): Promise<number> {
 }
 
 async function pairWith(
-    link: string,
+    pairing: Pairing | undefined,
     directory: string,
     say: (line: string) => void,
     record: (line: string) => void,
+    met: Met,
 ): Promise<number> {
-    const pairing = pairingOf(link)
     if (pairing === undefined) {
         say('That link isn’t one this bridge can pair with.')
         return 1
@@ -550,6 +559,7 @@ async function pairWith(
         ask,
         choose,
         say,
+        met,
     )
     if (allowed === undefined) return 0
     const running = Bun.spawn(

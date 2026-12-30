@@ -6484,6 +6484,14 @@ in the `.app`'s `Contents/Frameworks` where a `.ts` file or a `<script server>` 
 names `agent.onDevice`, and MUST NOT compile it otherwise; `abide dev` MUST compile it at the first turn
 asked.
 
+44.150 A bridge opening an `abide-bridge` link MUST show what it says as notifications, where the
+desktop has a way to, each by the bridge's name and titled with the app's name `/__abide/bridge` gives
+(44.63), its site's host beside it and never left out, or with the host alone where it gives none, and
+MUST show with it, on Linux and Windows, the icon 44.90 asks with, or the bridge's own otherwise.
+
+44.151 A bridge opening an `abide-bridge` link MUST NOT show that a connection was lost until it has
+stayed lost for 5 seconds, nor that it is back where its loss was not shown.
+
 # 45. Offline
 
 45.1 Where `ABIDE_OFFLINE` is on, a page `abide build` built MUST register the worker
