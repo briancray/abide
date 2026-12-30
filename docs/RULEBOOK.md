@@ -8101,8 +8101,9 @@ element around them.
 52.17 Each section `markdown.incremental` answers MUST carry as `html` the
 markup `markdown` renders for that section of `source`, given the options it is passed.
 
-52.18 `markdown.incremental` MUST answer the same object for every section of its `source` that text
-appended to the `source` leaves unchanged.
+52.18 `markdown.incremental` MUST answer the same object for every section whose text a change to its
+`source` leaves as it was, wherever in the `source` the section then stands, under options that have not
+changed.
 
 52.19 `chart.ticks` MUST answer values a step of 1, 2 or 5 times a power of ten apart, the first at or
 below `min` and the last at or above `max`.

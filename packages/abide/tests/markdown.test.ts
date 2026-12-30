@@ -350,6 +350,21 @@ test('a stream draws a closed fence once — 52.18', () => {
     expect(draws).toBe(1)
 })
 
+// 52.18 — AN EDIT ABOVE A SECTION ONLY MOVES IT. THE REVERT: leave `kept` undefined, and every section
+// after the edit is a new object — the chart's among them.
+test('a section an edit above it moves is the same object — 52.18', () => {
+    const source = reactive('one\n\n---\n\ntwo\n\n---\n\nend')
+    const doc = markdown.incremental({ source })
+    const before = doc.sections
+    source.set('one, edited\n\nnew\n\n---\n\ntwo\n\n---\n\nend')
+    const after = doc.sections
+    expect(after.slice(2)).toEqual([...before.slice(1)])
+    for (let at = 1; at < before.length; at += 1)
+        expect(after[at + 1]).toBe(before[at] as (typeof before)[number])
+    // Two of one text are still two, so each keys a row of its own.
+    expect(new Set(after).size).toBe(after.length)
+})
+
 // THE REVERT: drop `sameFences` from the check that empties `closed`, and the closed chart keeps the
 // first drawing — `<b>3</b>` rather than `<i>3</i>`.
 test('a changed fence renders the sections already closed again — 52.17', () => {

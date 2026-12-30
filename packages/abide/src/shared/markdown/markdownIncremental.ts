@@ -73,6 +73,8 @@ export function markdownIncremental(options: {
     let closedReferences: ReadonlyMap<string, string> = new Map()
     let closedSettings: Settings | undefined
     let open: Section | undefined
+    // What an edit inside the text left behind, by source, for the sections it only moved.
+    let kept: Map<string, Section[]> | undefined
 
     // The section `text` renders as — the growing one itself where it closed as the last text left
     // it. 52.43 — `fenceIn` answers nothing for a fence still open, so one still being written
@@ -80,6 +82,8 @@ export function markdownIncremental(options: {
     function sectionOf(text: string, settings: Settings): Section {
         // 52.18 — a section closing as it stood keeps the nodes it rendered while open.
         if (open?.source === text) return open
+        const moved = kept?.get(text)?.shift()
+        if (moved !== undefined) return moved
         const found = settings.fences.length === 0 ? undefined : fenceIn(text)
         if (
             found === undefined ||
@@ -135,16 +139,17 @@ export function markdownIncremental(options: {
             drawing: [],
             problems: undefined,
         }
-        if (
-            closedSettings === undefined ||
-            closedSettings.schemes.join() !== settings.schemes.join() ||
-            closedSettings.headingLevel !== settings.headingLevel ||
-            closedSettings.href !== settings.href ||
-            !sameFences(closedSettings.fences, settings.fences) ||
-            // 52.41 — a definition landing later names links in sections already rendered.
-            !sameReferences(closedSettings.references, settings.references) ||
-            !grows
-        ) {
+        // 52.41 — a definition landing later names links in sections already rendered.
+        const sameSettings =
+            closedSettings !== undefined &&
+            closedSettings.schemes.join() === settings.schemes.join() &&
+            closedSettings.headingLevel === settings.headingLevel &&
+            closedSettings.href === settings.href &&
+            sameFences(closedSettings.fences, settings.fences) &&
+            sameReferences(closedSettings.references, settings.references)
+        kept = undefined
+        if (!sameSettings || !grows) {
+            if (sameSettings) kept = bySource(open ? [...closed, open] : closed)
             closed = []
             closedSource = ''
             closedReferences = new Map()
@@ -181,6 +186,17 @@ export function markdownIncremental(options: {
             return sections.get()
         },
     }
+}
+
+// Each of `sections` under its source, two of one source in the order they stand.
+function bySource(sections: readonly Section[]): Map<string, Section[]> {
+    const found = new Map<string, Section[]>()
+    for (const section of sections) {
+        const same = found.get(section.source)
+        if (same === undefined) found.set(section.source, [section])
+        else same.push(section)
+    }
+    return found
 }
 
 function sameFences(
