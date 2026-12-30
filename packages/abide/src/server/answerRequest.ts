@@ -13,6 +13,7 @@ import {
     MCP_ADDRESS,
     MENU_BAR_ADDRESS,
     OPENAPI_ADDRESS,
+    PRINCIPAL_ADDRESS,
     PRIVATE_HANDLERS_ADDRESS,
 } from '#shared/ADDRESSES.ts'
 import { decodedOrKept } from '#shared/decodedOrKept.ts'
@@ -40,14 +41,14 @@ import { DOCUMENT_HEADERS } from './DOCUMENT_HEADERS.ts'
 import { answerMcp, openApi } from './generatedSurfaces.ts'
 import { type AppContext, failureOf, type LaneRung } from './hooks.ts'
 import { UPDATE_MOUNTS } from './hostUpdates.ts'
-import { type Mounted, mountedOwn } from './mountHandlers.ts'
+import { handlerKey, type Mounted, mountedOwn } from './mountHandlers.ts'
 import { asksForMux, muxAdmitted } from './muxUpgrade.ts'
 import { OFFLINE_STANDIN } from './OFFLINE_STANDIN.ts'
 import { beginPageRender } from './PageRender.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import { PRINCIPAL_MOUNT } from './principal.ts'
 import { PRINCIPAL_AT_MOUNTS } from './principalAt.ts'
-import { ownAddressOf, RELEASE_MOUNTS } from './releases.ts'
+import { INSTALL_READS, ownAddressOf, RELEASE_MOUNTS } from './releases.ts'
 import { boundPage, type Component, renderDocument } from './render.ts'
 import { REPORT_MOUNTS } from './reporting.ts'
 import {
@@ -245,6 +246,33 @@ export async function answerRequest(
         found.handler ?? (found.route.page as Ranked),
     ) as (ctx: AppContext) => Promise<Response>
     return answer({ request, lane: routedLane(found) })
+}
+
+/**
+ * Whether a seal opening `allow` alone opens what `request` asks: 26.70, 26.71.
+ *
+ * ASKED OF THE HANDLER THAT WOULD ANSWER, never of the address: a `[param]` one is matched as routing
+ * matches it, and a page or a more specific route at the same address is not opened with it.
+ */
+export function opensWith(
+    app: AppSources,
+    request: Request,
+    allow: readonly string[],
+): boolean {
+    const arm = armOf(app, request, new URL(request.url).pathname)
+    if (arm.kind === 'own')
+        return (
+            answeredAs(request.method) === 'GET' &&
+            (arm.own.address === PRINCIPAL_ADDRESS ||
+                arm.own.address === HEALTH_ADDRESS ||
+                (allow.includes('install') && INSTALL_READS.has(arm.own)))
+        )
+    const handler =
+        arm.kind === 'routed' ? arm.routing.found?.handler : undefined
+    return (
+        handler !== undefined &&
+        allow.includes(handlerKey(handler.method, handler.address))
+    )
 }
 
 /** The lane a routed request is answered on: a handler's, or a page's. */

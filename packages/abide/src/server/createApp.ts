@@ -23,10 +23,16 @@ import {
     renewStopSignal,
 } from '#shared/reactive/abortSignal.ts'
 import { deferHomes, enteredHomes } from '#shared/reactive/scoped.ts'
+import { refuse } from '#shared/refuse.ts'
 import { RPC_SERVER } from '#shared/RPC_SERVER.ts'
 
-import { laneFailure } from './answerFailure.ts'
-import { answerRequest, type AppSources, laneOf } from './answerRequest.ts'
+import { answered as answeredRefusal, laneFailure } from './answerFailure.ts'
+import {
+    answerRequest,
+    type AppSources,
+    laneOf,
+    opensWith,
+} from './answerRequest.ts'
 import { Mux, type MuxConnection } from './answerSocket.ts'
 import {
     type Builder,
@@ -74,7 +80,7 @@ import { exporting, startExporting, stopExporting } from './otlpExport.ts'
 import { packageDirectory } from './packageDirectory.ts'
 import { takeParked } from './parkedAnswers.ts'
 import { plainAnswer } from './plainAnswer.ts'
-import { presumePrincipal } from './principal.ts'
+import { presumePrincipal, sealAllows } from './principal.ts'
 import { realOrAsGiven } from './realOrAsGiven.ts'
 import {
     type AnsweringApp,
@@ -453,9 +459,19 @@ export async function bootEntered(
                     presume(options)
                     let answered: Response
                     try {
-                        answered = await answer(
-                            new RootContext(booted, request),
-                        )
+                        // 26.70 — AT THE DOOR, before any code of the app's, and never painted: an
+                        // error page's layouts would load as whoever the seal names.
+                        const allow = sealAllows(request)
+                        answered =
+                            allow === undefined ||
+                            opensWith(booted, request, allow)
+                                ? await answer(new RootContext(booted, request))
+                                : answeredRefusal(
+                                      refuse(
+                                          403,
+                                          'This login does not open that address.',
+                                      ),
+                                  )
                         if (rungs.length > 0)
                             rungsTook(performance.now() - started)
                     } catch (thrown) {

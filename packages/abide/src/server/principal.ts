@@ -11,10 +11,12 @@ import { cookies } from '#shared/cookies.ts'
 import { isFailed, problemOf } from '#shared/Failed.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { namedLogger } from '#shared/log.ts'
+import { unmounted } from '#shared/mount.ts'
 import {
     type PRINCIPAL,
     type Principal,
     principalMembers,
+    type SealOptions,
 } from '#shared/principal.ts'
 import { PRINCIPAL_HEADER } from '#shared/PRINCIPAL_HEADER.ts'
 import { refuse } from '#shared/refuse.ts'
@@ -26,7 +28,7 @@ import { callerOf, callerOrMint, mintCaller } from './callerOf.ts'
 import { listSetting, positiveSetting } from './config.ts'
 import { cookieOf } from './cookieOf.ts'
 import { type Allows, HOOKS, inOrder } from './hooks.ts'
-import { mountedOwn } from './mountHandlers.ts'
+import { handlerKey, mountedOwn } from './mountHandlers.ts'
 import { renewWindowSeal, windowSealed } from './nativeWindow.ts'
 import { PRINCIPAL_COOKIE } from './PRINCIPAL_COOKIE.ts'
 import {
@@ -70,8 +72,29 @@ const JWT_HEADER = base64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
 const ISSUED_HEADER = sealHeader('issued')
 
 /** The header of a seal of `kind`: signed as a principal's is, and never read as one. */
-export function sealHeader(kind: string): string {
-    return base64url(JSON.stringify({ alg: 'HS256', typ: `${kind}+jwt` }))
+export function sealHeader(kind: string, allow?: readonly string[]): string {
+    return base64url(
+        JSON.stringify({ alg: 'HS256', typ: `${kind}+jwt`, allow }),
+    )
+}
+
+/**
+ * What the issued seal `header` heads opens, or `undefined` where it heads none that says.
+ *
+ * 26.70 — IN THE SIGNED HEADER, as what tells an issued seal is, and so in no claim's way. A server
+ * from before `allow` knows no such header, and reads the seal as none rather than as opening everything.
+ */
+function allowIn(header: string): readonly string[] | undefined {
+    try {
+        const { alg, typ, allow } = JSON.parse(
+            new TextDecoder().decode(fromBase64url(header)),
+        ) as Record<string, unknown>
+        return alg === 'HS256' && typ === 'issued+jwt' && Array.isArray(allow)
+            ? allow.map(String)
+            : undefined
+    } catch {
+        return undefined
+    }
 }
 
 function base64url(text: string): string {
@@ -102,9 +125,14 @@ function seal(
  * 26.13 — A BAD SIGNATURE, A LAPSED SEAL AND A MALFORMED COOKIE ARE ONE ANSWER: nothing.
  */
 function unseal(sealed: string | null | undefined): Sealed | undefined {
-    const issued = sealed?.startsWith(`${ISSUED_HEADER}.`) === true
-    const opened = openedUnder(issued ? ISSUED_HEADER : JWT_HEADER, sealed)
-    return opened === undefined ? undefined : { ...opened, issued }
+    const header = sealed?.split('.', 1)[0] ?? ''
+    const plain = header === JWT_HEADER || header === ISSUED_HEADER
+    const allow = plain ? undefined : allowIn(header)
+    if (!plain && allow === undefined) return undefined
+    const opened = openedUnder(header, sealed)
+    return opened === undefined
+        ? undefined
+        : { ...opened, issued: header !== JWT_HEADER, allow }
 }
 
 /**
@@ -114,7 +142,7 @@ function unseal(sealed: string | null | undefined): Sealed | undefined {
 export function openedUnder(
     header: string,
     sealed: string | null | undefined,
-): Omit<Sealed, 'issued'> | undefined {
+): Omit<Sealed, 'issued' | 'allow'> | undefined {
     if (sealed === null || sealed === undefined) return undefined
     const [named, payload, signed, ...rest] = sealed.split('.')
     if (named !== header || payload === undefined || rest.length > 0)
@@ -284,7 +312,12 @@ function presumed(
 ): Promise<Principal> {
     const resolved = documentOf(claims, expires)
     scope.principal = resolved
-    scope.opened = { claims: asSealed(claims), expires, issued: false }
+    scope.opened = {
+        claims: asSealed(claims),
+        expires,
+        issued: false,
+        allow: undefined,
+    }
     // 26.17 — the handler's answer, where a read before this made it, is what a page would seed.
     principalDocument.refresh()
     return resolved
@@ -313,6 +346,47 @@ function openedSeal(scope: RequestScope): Sealed | null {
                 cookies().get(PRINCIPAL_COOKIE) ?? bearerOf(scope.request),
             ) ?? null
     return scope.opened
+}
+
+/**
+ * What the seal this request is signed in by opens, or `undefined` where it opens everything. 26.70.
+ *
+ * ASKED OF EVERY REQUEST, so a seal under either header that says nothing of it is passed over unverified:
+ * a page of files is not a signature checked for each.
+ */
+export function sealAllows(request: Request): readonly string[] | undefined {
+    const scope = within('principal')
+    if (scope.opened === undefined) {
+        const carried = cookieOf(request, PRINCIPAL_COOKIE) ?? bearerOf(request)
+        if (
+            carried === undefined ||
+            carried.startsWith(`${JWT_HEADER}.`) ||
+            carried.startsWith(`${ISSUED_HEADER}.`)
+        )
+            return undefined
+    }
+    return openedSeal(scope)?.allow
+}
+
+/** `allow` as a seal keeps it: each handler by its key below the mount, so moving the mount moves none. 26.72. */
+function keptAllow(
+    allow: NonNullable<SealOptions['allow']>,
+): readonly string[] {
+    const kept: string[] = []
+    for (const opened of allow) {
+        if (opened === 'install') {
+            kept.push(opened)
+            continue
+        }
+        const { address, methods } = opened
+        if (address === undefined)
+            throw new Error(
+                'abide: principal.seal was given an `allow` listing a handler with no address yet, which nothing could open. RULEBOOK 26.72.',
+            )
+        for (const method of methods)
+            kept.push(handlerKey(method, unmounted(address) ?? address))
+    }
+    return kept
 }
 
 /** `claims` as a later request opens them from their seal: through JSON, and `exp` and `iat` aside. */
@@ -458,10 +532,7 @@ function clear(): void {
  * 26.39 — REFUSED WITHOUT AN `onPrincipal`: nothing is stored and nothing revoked (26.16), so the
  * app's resolver is the one place a seal that lasts this long can be turned away before it lapses.
  */
-function issue(
-    claims: Record<string, unknown>,
-    options: { ttl: number },
-): string {
+function issue(claims: Record<string, unknown>, options: SealOptions): string {
     if (!isRecord(claims))
         throw new Error(
             'abide: principal.seal takes an object of claims, which become the JWT payload. RULEBOOK 26.11.',
@@ -480,7 +551,9 @@ function issue(
         claims,
         Date.now() + life,
         'principal.seal',
-        ISSUED_HEADER,
+        options.allow === undefined
+            ? ISSUED_HEADER
+            : sealHeader('issued', keptAllow(options.allow)),
     )
 }
 

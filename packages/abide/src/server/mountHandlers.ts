@@ -231,6 +231,6 @@ export async function mountHandlers(
 }
 
 /** What a handler is keyed by among the mounted: its method and its route. 19.1. */
-function handlerKey(method: string, address: string): string {
+export function handlerKey(method: string, address: string): string {
     return `${method} ${address}`
 }

@@ -2604,6 +2604,16 @@ where none is set.
 26.69 Each login a browser has begun with `start`, and each challenge it was answered, MUST stand in a
 cookie of its own, five at most of either, the oldest forgotten first.
 
+26.70 A request signed in by a seal `principal.seal` was given an `allow` for MUST be refused at 403 as
+15.21 states, before any `middleware` runs, unless a handler `allow` lists, a read of
+`/__abide/principal` or `/__abide/health`, or what 26.71 opens would answer it.
+
+26.71 An `allow` listing `install` MUST open the reads of `/__abide/install`, `/__abide/install.ps1` and
+`/__abide/releases/**`, and MUST NOT open `POST /__abide/releases`.
+
+26.72 `principal.seal` MUST throw where its `allow` lists a handler whose `handler.address` is
+`undefined`.
+
 # 27. Configuration
 
 27.1 `config` MUST throw what `onConfig` threw.

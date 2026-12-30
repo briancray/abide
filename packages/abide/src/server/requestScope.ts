@@ -33,12 +33,14 @@ export type Framing = Framed | 'bytes'
 
 /**
  * A principal seal's claims, `exp` and `iat` aside, when it lapses (26.11), and whether
- * `principal.seal` issued it, which is what is never renewed (26.40).
+ * `principal.seal` issued it, which is what is never renewed (26.40), and what it opens where that is
+ * less than everything: `install`, and each handler as `handlerKey` names it (26.70).
  */
 export type Sealed = {
     claims: Record<string, unknown>
     expires: number
     issued: boolean
+    allow: readonly string[] | undefined
 }
 
 /** One trace as this process holds it: its id, the span heading it here, that span's parent, the flags. */

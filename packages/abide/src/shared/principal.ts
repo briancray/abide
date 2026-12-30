@@ -29,13 +29,26 @@ export interface Principal {
     error?: Problem | undefined
 }
 
+/** How long a seal `principal.seal` answers lasts, and what it opens: everything, or what `allow` lists. */
+export type SealOptions = {
+    /** In milliseconds. */
+    ttl: number
+    /** 26.70, 26.71 — the handlers it opens, and `'install'` for the native app's installer and updates. */
+    allow?:
+        | readonly (
+              | 'install'
+              | { address: string | undefined; methods: readonly string[] }
+          )[]
+        | undefined
+}
+
 /** A browser's defaults for the slots `principal` reads through. */
 export const BROWSER_PRINCIPAL: {
     document: () => Principal | Promise<Principal>
     caller: () => string
     set: (claims: Record<string, unknown>) => Promise<void>
     presume: (claims: Record<string, unknown>) => Promise<void>
-    seal: (claims: Record<string, unknown>, options: { ttl: number }) => string
+    seal: (claims: Record<string, unknown>, options: SealOptions) => string
     clear: () => void
 } = {
     // 26.17 — seeded as any handler's answer is. 26.23 — a refused one is the unauthenticated
@@ -171,7 +184,7 @@ export const principal = {
     presume(claims: Record<string, unknown>): Promise<void> {
         return PRINCIPAL.presume(claims)
     },
-    seal(claims: Record<string, unknown>, options: { ttl: number }): string {
+    seal(claims: Record<string, unknown>, options: SealOptions): string {
         return PRINCIPAL.seal(claims, options)
     },
     clear(): void {

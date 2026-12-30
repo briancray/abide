@@ -5,7 +5,12 @@ import Section from '#src/lib/Section.abide'
 </script>
 
 <Doc
-    seeAlso={['/native-app', '/app/allow-release', '/ambients/request']}
+    seeAlso={[
+        '/native-app',
+        '/ambients/principal',
+        '/app/allow-release',
+        '/ambients/request',
+    ]}
     tests={[
         {
             path: 'packages/abide/tests/releases.test.ts',
@@ -16,6 +21,10 @@ import Section from '#src/lib/Section.abide'
                 "test('the install script fetches the Linux app below its target with the bearer it was asked with",
                 "test('the PowerShell script answers once a Windows app is kept, with the query and the bearer",
             ],
+        },
+        {
+            path: 'packages/abide/tests/principalSealAllow.test.ts',
+            from: ["test('install opens the installer and what it fetches"],
         },
         {
             path: 'packages/abide/tests/nativeUpdater.native.test.ts',
@@ -57,6 +66,28 @@ import Section from '#src/lib/Section.abide'
                 const pass = new URL(request().url).searchParams.get('pass')
                 return caller.authenticated || PASSES.has(pass ?? '')
             })
+            </script>
+        `} />
+    </Section>
+
+    <Section level={3} title="Put a login in the install command that only installs">
+        <p>A command is pasted where others may read it. Seal its login with
+            <code>{"allow: ['install']"}</code>, and it reads the installer and the builds it fetches,
+            and is refused at 403 everywhere else.</p>
+        <Code language="abide" caption="abide" code={`
+            <script server>
+            import { config, onPrincipal, principal } from '@abide/abide/server'
+
+            const DAY = 24 * 60 * 60 * 1000
+
+            onPrincipal((claims) => claims)
+
+            export const command = async () => {
+                const { name } = await principal.resolved
+                const seal = principal.seal({ name }, { ttl: DAY, allow: ['install'] })
+                const address = \`\${config.get().ABIDE_URL}/__abide/install\`
+                return \`curl -fsSL -H "Authorization: Bearer \${seal}" "\${address}" | sh\`
+            }
             </script>
         `} />
     </Section>

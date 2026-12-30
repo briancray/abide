@@ -65,6 +65,12 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
             ],
         },
         {
+            path: 'packages/abide/tests/principalSealAllow.test.ts',
+            from: [
+                "test('a seal opens the handlers its allow lists, and refuses every other address",
+            ],
+        },
+        {
             path: 'packages/abide/tests/principalAt.test.ts',
             from: [
                 "test('principal.at reads the principal the app at the URL resolves",
@@ -234,6 +240,25 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
             export default rpc.POST(
                 ({ machine }: { machine: string }) =>
                     principal.seal({ machine }, { ttl: YEAR }),
+                { middleware: [authorize({ role: 'owner' })] },
+            )
+        `} />
+    </Section>
+
+    <Section level={3} title="Seal a login that opens only the handlers in `allow`">
+        <p>List the handlers a seal is for, and abide refuses it at 403 everywhere else before any of
+            your code runs. Who it is, at <code>/__abide/principal</code>, and
+            <code>/__abide/health</code> answer every seal. The list is fixed as it is sealed, so one
+            handed out does not open a handler added later.</p>
+        <Code language="ts" caption="server" code={`
+            import { authorize, principal, rpc } from '@abide/abide/server'
+            import load from './load.rpc.ts'
+
+            const DAY = 24 * 60 * 60 * 1000
+
+            export default rpc.POST(
+                ({ machine }: { machine: string }) =>
+                    principal.seal({ machine }, { ttl: DAY, allow: [load] }),
                 { middleware: [authorize({ role: 'owner' })] },
             )
         `} />

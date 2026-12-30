@@ -459,6 +459,13 @@ export const RELEASE_MOUNTS = [
     ),
 ] as const
 
+/** What installing the native app and updating it reads, and never the keep a release is sent to. 26.71. */
+export const INSTALL_READS: ReadonlySet<object> = new Set(
+    RELEASE_MOUNTS.map(([, mounted]) => mounted).filter(
+        ({ method }) => method === 'GET',
+    ),
+)
+
 /** The key `OWN_HANDLERS` holds the handler of `asked` under: a kept file's is the releases' pattern. */
 export function ownAddressOf(asked: string): string {
     return asked.startsWith(BELOW_RELEASES) ? `${RELEASES_ADDRESS}/*` : asked
