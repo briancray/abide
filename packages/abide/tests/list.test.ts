@@ -1459,6 +1459,39 @@ test('a document holding more rows than the client computes warns and rebuilds �
     expect(said.join(' ')).toContain('holds 5 rows')
 })
 
+// 41.10 WITH THE MISSING ROW FIRST, which is the disagreement a page kept for one visitor shows
+// another: every row the document holds is some other item's, and `raw()` is adopted as it stands. A
+// row wired by its place kept that other item's markup beside its own text.
+//
+// THE REVERT: wire the rows both sides hold, `Math.min(found.length, items.length)` of them, and
+// reconcile only the rest; the first row reads `<b>b</b>a`.
+const MARKED = `<script>
+import { raw, reactive } from '@abide/abide'
+
+let rows = reactive([{ id: 'a' }, { id: 'b' }, { id: 'c' }])
+</script>
+
+<ul id="marked">{#for row of rows key row.id}<li>{raw('<b>' + row.id + '</b>')}<i>{row.id}</i></li>{/for}</ul>`
+
+test("a document short its first row keeps no other row's markup — 41.10", async () => {
+    const { mount } = await renderPage(MARKED)
+    document.querySelector('#marked li')?.remove()
+    expect(document.querySelectorAll('#marked li')).toHaveLength(2)
+
+    const said = warningsWhile(mount)
+    expect(
+        [...document.querySelectorAll('#marked li')].map((row) => [
+            row.querySelector('b')?.textContent,
+            row.querySelector('i')?.textContent,
+        ]),
+    ).toEqual([
+        ['a', 'a'],
+        ['b', 'b'],
+        ['c', 'c'],
+    ])
+    expect(said.filter((line) => line.includes('41.10'))).toHaveLength(1)
+})
+
 // 32.32 — A `{#for}` WITH NO KEY OVER A `Reactive` NAMED ALONE KEYS BY THAT VALUE'S `key`. The page
 // is `PAGE` with the key moved off the block and onto the value, so the counts are the ones the
 // written key earns above.

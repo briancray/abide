@@ -121,33 +121,26 @@ function stopPump(list: List): void {
  * already reads for exactly this (32.17), rather than a zero this function infers on its own.
  *
  * THE SERVER'S ROWS ARE NOT THE CLIENT'S ITEMS is 41.10, and it MUST warn. Hydration wires row
- * `at` to item `at` BY POSITION, so a run where the two lengths disagree has items with no node,
- * nodes with no item, or both — every one of them a `{#for}` that looks right and is dead, because
- * `updateList` returned before `reconcile` could fix it. Repairing that silently is the clause
- * half-applied: the divergence is a document and a client that disagree, which is the one thing
- * the channel exists to report.
- *
- * THE LENGTHS ARE COMPARED BEFORE A ROW IS WIRED, and only the rows both sides hold are. A row the
- * document holds past the last item has no item to key or set up — handed `undefined`, a keyed
- * list threw a TypeError out of `item[key]`, which is not a `Mismatch` and so took the page down on
- * exactly the disagreement this reports. Those rows are removed here, and the reconcile after
- * builds whatever the document was short.
+ * `at` to item `at` BY POSITION, so where the two lengths disagree nothing says which item any row
+ * was drawn for: a document short its first row has every other row one item off. A row wired to
+ * the wrong item rewrites its text and keeps what hydration adopts as it stands, a `raw()` run
+ * above all, so it shows one item's markup beside another's words. The block is rebuilt whole
+ * instead: every row the document holds is removed, and the reconcile after builds them all.
  */
 function hydrate(list: List, items: unknown[]): boolean {
     if (isEmptyRegion(list.region)) return false
     const found = rowsIn(list.region, list.anchored)
-    const agreed = found.length === items.length
-    if (!agreed) {
+    if (found.length !== items.length) {
         warnMismatch(
             new Mismatch(
                 `the document holds ${found.length} rows where this {#for} computes ${items.length}`,
             ),
         )
-        if (found.length > items.length)
-            removeUntil(found[items.length] as ChildNode, list.region.close)
+        if (found.length > 0)
+            removeUntil(found[0] as ChildNode, list.region.close)
+        return false
     }
-    const wired = Math.min(found.length, items.length)
-    for (let at = 0; at < wired; at += 1) {
+    for (let at = 0; at < items.length; at += 1) {
         const item = items[at]
         list.rows.push(
             paintedRow(
@@ -159,7 +152,7 @@ function hydrate(list: List, items: unknown[]): boolean {
             ),
         )
     }
-    return agreed
+    return true
 }
 
 /**
