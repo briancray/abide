@@ -1,5 +1,5 @@
 <script>
-// THE WORDS OF AN ANSWER: markdown a section at a time, so a chunk re-renders only the section still
+// THE WORDS OF AN ANSWER: markdown a block at a time, so a chunk re-renders only the block still
 // growing (52.18), with what its end is still writing left out while it streams (52.50); a fence as
 // the docs' code, and a `show` fence as the live thing it names (40.28).
 import { markdown, props, raw } from '@abide/abide'
@@ -37,4 +37,4 @@ const answer = markdown.incremental({
 })
 </script>
 
-<div class="flow">{#for section of answer.sections key section}{#if section.fence?.name === 'show'}<ShowBlock info={section.fence.info} />{:else if section.fence}<Code code={section.fence.source} />{:else}{raw(section.html)}{/if}{/for}</div>
+<div class="flow">{#for block of answer.blocks key block}{#if block.fence?.name === 'show'}<ShowBlock info={block.fence.info} />{:else if block.fence}<Code code={block.fence.source} />{:else}{raw(block.html)}{/if}{/for}</div>

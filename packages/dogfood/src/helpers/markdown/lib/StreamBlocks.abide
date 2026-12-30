@@ -17,9 +17,9 @@ const doc = markdown.incremental({ source: () => words.join('') })
 
 <button onclick={() => words.refresh()}>Write</button>
 <div aria-busy={words.busy()}>
-    {#for section of doc.sections key section}
+    {#for block of doc.blocks key block}
         <div class="transition-colors duration-1000 starting:bg-signal">
-            {raw(section.html)}
+            {raw(block.html)}
         </div>
     {/for}
 </div>

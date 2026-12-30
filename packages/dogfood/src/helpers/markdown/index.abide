@@ -23,8 +23,8 @@ import OpenInTab from './lib/OpenInTab.abide'
 import openInTab from './lib/OpenInTab.abide' with { type: 'text' }
 import RenderMarkdown from './lib/RenderMarkdown.abide'
 import renderMarkdown from './lib/RenderMarkdown.abide' with { type: 'text' }
-import StreamSections from './lib/StreamSections.abide'
-import streamSections from './lib/StreamSections.abide' with { type: 'text' }
+import StreamBlocks from './lib/StreamBlocks.abide'
+import streamBlocks from './lib/StreamBlocks.abide' with { type: 'text' }
 import TellAgent from './lib/TellAgent.abide'
 import tellAgent from './lib/TellAgent.abide' with { type: 'text' }
 import WriteFence from './lib/WriteFence.abide'
@@ -100,7 +100,7 @@ import writeFence from './lib/WriteFence.abide' with { type: 'text' }
         },
         {
             path: 'packages/dogfood/src/helpers/markdown/lib/Markdown.test.ts',
-            from: ["test('a chunk renders only the section still growing'"],
+            from: ["test('a chunk renders only the block still growing'"],
         },
         {
             path: 'packages/dogfood/src/helpers/markdown/lib/Markdown.test.ts',
@@ -165,7 +165,7 @@ import writeFence from './lib/WriteFence.abide' with { type: 'text' }
 
     <Section level={3} title="Render markdown as it streams with `markdown.incremental`">
         <p>Press Write: only the paragraph still being written flashes.</p>
-        <Example code={streamSections}><StreamSections /></Example>
+        <Example code={streamBlocks}><StreamBlocks /></Example>
     </Section>
 
     <Section level={3} title="Draw a fence as a component">

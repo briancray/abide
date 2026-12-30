@@ -9,7 +9,7 @@ import FenceAsComponent from './FenceAsComponent.abide'
 import HeadingLevel from './HeadingLevel.abide'
 import InertHtml from './InertHtml.abide'
 import RenderMarkdown from './RenderMarkdown.abide'
-import StreamSections from './StreamSections.abide'
+import StreamBlocks from './StreamBlocks.abide'
 import TellAgent from './TellAgent.abide'
 import WriteFence from './WriteFence.abide'
 
@@ -41,11 +41,11 @@ test('a heading renders at the level it is given', async () => {
     expect(document.querySelector('h2')?.textContent).toBe('Title')
 })
 
-// 52.18 — A CHUNK RENDERS ONLY THE SECTION STILL GROWING: the paragraphs the stream has moved past
+// 52.18 — A CHUNK RENDERS ONLY THE BLOCK STILL GROWING: the paragraphs the stream has moved past
 // are the nodes they were, and a word added to the last one builds that paragraph alone. THE REVERT:
-// answer a fresh section per chunk — 10 nodes where 5 are due, the first paragraph rebuilt with the last.
-test('a chunk renders only the section still growing', async () => {
-    using _stream = await mount(StreamSections({}))
+// answer a fresh block per chunk — 10 nodes where 5 are due, the first paragraph rebuilt with the last.
+test('a chunk renders only the block still growing', async () => {
+    using _stream = await mount(StreamBlocks({}))
     document.querySelector('button')?.click()
     const paragraphs = () => document.querySelectorAll('div > div')
     while (paragraphs().length < 2) {

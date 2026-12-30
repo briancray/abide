@@ -11,7 +11,7 @@ import type { validateJson } from '../validateJson.ts'
 
 /** What the build reads off the type of a fence's `draw`. */
 export type FenceFacts = {
-    /** Whether `draw` is a component, which a section hands back rather than calls. */
+    /** Whether `draw` is a component, which a block hands back rather than calls. */
     component: boolean
     /** The input: the fence's text, a record holding it as `source`, or its JSON. */
     input: 'text' | 'source' | 'json'

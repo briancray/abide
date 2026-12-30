@@ -1,14 +1,14 @@
-import { fence, type FenceEntry, promptOf } from './fence.ts'
-import { markdownIncremental } from './markdownIncremental.ts'
 import {
+    blocksIn,
     inline,
     type LinkTarget,
     referencesOf,
     render,
     SCHEMES,
-    sectionEnd,
     settled,
-} from './sections.ts'
+} from './blocks.ts'
+import { fence, type FenceEntry, promptOf } from './fence.ts'
+import { markdownIncremental } from './markdownIncremental.ts'
 
 /**
  * Markdown as HTML that is safe to render as markup: paragraphs, headings, emphasis, code, fenced
@@ -64,7 +64,7 @@ export function markdown(
         : render(text, settings, streaming)
 }
 
-// 52.18 — the same document rendered incrementally: sections an app renders itself, each kept while
+// 52.18 — the same document rendered incrementally: blocks an app renders itself, each kept while
 // the text only grows.
 markdown.incremental = markdownIncremental
 
@@ -97,14 +97,13 @@ markdown.problems = function problems(
 }
 
 /**
- * 52.124 — `text` cut into the sections `markdown.incremental` renders it as: each one's source, in
- * order, so the pieces joined are `text`.
+ * 52.124 — the source of each of `text`'s blocks, as `markdown.incremental` renders them, in order, so
+ * the pieces joined are `text`.
  */
 markdown.split = function split(text: string): string[] {
     const pieces: string[] = []
     let at = 0
-    while (at < text.length) {
-        const end = sectionEnd(text, at)
+    for (const { end } of blocksIn(text, 0)) {
         pieces.push(text.slice(at, end))
         at = end
     }

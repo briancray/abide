@@ -8098,11 +8098,13 @@ element around them.
 52.16 `markdown` MUST render a heading of one `#` at the level `headingLevel` names, and each further
 `#` one level deeper, no deeper than 6.
 
-52.17 Each section `markdown.incremental` answers MUST carry as `html` the
-markup `markdown` renders for that section of `source`, given the options it is passed.
+52.17 `markdown.incremental` MUST answer one of its `blocks` for each top-level block of `source` — a
+paragraph, a heading, a list, a quote, a table, a rule, a fence, a block of math or a link's
+definition — in order, each carrying as `html` the markup `markdown` renders for that block given the
+options it is passed.
 
-52.18 `markdown.incremental` MUST answer the same object for every section whose text a change to its
-`source` leaves as it was, wherever in the `source` the section then stands, under options that have not
+52.18 `markdown.incremental` MUST answer the same object for every block whose text a change to its
+`source` leaves as it was, wherever in the `source` the block then stands, under options that have not
 changed.
 
 52.19 `chart.ticks` MUST answer values a step of 1, 2 or 5 times a power of ten apart, the first at or
@@ -8177,11 +8179,10 @@ MUST render a definition as nothing.
 the rest of the info: a string as the markdown it is, under the options `markdown` was passed, and what
 `raw` answered as the markup it is.
 
-52.43 `markdown.incremental` MUST answer a section that is one closed fenced block, and nothing else,
+52.43 `markdown.incremental` MUST answer a block that is a closed fenced block
 whose info starts with a name `fences` holds — a fence's, or one given as a string — with a `fence`
 carrying that name, the block's `source` and the rest of its `info`, and MUST answer it with none
-while it is open. A code fence
-opening unindented MUST be a section of its own, with or without a blank line above or below it.
+while it is open.
 
 52.44 `format.timeZone` MUST hold the zone the app pins, `undefined` until it pins one, one value per
 request on a server.
@@ -8462,7 +8463,7 @@ after.
 52.123 `chart`'s `measured` MUST answer `false` until its root part is first measured, and `true`
 from then on, and its root part MUST carry `data-measured` while `measured` holds.
 
-52.124 `markdown.split` MUST answer the source of each section `markdown.incremental` answers for its
+52.124 `markdown.split` MUST answer the source of each block `markdown.incremental` answers for its
 text, in order.
 
 52.125 `markdown` MUST write a backslash outside code that opens no math under 52.49, and stands
@@ -8498,7 +8499,7 @@ out of the input, and so MUST one declared as an optional function. The build MU
 says nothing of its values, a required member that is a function, and a `Date` or a `Blob`.
 
 52.133 A fenced block that is no JSON its fence's type takes, or whose input `check` answers words for,
-MUST be rendered as code, and `markdown.incremental` MUST carry on its section's `fence` a `problem`
+MUST be rendered as code, and `markdown.incremental` MUST carry on its block's `fence` a `problem`
 saying what is wrong.
 
 52.134 The build MUST read the inputs of the fences each module under a `lib` directory declares, under
@@ -8515,7 +8516,7 @@ where its `example` is a record and no build read its input.
 be drawn as that fence draws it. A fence met again inside what it is drawn as MUST be rendered as code,
 and is a problem under 52.133.
 
-52.137 `markdown.incremental` MUST carry on the `fence` of a section a component draws that component as
+52.137 `markdown.incremental` MUST carry on the `fence` of a block a component draws that component as
 `component` and its input as `props`, and on every other neither.
 
 52.138 `markdown.problems` MUST answer each problem of 52.133 in its text, in order, each after its

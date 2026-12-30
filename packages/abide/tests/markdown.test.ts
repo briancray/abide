@@ -5,8 +5,8 @@ import { expect, test } from 'bun:test'
 
 import { raw } from '#shared/Raw.ts'
 
+import { blocksIn, fenceIn } from '../src/shared/markdown/blocks.ts'
 import { markdown } from '../src/shared/markdown/markdown.ts'
-import { fenceIn, sectionEnd } from '../src/shared/markdown/sections.ts'
 import { reactive } from '../src/shared/reactive/index.ts'
 import { MODEL_ANSWERS } from './fixtures/MODEL_ANSWERS.ts'
 
@@ -150,34 +150,76 @@ const total = 12500
 Thanks.
 `
 
-// A section the stream has moved past is never rendered again, so its end has to be where the
-// whole text puts it, however much of the text has arrived. THE REVERT: let a list item open a
-// section, and the cut after `- pricing` closes one the whole text does not.
-test('a closed section ends where it ends in the whole text — 52.18', () => {
-    const whole = new Set<number>()
-    for (let at = 0; at < ANSWER.length; at = sectionEnd(ANSWER, at))
-        whole.add(sectionEnd(ANSWER, at))
-    for (let cut = 0; cut <= ANSWER.length; cut += 1) {
-        const prefix = ANSWER.slice(0, cut)
-        for (let at = 0; at < prefix.length;) {
-            const end = sectionEnd(prefix, at)
-            if (end < prefix.length)
-                expect({ cut, end, whole: whole.has(end) }).toEqual({
-                    cut,
-                    end,
-                    whole: true,
-                })
-            at = end
-        }
-    }
-    expect(whole.size).toBeGreaterThan(4)
+// 52.17 — ONE BLOCK EACH, WHATEVER STANDS AGAINST IT. THE REVERT: cut only after a blank line, and the
+// heading and the text under it are one.
+test('each top-level block is one of its own, blank line or none — 52.17', () => {
+    const texts = [
+        '# Title\n',
+        'Notes:\n',
+        '- one\n\n  still one\n- two\n\n',
+        '1. first\n',
+        '> quoted\n',
+        '| a | b |\n| --- | --- |\n| 1 | 2 |\n',
+        '---\n',
+        '  ```sh\n  ls\n  ```\n',
+        '$$\nx\n$$\n',
+        '[label]: /address\n',
+        'end',
+    ]
+    expect(markdown.split(texts.join(''))).toEqual(texts)
+    const { blocks } = markdown.incremental({ source: texts.join('') })
+    expect(blocks.map((block) => /^<(\w+)/.exec(block.html)?.[1])).toEqual([
+        'h1',
+        'p',
+        'ul',
+        'ol',
+        'blockquote',
+        'table',
+        'hr',
+        'pre',
+        'div',
+        undefined,
+        'p',
+    ])
 })
 
-// A section renders alone as it does inside the whole, so the sections joined are the whole.
-test('the sections rendered one by one are the whole rendered at once — 52.17', () => {
+// A block the stream has moved past is never rendered again, so its end has to be where the whole text
+// puts it, however much of the text has arrived. THE REVERT: answer `settled` for every block but the
+// last, and `Notes:` closes above a `#` that `#1` then joins to it.
+test('a stream shows at every character what the text so far renders as — 52.17, 52.18', () => {
+    const joining =
+        'Notes:\n#1 is `late`\n- a\n---\nand\n1\n1. b\n-\n- c\n\n  ```\n2. d\n[x]: /late\n\n[x]'
+    for (const whole of [ANSWER, joining])
+        for (const streaming of [false, true]) {
+            const source = reactive('')
+            const doc = markdown.incremental({ source, streaming })
+            for (let cut = 1; cut <= whole.length; cut += 1) {
+                const text = whole.slice(0, cut)
+                source.set(text)
+                expect(doc.blocks.map((block) => block.html).join('')).toBe(
+                    markdown(text, { streaming }),
+                )
+            }
+        }
+})
+
+// 52.18 — THE LINE THAT ENDS A BLOCK LEAVES IT STANDING. THE REVERT: key a block by its source with the
+// blank lines after it, and the paragraph is a new object once one is written.
+test('a paragraph stays the same object as the next block starts — 52.18', () => {
+    const source = reactive('one')
+    const doc = markdown.incremental({ source })
+    const [first] = doc.blocks
+    for (const more of ['\n', '\n\n', '\n\n-', '\n\n- a', '\n\n- a\n']) {
+        source.set(`one${more}`)
+        expect(doc.blocks[0]).toBe(first as NonNullable<typeof first>)
+    }
+})
+
+// A block renders alone as it does inside the whole, so the blocks joined are the whole.
+test('the blocks rendered one by one are the whole rendered at once — 52.17', () => {
     let joined = ''
-    for (let at = 0; at < ANSWER.length;) {
-        const end = sectionEnd(ANSWER, at)
+    let at = 0
+    for (const { end } of blocksIn(ANSWER, 0)) {
         joined += markdown(ANSWER.slice(at, end))
         at = end
     }
@@ -303,33 +345,33 @@ test('a fence of a record nothing built is refused as it is declared — 52.134'
     ).toThrow('52.134')
 })
 
-// THE REVERT: answer `undefined` for a name in `fenceNamed`, and the shell is a section of markup alone.
+// THE REVERT: answer `undefined` for a name in `fenceNamed`, and the shell is a block of markup alone.
 test('markdown.incremental hands back each fence named, its markup beside it — 52.17, 52.43', () => {
     const chart = markdown.fence('chart', {
         draw: (source: string, info) =>
             raw(`<figure data-kind="${info}">${source}</figure>`),
     })
-    const { sections } = markdown.incremental({
+    const { blocks } = markdown.incremental({
         source: 'Q3:\n\n```chart bar\n3\n```\n\n```sh -x\nls\n```\n\n```js\n1\n```\n\nend',
         fences: [chart, 'sh'],
     })
     let html = ''
-    for (const section of sections) html += section.html
+    for (const block of blocks) html += block.html
     expect(html).toBe(
         '<p>Q3:</p><figure data-kind="bar">3</figure><pre><code data-language="sh">ls</code></pre><pre><code data-language="js">1</code></pre><p>end</p>',
     )
-    expect(sections.map((section) => section.fence?.name)).toEqual([
+    expect(blocks.map((block) => block.fence?.name)).toEqual([
         undefined,
         'chart',
         'sh',
         undefined,
         undefined,
     ])
-    expect(sections[2]?.fence).toMatchObject({ source: 'ls', info: '-x' })
+    expect(blocks[2]?.fence).toMatchObject({ source: 'ls', info: '-x' })
 })
 
-// 52.18 — A FENCE CLOSED IS DRAWN ONCE, whatever is written after it. THE REVERT: drop the `held`
-// comparison in `sectionOf`, and the text going on past it draws it a second time.
+// 52.18 — A FENCE CLOSED IS DRAWN ONCE, whatever is written after it. THE REVERT: key a block by its
+// source with the blank lines after it, and the text going on past it draws it a second time.
 test('a stream draws a closed fence once — 52.18', () => {
     let draws = 0
     const chart = markdown.fence('chart', {
@@ -341,23 +383,23 @@ test('a stream draws a closed fence once — 52.18', () => {
     const source = reactive('')
     const doc = markdown.incremental({ source, fences: () => [chart] })
     source.set('```chart\n3\n```')
-    const [first] = doc.sections
+    const [first] = doc.blocks
     expect(draws).toBe(1)
     for (const more of ['\n', '\n\n', '\n\nand', '\n\nand so\n\non']) {
         source.set(`\`\`\`chart\n3\n\`\`\`${more}`)
-        expect(doc.sections[0]).toBe(first)
+        expect(doc.blocks[0]).toBe(first)
     }
     expect(draws).toBe(1)
 })
 
-// 52.18 — AN EDIT ABOVE A SECTION ONLY MOVES IT. THE REVERT: leave `kept` undefined, and every section
+// 52.18 — AN EDIT ABOVE A BLOCK ONLY MOVES IT. THE REVERT: leave `closed` out of `standing`, and every block
 // after the edit is a new object — the chart's among them.
-test('a section an edit above it moves is the same object — 52.18', () => {
+test('a block an edit above it moves is the same object — 52.18', () => {
     const source = reactive('one\n\n---\n\ntwo\n\n---\n\nend')
     const doc = markdown.incremental({ source })
-    const before = doc.sections
+    const before = doc.blocks
     source.set('one, edited\n\nnew\n\n---\n\ntwo\n\n---\n\nend')
-    const after = doc.sections
+    const after = doc.blocks
     expect(after.slice(2)).toEqual([...before.slice(1)])
     for (let at = 1; at < before.length; at += 1)
         expect(after[at + 1]).toBe(before[at] as (typeof before)[number])
@@ -367,7 +409,7 @@ test('a section an edit above it moves is the same object — 52.18', () => {
 
 // THE REVERT: drop `sameFences` from the check that empties `closed`, and the closed chart keeps the
 // first drawing — `<b>3</b>` rather than `<i>3</i>`.
-test('a changed fence renders the sections already closed again — 52.17', () => {
+test('a changed fence renders the blocks already closed again — 52.17', () => {
     const bold = markdown.fence('chart', {
         draw: (source: string) => raw(`<b>${source}</b>`),
     })
@@ -379,20 +421,19 @@ test('a changed fence renders the sections already closed again — 52.17', () =
         source: '```chart\n3\n```\n\nmore',
         fences: () => [emphasis.get() === 'bold' ? bold : italic],
     })
-    expect(doc.sections[0]?.html).toBe('<b>3</b>')
+    expect(doc.blocks[0]?.html).toBe('<b>3</b>')
     emphasis.set('italic')
-    expect(doc.sections[0]?.html).toBe('<i>3</i>')
+    expect(doc.blocks[0]?.html).toBe('<i>3</i>')
 })
 
-// THE REVERT: answer `[text]`, and the stream's sections are one.
-test('markdown.split cuts text into the sections markdown.incremental answers — 52.124', () => {
+// THE REVERT: answer `[text]`, and the stream's blocks are one.
+test('markdown.split cuts text into the blocks markdown.incremental answers — 52.124', () => {
     const pieces = markdown.split(ANSWER)
     expect(pieces.join('')).toBe(ANSWER)
     expect(pieces.length).toBe(
-        markdown.incremental({ source: ANSWER }).sections.length,
+        markdown.incremental({ source: ANSWER }).blocks.length,
     )
     expect(pieces.length).toBeGreaterThan(4)
-    // 52.43 — an unindented fence is a section of its own, blank line or none.
     expect(markdown.split('intro\n```sh\nls\n```\nafter')).toEqual([
         'intro\n',
         '```sh\nls\n```\n',
@@ -648,7 +689,7 @@ test('a tag after a letter that lowers to two closes where it is written — 52.
 })
 
 // 52.42, 52.43 — A FENCE'S SOURCE IS AS IT IS WRITTEN, its line endings aside. THE REVERTS: expand every
-// line's indent in `renderSection`; the tab is four spaces. Keep each line's `\r` in `fenceIn`; the fence's
+// line's indent in `renderBlock`; the tab is four spaces. Keep each line's `\r` in `fenceIn`; the fence's
 // source ends in one.
 test('a fenced block keeps its tabs and takes no carriage return — 52.42, 52.43', () => {
     let seen = ''
@@ -668,12 +709,12 @@ test('a fenced block keeps its tabs and takes no carriage return — 52.42, 52.4
     )
 })
 
-// 52.41 — STREAMED, A DEFINITION NAMES ITS LINK WHEREVER EITHER STANDS: one in a section already
-// closed names a link written after it, one written later names a link in a section already closed,
-// and a label's first definition wins over a later one. The closed sections' definitions are kept
+// 52.41 — STREAMED, A DEFINITION NAMES ITS LINK WHEREVER EITHER STANDS: one in a block already
+// closed names a link written after it, one written later names a link in a block already closed,
+// and a label's first definition wins over a later one. The closed blocks' definitions are kept
 // rather than read again per chunk. THE REVERTS: keep no definitions of the closed text, and the
 // later link is no link; scan only the chunk past it, and the first definition no longer wins.
-test('a streamed definition names its link in a section closed before or after it — 52.41', () => {
+test('a streamed definition names its link in a block closed before or after it — 52.41', () => {
     const source = reactive('')
     const doc = markdown.incremental({ source })
     const streamed = [
@@ -687,9 +728,9 @@ test('a streamed definition names its link in a section closed before or after i
         for (let at = 0; at < chunk.length; at += 7) {
             text += chunk.slice(at, at + 7)
             source.set(text)
-            doc.sections
+            doc.blocks
         }
-    const html = doc.sections.map((section) => section.html).join('')
+    const html = doc.blocks.map((block) => block.html).join('')
     expect(html).toContain('<a href="https://one.example">home</a>')
     expect(html).toContain('<a href="https://two.example">docs</a>')
     expect(html).not.toContain('three.example')

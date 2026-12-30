@@ -62,16 +62,16 @@ const { text } = props<{ text: string }>()
 const answer = markdown.incremental({ source: () => text, fences: ANSWER_FENCES })
 </script>
 
-{#for section of answer.sections key section}
-    {#if section.fence?.component}
+{#for block of answer.blocks key block}
+    {#if block.fence?.component}
         <script>
-        const Drawn = section.fence.component
+        const Drawn = block.fence.component
         </script>
-        <Drawn {...section.fence.props} />
-    {:else if section.fence?.problem}
-        <p class="problem">{section.fence.problem}</p>
+        <Drawn {...block.fence.props} />
+    {:else if block.fence?.problem}
+        <p class="problem">{block.fence.problem}</p>
     {:else}
-        {raw(section.html)}
+        {raw(block.html)}
     {/if}
 {/for}`
 

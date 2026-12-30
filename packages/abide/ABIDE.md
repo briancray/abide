@@ -256,7 +256,7 @@ table.
 
 - From `@abide/abide`: `format` (money, percents, numbers, dates, durations, how long ago, the same
   on both sides), `form` (a `<form>` over a handler, checked against its args before the call),
-  `markdown` (and `markdown.incremental`, a document as sections that keep their nodes while a stream
+  `markdown` (and `markdown.incremental`, a document as blocks that keep their nodes while a stream
   grows it), `chat` (a conversation over an assistant handler: the transcript and the composer),
   `pairing` (the visitor's Claude Code paired with the page, and the step it stands at), `listbox`,
   `menu`, `tabs`, `tree`, `commandPalette`, `slider`, `sortableTable`, `combobox`, `select`, `time`, `dialog`,

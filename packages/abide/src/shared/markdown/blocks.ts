@@ -4,10 +4,10 @@
 // keeps an address only on a scheme the caller allows (52.9), and an image is a link to it rather
 // than a request for it (52.10).
 //
-// The source renders as SECTIONS, each starting on a line that opens a fresh block after a blank
-// one, and a section renders the same alone as inside the whole. That is what lets a stream render
-// only the section still growing (`Markdown.abide`, 52.18), and a source cut anywhere — an open
-// fence, an open emphasis — renders what it has, with the next chunk rendering the whole (52.12).
+// The source renders as its BLOCKS, read by the one parser that cuts it (`blockAt`), and a block
+// renders the same alone as inside the whole. That is what lets a stream render only the block still
+// growing (52.18), and a source cut anywhere — an open fence, an open emphasis — renders what it has,
+// with the next chunk rendering the whole (52.12).
 //
 // NOT `safeUrl`: that is the template's check over one fixed set, `data:` in it, where a link here
 // is checked against the schemes its caller names.
@@ -76,18 +76,25 @@ function labelKey(label: string): string {
 /** 52.41 — the definitions `text` holds outside its fences, the first of a label kept. */
 export function referencesOf(text: string): Map<string, string> {
     const references = new Map<string, string>()
-    let fence: Fence | undefined
-    for (const line of text.split('\n')) {
-        if (fence !== undefined) {
-            if (closes(line, fence)) fence = undefined
-            continue
+    if (!text.includes(']:')) return references
+    let at = 0
+    for (const { end } of blocksIn(text, 0)) {
+        // A fence a list item leaves open ends with the list.
+        let fence: Fence | undefined
+        for (const line of text.slice(at, end).split('\n')) {
+            if (fence !== undefined) {
+                if (closes(line, fence)) fence = undefined
+                continue
+            }
+            fence = fenceOf(line)
+            if (fence !== undefined) continue
+            const definition = DEFINITION.exec(line)
+            if (definition === null) continue
+            const key = labelKey(definition[1] as string)
+            if (!references.has(key))
+                references.set(key, definition[2] as string)
         }
-        fence = fenceOf(line)
-        if (fence !== undefined) continue
-        const definition = DEFINITION.exec(line)
-        if (definition === null) continue
-        const key = labelKey(definition[1] as string)
-        if (!references.has(key)) references.set(key, definition[2] as string)
+        at = end
     }
     return references
 }
@@ -153,61 +160,57 @@ function blank(line: string): boolean {
     return line.trim() === ''
 }
 
-/**
- * The offset the section starting at `from` ends at: the start of the next line that opens a
- * section, or the end of `text`. A line opens one where it follows a blank line outside a fence,
- * starts unindented, and is not a list item — and a line still being written opens one only where
- * its first character already rules a list item out. 52.43 — a code fence opening unindented is a
- * section of its own, whatever stands against it: its whole opening line opens one, and the first
- * line after its close that is not blank does.
- */
-export function sectionEnd(text: string, from: number): number {
-    let fence: Fence | undefined
-    let afterBlank = false
-    let fenced = false
-    let fenceClosed = false
-    let at = from
-    while (at < text.length) {
-        const newline = text.indexOf('\n', at)
-        const complete = newline !== -1
-        const line = text
-            .slice(at, complete ? newline : text.length)
-            .replace(/\r$/, '')
-        const opensCode =
-            complete &&
-            (line[0] === '`' || line[0] === '~') &&
-            fence === undefined
-                ? fenceOf(line)
-                : undefined
-        if (at > from && fence === undefined && !blank(line)) {
-            if (fenceClosed || opensCode !== undefined) return at
-            if (
-                afterBlank &&
-                (complete ? !LIST_ITEM.test(line) : !/^[\d*+-]/.test(line)) &&
-                line[0] !== ' ' &&
-                line[0] !== '\t'
-            )
-                return at
-        }
-        if (!complete) return text.length
-        if (fence !== undefined) {
-            if (closes(line, fence)) {
-                fence = undefined
-                fenceClosed = fenced
-            }
-        } else {
-            fence = fenceOf(line)
-            fenced = at === from && opensCode !== undefined
-        }
-        afterBlank = fence === undefined && blank(line)
-        at = newline + 1
-    }
-    return text.length
+/** One block's extent in a text: where the next starts, and what more text can still do to it. */
+export type BlockSpan = {
+    end: number
+    /** Whether no text added after it can move `end`: the line deciding it is whole. */
+    settled: boolean
+    /** Whether it is a fence nothing closes yet, whose trailing blank lines are its own. */
+    unclosed: boolean
 }
 
 /**
- * `text`'s sections, from its first, as HTML: what `markdown` renders. 52.50 — `streaming` leaves out
- * what the last section is still writing (`settled`).
+ * 52.17 — `text`'s blocks from `from`, in order: each up to the first line of the next, the blank lines
+ * between them its own, and those before the first the first's.
+ */
+export function blocksIn(text: string, from: number): BlockSpan[] {
+    const spans: BlockSpan[] = []
+    if (from >= text.length) return spans
+    const lines: string[] = []
+    const starts: number[] = []
+    for (let at = from; at <= text.length;) {
+        const newline = text.indexOf('\n', at)
+        const end = newline === -1 ? text.length : newline
+        starts.push(at)
+        lines.push(expandIndent(text.slice(at, end).replace(/\r$/, '')))
+        at = end + 1
+    }
+    let index = pastBlanks(lines, 0)
+    while (index < lines.length) {
+        const block = blockAt(lines, index)
+        index = pastBlanks(lines, block.next)
+        spans.push({
+            end: index < lines.length ? (starts[index] as number) : text.length,
+            // A block ends by the line after it, which is whole where another line follows.
+            settled: index < lines.length && block.next < lines.length - 1,
+            unclosed: block.kind === 'fence' && !block.closed,
+        })
+    }
+    if (spans.length === 0)
+        spans.push({ end: text.length, settled: false, unclosed: false })
+    return spans
+}
+
+/** The first line from `index` that is not blank. */
+function pastBlanks(lines: readonly string[], index: number): number {
+    let at = index
+    while (at < lines.length && blank(lines[at] as string)) at += 1
+    return at
+}
+
+/**
+ * `text`'s blocks as HTML: what `markdown` renders. 52.50 — `streaming` leaves out what the last one is
+ * still writing (`settled`).
  */
 export function render(
     text: string,
@@ -216,11 +219,10 @@ export function render(
 ): string {
     let html = ''
     let at = 0
-    while (at < text.length) {
-        const end = sectionEnd(text, at)
-        const section = text.slice(at, end)
-        html += renderSection(
-            streaming && end === text.length ? settled(section) : section,
+    for (const { end } of blocksIn(text, 0)) {
+        const block = text.slice(at, end)
+        html += renderBlock(
+            streaming && end === text.length ? settled(block) : block,
             settings,
         )
         at = end
@@ -228,29 +230,22 @@ export function render(
     return html
 }
 
-/** 52.43 — the fence a section is where it is one closed code fence and nothing else: its name, its source and the rest of its info. */
+/** 52.43 — the fence `text` is where it is one closed code fence and nothing else: its name, its source and the rest of its info. */
 export function fenceIn(
-    section: string,
+    text: string,
 ): { name: string; source: string; info: string } | undefined {
-    const lines = section.replace(/\s+$/, '').split('\n')
-    for (let index = 0; index < lines.length; index += 1)
-        lines[index] = (lines[index] as string).replace(/\r$/, '')
-    const fence = fenceOf(lines[0] ?? '')
+    const lines = linesOf(text)
+    const start = pastBlanks(lines, 0)
+    if (start === lines.length) return undefined
+    const block = blockAt(lines, start)
     if (
-        fence === undefined ||
-        MATH_CLOSE[fence.marker] !== undefined ||
-        lines.length < 2 ||
-        !closes(lines.at(-1) as string, fence)
+        block.kind !== 'fence' ||
+        !block.closed ||
+        MATH_CLOSE[block.fence.marker] !== undefined ||
+        pastBlanks(lines, block.next) < lines.length
     )
         return undefined
-    for (let index = 1; index < lines.length - 1; index += 1)
-        if (closes(lines[index] as string, fence)) return undefined
-    const name = fence.info.split(/\s/)[0] ?? ''
-    return {
-        name,
-        source: lines.slice(1, -1).join('\n'),
-        info: fence.info.slice(name.length).trim(),
-    }
+    return codeOf(lines, start, block)
 }
 
 /** What a fence draws as. */
@@ -343,18 +338,21 @@ export function withLater(
     return joined
 }
 
-/** One section's HTML. */
-export function renderSection(section: string, settings: Settings): string {
-    const lines = section.split('\n')
-    // A code fence opening unindented is the whole of its section (52.43), and its source's tabs are its own.
-    const code =
-        /^[`~]/.test(section) &&
-        fenceOf((lines[0] as string).replace(/\r$/, '')) !== undefined
-    for (let index = 0; index < lines.length; index += 1) {
-        const line = (lines[index] as string).replace(/\r$/, '')
-        lines[index] = code ? line : expandIndent(line)
-    }
-    return blocks(lines, settings, false)
+/** One block's HTML, from its source. */
+export function renderBlock(source: string, settings: Settings): string {
+    return blocks(linesOf(source), settings, false)
+}
+
+/** A block's lines, the tabs of each indent as spaces — save in an unindented code fence, whose tabs are its own. */
+function linesOf(source: string): string[] {
+    const lines = source.split('\n')
+    for (let index = 0; index < lines.length; index += 1)
+        lines[index] = (lines[index] as string).replace(/\r$/, '')
+    const first = lines[pastBlanks(lines, 0)] ?? ''
+    if (/^[`~]/.test(first) && fenceOf(first) !== undefined) return lines
+    for (let index = 0; index < lines.length; index += 1)
+        lines[index] = expandIndent(lines[index] as string)
+    return lines
 }
 
 /** `line` with the tabs of its indent as four spaces each. */
@@ -382,106 +380,122 @@ function interrupts(line: string): boolean {
     return !/^\d/.test(item[2] ?? '') || /^1[.)]$/.test(item[2] ?? '')
 }
 
+/** A block as `blockAt` reads it: what it is, and the line after it. */
+type Block = { next: number } & (
+    | { kind: 'fence'; fence: Fence; closed: boolean }
+    | { kind: 'heading'; level: number; text: string }
+    | { kind: 'rule' | 'quote' | 'definition' | 'paragraph' }
+    | { kind: 'list'; marker: string; items: string[][]; loose: boolean }
+    | { kind: 'table'; header: string[]; delimiters: string[] }
+)
+
+/** The block opening on line `index`, which is not blank. It reads no line before `index`, and none past `next`. */
+function blockAt(lines: readonly string[], index: number): Block {
+    const line = lines[index] as string
+    let next = index + 1
+    const fence = fenceOf(line)
+    if (fence) {
+        while (next < lines.length && !closes(lines[next] as string, fence))
+            next += 1
+        const closed = next < lines.length
+        return { kind: 'fence', fence, closed, next: closed ? next + 1 : next }
+    }
+    const heading = HEADING.exec(line)
+    if (heading)
+        return {
+            kind: 'heading',
+            level: (heading[1] as string).length,
+            text: heading[2] ?? '',
+            next,
+        }
+    if (RULE.test(line)) return { kind: 'rule', next }
+    if (QUOTE.test(line)) {
+        while (next < lines.length && QUOTE.test(lines[next] as string))
+            next += 1
+        return { kind: 'quote', next }
+    }
+    if (LIST_ITEM.test(line)) return listAt(lines, index)
+    const under = lines[next]
+    if (
+        line.includes('|') &&
+        under !== undefined &&
+        TABLE_DELIMITER.test(under)
+    ) {
+        const header = cellsOf(line)
+        const delimiters = cellsOf(under)
+        if (header.length === delimiters.length) {
+            next = paragraphEnd(lines, next + 1)
+            return { kind: 'table', header, delimiters, next }
+        }
+    }
+    // 52.41 — a definition opening a block is read by `referencesOf`, and renders nothing.
+    if (DEFINITION.test(line)) return { kind: 'definition', next }
+    return { kind: 'paragraph', next: paragraphEnd(lines, next) }
+}
+
+/** The first line from `index` that is blank or opens another block: where a paragraph or a table's rows end. */
+function paragraphEnd(lines: readonly string[], index: number): number {
+    let at = index
+    while (
+        at < lines.length &&
+        !blank(lines[at] as string) &&
+        !interrupts(lines[at] as string)
+    )
+        at += 1
+    return at
+}
+
+/** The name, source and rest of the info of the fence `block`, opening on line `start`. */
+function codeOf(
+    lines: readonly string[],
+    start: number,
+    block: { fence: Fence; closed: boolean; next: number },
+): { name: string; source: string; info: string } {
+    const { info } = block.fence
+    const name = info.split(/\s/)[0] ?? ''
+    return {
+        name,
+        source: lines
+            .slice(start + 1, block.closed ? block.next - 1 : block.next)
+            .join('\n'),
+        info: info.slice(name.length).trim(),
+    }
+}
+
 function blocks(
     lines: readonly string[],
     settings: Settings,
     tight: boolean,
 ): string {
     let html = ''
-    let index = 0
+    let index = pastBlanks(lines, 0)
     while (index < lines.length) {
-        const line = lines[index] as string
-        if (blank(line)) {
-            index += 1
-            continue
-        }
-        const fence = fenceOf(line)
-        if (fence) {
-            const code: string[] = []
-            index += 1
-            while (
-                index < lines.length &&
-                !closes(lines[index] as string, fence)
-            ) {
-                code.push(lines[index] as string)
-                index += 1
-            }
-            index += 1
-            if (MATH_CLOSE[fence.marker] !== undefined) {
-                html += `<div data-math="display">${escape(code.join('\n'))}</div>`
-                continue
-            }
-            const name = fence.info.split(/\s/)[0] ?? ''
-            html += drawnFence(
-                name,
-                code.join('\n'),
-                fence.info.slice(name.length).trim(),
-                settings,
-            ).html
-            continue
-        }
-        const heading = HEADING.exec(line)
-        if (heading) {
-            const level = Math.min(
-                6,
-                settings.headingLevel - 1 + (heading[1] as string).length,
-            )
-            html += `<h${level}>${inline(heading[2] ?? '', settings, false)}</h${level}>`
-            index += 1
-            continue
-        }
-        if (RULE.test(line)) {
-            html += '<hr>'
-            index += 1
-            continue
-        }
-        if (QUOTE.test(line)) {
+        const block = blockAt(lines, index)
+        if (block.kind === 'fence') {
+            const { name, source, info } = codeOf(lines, index, block)
+            html +=
+                MATH_CLOSE[block.fence.marker] !== undefined
+                    ? `<div data-math="display">${escape(source)}</div>`
+                    : drawnFence(name, source, info, settings).html
+        } else if (block.kind === 'heading') {
+            const level = Math.min(6, settings.headingLevel - 1 + block.level)
+            html += `<h${level}>${inline(block.text, settings, false)}</h${level}>`
+        } else if (block.kind === 'rule') html += '<hr>'
+        else if (block.kind === 'quote') {
             const quoted: string[] = []
-            while (index < lines.length && QUOTE.test(lines[index] as string)) {
-                quoted.push((lines[index] as string).replace(QUOTE, ''))
-                index += 1
-            }
+            for (let at = index; at < block.next; at += 1)
+                quoted.push((lines[at] as string).replace(QUOTE, ''))
             html += `<blockquote>${blocks(quoted, settings, false)}</blockquote>`
-            continue
+        } else if (block.kind === 'list') html += list(block, settings)
+        else if (block.kind === 'table')
+            html += table(block, lines.slice(index + 2, block.next), settings)
+        else if (block.kind === 'paragraph') {
+            let text = ''
+            for (let at = index; at < block.next; at += 1)
+                text += `${at === index ? '' : '<br>'}${inline((lines[at] as string).trim(), settings, false)}`
+            html += tight ? text : `<p>${text}</p>`
         }
-        if (LIST_ITEM.test(line)) {
-            const listed = list(lines, index, settings)
-            html += listed.html
-            index = listed.next
-            continue
-        }
-        const next = lines[index + 1]
-        if (
-            line.includes('|') &&
-            next !== undefined &&
-            TABLE_DELIMITER.test(next)
-        ) {
-            const tabled = table(lines, index, settings)
-            if (tabled) {
-                html += tabled.html
-                index = tabled.next
-                continue
-            }
-        }
-        // 52.41 — a definition opening a block is read by `referencesOf`, and renders nothing.
-        if (DEFINITION.test(line)) {
-            index += 1
-            continue
-        }
-        const paragraph: string[] = [inline(line.trim(), settings, false)]
-        index += 1
-        while (
-            index < lines.length &&
-            !blank(lines[index] as string) &&
-            !interrupts(lines[index] as string)
-        ) {
-            paragraph.push(
-                inline((lines[index] as string).trim(), settings, false),
-            )
-            index += 1
-        }
-        const text = paragraph.join('<br>')
-        html += tight ? text : `<p>${text}</p>`
+        index = pastBlanks(lines, block.next)
     }
     return html
 }
@@ -493,14 +507,12 @@ function sameList(marker: string, other: string): boolean {
     return ordered ? marker.at(-1) === other.at(-1) : marker === other
 }
 
-function list(
+function listAt(
     lines: readonly string[],
     start: number,
-    settings: Settings,
-): { html: string; next: number } {
+): Extract<Block, { kind: 'list' }> {
     const opening = LIST_ITEM.exec(lines[start] as string) as RegExpExecArray
     const marker = opening[2] as string
-    const ordered = /^\d/.test(marker)
     const items: string[][] = []
     let loose = false
     let index = start
@@ -552,12 +564,20 @@ function list(
         }
         if (content.includes('')) loose = true
         const following = lines[index]
-        if (trailing > 0 && following !== undefined) {
+        if (trailing > 0 && following !== undefined && !RULE.test(following)) {
             const sibling = LIST_ITEM.exec(following)
             if (sibling && sameList(marker, sibling[2] as string)) loose = true
         }
         items.push(content)
     }
+    return { kind: 'list', marker, items, loose, next: index }
+}
+
+function list(
+    { marker, items, loose }: Extract<Block, { kind: 'list' }>,
+    settings: Settings,
+): string {
+    const ordered = /^\d/.test(marker)
     const tag = ordered ? 'ol' : 'ul'
     const first = Number.parseInt(marker, 10)
     let html = ordered && first !== 1 ? `<ol start="${first}">` : `<${tag}>`
@@ -572,7 +592,7 @@ function list(
         content[0] = (content[0] as string).slice(task[0].length)
         html += `<li data-task="${done ? 'done' : 'open'}"><input type="checkbox" disabled${done ? ' checked' : ''}> ${blocks(content, settings, !loose)}</li>`
     }
-    return { html: `${html}</${tag}>`, next: index }
+    return `${html}</${tag}>`
 }
 
 /** A row's cells, split on the pipes no backslash escapes. */
@@ -597,13 +617,10 @@ function cellsOf(line: string): string[] {
 }
 
 function table(
-    lines: readonly string[],
-    start: number,
+    { header, delimiters }: Extract<Block, { kind: 'table' }>,
+    rows: readonly string[],
     settings: Settings,
-): { html: string; next: number } | undefined {
-    const header = cellsOf(lines[start] as string)
-    const delimiters = cellsOf(lines[start + 1] as string)
-    if (header.length !== delimiters.length) return undefined
+): string {
     const aligns: string[] = []
     for (const delimiter of delimiters)
         aligns.push(
@@ -619,18 +636,14 @@ function table(
     for (let column = 0; column < header.length; column += 1)
         html += `<th${aligns[column]}>${inline(header[column] as string, settings, false)}</th>`
     html += '</tr></thead><tbody>'
-    let index = start + 2
-    while (index < lines.length) {
-        const line = lines[index] as string
-        if (blank(line) || interrupts(line)) break
-        const cells = cellsOf(line)
+    for (const row of rows) {
+        const cells = cellsOf(row)
         html += '<tr>'
         for (let column = 0; column < header.length; column += 1)
             html += `<td${aligns[column]}>${inline(cells[column] ?? '', settings, false)}</td>`
         html += '</tr>'
-        index += 1
     }
-    return { html: `${html}</tbody></table>`, next: index }
+    return `${html}</tbody></table>`
 }
 
 const SPECIAL = /[\\`*_~[!<h&$]/g
@@ -1159,7 +1172,7 @@ function tagAt(
     }
 }
 
-// 52.50 — WHAT A STREAM IS STILL WRITING, LEFT OUT: the section as far as the next chunk cannot turn
+// 52.50 — WHAT A STREAM IS STILL WRITING, LEFT OUT: the block as far as the next chunk cannot turn
 // it into something else. A closing fence half written, a line that is a block's marker alone, a
 // table's rows before the delimiter under its head is whole, and the end of the last line from an
 // opening — of code, emphasis, a link or a tag — nothing closes yet. HELD AS FAR BACK AS
@@ -1169,9 +1182,9 @@ const HOLD_REACH = 160
 const HELD_LINE =
     /^ {0,3}(?:#{1,6}|[-*+]|\d{1,9}[.)]?|>|[-*_]{2}|`{1,2}|~{1,2}|\$|\\)[ \t]*$/
 
-/** `section`, the last of a source still being written, without what the next chunk may yet change. */
-export function settled(section: string): string {
-    const lines = section.split('\n')
+/** `block`, the last of a source still being written, without what the next chunk may yet change. */
+export function settled(block: string): string {
+    const lines = block.split('\n')
     const last = lines.length - 1
     const line = (lines[last] as string).replace(/\r$/, '')
     const upTo = (count: number) => lines.slice(0, count).join('\n')
@@ -1183,8 +1196,8 @@ export function settled(section: string): string {
         } else fence = fenceOf(each)
     }
     if (fence !== undefined)
-        return closingStarted(line, fence) ? upTo(last) : section
-    if (line === '') return section
+        return closingStarted(line, fence) ? upTo(last) : block
+    if (line === '') return block
     if (HELD_LINE.test(line)) return upTo(last)
     // A table's head waits for its delimiter, and its last row for the line to end.
     let head = last
@@ -1195,7 +1208,7 @@ export function settled(section: string): string {
         if (TABLE_DELIMITER.test(lines[head + 1] as string)) return upTo(last)
     }
     const from = heldFrom(line)
-    if (from === undefined) return section
+    if (from === undefined) return block
     const kept = line.slice(0, from)
     // What is held may leave the line a marker alone: `- [` waiting on its box or its link.
     if (HELD_LINE.test(kept) || kept.trim() === '') return upTo(last)

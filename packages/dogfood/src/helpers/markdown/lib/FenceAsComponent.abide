@@ -7,13 +7,13 @@ const text = 'Run:\n\n```sh\nbun add @abide/abide\n```'
 const doc = markdown.incremental({ source: text, fences: [shell] })
 </script>
 
-{#for section of doc.sections key section}
-    {#if section.fence?.component}
+{#for block of doc.blocks key block}
+    {#if block.fence?.component}
         <script>
-        const Drawn = section.fence.component
+        const Drawn = block.fence.component
         </script>
-        <Drawn {...section.fence.props} />
+        <Drawn {...block.fence.props} />
     {:else}
-        {raw(section.html)}
+        {raw(block.html)}
     {/if}
 {/for}

@@ -1,28 +1,28 @@
-// 52.17, 52.18, 52.43 — MARKDOWN RENDERED INCREMENTALLY, as sections an app renders itself: a section a
-// stream has moved past is the SAME OBJECT on every later read, so `{#for section of sections key
-// section}` keeps its nodes and a chunk re-renders only the section still growing.
+// 52.17, 52.18, 52.43 — MARKDOWN RENDERED INCREMENTALLY, as blocks an app renders itself: a block a
+// stream has moved past is the SAME OBJECT on every later read, so `{#for block of blocks key
+// block}` keeps its nodes and a chunk re-renders only the block still growing.
 
 import { type Live, live } from '../live.ts'
 import { reactive } from '../reactive/index.ts'
-import { type FenceEntry, fenceNamed } from './fence.ts'
 import {
+    blocksIn,
     drawnFence,
     fenceIn,
     type LinkTarget,
     referencesOf,
-    renderSection,
+    renderBlock,
     SCHEMES,
-    sectionEnd,
     type Settings,
     settled,
     withLater,
-} from './sections.ts'
+} from './blocks.ts'
+import { type FenceEntry, fenceNamed } from './fence.ts'
 
-/** One section of a document: its markup, and the fence it is where it is one `fences` names. */
-export type MarkdownSection = {
-    /** The section as markup safe to hand `raw`: a fence as its code, where the app draws it. */
+/** One block of a document: its markup, and the fence it is where it is one `fences` names. */
+export type MarkdownBlock = {
+    /** The block as markup safe to hand `raw`: a fence as its code, where the app draws it. */
     readonly html: string
-    /** 52.43 — the fence the section is, where it is one closed fence `fences` names. */
+    /** 52.43 — the fence the block is, where it is one closed fence `fences` names. */
     readonly fence:
         | {
               /** The first word of its info. */
@@ -41,9 +41,10 @@ export type MarkdownSection = {
         | undefined
 }
 
-type Section = MarkdownSection & { readonly source: string }
+/** `source` is what it was rendered from, without the blank lines after it. */
+type Block = MarkdownBlock & { readonly source: string }
 
-/** The sections `source` renders as, kept across every change that only adds to its end. */
+/** The blocks `source` renders as, each kept while its own text stands. */
 export function markdownIncremental(options: {
     /** The markdown to render, as it stands: a stream hands it the text so far. */
     source: Live<string>
@@ -51,69 +52,58 @@ export function markdownIncremental(options: {
     schemes?: Live<readonly string[] | undefined> | undefined
     /** As `markdown` takes it. */
     headingLevel?: Live<number | undefined> | undefined
-    /** As `markdown` takes it (52.40). A new function renders every section again. */
+    /** As `markdown` takes it (52.40). A new function renders every block again. */
     href?: ((address: string) => string | LinkTarget | undefined) | undefined
     /**
      * 52.42, 52.43 — as `markdown` takes it, and the name of a fence the app draws itself. A changed
-     * one renders every section again.
+     * one renders every block again.
      */
     fences?: Live<readonly FenceEntry[] | undefined> | undefined
     /** 52.50 — as `markdown` takes it. */
     streaming?: Live<boolean | undefined> | undefined
 }): {
-    /** The sections, in order: one kept as the same object while `source` only grows past it. */
-    readonly sections: readonly MarkdownSection[]
+    /** The blocks, in order: each the same object while its own text stands. */
+    readonly blocks: readonly MarkdownBlock[]
 } {
-    // The sections no later text can change, the source and settings they were rendered from, and
-    // the section still growing as the last text left it.
-    let closed: Section[] = []
+    // The blocks no later text can change, and the source and settings they were rendered from.
+    let closed: Block[] = []
     let closedSource = ''
     // The link definitions `closedSource` holds, so a chunk scans only the text past it for more: a
-    // section ends outside any fence, so the scan starts there as it would at the top.
+    // block ends outside any fence, so the scan starts there as it would at the top.
     let closedReferences: ReadonlyMap<string, string> = new Map()
     let closedSettings: Settings | undefined
-    let open: Section | undefined
-    // What an edit inside the text left behind, by source, for the sections it only moved.
-    let kept: Map<string, Section[]> | undefined
+    // The blocks after those as the last text left them: the one still growing, and one before it
+    // that a line half written may yet join.
+    let open: Block[] = []
 
-    // The section `text` renders as — the growing one itself where it closed as the last text left
-    // it. 52.43 — `fenceIn` answers nothing for a fence still open, so one still being written
-    // renders as `markdown` renders it.
-    function sectionOf(text: string, settings: Settings): Section {
-        // 52.18 — a section closing as it stood keeps the nodes it rendered while open.
-        if (open?.source === text) return open
-        const moved = kept?.get(text)?.shift()
-        if (moved !== undefined) return moved
-        const found = settings.fences.length === 0 ? undefined : fenceIn(text)
+    // 52.18 — the block `source` renders as: one of `standing` where its text is the same.
+    function blockOf(
+        source: string,
+        settings: Settings,
+        standing: Map<string, Block[]>,
+    ): Block {
+        const stood = standing.get(source)?.shift()
+        if (stood !== undefined) return stood
+        const found = settings.fences.length === 0 ? undefined : fenceIn(source)
         if (
             found === undefined ||
             fenceNamed(settings.fences, found.name) === undefined
         )
             return {
-                source: text,
-                html: renderSection(text, settings),
+                source,
+                html: renderBlock(source, settings),
                 fence: undefined,
             }
-        // And a fence the text ended on is the same one once text goes on past it, the blank line
-        // after it joining the section.
-        const held = open?.fence
-        if (
-            held !== undefined &&
-            held.name === found.name &&
-            held.source === found.source &&
-            held.info === found.info
-        )
-            return open as Section
         const drawn = drawnFence(found.name, found.source, found.info, settings)
         return {
-            source: text,
+            source,
             html: drawn.html,
             fence: {
                 name: found.name,
                 source: found.source,
                 info: found.info,
                 component: drawn.component as NonNullable<
-                    MarkdownSection['fence']
+                    MarkdownBlock['fence']
                 >['component'],
                 props: drawn.props,
                 problem: drawn.problem,
@@ -121,7 +111,7 @@ export function markdownIncremental(options: {
         }
     }
 
-    const sections = reactive((): readonly MarkdownSection[] => {
+    const blocks = reactive((): readonly MarkdownBlock[] => {
         const text = live(options.source) ?? ''
         const grows =
             closedSettings !== undefined && text.startsWith(closedSource)
@@ -139,7 +129,7 @@ export function markdownIncremental(options: {
             drawing: [],
             problems: undefined,
         }
-        // 52.41 — a definition landing later names links in sections already rendered.
+        // 52.41 — a definition landing later names links in blocks already rendered.
         const sameSettings =
             closedSettings !== undefined &&
             closedSettings.schemes.join() === settings.schemes.join() &&
@@ -147,54 +137,63 @@ export function markdownIncremental(options: {
             closedSettings.href === settings.href &&
             sameFences(closedSettings.fences, settings.fences) &&
             sameReferences(closedSettings.references, settings.references)
-        kept = undefined
+        const standing = bySource(
+            !sameSettings ? [] : grows ? open : [...closed, ...open],
+        )
         if (!sameSettings || !grows) {
-            if (sameSettings) kept = bySource(open ? [...closed, open] : closed)
             closed = []
             closedSource = ''
             closedReferences = new Map()
-            open = undefined
         }
         closedSettings = settings
-        let at = closedSource.length
-        let end = sectionEnd(text, at)
-        while (end < text.length) {
-            closed.push(sectionOf(text.slice(at, end), settings))
-            at = end
-            end = sectionEnd(text, at)
+        open = []
+        const from = closedSource.length
+        let at = from
+        let closedTo = from
+        for (const span of blocksIn(text, from)) {
+            let source = text.slice(at, span.end)
+            if (span.end === text.length && live(options.streaming) === true)
+                source = settled(source)
+            const block = blockOf(
+                span.unclosed ? source : withoutBlanksAfter(source),
+                settings,
+                standing,
+            )
+            at = span.end
+            if (span.settled) {
+                closed.push(block)
+                closedTo = at
+            } else open.push(block)
         }
-        if (at > closedSource.length)
+        if (closedTo > from)
             closedReferences = withLater(
                 closedReferences,
-                referencesOf(text.slice(closedSource.length, at)),
+                referencesOf(text.slice(from, closedTo)),
             )
-        closedSource = text.slice(0, at)
-        const shown: Section[] = closed.slice()
-        if (at < text.length) {
-            const growing = text.slice(at)
-            open = sectionOf(
-                live(options.streaming) === true ? settled(growing) : growing,
-                settings,
-            )
-            shown.push(open)
-        }
-        return shown
+        closedSource = text.slice(0, closedTo)
+        return [...closed, ...open]
     })
 
     return {
-        get sections() {
-            return sections.get()
+        get blocks() {
+            return blocks.get()
         },
     }
 }
 
-// Each of `sections` under its source, two of one source in the order they stand.
-function bySource(sections: readonly Section[]): Map<string, Section[]> {
-    const found = new Map<string, Section[]>()
-    for (const section of sections) {
-        const same = found.get(section.source)
-        if (same === undefined) found.set(section.source, [section])
-        else same.push(section)
+/** `source` up to the end of its last line that is not blank. */
+function withoutBlanksAfter(source: string): string {
+    const newline = source.indexOf('\n', source.trimEnd().length)
+    return newline === -1 ? source : source.slice(0, newline)
+}
+
+// Each of `blocks` under its source, two of one source in the order they stand.
+function bySource(blocks: readonly Block[]): Map<string, Block[]> {
+    const found = new Map<string, Block[]>()
+    for (const block of blocks) {
+        const same = found.get(block.source)
+        if (same === undefined) found.set(block.source, [block])
+        else same.push(block)
     }
     return found
 }
