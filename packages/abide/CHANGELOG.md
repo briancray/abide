@@ -1,5 +1,13 @@
 # @abide/abide
 
+## 0.188.0
+
+### Minor Changes
+
+- bdd898a: Breaking: markdown.incremental answers `blocks`, one per top-level block, in place of `sections`, and `MarkdownSection` is `MarkdownBlock` (52.17, 52.18, 52.43) ([`5f5c0d0`](https://github.com/briancray/abide/commit/5f5c0d06eac71e05d82207bfc1b4704d5a5c35b6))
+- bdd898a: a block of `markdown.incremental` that an edit only moves stays the same object, so what draws it stands (52.18) ([`b13cd5e`](https://github.com/briancray/abide/commit/b13cd5efedbc4110b13b05aad87c3d2f46982966))
+- bdd898a: Breaking: markdown.fence declares a fenced block once — what draws it, its fields read off its type, and what an agent is told — with markdown.prompt and markdown.problems; the `blocks` option of `markdown` and `markdown.incremental` is `fences`, what it hands back as `block` is `fence`, and a string a fence draws is markdown, so markup goes through `raw` (52.42, 52.43, 52.130-52.139) ([`e840620`](https://github.com/briancray/abide/commit/e840620e9849f7830fe60bc741a1f51071739dbe))
+
 ## 0.187.0
 
 ### Minor Changes
