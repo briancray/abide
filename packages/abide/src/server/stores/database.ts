@@ -71,11 +71,12 @@ export function database<Stored>(
     // 8.44 — the row and the log kept under the former key, each where nothing is kept under this one.
     const moveFormer = formerKeyMover(key, (former, current) => {
         const db = connection()
+        // 47.63.
         db.transaction(() => {
             movedRows(db, table, 'key', former, current)
             for (const logged of ['log', 'cursor', 'trimmed'])
                 movedRows(db, `${table}_${logged}`, 'log', former, current)
-        })()
+        }).immediate()
     })
     const keyed = (): string => {
         moveFormer()

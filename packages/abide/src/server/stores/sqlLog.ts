@@ -258,32 +258,42 @@ export function sqlLog(
             const db = connection()
             const name = log()
             // One transaction: the number read and the row written are one step, so two appends never
-            // take the same number.
-            return db.transaction((): number => {
-                if (entryKey !== undefined) {
-                    const kept = db
-                        .query(
-                            `SELECT seq FROM ${table}_log WHERE log = ? AND key = ?`,
-                        )
-                        .get(name, entryKey) as { seq: number } | null
-                    if (kept !== null) return kept.seq
-                }
-                const seq = lastOf(db) + 1
-                db.query(
-                    `INSERT INTO ${table}_log (log, seq, at, key, entry) VALUES (?, ?, ?, ?, ?)`,
-                ).run(name, seq, at, entryKey ?? null, JSON.stringify(entry))
-                return seq
-            })()
+            // take the same number. 47.63 — immediate, since a read made to write waits for no one.
+            return db
+                .transaction((): number => {
+                    if (entryKey !== undefined) {
+                        const kept = db
+                            .query(
+                                `SELECT seq FROM ${table}_log WHERE log = ? AND key = ?`,
+                            )
+                            .get(name, entryKey) as { seq: number } | null
+                        if (kept !== null) return kept.seq
+                    }
+                    const seq = lastOf(db) + 1
+                    db.query(
+                        `INSERT INTO ${table}_log (log, seq, at, key, entry) VALUES (?, ?, ?, ?, ?)`,
+                    ).run(
+                        name,
+                        seq,
+                        at,
+                        entryKey ?? null,
+                        JSON.stringify(entry),
+                    )
+                    return seq
+                })
+                .immediate()
         },
         appendAt: (entry, expected, at) => {
             const db = connection()
-            return db.transaction((): number | undefined => {
-                if (lastOf(db) !== expected) return undefined
-                db.query(
-                    `INSERT INTO ${table}_log (log, seq, at, key, entry) VALUES (?, ?, ?, NULL, ?)`,
-                ).run(log(), expected + 1, at, JSON.stringify(entry))
-                return expected + 1
-            })()
+            return db
+                .transaction((): number | undefined => {
+                    if (lastOf(db) !== expected) return undefined
+                    db.query(
+                        `INSERT INTO ${table}_log (log, seq, at, key, entry) VALUES (?, ?, ?, NULL, ?)`,
+                    ).run(log(), expected + 1, at, JSON.stringify(entry))
+                    return expected + 1
+                })
+                .immediate()
         },
         since: (seq) => {
             const rows = connection()

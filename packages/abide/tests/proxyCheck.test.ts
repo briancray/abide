@@ -1,4 +1,4 @@
-// 54.46-54.48 — A PROXY KNOWN BY ITS HOST NAME, looked up through a DNS the test answers, on a clock it
+// 54.46-54.49 — A PROXY KNOWN BY ITS HOST NAME, looked up through a DNS the test answers, on a clock it
 // moves. That a request is signed in by what this decides is `trustedIdentity.test.ts`'s.
 
 import { afterEach, beforeEach, expect, jest, spyOn, test } from 'bun:test'
@@ -88,4 +88,22 @@ test('an entry that is no address, subnet or host name throws — 54.48', () => 
         'gateway.internal/8',
     ])
         expect(() => proxyCheck([entry])).toThrow('RULEBOOK 54.48')
+})
+
+// THE REVERT: drop `list !== listed` from `proxyCheck`; the second gateway is no proxy. THE REVERT: make
+// the check anew per request; the name is looked up twice.
+test('a list a function answers is read as a request asks, its names kept while it is the same — 54.49', async () => {
+    resolved = ['10.0.0.7']
+    let listed: readonly string[] = ['gateway.internal']
+    const isProxy = proxyCheck(() => listed)
+    expect(await isProxy(from('10.0.0.7'), REQUEST)).toBe(true)
+    expect(await isProxy(from('10.0.0.8'), REQUEST)).toBe(false)
+    expect(lookup).toHaveBeenCalledTimes(1)
+    listed = ['10.0.0.8']
+    expect(isProxy(from('10.0.0.8'), REQUEST)).toBe(true)
+    expect(isProxy(from('10.0.0.7'), REQUEST)).toBe(false)
+    listed = []
+    expect(isProxy(from('10.0.0.8'), REQUEST)).toBe(false)
+    listed = ['gateway:8080']
+    expect(() => isProxy(from('10.0.0.8'), REQUEST)).toThrow('RULEBOOK 54.48')
 })

@@ -798,6 +798,7 @@ function prepare(db: Database, name: string, key: string | undefined): void {
     // 58.2 — numbered one past the log's last, kept or let go, as an append through the log numbers it.
     const next = `${lastSql(CHANGE_LOG, `'${name}'`)} + 1`
     const now = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)"
+    // 47.63 — immediate: dropping a trigger reads first, and a read made to write waits for no one.
     db.transaction(() => {
         for (const [op, event, when, row, previous] of triggers) {
             db.run(`DROP TRIGGER IF EXISTS ${CHANGE_LOG}_${name}_${op}`)
@@ -805,7 +806,7 @@ function prepare(db: Database, name: string, key: string | undefined): void {
                 `CREATE TRIGGER ${CHANGE_LOG}_${name}_${op} AFTER ${event} ON ${name} ${when} BEGIN INSERT INTO ${CHANGE_LOG}_log (log, seq, at, key, entry) VALUES ('${name}', ${next}, ${now}, NULL, json_object('op', '${op}', 'row', ${row}, 'previous', ${previous})); END`,
             )
         }
-    })()
+    }).immediate()
     if (lasting) tables.set(name, signature)
 }
 

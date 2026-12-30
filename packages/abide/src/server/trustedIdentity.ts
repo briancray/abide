@@ -1,7 +1,7 @@
 // 54.28-54.30 — A CALLER NAMED BY THE PROXY IN FRONT OF THE APP: a single sign-on gateway that has
 // already authenticated whoever it forwards, and says who in a header. The header is believed only
 // on a request whose PEER is one of the proxies — `request.ip`, the socket's address, never a header
-// anyone can write, matched against addresses, names looked up or a predicate the app hands — and the claims
+// anyone can write, matched against addresses, names looked up or a function the app hands — and the claims
 // are presumed for that request alone, as `App.run`'s are, with no cookie sealed.
 import type { Middleware } from '#shared/Middleware.ts'
 
@@ -18,11 +18,15 @@ export function trustedIdentity(options: {
     header: string
     /**
      * The proxies: each an address, a subnet or a host name looked up — `'::1'`, `'10.0.0.0/8'`,
-     * `'gateway.internal'` — or whether a peer is one.
+     * `'gateway.internal'` — or a function answering whether a peer is one, or the list, so one kept
+     * in the app's config is read as a request asks.
      */
     proxies:
         | readonly string[]
-        | ((peer: NonNullable<ReceivedFrom>, request: Request) => boolean)
+        | ((
+              peer: NonNullable<ReceivedFrom>,
+              request: Request,
+          ) => boolean | readonly string[])
     /** The claims the caller is signed in as, made of the header's value. */
     claims: (value: string) => Record<string, unknown>
 }): Middleware {

@@ -1,4 +1,4 @@
-// 54.29, 54.46-54.48 — WHICH PEERS ARE PROXIES: the app's own predicate, or the addresses, subnets and
+// 54.29, 54.46-54.49 — WHICH PEERS ARE PROXIES: the app's own function, or the addresses, subnets and
 // host names it lists. A NAME IS LOOKED UP, since a platform that names its services hands each
 // deployment another address: at most once a minute, and only as a request naming a caller asks.
 
@@ -17,9 +17,31 @@ const HOST_NAME = /^(?:[\w-]+\.)*[\w-]*[a-z_-][\w-]*\.?$/i
 
 /** 54.29 — whether a peer is one of `proxies`: a promise of it only for a peer whose address is not listed, where a name is. */
 export function proxyCheck(
-    proxies: readonly string[] | ((peer: Peer, request: Request) => boolean),
+    proxies:
+        | readonly string[]
+        | ((peer: Peer, request: Request) => boolean | readonly string[]),
 ): (peer: Peer, request: Request) => boolean | Promise<boolean> {
-    if (typeof proxies === 'function') return proxies
+    if (typeof proxies !== 'function') return listCheck(proxies)
+    // 54.49 — THE CHECK OF THE LIST LAST ANSWERED IS KEPT, and with it what its names resolved to: made
+    // anew per request, every request would look them up.
+    let listed = ''
+    let check: ((peer: Peer) => boolean | Promise<boolean>) | undefined
+    return (peer, request) => {
+        const answer = proxies(peer, request)
+        if (typeof answer === 'boolean') return answer
+        const list = JSON.stringify(answer)
+        if (check === undefined || list !== listed) {
+            check = listCheck(answer)
+            listed = list
+        }
+        return check(peer)
+    }
+}
+
+/** 54.46, 54.48 — whether a peer is one a list names. */
+function listCheck(
+    proxies: readonly string[],
+): (peer: Peer) => boolean | Promise<boolean> {
     const listed = new BlockList()
     const names: NamedProxy[] = []
     for (const proxy of proxies) {

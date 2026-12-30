@@ -36,6 +36,12 @@ import Section from '#src/lib/Section.abide'
                 "test('a lookup that fails keeps the last addresses",
             ],
         },
+        {
+            path: 'packages/abide/tests/trustedIdentity.test.ts',
+            from: [
+                "test('a function answering a list of proxies trusts those alone",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Sign in the caller a gateway names">
@@ -66,6 +72,23 @@ import Section from '#src/lib/Section.abide'
                 trustedIdentity({
                     header: 'x-forwarded-user',
                     proxies: ['gateway.internal'],
+                    claims: (email) => ({ email }),
+                }),
+            )
+        `} />
+    </Section>
+
+    <Section level={3} title="Keep the list of gateways in the app's config">
+        <p>Answer the list from a function where each deployment names its own gateway. It is read as
+            a request asks, and a host name in it is still looked up at most once a minute.</p>
+        <Code language="ts" caption="server" code={`
+            import { config, middleware, trustedIdentity } from '@abide/abide/server'
+
+            middleware(
+                trustedIdentity({
+                    header: 'x-forwarded-user',
+                    // GATEWAYS=gateway.internal,10.0.0.0/8
+                    proxies: () => String(config.get().GATEWAYS).split(','),
                     claims: (email) => ({ email }),
                 }),
             )

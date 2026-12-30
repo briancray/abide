@@ -6876,6 +6876,9 @@ nor for a change made before its opener opened a file holding another log.
 47.62 A failure of a `table`'s `refreshes` MUST NOT change what the write that called it answers, nor
 keep another change's or another entry's from being refreshed, and MUST be warned on `abide:table`.
 
+47.63 A transaction abide opens on a SQLite `Database` to read and then write MUST take the write lock
+as it begins, so another connection's write is waited for as long as the busy timeout says.
+
 # 48. Problem reports
 
 48.1 `report` MUST answer a `ReportDraft` holding among its `traces` the trace it was given, and the
@@ -8994,8 +8997,9 @@ request from one of its `proxies`, as the claims `claims` makes of the header's 
 `principal` does (42.19).
 
 54.29 `trustedIdentity` MUST read the peer a request came from as `request.ip` answers it, and MUST
-ignore its `header` on a request from a peer none of its `proxies` names, a host name as 54.46 reads it — or, where `proxies` is a
-predicate, one it answers false for, handed the peer and the request — and on one made in process.
+ignore its `header` on a request from a peer none of its `proxies` names, a host name as 54.46 reads
+it — or, where `proxies` is a function, handed the peer and the request, one it answers false for or
+answers a list not naming (54.49) — and on one made in process.
 
 54.30 `trustedIdentity` MUST seal no cookie, and MUST pass a request whose `header` is absent or
 empty as it came.
@@ -9059,6 +9063,10 @@ where it never has, and the failure MUST be warned of on `abide:proxy`.
 
 54.48 `trustedIdentity` MUST throw a `TypeError` where an entry of its `proxies` is no address,
 subnet or host name.
+
+54.49 A list `trustedIdentity`'s `proxies` answers as a function MUST be read as one given in its place
+is, an entry 54.48 refuses failing the request that asked, and what its names resolved to MUST be
+kept while the list answered is the same.
 
 # 55. Worker files
 

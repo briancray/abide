@@ -35,6 +35,9 @@ beforeAll(async () => {
             'fromPod.rpc.ts': HANDLER(
                 `(peer, request) => peer.address === '127.0.0.1' && request.headers.get('x-pod') === 'gateway'`,
             ),
+            // 54.49 — the lists of the two above, answered as each request asks.
+            'fromListed.rpc.ts': HANDLER(`() => ['127.0.0.0/8', '::1']`),
+            'fromElsewhere.rpc.ts': HANDLER(`() => ['10.0.0.0/8']`),
         },
         process.env,
         ['--hostname', '127.0.0.1'],
@@ -90,4 +93,11 @@ test('a predicate decides which peer is a proxy, handed the peer and the request
         'grace',
         401,
     ])
+})
+
+// THE REVERT: hand a function's answer on as it is, a list and all; Theo's forged header signs him in.
+test('a function answering a list of proxies trusts those alone — 54.49', async () => {
+    const trusted = await asked('fromListed', 'grace')
+    expect([trusted.status, await trusted.json()]).toEqual([200, 'grace'])
+    expect((await asked('fromElsewhere', 'theo')).status).toBe(401)
 })
