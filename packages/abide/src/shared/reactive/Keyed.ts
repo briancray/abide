@@ -41,7 +41,9 @@ import {
     failedTransiently,
     isStreamBody,
     markUnwatched,
+    orphan,
     type Reactive,
+    settledOf,
     signalMoved,
     startDeferred,
     subscribed,
@@ -131,10 +133,15 @@ export function entryDeadline(cell: Cell): number {
     return entry === undefined ? Number.POSITIVE_INFINITY : entry.at + entry.ms
 }
 
-function end(follower: Follower): void {
+/** Stops hearing the productions of the entry `follower` follows. */
+function leave(follower: Follower): void {
     follower.reader.alive = false
     dropReader(follower.cell, follower.reader)
     detachProbes(follower.reader)
+}
+
+function end(follower: Follower): void {
+    leave(follower)
     follower.evict()
 }
 
@@ -212,6 +219,24 @@ class Lifetime {
         trackProbe(cell, reader)
         // The life starts at the reach: an entry whose load never lands still ends.
         this.touch(key, follower)
+    }
+
+    /** Stops following the entry `cell` is, its timer with the last of them, for an owner that has ended. */
+    drop(cell: Cell): void {
+        const follower = ENTRY_LIVES.get(cell)
+        if (follower === undefined) return
+        leave(follower)
+        this.followed.delete(follower.key)
+        this.expired?.delete(follower.key)
+        this.marked.delete(follower.key)
+        if (
+            this.timer !== null &&
+            this.followed.size === 0 &&
+            (this.expired === null || this.expired.size === 0)
+        ) {
+            clearTimeout(this.timer)
+            this.timer = null
+        }
     }
 
     /**
@@ -543,11 +568,30 @@ export function createKeyed<
     // there were, so the key that starts loading next — search-as-you-type — never woke it. One
     // signal per `Keyed`, moved where an entry is reached and where one is released.
     const membership = newTracked()
-    // 8.21 — A `Keyed` BUILT IN A SETUP OR A REQUEST ends with it, and every store its entries
-    // watch is stopped then: the entries are the cache's, so no owner of their own stops them.
-    if (options?.store !== undefined && owning())
+    // 8.21, 12.14 — A `Keyed` BUILT IN A SETUP OR A REQUEST ends with it: the entries are the
+    // cache's, so no owner of their own ends them. One nothing reads is released, and one still read
+    // from outside keeps its place, and its life, until its last reader leaves. 11.34 — a `global`
+    // one's entries outlive the request that declared it, and only their stores' watches stop.
+    if (owning())
         owned(() => {
-            for (const entry of entries.values()) unwatchStore(entry)
+            for (const [key, entry] of entries) {
+                if (entryOptions.global === true) {
+                    unwatchStore(entry)
+                    continue
+                }
+                const cell = cellOf(entry)
+                // A LOAD IN FLIGHT IS READ TO ITS END, by a waiter that leaves as it lands: an
+                // `await` of the entry subscribes a microtask after its reach, and one released
+                // between the two ran its body again. A stream may have no end, and is stopped (12.16).
+                if (cell.loading && cell.stream === null)
+                    settledOf(entry).then(undefined, () => undefined)
+                const read = subscribed(cell)
+                if (!read) lifetime?.drop(cell)
+                // 13.16 — a write is never owed a second run, whoever reads its answer later.
+                if (!cell.mutation) orphan(cell)
+                if (read) unwatchStore(entry)
+                else release(key, entry)
+            }
         })
 
     function askMembership(): void {
@@ -567,6 +611,9 @@ export function createKeyed<
         endRun(cell)
         leaveSelections(created)
         unwatchStore(created)
+        // 12.21 — an entry reads nothing past its run but what it adopted (14.4), and that it goes on
+        // mirroring until it is let go of.
+        if (cell.adoption !== null && !cell.mutation) orphan(cell)
         // A SETTLED ENTRY LEAVING MOVES NO PROBE: `busy` asks whether any entry loads and `ready`
         // whether every one serves (13.2, 13.11), and one that served and was not loading is neither
         // answer's reason — so a 16.7 mutation's entry, let go as it lands, wakes no reader.

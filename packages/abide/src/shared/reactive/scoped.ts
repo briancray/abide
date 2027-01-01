@@ -20,7 +20,7 @@ import { KEYED_BRAND } from './KEYED_BRAND.ts'
 import { forwardingPrototype } from './Reactive.ts'
 import { currentScope, runInScope, type Scope, SCOPING } from './scoping.ts'
 import { SELECTION_MEMBERS } from './SELECTION_MEMBERS.ts'
-import { owning, unowned } from './watch.ts'
+import { ownedInto, owning, unowned } from './watch.ts'
 
 const UNBUILT: unique symbol = Symbol('abide.unbuilt')
 
@@ -84,7 +84,9 @@ function instanceOf(filed: Filed): Record<PropertyKey, unknown> {
     }
     let instance = scope.instances.get(filed)
     if (instance === undefined) {
-        instance = built(filed, scope, filed.make)
+        // 12.17 — THE REQUEST'S, AND NO OTHER'S: reached first under `unowned` — a followed `GET`'s
+        // feed — it had no owner at all, and nothing let go of what it read.
+        instance = built(filed, scope, () => ownedInto(scope.stops, filed.make))
         scope.instances.set(filed, instance)
     } else if (scope.reread !== undefined) rereadIn(scope, instance)
     return instance as Record<PropertyKey, unknown>

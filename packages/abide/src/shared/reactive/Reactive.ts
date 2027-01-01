@@ -4574,7 +4574,7 @@ const SIMPLE_PROTOTYPE = brandedPrototype({
  * still read from outside it — handed to something that outlives it — stays wired until that last
  * reader leaves (`RELEASING`), so nothing that reads it is left with a stale value.
  */
-function orphan(cell: Cell): void {
+export function orphan(cell: Cell): void {
     cell.orphaned = true
     if (cell.readers.length === 0 && cell.probeReaders.length === 0)
         releaseOrphan(cell)
@@ -4623,7 +4623,8 @@ export function createReactive<
     deferred = false,
     // A KEYED ENTRY IS ITS CACHE'S, held for whoever reaches it next and not the setup or the
     // request that reached it first (12.4, 12.5) — so it is never orphaned by one. Only the entry:
-    // what its body opens is owned as any body's is, or a rung's `watch` outlives its request.
+    // what its body opens is owned as any body's is, or a rung's `watch` outlives its request. Its
+    // `Keyed` ends it, with the `Keyed`'s own owner (`createKeyed`).
     cached = false,
 ): Reactive<Stored, Accepted, Failures, Produced> {
     // 11.41 IS A COMPILE ERROR THE TYPES CANNOT RAISE: `args` spelled beside a body declaring no

@@ -986,6 +986,9 @@ others, the opener MUST run, or be found to read nothing that changed, before th
 12.20 12.19 MUST NOT hold of a `watch` a body opens as it runs, a handler's among them, nor of one
 a stream 11.77 makes opens.
 
+12.21 An entry of a `memo` released under 6.2 or 6.5 MUST stop reading the `Reactive` it adopted once
+nothing else reads the entry, save a mutation's.
+
 # 13. Selections
 
 13.1 A `Selection` MUST be one `Reactive` or a set of `tags`, and `busy`, `ready`, `synced` and `stale` MUST NOT
