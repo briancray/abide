@@ -184,6 +184,8 @@ const WEBKIT = library('libwebkitgtk-6.0.so.4', {
     webkit_web_view_load_uri: { args: [P, cstring], returns: VOID },
     webkit_web_view_load_html: { args: [P, cstring, P], returns: VOID },
     webkit_web_view_reload: { args: [P], returns: VOID },
+    webkit_web_view_get_zoom_level: { args: [P], returns: f64 },
+    webkit_web_view_set_zoom_level: { args: [P, f64], returns: VOID },
     webkit_web_view_get_title: { args: [P], returns: P },
     webkit_web_view_evaluate_javascript: {
         args: [P, cstring, i64, P, P, P, P, P],
@@ -363,6 +365,8 @@ const GTK_KEY_NAMES: Record<string, string> = {
     arrowdown: 'Down',
     arrowleft: 'Left',
     arrowright: 'Right',
+    '+': 'plus',
+    '-': 'minus',
 }
 
 /** Hands the main thread to GLib for good, from the next turn of bun's loop. */
@@ -576,6 +580,9 @@ function openGtkWindow(
             GTK.symbols.gtk_window_is_maximized(window)
                 ? GTK.symbols.gtk_window_unmaximize(window)
                 : GTK.symbols.gtk_window_maximize(window),
+        pageZoom: () => WEBKIT.symbols.webkit_web_view_get_zoom_level(view),
+        setPageZoom: (zoom) =>
+            WEBKIT.symbols.webkit_web_view_set_zoom_level(view, zoom),
         roles: {
             minimize: () => GTK.symbols.gtk_window_minimize(window),
             fullscreen: () => {
@@ -648,7 +655,8 @@ function openGtkWindow(
                         controller,
                         GTK.symbols.gtk_shortcut_new(
                             GTK.symbols.gtk_shortcut_trigger_parse_string(
-                                text(keys),
+                                // 38.383 — `|` is GTK's own "or".
+                                text(keys.replace(/^(.*>)plus$/, '$&|$1equal')),
                             ),
                             GTK.symbols.gtk_named_action_new(
                                 text(`menu.${name}`),

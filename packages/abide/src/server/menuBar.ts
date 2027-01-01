@@ -280,6 +280,11 @@ function defaultMenu(
             items: [
                 { label: 'Reload', role: 'reload', key: 'cmd+r' },
                 'separator',
+                // 38.382.
+                { label: 'Actual Size', role: 'actualSize', key: 'cmd+0' },
+                { label: 'Zoom In', role: 'zoomIn', key: 'cmd++' },
+                { label: 'Zoom Out', role: 'zoomOut', key: 'cmd+-' },
+                'separator',
                 {
                     label: 'Enter Full Screen',
                     role: 'fullscreen',

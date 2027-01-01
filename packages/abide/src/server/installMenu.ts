@@ -11,9 +11,11 @@ import {
     objcClass,
     selector,
     send,
+    sendFlag,
     sendNumber,
     sendTyped,
 } from './appKit.ts'
+import { EVENT_MODIFIER } from './EVENT_MODIFIER.ts'
 import { menuShortcut } from './menuShortcut.ts'
 import type { MenuChoice } from './windowDriver.ts'
 
@@ -94,6 +96,20 @@ export function installMenu(
     return built
 }
 
+// 38.383 — AppKit takes ⌘+ as typed, Shift held, and leaves a plain ⌘= to nobody, so an item on `+`
+// has a hidden one beside it on `=`.
+function unshiftedPlus(item: NativeMenuItem): Id | undefined {
+    if (item === 'separator' || item.items !== undefined) return undefined
+    const { keyEquivalent, modifiers } = menuShortcut(item.key)
+    if (keyEquivalent !== '+' || (modifiers & EVENT_MODIFIER.SHIFT) !== 0)
+        return undefined
+    const built = menuItem(item)
+    send(built, 'setKeyEquivalent:', nsString('='))
+    sendFlag(built, 'setHidden:', true)
+    sendFlag(built, 'setAllowsKeyEquivalentWhenHidden:', true)
+    return built
+}
+
 function menuItem(item: NativeMenuItem): Id {
     if (item === 'separator')
         return send(objcClass('NSMenuItem'), 'separatorItem')
@@ -114,8 +130,11 @@ function menuItem(item: NativeMenuItem): Id {
             'initWithTitle:',
             nsString(item.label),
         )
-        for (const child of item.items)
+        for (const child of item.items) {
             send(submenu, 'addItem:', menuItem(child))
+            const unshifted = unshiftedPlus(child)
+            if (unshifted !== undefined) send(submenu, 'addItem:', unshifted)
+        }
         send(built, 'setSubmenu:', submenu)
         return built
     }

@@ -1,4 +1,4 @@
-// 38.88-38.92, 38.145, 38.148, 38.153, 38.156, 38.174, 38.176, 38.178, 38.184, 38.188-38.190, 38.192, 38.194 — WHAT EVERY NATIVE WINDOW
+// 38.88-38.92, 38.145, 38.148, 38.153, 38.156, 38.174, 38.176, 38.178, 38.184, 38.188-38.190, 38.192, 38.194, 38.382 — WHAT EVERY NATIVE WINDOW
 // DOES, over a surface that writes down what it is asked: AppKit's, GTK's and Win32's each draw the
 // same calls, so what is asked of one is asked of them all.
 
@@ -44,6 +44,7 @@ function driven(given: { dock?: boolean; kept?: NotificationPermission } = {}) {
     let answer: ((accepted: boolean) => void) | undefined
     let cancel = (): void => {}
     let titlebar: [number, number] = [28, 78]
+    let pageZoom = 1
     const surface: WindowSurface<string> = {
         load: (address) => asked.push(`load ${address}`),
         reload: () => asked.push('reload'),
@@ -55,6 +56,11 @@ function driven(given: { dock?: boolean; kept?: NotificationPermission } = {}) {
         front: () => asked.push('front'),
         close: () => asked.push('close'),
         zoom: () => asked.push('zoom'),
+        pageZoom: () => pageZoom,
+        setPageZoom: (zoom) => {
+            pageZoom = zoom
+            asked.push(`size ${zoom}`)
+        },
         roles: { undo: () => asked.push('undo') },
         setBackground: (color) => asked.push(`background ${color}`),
         drag: () => asked.push('drag'),
@@ -293,6 +299,35 @@ test('the titlebar is measured for each page, and told to the one standing when 
     expect(scripts[1]?.window[1]).toContain("'0px'")
     expect(asked.length).toBe(1)
     expect(asked[0]).toStartWith('window: document.documentElement')
+})
+
+// THE REVERT, for the second: hand `titlebarScript` the surface's own numbers, and a page at half its
+// size keeps 78px clear of controls that cover 156 of them.
+test('the View menu steps the page’s size, stops at each end and puts it back — 38.382', () => {
+    const { asked, role, labels } = driven()
+    expect(labels()).toContain('Actual Size:actualSize')
+    expect(labels()).toContain('Zoom In:zoomIn')
+    expect(labels()).toContain('Zoom Out:zoomOut')
+    const sizes = (): string[] =>
+        asked.splice(0).filter((each) => each.startsWith('size'))
+    role('zoomIn')
+    role('zoomIn')
+    role('zoomOut')
+    expect(sizes()).toEqual(['size 1.15', 'size 1.25', 'size 1.15'])
+    for (let press = 0; press < 12; press += 1) role('zoomIn')
+    expect(sizes().at(-1)).toBe('size 3')
+    for (let press = 0; press < 12; press += 1) role('zoomOut')
+    expect(sizes().at(-1)).toBe('size 0.5')
+    role('actualSize')
+    expect(sizes()).toEqual(['size 1'])
+})
+
+test('a zoomed page is told its titlebar in its own pixels, and so is the next — 38.153, 38.382', () => {
+    const { asked, scripts, window, role } = driven()
+    for (let press = 0; press < 3; press += 1) role('zoomOut')
+    expect(asked.at(-1)).toContain("'156px'")
+    window.navigate(APP)
+    expect(scripts.at(-1)?.window[1]).toContain("'56px'")
 })
 
 test('what a page posts its window reaches it, a print naming the page that asked — 38.155, 38.156, 38.189', () => {

@@ -54,6 +54,7 @@ const i32 = FFIType.i32
 const u32 = FFIType.u32
 const i64 = FFIType.i64
 const u64 = FFIType.u64
+const f64 = FFIType.f64
 const VOID = FFIType.void
 
 const RUNTIME =
@@ -712,6 +713,14 @@ function openWin32Window(
                 window,
                 USER32.symbols.IsZoomed(window) ? SW_RESTORE : SW_MAXIMIZE,
             ),
+        pageZoom: () => {
+            if (controller === null) return 1
+            const zoom = new Float64Array(1)
+            call(controller, 7, [P], i32, ptr(zoom))
+            return zoom[0] as number
+        },
+        setPageZoom: (zoom) =>
+            whenReady(() => call(controller, 8, [f64], i32, zoom)),
         roles: {
             minimize: () => USER32.symbols.ShowWindow(window, SW_MINIMIZE),
             fullscreen,
@@ -1095,7 +1104,8 @@ function openWin32Window(
                     if (
                         virtualKey === key &&
                         shortcut.control === control &&
-                        shortcut.shift === shift &&
+                        // 38.383 — `+` and `=` are one key, with Shift and without.
+                        (shortcut.shift === shift || shortcut.key === '+') &&
                         shortcut.alt === alt &&
                         shortcut.system === system
                     ) {

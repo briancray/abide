@@ -521,6 +521,9 @@ export function openNativeWindow(
         front,
         close: () => void send(window, 'close'),
         zoom: () => titlebarDoubleClick(window),
+        pageZoom: () => sendTyped(view, 'pageZoom', [], FFIType.f64) as number,
+        setPageZoom: (zoom) =>
+            sendNumber(view, 'setPageZoom:', zoom, FFIType.f64),
         // 38.89 — AppKit answers each of them down the responder chain (`installMenu`).
         roles: {},
         // 38.156 — a window drawn over a material has no background of its own.

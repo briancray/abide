@@ -4333,7 +4333,8 @@ them, and `inset` MUST be the taller titlebar of a window with a unified toolbar
 38.153 The window MUST set `--abide-titlebar-height` and `--abide-titlebar-inset` on the root element
 of every page it loads, as the height of the titlebar the page is drawn under, whose middle is the
 middle of the window's controls, and the width the window's controls take from its start edge, and
-MUST set both to `0px` where the `titlebar` is `standard` or the window is in full screen.
+MUST set both to `0px` where the `titlebar` is `standard` or the window is in full screen. Both MUST
+be in pixels of the page at the size 38.382 draws it, set again as that changes.
 
 38.154 Where `onLauncher` answers a `vibrancy`, the window MUST draw that material behind the page,
 and MUST draw no background of its own between the material and the page.
@@ -5232,6 +5233,14 @@ where that names none, that the executable is unsigned.
 
 38.381 `abide build --linux` making the Linux build's native app MUST be refused, naming
 `--headless`, for an app that files an `allowUpdate`, which only an executable 38.363 names reads.
+
+38.382 The native app's default View menu MUST hold an item of the `actualSize` role on ⌘0, of
+`zoomIn` on ⌘+ and of `zoomOut` on ⌘-, which MUST draw the page the window shows at its own size, a
+step larger and a step smaller, from half its size to three times it, and the size MUST stand through
+every navigation until the window closes.
+
+38.383 A `MenuItem` whose `key` is `+`, written without `shift`, MUST be picked by `=` under the same
+modifiers as well, since the two share a key.
 
 # 39. Head and view transitions
 

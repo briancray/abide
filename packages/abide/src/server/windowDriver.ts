@@ -43,13 +43,16 @@ export type WindowSurface<Page = void> = {
      * alone, and `every` what every page of the app is.
      */
     installScripts(window: readonly string[], every: string): void
-    /** 38.153 — how much of the page the titlebar covers, in pixels. */
+    /** 38.153 — how much of the page the titlebar covers, in pixels of a page at its own size. */
     titlebar(): [height: number, inset: number]
     /** Shows the window, in front of every other app's. */
     front(): void
     close(): void
     /** Does what a double click on a titlebar does: fills the screen, or puts the window back. */
     zoom(): void
+    /** 38.382 — how large the window's page is drawn, 1 at its own size. */
+    pageZoom(): number
+    setPageZoom(zoom: number): void
     /** What each role the platform's own menu does not answer does, where it is the window's to do. */
     roles: Partial<Record<NonNullable<MenuChoice['role']>, () => void>>
     setBackground(color: [number, number, number]): void
@@ -164,6 +167,23 @@ export function menuShortcut(
     }
 }
 
+/** The sizes Zoom In and Zoom Out step a page through, Safari's own. 38.382. */
+const PAGE_ZOOMS = [0.5, 0.75, 0.85, 1, 1.15, 1.25, 1.5, 1.75, 2, 2.5, 3]
+
+// What a platform that keeps its zoom in fewer bits than a double may read one of the sizes back off by.
+const ZOOM_ERROR = 0.001
+
+/** The size a step `role` takes a page drawn at `zoom` to, which may stand between two. 38.382. */
+function steppedZoom(
+    zoom: number,
+    role: 'actualSize' | 'zoomIn' | 'zoomOut',
+): number {
+    if (role === 'actualSize') return 1
+    if (role === 'zoomIn')
+        return PAGE_ZOOMS.find((size) => size > zoom + ZOOM_ERROR) ?? zoom
+    return PAGE_ZOOMS.findLast((size) => size < zoom - ZOOM_ERROR) ?? zoom
+}
+
 /** What the platform hands the driver: each message a page posted, and each notification clicked. */
 export type DrivenWindow<Page = void> = {
     /** 38.88, 38.148, 38.155-38.156, 38.188-38.190 — a message a page posted under `handler`. */
@@ -226,11 +246,21 @@ export function driveWindow<Page = void>(
     const restart = (): void => quit(true)
     let { permission } = surface
     const bridge = `(${windowBridge.toString()})()`
+    // 38.153 — the window's controls keep their size as the page is zoomed, so they cover less of it.
+    const titlebar = (): string => {
+        const [height, inset] = surface.titlebar()
+        const zoom = surface.pageZoom()
+        return titlebarScript(height / zoom, inset / zoom)
+    }
     const install = (): void =>
         surface.installScripts(
-            [bridge, titlebarScript(...surface.titlebar())],
+            [bridge, titlebar()],
             `(${pageBridge.toString()})(${JSON.stringify(permission)})`,
         )
+    const titlebarChanged = (): void => {
+        install()
+        surface.evaluate(titlebar())
+    }
     const tellPages = (type: string, detail: unknown): void =>
         surface.evaluateEvery(pageEvent(type, detail))
     const answerPermission = (granted: boolean): void => {
@@ -276,6 +306,10 @@ export function driveWindow<Page = void>(
         if (role === 'quit') return quit()
         if (role === 'close' || role === 'closeWindow') return surface.close()
         if (role === 'zoom') return surface.zoom()
+        if (role === 'actualSize' || role === 'zoomIn' || role === 'zoomOut') {
+            surface.setPageZoom(steppedZoom(surface.pageZoom(), role))
+            return titlebarChanged()
+        }
         if (role === 'window') return surface.front()
         if (role === 'about') return surface.ask(`${appName}\n${base}`, false)
         const own = role === undefined ? undefined : surface.roles[role]
@@ -355,10 +389,7 @@ export function driveWindow<Page = void>(
     showMenu([])
     return {
         hear,
-        titlebarChanged: () => {
-            install()
-            surface.evaluate(titlebarScript(...surface.titlebar()))
-        },
+        titlebarChanged,
         clicked: (id) => {
             surface.front()
             tellPages('notification', { id, type: 'click' })
