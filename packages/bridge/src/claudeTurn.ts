@@ -32,6 +32,7 @@ import {
 } from './grant.ts'
 import { readLines } from './readLines.ts'
 import { scratchDirectory } from './scratchDirectory.ts'
+import { type StartedProcess, startProcess } from './startProcess.ts'
 import { resultBlocks, type ToolContent } from './StreamedAnswer.ts'
 import { tailOf } from './tailOf.ts'
 
@@ -214,7 +215,7 @@ async function start(
 ): Promise<AgentProcess> {
     const { directory, remove, removeNow } = scratchDirectory()
     const config = `${directory}/mcp.json`
-    let child: Bun.Subprocess<'pipe', 'pipe', 'pipe'>
+    let started: StartedProcess
     try {
         await Bun.write(
             config,
@@ -252,18 +253,12 @@ async function start(
             ],
             { ...Bun.env },
         )
-        child = Bun.spawn({
-            cmd,
-            cwd: directory,
-            env,
-            stdin: 'pipe',
-            stdout: 'pipe',
-            stderr: 'pipe',
-        })
+        started = startProcess(cmd, { cwd: directory, env })
     } catch (thrown) {
         await remove()
         throw thrown
     }
+    const { child } = started
     const stderr = tailOf(child.stderr)
     let alive = true
     let settled = false
@@ -312,7 +307,7 @@ async function start(
                 line.type === 'user' ||
                 line.type === 'result'
             )
-                child.kill()
+                started.end()
             return
         }
         // 44.2 — each run as the API streamed it, event for event: Claude Code's partial
@@ -358,7 +353,7 @@ async function start(
                 if (text !== '') take(text)
         } catch (thrown) {
             reading?.fail(thrown)
-            child.kill()
+            started.end()
         }
         alive = false
         const exited = await child.exited
@@ -375,7 +370,7 @@ async function start(
             settled = true
             const stop = (): void => {
                 settled = false
-                child.kill()
+                started.end()
             }
             signal.addEventListener('abort', stop, { once: true })
             if (signal.aborted) stop()
@@ -403,17 +398,16 @@ async function start(
                 signal.removeEventListener('abort', stop)
             }
         },
-        reusable: () => alive && settled && tasks.size === 0 && !child.killed,
-        endInput() {
-            child.stdin.end()
-        },
+        reusable: () =>
+            alive && settled && tasks.size === 0 && !started.ending(),
         endNow() {
-            child.kill()
+            started.end()
             removeNow()
         },
         async end() {
-            child.kill()
+            started.end()
             await read
+            await started.gone
             await remove()
         },
     }

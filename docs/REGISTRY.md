@@ -1611,7 +1611,7 @@ site's `agent.bridge`.
 
 | Command | Meaning | Rules |
 | --- | --- | --- |
-| `abide-bridge <site> <code> [--full] [--agent <name>[=<path>]] [--env NAME=VALUE]… [-- <options>]` | This machine's agent, paired with the browser a site minted the code for. | 44.15, 44.16, 44.24, 44.25, 44.27, 44.29, 44.30, 44.44, 44.45, 44.46, 44.47, 44.58, 44.61, 44.81, 44.82, 44.84, 44.94, 44.95, 44.96, 44.97, 44.108, 44.111, 44.112, 44.121, 44.122, 44.123, 44.124, 44.125, 44.128, 44.129, 44.130, 44.132, 44.133, 44.134 |
+| `abide-bridge <site> <code> [--full] [--agent <name>[=<path>]] [--env NAME=VALUE]… [-- <options>]` | This machine's agent, paired with the browser a site minted the code for. | 44.15, 44.16, 44.24, 44.25, 44.27, 44.29, 44.30, 44.44, 44.45, 44.46, 44.47, 44.58, 44.61, 44.81, 44.82, 44.84, 44.94, 44.95, 44.96, 44.97, 44.108, 44.111, 44.112, 44.121, 44.122, 44.123, 44.124, 44.125, 44.128, 44.129, 44.130, 44.132, 44.133, 44.134, 44.152, 44.153 |
 | `abide-bridge install [--full] [--agent <name>[=<path>]] [--env NAME=VALUE]… [-- <options>]` | What opens a site's `abide-bridge` links on this machine, registered. | 44.41, 44.42, 44.43, 44.44, 44.62, 44.64, 44.65, 44.86, 44.87, 44.88, 44.89, 44.90, 44.91, 44.92, 44.130, 44.131, 44.136, 44.137, 44.140, 44.150, 44.151 |
 | `abide-bridge uninstall` | `abide-bridge install`, undone. | 44.43 |
 | `abide-bridge forget [<site>]` | The sites a link pairs with unasked, made to ask again. | 44.62, 44.66 |

@@ -29,8 +29,11 @@ const config = (await Bun.file(configPath).json()) as {
     mcpServers: Record<string, { url: string }>
 }
 let input = ''
-for await (const chunk of Bun.stdin.stream())
+// One message, a line: its input stays open for as long as the bridge runs it.
+for await (const chunk of Bun.stdin.stream()) {
     input += new TextDecoder().decode(chunk)
+    if (input.includes('\n')) break
+}
 const prompt = (
     JSON.parse(input.trim()) as { message: { content: { text?: string }[] } }
 ).message.content

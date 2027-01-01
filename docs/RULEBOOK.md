@@ -6520,6 +6520,13 @@ MUST show with it, on Linux and Windows, the icon 44.90 asks with, or the bridge
 44.151 A bridge opening an `abide-bridge` link MUST NOT show that a connection was lost until it has
 stayed lost for 5 seconds, nor that it is back where its loss was not shown.
 
+44.152 On macOS and Linux, a bridge ending a run of `agent.bridge`'s agent MUST end every process the run
+started that is still running, one in a session of its own or whose parent has exited included, and one
+ending an MCP server's process MUST end every process of its process group.
+
+44.153 A bridge MUST kill each process it told to end, `agent.bridge`'s agent or what 44.152 ends with it,
+that is still running 2 seconds later.
+
 # 45. Offline
 
 45.1 Where `ABIDE_OFFLINE` is on, a page `abide build` built MUST register the worker

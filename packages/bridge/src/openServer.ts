@@ -8,6 +8,7 @@ import { readLines } from './readLines.ts'
 import { scratchDirectory } from './scratchDirectory.ts'
 import { SentCall } from './SentCall.ts'
 import type { ListedTool } from './siteServer.ts'
+import { type StartedProcess, startProcess } from './startProcess.ts'
 import { tailOf } from './tailOf.ts'
 
 // The version the bridge PROPOSES as a client to a visitor's MCP server — not abide's
@@ -241,27 +242,21 @@ async function stdioWire(
         await remove()
         throw new Error('The call was ended.')
     }
-    let child: Bun.Subprocess<'pipe', 'pipe', 'pipe'>
+    let started: StartedProcess
     try {
-        child = Bun.spawn({
-            cmd: [
-                configuration.command as string,
-                ...(configuration.args ?? []),
-            ],
-            cwd: directory,
-            env: { ...Bun.env, ...configuration.env },
-            stdin: 'pipe',
-            stdout: 'pipe',
-            stderr: 'pipe',
-        })
+        started = startProcess(
+            [configuration.command as string, ...(configuration.args ?? [])],
+            { cwd: directory, env: { ...Bun.env, ...configuration.env } },
+        )
     } catch (thrown) {
         await remove()
         throw new Error(
             `The ${name} MCP server could not be started: ${messageOf(thrown)}`,
         )
     }
+    const { child } = started
     const end = (): void => {
-        child.kill()
+        started.end()
         removeNow()
     }
     life.addEventListener('abort', end, { once: true })
@@ -306,13 +301,14 @@ async function stdioWire(
         .catch(() => {})
         .then(async () => {
             // One that closed its stdout answers nothing more, so it is ended rather than waited for.
-            child.kill()
+            started.end()
             const exited = await child.exited
             await stderr.read
             lost = `The ${name} MCP server exited ${exited}.\n${stderr.said()}`
             life.removeEventListener('abort', end)
-            await remove()
             for (const answer of waiting.values()) answer(undefined)
+            await started.gone
+            await remove()
         })
     return {
         async send(message, signal) {
@@ -342,7 +338,7 @@ async function stdioWire(
         },
         lost: () => lost,
         async close() {
-            child.kill()
+            started.end()
             await ended
         },
     }

@@ -71,10 +71,9 @@ export type AgentProcess = {
     ): Promise<void>
     /** Whether it can be handed another: alive, its last turn ended well, and nothing left running. 44.121. */
     reusable(): boolean
-    /** Nothing more is asked of it, so it ends with the turn it was handed. */
-    endInput(): void
-    /** Ends it, its directory removed by the time this returns. */
+    /** Ends it and all it started, its directory removed by the time this returns. */
     endNow(): void
+    /** The same, settled once all are gone. */
     end(): Promise<void>
 }
 

@@ -5,6 +5,7 @@ import { ExitedAgent } from './agent.ts'
 import { disclaimed } from './disclaimed.ts'
 import { messageOf } from './messageOf.ts'
 import { readLines } from './readLines.ts'
+import { type StartedProcess, startProcess } from './startProcess.ts'
 import { tailOf } from './tailOf.ts'
 
 type Message = {
@@ -25,7 +26,7 @@ export class RefusedRequest extends Error {
 }
 
 export class RpcProcess {
-    #child: Bun.Subprocess<'pipe', 'pipe', 'pipe'>
+    #started: StartedProcess
     #waiting = new Map<
         number,
         { settle: (result: unknown) => void; fail: (thrown: unknown) => void }
@@ -39,18 +40,15 @@ export class RpcProcess {
         Promise.reject(new Error('unsupported'))
     /** What the agent said as it went, once it is gone. */
     ended: Promise<ExitedAgent>
+    /** Settled once it and all it started are gone. */
+    gone: Promise<void>
 
     constructor(command: string[], cwd: string) {
         const ran = disclaimed(command, { ...Bun.env })
-        const child = Bun.spawn({
-            cmd: ran.cmd,
-            cwd,
-            env: ran.env,
-            stdin: 'pipe',
-            stdout: 'pipe',
-            stderr: 'pipe',
-        })
-        this.#child = child
+        const started = startProcess(ran.cmd, { cwd, env: ran.env })
+        const { child } = started
+        this.#started = started
+        this.gone = started.gone
         const stderr = tailOf(child.stderr)
         this.ended = (async () => {
             let why = ''
@@ -60,7 +58,7 @@ export class RpcProcess {
                         this.#take(JSON.parse(line) as Message)
             } catch (thrown) {
                 why = messageOf(thrown)
-                child.kill()
+                started.end()
             }
             const code = await child.exited
             await stderr.read
@@ -75,7 +73,7 @@ export class RpcProcess {
     }
 
     get alive(): boolean {
-        return this.#gone === undefined && !this.#child.killed
+        return this.#gone === undefined && !this.#started.ending()
     }
 
     request<Result>(method: string, params: unknown): Promise<Result> {
@@ -93,16 +91,18 @@ export class RpcProcess {
         this.#send({ method, params })
     }
 
-    kill(): void {
-        this.#child.kill()
+    end(): void {
+        this.#started.end()
     }
 
     #send(message: Message): void {
         try {
-            this.#child.stdin.write(
+            this.#started.child.stdin.write(
                 `${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`,
             )
-            void Promise.resolve(this.#child.stdin.flush()).catch(() => {})
+            void Promise.resolve(this.#started.child.stdin.flush()).catch(
+                () => {},
+            )
         } catch {
             // Its stdin is closed because it is gone, which `ended` says to whoever waits.
         }

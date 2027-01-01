@@ -36,9 +36,8 @@ export async function runTurn(
     signal.addEventListener('abort', agent.endNow, { once: true })
     if (signal.aborted) agent.endNow()
     try {
-        const running = agent.turn(turn.prompt, signal, report)
-        agent.endInput()
-        await running
+        // Its input stays open, so it is still running when it is ended: what it started is found by it (44.152).
+        await agent.turn(turn.prompt, signal, report)
     } finally {
         signal.removeEventListener('abort', agent.endNow)
         await agent.end()

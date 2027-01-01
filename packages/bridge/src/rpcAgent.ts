@@ -44,7 +44,7 @@ export function rpcAgent<Session extends { model: string }>(
     const stop = (): void => {
         settled = false
         ended = true
-        rpc?.kill()
+        rpc?.end()
     }
     const running: AgentProcess = {
         async turn(prompt, signal, report) {
@@ -73,9 +73,6 @@ export function rpcAgent<Session extends { model: string }>(
             }
         },
         reusable: () => rpc?.alive === true && settled && !ranOwn,
-        endInput() {
-            // It ends with `end`: its input closed, the agent drops the turn it is running.
-        },
         endNow() {
             stop()
             machine?.close()
@@ -85,6 +82,7 @@ export function rpcAgent<Session extends { model: string }>(
             stop()
             machine?.close()
             await rpc?.ended
+            await rpc?.gone
             await remove()
         },
     }
