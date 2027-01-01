@@ -9,7 +9,13 @@ import { renderDocument } from '#server/render.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 import { namesRead } from './typed.ts'
 
-const ROOT = Bun.fileURLToPath(new URL('./fixtures/typed/', import.meta.url))
+// A copy, since two of these write a file into the project and delete it, where a test reading every
+// file under `packages` would list the one and find it gone.
+const FIXTURE = `${import.meta.dir}/fixtures/typed`
+const files: Record<string, string> = {}
+for await (const path of new Bun.Glob('**/*').scan(FIXTURE))
+    files[path] = await Bun.file(`${FIXTURE}/${path}`).text()
+const ROOT = `${temporaryModule(files)}/`
 const TSCONFIG = `${ROOT}tsconfig.json`
 const PAGE = `${ROOT}src/index.abide`
 
