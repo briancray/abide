@@ -1,5 +1,15 @@
 # @abide/abide
 
+## 0.189.0
+
+### Minor Changes
+
+- 66a759d: The native app's default View menu holds Actual Size, Zoom In and Zoom Out, on the new `actualSize`, `zoomIn` and `zoomOut` menu roles, and a menu item on `+` is picked by `=` too (38.153, 38.382, 38.383)
+
+### Patch Changes
+
+- 70ac488: a request's entries are released as it ends, and one a ttl evicts lets go of the value it adopted, so a refresh runs nothing for a request already answered (11.32, 12.14, 12.17, 12.21) ([`751fc3c`](https://github.com/briancray/abide/commit/751fc3cce87d74516a57a1aef04591f5f52cde0a))
+
 ## 0.188.0
 
 ### Minor Changes
